@@ -8,10 +8,10 @@ import {
   useTransform,
 } from "motion/react";
 import { ArrowDown } from "lucide-react";
+import { WordReveal } from "@/components/ui/word-reveal";
 import { SearchBar } from "./search-bar";
 import { useLocale } from "./locale-context";
 import { dict } from "@/lib/dictionary";
-import { cn } from "@/lib/utils";
 
 /**
  * Shown while the video buffers, and in place of it under reduced motion.
@@ -35,16 +35,10 @@ export function Hero() {
   const y = useTransform(scrollYProgress, [0, 1], ["0%", "12%"]);
   const fade = useTransform(scrollYProgress, [0, 0.85], [1, 0.35]);
 
-  const heroStats = [
-    { value: "0%", label: t(dict.hero.statCommission) },
-    { value: "150+", label: t(dict.hero.statUnits) },
-    { value: "12+", label: t(dict.hero.statDevelopers) },
-  ];
-
   return (
     <section
       ref={ref}
-      className="relative isolate flex min-h-[88svh] flex-col justify-end overflow-hidden"
+      className="relative isolate flex min-h-[94svh] flex-col justify-end overflow-hidden"
     >
       {/*
        * A fixed dark plate. Everything inside it is set in white in BOTH
@@ -79,60 +73,65 @@ export function Hero() {
       <div className="absolute inset-0 -z-10 bg-gradient-to-b from-plate/80 via-plate/20 to-plate/90" />
       <div className="absolute inset-0 -z-10 bg-[radial-gradient(115%_85%_at_50%_42%,transparent_28%,rgba(4,8,8,0.62)_100%)]" />
 
+      {/*
+       * The hero carries four things and nothing else. The three figures that
+       * used to sit here moved into their own band below: stacked with the
+       * headline they left no air between any two elements, which is what
+       * made the whole plate feel crowded rather than cinematic.
+       */}
       <motion.div
         style={reduce ? undefined : { opacity: fade }}
-        className="mx-auto w-full max-w-7xl px-5 pt-32 pb-14 sm:px-6 sm:pb-16 lg:pb-20"
+        className="mx-auto w-full max-w-7xl px-5 pt-40 pb-16 sm:px-6 sm:pb-20 lg:pb-24"
       >
-        <div className="flex items-center gap-3.5">
-          <span className="h-px w-10 shrink-0 bg-brand-300" />
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.9, delay: 0.15 }}
+          className="flex items-center gap-4"
+        >
+          <span className="h-px w-12 shrink-0 bg-brand-300" />
           <span className="eyebrow text-brand-100">
             {t(dict.hero.eyebrow)}
             <span className="hidden sm:inline">
               {" "}· {t(dict.hero.eyebrowPlaces)}
             </span>
           </span>
-        </div>
+        </motion.div>
 
         {/*
          * Monumental rather than uppercase. The reference sets its headlines
          * in bold caps, but Georgian has no uppercase — text-transform would
          * leave four locales shouting and one not. Weight, size and tight
          * tracking carry the same architectural register in all five.
+         *
+         * Leading opened from 1.02 to 1.08: at display size the tighter
+         * setting was welding the lines into a block.
          */}
-        <h1 className="mt-7 max-w-4xl font-sans text-[2.45rem] leading-[1.02] font-bold tracking-[-0.035em] text-balance text-white sm:text-[3.6rem] lg:text-[4.6rem]">
-          {t(dict.hero.title)}
+        <h1 className="mt-10 max-w-4xl font-sans text-[2.4rem] leading-[1.08] font-bold tracking-[-0.033em] text-balance text-white sm:mt-12 sm:text-[3.4rem] lg:text-[4.2rem]">
+          <WordReveal text={t(dict.hero.title)} immediate delay={0.3} />
         </h1>
 
-        <p className="mt-7 max-w-xl text-[0.95rem] leading-[1.75] text-white/75">
+        <motion.p
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.9, delay: 0.75, ease: [0.22, 1, 0.36, 1] }}
+          className="mt-8 max-w-lg text-[1rem] leading-[1.8] text-white/75 sm:mt-9"
+        >
           {t(dict.hero.subtitle)}
-        </p>
+        </motion.p>
 
-        <dl className="mt-9 grid grid-cols-3 gap-x-4 border-t border-white/20 pt-7 sm:mt-11 sm:gap-x-8">
-          {heroStats.map((stat, i) => (
-            <div
-              key={stat.label}
-              className={cn(i > 0 && "border-l border-white/20 pl-4 sm:pl-8")}
-            >
-              <dt className="sr-only">{stat.label}</dt>
-              <dd>
-                <span className="block font-sans text-[1.7rem] leading-none font-bold tracking-[-0.02em] text-white tabular-nums sm:text-[2.1rem]">
-                  {stat.value}
-                </span>
-                <span className="mt-2.5 block text-[0.7rem] leading-[1.45] text-white/70 sm:text-[0.74rem]">
-                  {stat.label}
-                </span>
-              </dd>
-            </div>
-          ))}
-        </dl>
-
-        <div className="mt-10 lg:mt-12">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.9, delay: 0.95, ease: [0.22, 1, 0.36, 1] }}
+          className="mt-12 lg:mt-16"
+        >
           <SearchBar onDark />
-        </div>
+        </motion.div>
 
         <a
           href="#projects"
-          className="mt-9 hidden items-center gap-3 text-[0.72rem] tracking-[0.2em] text-white/60 uppercase transition-colors hover:text-white lg:inline-flex"
+          className="mt-10 hidden items-center gap-3 text-[0.72rem] tracking-[0.2em] text-white/60 uppercase transition-colors hover:text-white lg:inline-flex"
         >
           <ArrowDown className="size-3.5 animate-bounce" />
           {t(dict.hero.scrollCta)}

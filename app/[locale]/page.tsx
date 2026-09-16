@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site/header";
 import { Hero } from "@/components/site/hero";
+import { StatsBand } from "@/components/site/stats-band";
 import { FeaturedProjects } from "@/components/site/featured-projects";
 import { WhyUs } from "@/components/site/why-us";
 import { DevelopersStrip } from "@/components/site/developers-strip";
@@ -37,6 +38,7 @@ export default function Home() {
         {/* The hero search bar and the showcase grid share one filter state. */}
         <FilterProvider>
           <Hero />
+          <StatsBand />
           <FeaturedProjects />
         </FilterProvider>
 

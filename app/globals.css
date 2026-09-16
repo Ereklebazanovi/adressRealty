@@ -205,3 +205,172 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ===================================================================
+   INTRO — the mark drawing itself.
+
+   Deliberately unlayered so nothing in Tailwind's layers can outrank it,
+   and written entirely as keyframes so the plate still completes and
+   clears itself when the inline script is blocked or JS is off. The
+   script only decides whether to skip (repeat view in the session) and
+   holds the scroll while the plate is up.
+   =================================================================== */
+html.loader-busy,
+html.loader-busy body {
+  overflow: hidden;
+}
+
+.loader-skip .page-loader {
+  display: none;
+}
+
+.page-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background-color: var(--color-plate);
+  animation: loader-lift 0.9s cubic-bezier(0.76, 0, 0.24, 1) 2s forwards;
+}
+
+@keyframes loader-lift {
+  to {
+    transform: translateY(-101%);
+  }
+}
+
+.page-loader__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.75rem;
+  animation: loader-inner-out 0.45s ease-in 1.72s forwards;
+}
+
+@keyframes loader-inner-out {
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+/* The guide extends between the two control points first — dots marching
+   outward, which is what a construction line does. */
+.page-loader .mark-guide {
+  opacity: 0;
+  stroke-dashoffset: 48;
+  animation: mark-guide-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+}
+
+@keyframes mark-guide-in {
+  to {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Then the points land, with a little overshoot. */
+.page-loader .mark-node {
+  transform: scale(0);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mark-node-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+.page-loader .mark-node-a {
+  animation-delay: 0.5s;
+}
+.page-loader .mark-node-b {
+  animation-delay: 0.64s;
+}
+
+@keyframes mark-node-in {
+  to {
+    transform: scale(1);
+  }
+}
+
+/* Then the curve strokes itself along them. */
+.page-loader .mark-curve {
+  animation: mark-curve-draw 1.3s cubic-bezier(0.65, 0, 0.35, 1) 0.8s forwards;
+}
+
+@keyframes mark-curve-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.page-loader .mark-mid {
+  opacity: 0;
+  transform: scale(0.4);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mark-mid-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 1.5s forwards;
+}
+
+@keyframes mark-mid-in {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.page-loader__wordmark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--color-cream);
+}
+
+.page-loader__name {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1;
+  opacity: 0;
+  animation: loader-name-in 0.85s cubic-bezier(0.22, 1, 0.36, 1) 1.2s forwards;
+}
+
+/* The tracking settles rather than simply appearing — the wordmark arrives
+   the same way the curve does, by resolving into position. */
+@keyframes loader-name-in {
+  from {
+    opacity: 0;
+    letter-spacing: 0.6em;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    letter-spacing: 0.22em;
+    transform: none;
+  }
+}
+
+.page-loader__sub {
+  margin-top: 0.5rem;
+  font-size: 0.6rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.42em;
+  color: var(--color-brand-200);
+  opacity: 0;
+  animation: loader-sub-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1.42s forwards;
+}
+
+@keyframes loader-sub-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Without JS this is the only guard, so it has to cover the whole plate. */
+@media (prefers-reduced-motion: reduce) {
+  .page-loader {
+    display: none;
+  }
+}

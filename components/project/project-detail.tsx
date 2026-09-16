@@ -20,6 +20,7 @@ import {
 import { Gallery } from "./gallery";
 import { FloorPlans } from "./floor-plans";
 import { Parallax } from "@/components/ui/parallax";
+import { WordReveal } from "@/components/ui/word-reveal";
 import { Reveal } from "@/components/ui/reveal";
 import { useLocale } from "@/components/site/locale-context";
 import { dict, fill } from "@/lib/dictionary";
@@ -77,7 +78,7 @@ export function ProjectDetail({ project }: { project: Project }) {
             <div>
               <p className="eyebrow text-brand-700">{project.developer}</p>
               <h1 className="mt-5 font-display text-[2rem] leading-[1.14] font-normal tracking-[-0.012em] text-balance text-petrol sm:text-[2.8rem] sm:leading-[1.08] lg:text-[3.3rem]">
-                {project.name}
+                <WordReveal text={project.name} immediate delay={0.15} />
               </h1>
               <p className="mt-4 text-[0.95rem] text-petrol/75">
                 {city} · {t(project.district)}

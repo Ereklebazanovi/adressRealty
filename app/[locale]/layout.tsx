@@ -9,6 +9,8 @@ import {
   Playfair_Display,
 } from "next/font/google";
 import { LocaleProvider } from "@/components/site/locale-context";
+import { PageLoader } from "@/components/site/page-loader";
+import { ScrollRail } from "@/components/site/scroll-rail";
 import { ThemeProvider } from "@/components/site/theme-provider";
 import { isLocale, locales, localeMeta, pick } from "@/lib/i18n";
 import { site, siteMeta } from "@/lib/site";
@@ -123,7 +125,11 @@ export default async function LocaleLayout({
     >
       <body className="min-h-full flex flex-col bg-ivory font-sans">
         <ThemeProvider>
-          <LocaleProvider locale={locale}>{children}</LocaleProvider>
+          <LocaleProvider locale={locale}>
+            <PageLoader />
+            <ScrollRail />
+            {children}
+          </LocaleProvider>
         </ThemeProvider>
       </body>
     </html>
