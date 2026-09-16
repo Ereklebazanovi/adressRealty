@@ -1,30 +1,12 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { AnimatePresence, motion } from "motion/react";
 import { Moon, Sun } from "lucide-react";
 import { dict } from "@/lib/dictionary";
+import { useHydrated } from "@/lib/use-hydrated";
 import { cn } from "@/lib/utils";
 import { useLocale } from "./locale-context";
-
-/* Never fires — the store has no changes to report. It exists so the hook
-   can return a different value on the server than on the client. */
-const noopSubscribe = () => () => {};
-
-/**
- * False while rendering on the server and through the first client render,
- * true afterwards. useSyncExternalStore is the hydration-safe way to ask
- * this; the older `useState` + `useEffect` mount flag sets state inside an
- * effect, which React 19 flags.
- */
-function useHydrated() {
-  return useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
-}
 
 /**
  * The resolved theme is only knowable on the client, so the button holds its

@@ -80,7 +80,12 @@ export function SearchBar({ onDark = false }: { onDark?: boolean }) {
         <button
           type="button"
           onClick={goToResults}
-          className="mt-1 inline-flex items-center justify-center gap-2.5 rounded-xl bg-brand-600 px-7 py-3.5 text-[0.82rem] font-medium tracking-[0.05em] text-on-brand transition-colors duration-300 hover:bg-brand-700 sm:col-span-2 lg:col-span-1 lg:mt-0 lg:ml-1.5"
+          className={cn(
+            "mt-1 inline-flex items-center justify-center gap-2.5 rounded-xl px-7 py-3.5 text-[0.82rem] font-medium tracking-[0.05em] transition-colors duration-300 sm:col-span-2 lg:col-span-1 lg:mt-0 lg:ml-1.5",
+            onDark
+              ? "bg-brand-400 text-plate hover:bg-brand-300"
+              : "bg-brand-600 text-on-brand hover:bg-brand-700",
+          )}
         >
           <Search className="size-3.5" />
           {t(dict.search.submit)}

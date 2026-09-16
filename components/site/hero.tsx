@@ -73,6 +73,11 @@ export function Hero() {
       <div className="absolute inset-0 -z-10 bg-gradient-to-b from-plate/80 via-plate/20 to-plate/90" />
       <div className="absolute inset-0 -z-10 bg-[radial-gradient(115%_85%_at_50%_42%,transparent_28%,rgba(4,8,8,0.62)_100%)]" />
 
+      {/* The plate dissolves into the page rather than ending on a ruled
+          edge. `to-ivory` is the ground token, so this lands on paper in
+          light and on graphite in dark without a second rule. */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-24 bg-gradient-to-b from-transparent to-ivory sm:h-32" />
+
       {/*
        * The hero carries four things and nothing else. The three figures that
        * used to sit here moved into their own band below: stacked with the
@@ -81,7 +86,7 @@ export function Hero() {
        */}
       <motion.div
         style={reduce ? undefined : { opacity: fade }}
-        className="mx-auto w-full max-w-7xl px-5 pt-40 pb-16 sm:px-6 sm:pb-20 lg:pb-24"
+        className="mx-auto w-full max-w-7xl px-5 pt-40 pb-32 sm:px-6 sm:pb-36 lg:pb-40"
       >
         <motion.div
           initial={{ opacity: 0 }}

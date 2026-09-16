@@ -22,12 +22,12 @@ export function DevelopersStrip() {
 
       <Reveal
         delay={1}
-        className="mt-12 grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3 lg:grid-cols-6"
+        className="mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-rule bg-rule sm:grid-cols-3 lg:grid-cols-6"
       >
         {developers.map((name) => (
           <div
             key={name}
-            className="flex items-center justify-center text-center text-[0.74rem] font-medium tracking-[0.2em] text-petrol/70 transition-colors duration-500 hover:text-petrol/85"
+            className="flex min-h-24 items-center justify-center bg-surface px-3 text-center text-[0.74rem] font-medium tracking-[0.2em] text-petrol/70 transition-colors duration-500 hover:bg-surface-2 hover:text-petrol"
           >
             {name}
           </div>

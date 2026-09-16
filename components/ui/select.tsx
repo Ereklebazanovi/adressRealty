@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, ChevronDown } from "lucide-react";
+import { useHydrated } from "@/lib/use-hydrated";
 import { cn } from "@/lib/utils";
 
 export type SelectOption = { value: string; label: string };
@@ -18,10 +20,30 @@ type SelectProps<T extends string> = {
   onDark?: boolean;
 };
 
+type Anchor = {
+  left: number;
+  width: number;
+  top: number;
+  maxHeight: number;
+  up: boolean;
+};
+
+/** Roughly one row, used only to guess whether the list fits below. */
+const ROW = 42;
+const GAP = 8;
+
 /**
  * Native <select> cannot be styled to match these surfaces, so this is a
  * light listbox with the keyboard behaviour that matters: Escape closes,
  * arrows move, Enter commits, outside click dismisses.
+ *
+ * The panel goes through a portal into <body> rather than being positioned
+ * inside the trigger. An absolutely-positioned panel is clipped by any
+ * ancestor with `overflow: hidden` — and the hero has to clip, because the
+ * video plate scales inside it — and it is also trapped in that section's
+ * stacking context, so it paints underneath whatever section follows. A
+ * portal has neither problem, and it is the only fix that keeps working as
+ * sections are added or reordered.
  *
  * `onDark` exists because one instance sits on the hero video rather than on
  * the page ground. That plate does not follow the theme, so those colours are
@@ -38,25 +60,66 @@ export function Select<T extends string>({
 }: SelectProps<T>) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const ref = useRef<HTMLDivElement>(null);
+  const [anchor, setAnchor] = useState<Anchor | null>(null);
+
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const listboxId = useId();
+  const hydrated = useHydrated();
 
   const selected = options.find((o) => o.value === value) ?? options[0];
 
-  // Only the outside-click subscription belongs in an effect. The highlighted
-  // row is seeded in the open handler instead, so no render cascades here.
+  /**
+   * Measures the trigger and decides which way the panel opens. Flipping up
+   * matters most for the field sitting lowest on the hero, where there is
+   * often no room below at all.
+   */
+  const measure = useCallback(() => {
+    const el = triggerRef.current;
+    if (!el) return;
+
+    const r = el.getBoundingClientRect();
+    const wanted = Math.min(options.length * ROW + 12, 320);
+    const below = window.innerHeight - r.bottom - GAP * 2;
+    const above = r.top - GAP * 2;
+    const up = below < wanted && above > below;
+
+    setAnchor({
+      left: r.left,
+      width: r.width,
+      top: up ? r.top - GAP : r.bottom + GAP,
+      maxHeight: Math.max(140, Math.min(wanted, up ? above : below)),
+      up,
+    });
+  }, [options.length]);
+
+  // Only the subscriptions belong in an effect; the first measurement is
+  // taken in the open handler, where the layout has already settled.
   useEffect(() => {
     if (!open) return;
 
     const onPointerDown = (event: MouseEvent) => {
-      if (!ref.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (triggerRef.current?.contains(target)) return;
+      if (listRef.current?.contains(target)) return;
+      setOpen(false);
     };
+    const reposition = () => measure();
+
     document.addEventListener("mousedown", onPointerDown);
-    return () => document.removeEventListener("mousedown", onPointerDown);
-  }, [open]);
+    // Capture phase, so the panel also tracks scrolling containers.
+    window.addEventListener("scroll", reposition, true);
+    window.addEventListener("resize", reposition);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("scroll", reposition, true);
+      window.removeEventListener("resize", reposition);
+    };
+  }, [open, measure]);
 
   const openMenu = () => {
     setActive(Math.max(0, options.findIndex((o) => o.value === value)));
+    measure();
     setOpen(true);
   };
 
@@ -65,11 +128,78 @@ export function Select<T extends string>({
     if (!option) return;
     onChange(option.value as T);
     setOpen(false);
+    triggerRef.current?.focus();
   };
 
+  /** Moves the highlight and keeps it inside the scroll box, synchronously. */
+  const move = (delta: number) => {
+    const next = (active + delta + options.length) % options.length;
+    setActive(next);
+    listRef.current
+      ?.querySelector(`[data-index="${next}"]`)
+      ?.scrollIntoView({ block: "nearest" });
+  };
+
+  const panel = anchor ? (
+    <motion.ul
+      ref={listRef}
+      id={listboxId}
+      role="listbox"
+      aria-label={label}
+      initial={{ opacity: 0, y: anchor.up ? 6 : -6, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: anchor.up ? 6 : -6, scale: 0.98 }}
+      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+      style={{
+        position: "fixed",
+        left: anchor.left,
+        width: anchor.width,
+        top: anchor.top,
+        maxHeight: anchor.maxHeight,
+        translate: anchor.up ? "0 -100%" : undefined,
+      }}
+      className={cn(
+        "z-80 overflow-y-auto overscroll-contain rounded-xl border p-1.5 backdrop-blur-xl",
+        onDark
+          ? "border-white/15 bg-plate/95 shadow-[0_22px_48px_-20px_rgba(0,0,0,0.75)]"
+          : "border-rule bg-surface/97 shadow-[0_22px_48px_-20px_rgba(40,28,18,0.26)]",
+      )}
+    >
+      {options.map((option, index) => {
+        const isSelected = option.value === value;
+        return (
+          <li key={option.value} role="option" aria-selected={isSelected}>
+            <button
+              type="button"
+              data-index={index}
+              onClick={() => commit(index)}
+              onMouseEnter={() => setActive(index)}
+              className={cn(
+                "flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-[0.85rem] transition-colors duration-200",
+                onDark
+                  ? isSelected
+                    ? "text-brand-200"
+                    : "text-white/80"
+                  : isSelected
+                    ? "text-brand-600"
+                    : "text-petrol/80",
+                active === index &&
+                  (onDark ? "bg-white/10" : "bg-petrol/[0.05]"),
+              )}
+            >
+              {option.label}
+              {isSelected && <Check className="size-3.5 shrink-0" />}
+            </button>
+          </li>
+        );
+      })}
+    </motion.ul>
+  ) : null;
+
   return (
-    <div ref={ref} className={cn("relative", className)}>
+    <div className={cn("relative", className)}>
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={(event) => {
@@ -77,11 +207,7 @@ export function Select<T extends string>({
           if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             event.preventDefault();
             if (!open) return openMenu();
-            setActive((i) =>
-              event.key === "ArrowDown"
-                ? (i + 1) % options.length
-                : (i - 1 + options.length) % options.length,
-            );
+            move(event.key === "ArrowDown" ? 1 : -1);
           }
           if (open && (event.key === "Enter" || event.key === " ")) {
             event.preventDefault();
@@ -128,53 +254,11 @@ export function Select<T extends string>({
         </span>
       </button>
 
-      <AnimatePresence>
-        {open && (
-          <motion.ul
-            id={listboxId}
-            role="listbox"
-            aria-label={label}
-            initial={{ opacity: 0, y: -6, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.98 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className={cn(
-              "absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-xl border p-1.5 backdrop-blur-xl",
-              onDark
-                ? "border-white/15 bg-plate/95 shadow-[0_22px_48px_-20px_rgba(0,0,0,0.75)]"
-                : "border-rule bg-surface/97 shadow-[0_22px_48px_-20px_rgba(40,28,18,0.26)]",
-            )}
-          >
-            {options.map((option, index) => {
-              const isSelected = option.value === value;
-              return (
-                <li key={option.value} role="option" aria-selected={isSelected}>
-                  <button
-                    type="button"
-                    onClick={() => commit(index)}
-                    onMouseEnter={() => setActive(index)}
-                    className={cn(
-                      "flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-[0.85rem] transition-colors duration-200",
-                      onDark
-                        ? isSelected
-                          ? "text-brand-200"
-                          : "text-white/80"
-                        : isSelected
-                          ? "text-brand-600"
-                          : "text-petrol/80",
-                      active === index &&
-                        (onDark ? "bg-white/10" : "bg-petrol/[0.05]"),
-                    )}
-                  >
-                    {option.label}
-                    {isSelected && <Check className="size-3.5 shrink-0" />}
-                  </button>
-                </li>
-              );
-            })}
-          </motion.ul>
+      {hydrated &&
+        createPortal(
+          <AnimatePresence>{open && panel}</AnimatePresence>,
+          document.body,
         )}
-      </AnimatePresence>
     </div>
   );
 }

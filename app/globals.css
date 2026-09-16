@@ -17,7 +17,7 @@
      --------------------------------------------------------------- */
   --color-ivory: #f7f4ef;
   --color-surface: #ffffff;
-  --color-surface-2: #faf8f5;
+  --color-surface-2: #f1ece3;
 
   /* Deep petrol, never black. Petrol sits near opposite terracotta on the
      wheel, so the accent has something to push against.
@@ -63,7 +63,7 @@
 .dark {
   --color-ivory: #0f1318;
   --color-surface: #161c23;
-  --color-surface-2: #121820;
+  --color-surface-2: #090c10;
   --color-petrol: #f3f1ed;
   --color-rule: #273039;
 
