@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { motion } from "motion/react";
 import { ArrowUpRight, Info } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
@@ -19,9 +18,17 @@ import {
 } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
-export function FloorPlans({ project }: { project: Project }) {
+export function FloorPlans({
+  project,
+  activeIndex,
+  onSelect,
+}: {
+  project: Project;
+  /** Owned by ProjectDetail, which also feeds the docked enquiry bar. */
+  activeIndex: number;
+  onSelect: (index: number) => void;
+}) {
   const { t } = useLocale();
-  const [activeIndex, setActiveIndex] = useState(0);
 
   const plan = project.plans[activeIndex];
   const unitLabel = t(unitTypeLabels[plan.type]);
@@ -50,7 +57,7 @@ export function FloorPlans({ project }: { project: Project }) {
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setActiveIndex(index)}
+              onClick={() => onSelect(index)}
               className={cn(
                 "relative rounded-xl border px-4 py-2.5 text-[0.82rem] transition-colors duration-300",
                 active

@@ -1,6 +1,6 @@
 "use client";
 
-import { ViewTransition } from "react";
+import { useState, ViewTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Gallery } from "./gallery";
 import { FloorPlans } from "./floor-plans";
+import { ContactBar } from "./contact-bar";
 import { Parallax } from "@/components/ui/parallax";
 import { WordReveal } from "@/components/ui/word-reveal";
 import { Reveal } from "@/components/ui/reveal";
@@ -50,6 +51,10 @@ const amenityIcons: Record<Amenity, typeof Waves> = {
 
 export function ProjectDetail({ project }: { project: Project }) {
   const { t, locale } = useLocale();
+
+  // Held here rather than inside FloorPlans so the docked bar can quote the
+  // layout the visitor is currently looking at.
+  const [activePlan, setActivePlan] = useState(0);
 
   const city = t(cityLabels[project.city]);
   const handover = project.handover
@@ -205,10 +210,19 @@ export function ProjectDetail({ project }: { project: Project }) {
         <Reveal>
           <SectionLabel text={t(dict.detail.plansHeading)} />
           <div className="mt-10">
-            <FloorPlans project={project} />
+            <FloorPlans
+              project={project}
+              activeIndex={activePlan}
+              onSelect={setActivePlan}
+            />
           </div>
         </Reveal>
       </section>
+
+      <ContactBar
+        project={project}
+        plan={project.plans[activePlan] ?? project.plans[0]}
+      />
     </>
   );
 }
