@@ -1,19 +1,22 @@
+"use client";
+
 import { Reveal } from "@/components/ui/reveal";
 import { developers } from "@/lib/data";
+import { dict } from "@/lib/dictionary";
+import { useLocale } from "./locale-context";
 
 export function DevelopersStrip() {
+  const { t } = useLocale();
+
   return (
     <section
       id="developers"
       className="mx-auto w-full max-w-7xl px-5 py-20 sm:px-6 lg:py-24"
     >
       <Reveal className="text-center">
-        <span className="eyebrow text-white/35">
-          Trusted Development Partners
-        </span>
+        <span className="eyebrow text-white/35">{t(dict.developers.eyebrow)}</span>
         <p className="mx-auto mt-5 max-w-lg text-[0.88rem] leading-relaxed text-white/45">
-          ვმუშაობთ საქართველოს წამყვან დეველოპერულ კომპანიებთან პირდაპირი
-          პარტნიორული ხელშეკრულებებით.
+          {t(dict.developers.description)}
         </p>
       </Reveal>
 

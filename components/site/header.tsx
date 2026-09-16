@@ -5,13 +5,16 @@ import { AnimatePresence, motion } from "motion/react";
 import { Menu, Phone, X } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
-import { locales, nav, site, type LocaleCode } from "@/lib/site";
+import { useLocale } from "./locale-context";
+import { dict } from "@/lib/dictionary";
+import { locales, localeMeta, type Locale } from "@/lib/i18n";
+import { nav, site, whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 export function SiteHeader() {
+  const { t, locale, setLocale } = useLocale();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [locale, setLocale] = useState<LocaleCode>("ge");
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -27,6 +30,8 @@ export function SiteHeader() {
       document.body.style.overflow = "";
     };
   }, [menuOpen]);
+
+  const whatsappHref = whatsappLink(t(dict.contact.enquiry));
 
   return (
     <>
@@ -48,21 +53,23 @@ export function SiteHeader() {
                 href={item.href}
                 className="group relative text-[0.82rem] tracking-[0.06em] text-white/65 transition-colors duration-300 hover:text-white"
               >
-                {item.label}
+                {t(item.label)}
                 <span className="absolute -bottom-1.5 left-0 h-px w-0 bg-brand-400 transition-all duration-400 group-hover:w-full" />
               </a>
             ))}
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            {/* Five locales are too wide for the bar below lg, where the same
+                switcher sits inside the overlay menu instead. */}
             <LocaleSwitcher
               value={locale}
               onChange={setLocale}
-              className="hidden sm:flex"
+              className="hidden lg:flex"
             />
 
             <a
-              href={site.whatsappWithText}
+              href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
               className="hidden items-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-[0.8rem] font-medium tracking-wide text-cream transition-all duration-300 hover:bg-brand-400 hover:shadow-[0_10px_30px_-8px_rgba(193,94,54,0.7)] sm:inline-flex"
@@ -74,7 +81,7 @@ export function SiteHeader() {
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
-              aria-label="მენიუს გახსნა"
+              aria-label={t(dict.header.openMenu)}
               className="inline-flex size-10 items-center justify-center rounded-xl border border-white/10 text-white/80 transition-colors hover:border-white/25 hover:text-white lg:hidden"
             >
               <Menu className="size-5" />
@@ -92,20 +99,20 @@ export function SiteHeader() {
             transition={{ duration: 0.3 }}
             className="fixed inset-0 z-60 bg-ink-950/97 backdrop-blur-xl lg:hidden"
           >
-            <div className="flex h-full flex-col px-6 pt-6 pb-10">
+            <div className="flex h-full flex-col overflow-y-auto px-6 pt-6 pb-10">
               <div className="flex items-center justify-between">
                 <Logo markSize={38} />
                 <button
                   type="button"
                   onClick={() => setMenuOpen(false)}
-                  aria-label="მენიუს დახურვა"
+                  aria-label={t(dict.header.closeMenu)}
                   className="inline-flex size-10 items-center justify-center rounded-xl border border-white/10 text-white/80 transition-colors hover:border-white/25 hover:text-white"
                 >
                   <X className="size-5" />
                 </button>
               </div>
 
-              <nav className="mt-14 flex flex-col gap-1">
+              <nav className="mt-12 flex flex-col gap-1">
                 {nav.map((item, i) => (
                   <motion.a
                     key={item.href}
@@ -116,25 +123,25 @@ export function SiteHeader() {
                     transition={{ delay: 0.06 * i + 0.1, duration: 0.45 }}
                     className="border-b border-white/[0.07] py-5 font-display text-3xl text-white/90 transition-colors hover:text-brand-300"
                   >
-                    {item.label}
+                    {t(item.label)}
                   </motion.a>
                 ))}
               </nav>
 
-              <div className="mt-auto space-y-4">
+              <div className="mt-auto space-y-4 pt-10">
                 <LocaleSwitcher
                   value={locale}
                   onChange={setLocale}
-                  className="w-fit"
+                  className="w-full justify-between"
                 />
                 <a
-                  href={site.whatsappWithText}
+                  href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center justify-center gap-2.5 rounded-xl bg-brand-500 px-5 py-4 font-medium text-cream"
                 >
                   <WhatsAppIcon className="size-5" />
-                  WhatsApp კონსულტაცია
+                  {t(dict.header.whatsappConsult)}
                 </a>
                 <a
                   href={site.phoneHref}
@@ -157,38 +164,41 @@ function LocaleSwitcher({
   onChange,
   className,
 }: {
-  value: LocaleCode;
-  onChange: (code: LocaleCode) => void;
+  value: Locale;
+  onChange: (code: Locale) => void;
   className?: string;
 }) {
+  const { t } = useLocale();
+
   return (
     <div
+      role="group"
+      aria-label={t(dict.header.language)}
       className={cn(
-        "items-center gap-0.5 rounded-xl border border-white/10 p-0.5",
+        "flex items-center gap-0.5 rounded-xl border border-white/10 p-0.5",
         className,
       )}
     >
-      {locales.map((item) => (
+      {locales.map((code) => (
         <button
-          key={item.code}
+          key={code}
           type="button"
-          onClick={() => onChange(item.code)}
-          aria-pressed={value === item.code}
+          onClick={() => onChange(code)}
+          aria-pressed={value === code}
+          title={localeMeta[code].endonym}
           className={cn(
             "relative rounded-lg px-2.5 py-1.5 text-[0.7rem] font-medium tracking-[0.1em] transition-colors duration-300",
-            value === item.code
-              ? "text-cream"
-              : "text-white/45 hover:text-white/80",
+            value === code ? "text-cream" : "text-white/45 hover:text-white/80",
           )}
         >
-          {value === item.code && (
+          {value === code && (
             <motion.span
               layoutId="locale-pill"
               transition={{ type: "spring", stiffness: 400, damping: 34 }}
               className="absolute inset-0 rounded-lg bg-white/10"
             />
           )}
-          <span className="relative">{item.label}</span>
+          <span className="relative">{localeMeta[code].label}</span>
         </button>
       ))}
     </div>

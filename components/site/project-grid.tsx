@@ -4,11 +4,14 @@ import { useMemo } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { RotateCcw, SearchX } from "lucide-react";
 import { priceOptions, projects } from "@/lib/data";
+import { dict, fill } from "@/lib/dictionary";
 import { useFilters } from "./filter-context";
+import { useLocale } from "./locale-context";
 import { ProjectCard } from "./project-card";
 
 export function ProjectGrid() {
   const { filters, reset, isFiltered } = useFilters();
+  const { t } = useLocale();
 
   const visible = useMemo(() => {
     const band =
@@ -27,19 +30,20 @@ export function ProjectGrid() {
     <>
       <div className="mt-12 flex items-center justify-between gap-4 border-b border-white/8 pb-5">
         <p className="text-[0.8rem] text-white/45">
-          ნაპოვნია{" "}
-          <span className="text-white/85">{visible.length}</span>{" "}
-          {visible.length === 1 ? "პროექტი" : "პროექტი"} {projects.length}-დან
+          {fill(t(dict.projects.found), {
+            n: visible.length,
+            total: projects.length,
+          })}
         </p>
 
         {isFiltered && (
           <button
             type="button"
             onClick={reset}
-            className="inline-flex items-center gap-2 text-[0.78rem] text-white/50 transition-colors hover:text-brand-200"
+            className="inline-flex shrink-0 items-center gap-2 text-[0.78rem] text-white/50 transition-colors hover:text-brand-200"
           >
             <RotateCcw className="size-3.5" />
-            ფილტრის გასუფთავება
+            {t(dict.projects.clearFilter)}
           </button>
         )}
       </div>
@@ -59,7 +63,7 @@ export function ProjectGrid() {
                 exit={{ opacity: 0, scale: 0.97 }}
                 transition={{
                   duration: 0.55,
-                  delay: index * 0.08,
+                  delay: Math.min(index, 3) * 0.08,
                   ease: [0.22, 1, 0.36, 1],
                 }}
               >
@@ -72,11 +76,10 @@ export function ProjectGrid() {
         <div className="mt-10 flex flex-col items-center rounded-2xl border border-dashed border-white/12 px-6 py-20 text-center">
           <SearchX className="size-7 text-white/25" />
           <p className="mt-5 font-display text-xl text-white/85">
-            ამ პარამეტრებით პროექტი ვერ მოიძებნა
+            {t(dict.projects.emptyTitle)}
           </p>
           <p className="mt-2.5 max-w-sm text-[0.85rem] leading-relaxed text-white/45">
-            პორტფელის დიდი ნაწილი დახურულია და საიტზე არ ქვეყნდება. მოგვწერეთ და
-            თქვენს ბიუჯეტზე მორგებულ ვარიანტებს გამოგიგზავნით.
+            {t(dict.projects.emptyBody)}
           </p>
           <button
             type="button"
@@ -84,7 +87,7 @@ export function ProjectGrid() {
             className="mt-7 inline-flex items-center gap-2 rounded-xl border border-white/12 px-5 py-3 text-[0.82rem] text-white/80 transition-colors hover:border-white/25 hover:text-white"
           >
             <RotateCcw className="size-3.5" />
-            ყველა პროექტის ჩვენება
+            {t(dict.projects.showAll)}
           </button>
         </div>
       )}

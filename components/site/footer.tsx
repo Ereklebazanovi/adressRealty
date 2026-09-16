@@ -1,9 +1,15 @@
+"use client";
+
 import { Mail, MapPin, Phone } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
-import { nav, site } from "@/lib/site";
+import { dict, fill } from "@/lib/dictionary";
+import { nav, site, whatsappLink } from "@/lib/site";
+import { useLocale } from "./locale-context";
 
 export function SiteFooter() {
+  const { t } = useLocale();
+
   return (
     <footer className="border-t border-white/8 bg-ink-900/50">
       <div className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-6 lg:py-20">
@@ -11,27 +17,29 @@ export function SiteFooter() {
           <div>
             <Logo markSize={42} />
             <p className="mt-6 max-w-sm text-[0.85rem] leading-relaxed text-white/45">
-              ბუტიკური საინვესტიციო სააგენტო. შერჩეული ელიტური პროექტები
-              თბილისსა და ბათუმში — პირდაპირი ფასებით და სრული იურიდიული
-              თანხლებით.
+              {t(dict.footer.about)}
             </p>
           </div>
 
           <nav className="flex flex-col gap-3.5">
-            <p className="eyebrow mb-1.5 text-white/30">ნავიგაცია</p>
+            <p className="eyebrow mb-1.5 text-white/30">
+              {t(dict.footer.navHeading)}
+            </p>
             {nav.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
                 className="w-fit text-[0.85rem] text-white/55 transition-colors hover:text-brand-200"
               >
-                {item.label}
+                {t(item.label)}
               </a>
             ))}
           </nav>
 
           <div className="flex flex-col gap-3.5">
-            <p className="eyebrow mb-1.5 text-white/30">კონტაქტი</p>
+            <p className="eyebrow mb-1.5 text-white/30">
+              {t(dict.footer.contactHeading)}
+            </p>
 
             <a
               href={site.phoneHref}
@@ -42,7 +50,7 @@ export function SiteFooter() {
             </a>
 
             <a
-              href={site.whatsappWithText}
+              href={whatsappLink(t(dict.contact.enquiry))}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex w-fit items-center gap-2.5 text-[0.85rem] text-white/55 transition-colors hover:text-brand-200"
@@ -61,14 +69,16 @@ export function SiteFooter() {
 
             <p className="inline-flex items-center gap-2.5 text-[0.85rem] text-white/45">
               <MapPin className="size-3.5 shrink-0" />
-              {site.addressKa}
+              {t(dict.footer.location)}
             </p>
           </div>
         </div>
 
         <div className="mt-14 flex flex-col-reverse gap-4 border-t border-white/8 pt-7 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[0.75rem] text-white/30">
-            © {new Date().getFullYear()} {site.name}. ყველა უფლება დაცულია.
+          {/* The page is prerendered at build time, so the year can differ from
+              the visitor's clock across a New Year boundary. */}
+          <p className="text-[0.75rem] text-white/30" suppressHydrationWarning>
+            {fill(t(dict.footer.rights), { year: new Date().getFullYear() })}
           </p>
           <p className="text-[0.75rem] tracking-[0.12em] text-white/30">
             {site.domain}

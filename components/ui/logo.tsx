@@ -1,7 +1,11 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/site/locale-context";
+import { dict } from "@/lib/dictionary";
 import { site } from "@/lib/site";
+import { cn } from "@/lib/utils";
 
 /**
  * The supplied artwork is an icon-only mark with no wordmark, so the company
@@ -14,10 +18,12 @@ export function Logo({
   className?: string;
   markSize?: number;
 }) {
+  const { t } = useLocale();
+
   return (
     <Link
       href="/"
-      aria-label={`${site.name} — მთავარი გვერდი`}
+      aria-label={`${site.name} — ${t(dict.header.home)}`}
       className={cn("group flex items-center gap-3", className)}
     >
       <Image

@@ -5,13 +5,15 @@ import {
   Noto_Serif_Georgian,
   Playfair_Display,
 } from "next/font/google";
-import { site } from "@/lib/site";
+import { defaultLocale, localeMeta, pick } from "@/lib/i18n";
+import { site, siteMeta } from "@/lib/site";
 import "./globals.css";
 
 /*
- * Latin/Cyrillic comes from Inter and Playfair; Georgian glyphs are missing
- * from both, so the Noto Georgian families sit next in each stack and the
- * browser falls back per glyph. See --font-sans / --font-display in globals.css.
+ * Latin (including Azerbaijani ə and Turkish ı/ğ/ş, both inside latin-ext)
+ * and Cyrillic come from Inter and Playfair. Neither covers Georgian, so the
+ * Noto Georgian families sit next in each stack and the browser falls back
+ * per glyph. See --font-sans / --font-display in globals.css.
  */
 const inter = Inter({
   variable: "--font-inter",
@@ -37,35 +39,37 @@ const georgianSerif = Noto_Serif_Georgian({
   display: "swap",
 });
 
+/*
+ * The <head> is produced before a visitor picks a language, so it carries the
+ * default locale. Per-locale metadata and hreflang alternates arrive with
+ * URL-level localization (/az, /tr, /en, /ka, /ru) in the next phase.
+ */
+const title = pick(siteMeta.title, defaultLocale);
+const description = pick(siteMeta.description, defaultLocale);
+
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
-  title: {
-    default: `${site.name} — ${site.taglineKa}`,
-    template: `%s · ${site.name}`,
-  },
-  description: site.description,
+  title: { default: title, template: `%s · ${site.name}` },
+  description,
   keywords: [
-    "უძრავი ქონება",
-    "ინვესტიცია",
-    "თბილისი",
-    "ბათუმი",
     "Address Realty",
+    "daşınmaz əmlak Gürcüstan",
+    "Gürcistan gayrimenkul yatırım",
     "real estate Georgia",
     "property investment Tbilisi",
+    "Batumi investment",
+    "недвижимость Грузия",
+    "უძრავი ქონება ინვესტიცია",
   ],
   openGraph: {
     type: "website",
-    locale: "ka_GE",
+    locale: localeMeta[defaultLocale].htmlLang,
     url: site.url,
     siteName: site.name,
-    title: `${site.name} — ${site.tagline}`,
-    description: site.description,
+    title,
+    description,
   },
-  twitter: {
-    card: "summary_large_image",
-    title: `${site.name} — ${site.tagline}`,
-    description: site.description,
-  },
+  twitter: { card: "summary_large_image", title, description },
   robots: { index: true, follow: true },
 };
 
@@ -77,7 +81,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="ka"
+      // Server-rendered in the default locale; LocaleProvider rewrites this
+      // attribute when the visitor switches language.
+      lang={localeMeta[defaultLocale].htmlLang}
       // Next.js 16 no longer overrides scroll-behavior during navigation
       // unless this attribute is present.
       data-scroll-behavior="smooth"

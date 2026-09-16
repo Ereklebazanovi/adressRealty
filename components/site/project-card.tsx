@@ -1,21 +1,39 @@
+"use client";
+
 import Image from "next/image";
 import { ArrowUpRight, CalendarDays, TrendingUp } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
-import { site } from "@/lib/site";
+import { useLocale } from "./locale-context";
+import { dict, fill } from "@/lib/dictionary";
+import { formatHandover } from "@/lib/i18n";
+import { whatsappLink } from "@/lib/site";
 import { formatAmount } from "@/lib/utils";
-import type { Project } from "@/lib/data";
+import {
+  cityLabels,
+  statusLabels,
+  unitTypeLabels,
+  type Project,
+} from "@/lib/data";
 
 export function ProjectCard({ project }: { project: Project }) {
-  const enquiry = `${site.whatsapp}?text=${encodeURIComponent(
-    `გამარჯობა! დამაინტერესა პროექტი "${project.name}" (${project.cityLabel}). შეგიძლიათ გამომიგზავნოთ დეტალები და თავისუფალი ლოტები?`,
-  )}`;
+  const { t } = useLocale();
+
+  const city = t(cityLabels[project.city]);
+
+  const enquiry = whatsappLink(
+    fill(t(dict.card.enquiry), { project: project.name, city }),
+  );
+
+  const handover = project.handover
+    ? formatHandover(t(dict.card.handover), project.handover)
+    : t(dict.card.delivered);
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-ink-850 transition-all duration-500 hover:border-white/20 hover:shadow-[0_32px_70px_-32px_rgba(0,0,0,0.95)]">
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-ink-850 transition-all duration-500 hover:border-white/20 hover:shadow-[0_32px_70px_-32px_rgba(0,0,0,0.95)]">
       <div className="relative aspect-4/5 overflow-hidden">
         <Image
           src={project.image}
-          alt={project.imageAlt}
+          alt={t(project.imageAlt)}
           fill
           sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
           className="object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.06]"
@@ -31,7 +49,7 @@ export function ProjectCard({ project }: { project: Project }) {
                   : "size-1.5 rounded-full bg-white/70"
               }
             />
-            {project.statusLabel}
+            {t(statusLabels[project.status])}
           </span>
 
           <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-500/30 bg-brand-500/15 px-3 py-1.5 text-[0.68rem] font-medium tracking-[0.04em] text-brand-100 backdrop-blur-md">
@@ -46,14 +64,16 @@ export function ProjectCard({ project }: { project: Project }) {
             {project.name}
           </h3>
           <p className="mt-2 text-[0.8rem] text-white/55">
-            {project.cityLabel} · {project.district}
+            {city} · {t(project.district)}
           </p>
         </div>
       </div>
 
       <div className="flex flex-1 flex-col p-5">
         <div>
-          <span className="eyebrow text-white/35">საწყისი ფასი</span>
+          <span className="eyebrow text-white/35">
+            {t(dict.card.startingPrice)}
+          </span>
           <div className="mt-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="font-display text-[1.6rem] leading-none text-white">
               ${formatAmount(project.priceUsd)}
@@ -63,7 +83,10 @@ export function ProjectCard({ project }: { project: Project }) {
             </span>
           </div>
           <p className="mt-2 text-[0.75rem] text-white/35">
-            ${formatAmount(project.pricePerSqmUsd)} / მ²-დან
+            {fill(t(dict.card.perSqm), {
+              v: `$${formatAmount(project.pricePerSqmUsd)}`,
+            })}{" "}
+            · {fill(t(dict.card.minArea), { v: project.minAreaSqm })}
           </p>
         </div>
 
@@ -75,7 +98,7 @@ export function ProjectCard({ project }: { project: Project }) {
               key={type}
               className="rounded-lg border border-white/10 px-2.5 py-1 text-[0.72rem] text-white/60"
             >
-              {type}
+              {t(unitTypeLabels[type])}
             </span>
           ))}
         </div>
@@ -83,8 +106,8 @@ export function ProjectCard({ project }: { project: Project }) {
         <p className="mt-4 flex items-start gap-2 text-[0.78rem] leading-relaxed text-white/45">
           <CalendarDays className="mt-0.5 size-3.5 shrink-0 text-brand-400/80" />
           <span>
-            <span className="text-white/65">{project.delivery}</span>
-            <span className="mt-1 block">{project.highlight}</span>
+            <span className="text-white/65">{handover}</span>
+            <span className="mt-1 block">{t(project.highlight)}</span>
           </span>
         </p>
 
@@ -95,8 +118,8 @@ export function ProjectCard({ project }: { project: Project }) {
           className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-white/12 px-4 py-3.5 text-[0.82rem] text-white/85 transition-all duration-300 hover:border-brand-500/50 hover:bg-brand-500/10 hover:text-white"
         >
           <span className="inline-flex items-center gap-2.5">
-            <WhatsAppIcon className="size-4 text-brand-300" />
-            თავისუფალი ლოტების ნახვა
+            <WhatsAppIcon className="size-4 shrink-0 text-brand-300" />
+            {t(dict.card.cta)}
           </span>
           <ArrowUpRight className="size-4 shrink-0 text-white/40 transition-transform duration-300 group-hover:translate-x-0.5" />
         </a>

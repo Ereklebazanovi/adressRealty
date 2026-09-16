@@ -3,10 +3,13 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
-import { site } from "@/lib/site";
+import { dict } from "@/lib/dictionary";
+import { whatsappLink } from "@/lib/site";
+import { useLocale } from "./locale-context";
 
 /** Mobile-only shortcut; appears once the hero has scrolled away. */
 export function WhatsAppFab() {
+  const { t } = useLocale();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -20,10 +23,10 @@ export function WhatsAppFab() {
     <AnimatePresence>
       {visible && (
         <motion.a
-          href={site.whatsappWithText}
+          href={whatsappLink(t(dict.contact.enquiry))}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="WhatsApp კონსულტაცია"
+          aria-label={t(dict.header.whatsappConsult)}
           initial={{ opacity: 0, scale: 0.8, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.8, y: 12 }}

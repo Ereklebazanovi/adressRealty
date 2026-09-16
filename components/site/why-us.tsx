@@ -1,7 +1,11 @@
+"use client";
+
 import { LineChart, Percent, Scale, Tag } from "lucide-react";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Reveal } from "@/components/ui/reveal";
 import { advantages, metrics } from "@/lib/data";
+import { dict } from "@/lib/dictionary";
+import { useLocale } from "./locale-context";
 
 const icons = {
   percent: Percent,
@@ -11,6 +15,8 @@ const icons = {
 } as const;
 
 export function WhyUs() {
+  const { t } = useLocale();
+
   return (
     <section
       id="investment"
@@ -18,9 +24,9 @@ export function WhyUs() {
     >
       <div className="mx-auto w-full max-w-7xl px-5 py-24 sm:px-6 lg:py-32">
         <SectionHeading
-          eyebrow="Why Address Realty"
-          title="ჩვენ ბროკერი ვართ, დეველოპერი არა — და ეს თქვენს სასარგებლოდ მუშაობს"
-          description="ჩვენ არ გვაქვს საკუთარი კორპუსი, რომელიც უნდა გავყიდოთ. ამიტომ ვირჩევთ იმას, რაც ინვესტორისთვის ყველაზე ჯანსაღია, და არა იმას, რაც ჩვენს საწყობშია."
+          eyebrow={t(dict.why.eyebrow)}
+          title={t(dict.why.title)}
+          description={t(dict.why.description)}
         />
 
         <div className="mt-16 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/8 sm:grid-cols-2">
@@ -28,7 +34,7 @@ export function WhyUs() {
             const Icon = icons[item.icon];
             return (
               <Reveal
-                key={item.title}
+                key={item.icon}
                 delay={index}
                 className="bg-ink-850 p-7 transition-colors duration-500 hover:bg-ink-800 lg:p-9"
               >
@@ -36,10 +42,10 @@ export function WhyUs() {
                   <Icon className="size-[1.15rem]" />
                 </span>
                 <h3 className="mt-6 font-display text-xl leading-snug text-white">
-                  {item.title}
+                  {t(item.title)}
                 </h3>
                 <p className="mt-3.5 text-[0.88rem] leading-relaxed text-white/50">
-                  {item.body}
+                  {t(item.body)}
                 </p>
               </Reveal>
             );
@@ -48,12 +54,12 @@ export function WhyUs() {
 
         <Reveal className="mt-16 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/8 lg:grid-cols-4">
           {metrics.map((metric) => (
-            <div key={metric.label} className="bg-ink-950 px-6 py-9 text-center">
+            <div key={metric.value} className="bg-ink-950 px-6 py-9 text-center">
               <p className="font-display text-3xl text-brand-300 sm:text-4xl">
                 {metric.value}
               </p>
               <p className="mt-3 text-[0.75rem] leading-relaxed tracking-[0.03em] text-white/45">
-                {metric.label}
+                {t(metric.label)}
               </p>
             </div>
           ))}

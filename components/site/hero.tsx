@@ -1,20 +1,25 @@
+"use client";
+
 import Image from "next/image";
 import { ArrowDown } from "lucide-react";
 import { SearchBar } from "./search-bar";
-import { site } from "@/lib/site";
-
-const heroStats = [
-  { value: "0%", label: "საკომისიო მყიდველისთვის" },
-  { value: "150+", label: "შერჩეული ლოტი" },
-  { value: "12+", label: "პარტნიორი დეველოპერი" },
-];
+import { useLocale } from "./locale-context";
+import { dict } from "@/lib/dictionary";
 
 export function Hero() {
+  const { t } = useLocale();
+
+  const heroStats = [
+    { value: "0%", label: t(dict.hero.statCommission) },
+    { value: "150+", label: t(dict.hero.statUnits) },
+    { value: "12+", label: t(dict.hero.statDevelopers) },
+  ];
+
   return (
     <section className="grain relative isolate flex min-h-[100svh] flex-col justify-end overflow-hidden pt-32">
       <Image
         src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab"
-        alt="Glass office towers converging against an overcast sky"
+        alt=""
         fill
         preload
         quality={90}
@@ -31,22 +36,17 @@ export function Hero() {
         <div className="max-w-3xl">
           <div className="flex items-center gap-3.5">
             <span className="h-px w-10 shrink-0 bg-brand-500" />
-            {/* The location half is dropped on phones so the label never wraps
-                under the rule. */}
             <span className="eyebrow text-brand-200/90">
-              Boutique Investment Agency
-              <span className="hidden sm:inline"> · Tbilisi &amp; Batumi</span>
+              {t(dict.hero.eyebrow)}
             </span>
           </div>
 
           <h1 className="mt-7 font-display text-[2.1rem] leading-[1.12] font-medium tracking-[-0.01em] text-white text-balance sm:text-5xl lg:text-[3.85rem]">
-            {site.tagline}
+            {t(dict.hero.title)}
           </h1>
 
           <p className="mt-6 max-w-xl text-[0.9rem] leading-relaxed text-white/60 sm:text-base">
-            შერჩეული ელიტური პროექტები საუკეთესო პარტნიორი
-            დეველოპერებისგან — პირდაპირი ფასებით, სრული იურიდიული თანხლებით და
-            ინვესტიციის რეალური გათვლით.
+            {t(dict.hero.subtitle)}
           </p>
 
           <dl className="mt-9 grid grid-cols-3 gap-x-4 sm:mt-10 sm:flex sm:flex-wrap sm:gap-x-14 sm:gap-y-6">
@@ -75,7 +75,7 @@ export function Hero() {
           className="mt-10 hidden items-center gap-3 text-[0.72rem] tracking-[0.2em] text-white/35 uppercase transition-colors hover:text-white/70 lg:inline-flex"
         >
           <ArrowDown className="size-3.5 animate-bounce" />
-          პორტფელის დათვალიერება
+          {t(dict.hero.scrollCta)}
         </a>
       </div>
     </section>

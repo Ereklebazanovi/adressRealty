@@ -1,0 +1,80 @@
+/**
+ * i18n foundation.
+ *
+ * The content model is deliberately routing-agnostic: every translatable value
+ * is a `Localized<T>` map resolved through `pick()`. Today the active locale
+ * comes from client state; when URL-level localization (/az, /tr, …) lands per
+ * the proposal, only the locale *source* changes — the data layer stays as is.
+ */
+
+export const locales = ["az", "tr", "en", "ka", "ru"] as const;
+
+export type Locale = (typeof locales)[number];
+
+/** Azerbaijani investors are the primary audience, so they land on `az`. */
+export const defaultLocale: Locale = "az";
+
+export const localeMeta: Record<
+  Locale,
+  { label: string; endonym: string; htmlLang: string }
+> = {
+  az: { label: "AZ", endonym: "Azərbaycan", htmlLang: "az" },
+  tr: { label: "TR", endonym: "Türkçe", htmlLang: "tr" },
+  en: { label: "EN", endonym: "English", htmlLang: "en" },
+  ka: { label: "KA", endonym: "ქართული", htmlLang: "ka" },
+  ru: { label: "RU", endonym: "Русский", htmlLang: "ru" },
+};
+
+/** A value translated into every supported language. */
+export type Localized<T = string> = Record<Locale, T>;
+
+/**
+ * Per-locale fallback order. Azerbaijani and Turkish are close enough that
+ * each is a better stand-in for the other than English, so a gap never
+ * renders as an empty node.
+ */
+const fallbackChain: Record<Locale, readonly Locale[]> = {
+  az: ["az", "tr", "en"],
+  tr: ["tr", "az", "en"],
+  en: ["en", "az"],
+  ka: ["ka", "en"],
+  ru: ["ru", "en"],
+};
+
+function isEmpty(value: unknown) {
+  return (
+    value === undefined ||
+    value === null ||
+    (typeof value === "string" && value.trim() === "")
+  );
+}
+
+/** Resolve one localized field, walking the fallback chain if it is missing. */
+export function pick<T>(field: Localized<T>, locale: Locale): T {
+  for (const candidate of fallbackChain[locale]) {
+    const value = field[candidate];
+    if (!isEmpty(value)) return value;
+  }
+  return field[defaultLocale];
+}
+
+export function isLocale(value: string): value is Locale {
+  return (locales as readonly string[]).includes(value);
+}
+
+const ROMAN = ["", "I", "II", "III", "IV"] as const;
+
+/**
+ * Fill `{y}` (year), `{q}` (arabic quarter) and `{r}` (roman quarter) in a
+ * localized template. Quarter notation differs per language, so the whole
+ * pattern lives in the dictionary rather than being assembled in a component.
+ */
+export function formatHandover(
+  template: string,
+  handover: { year: number; quarter: number },
+) {
+  return template
+    .replace("{y}", String(handover.year))
+    .replace("{q}", String(handover.quarter))
+    .replace("{r}", ROMAN[handover.quarter] ?? String(handover.quarter));
+}
