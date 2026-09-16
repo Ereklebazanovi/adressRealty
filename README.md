@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Address Realty — Landing Page
 
-## Getting Started
+პრემიუმ საინვესტიციო უძრავი ქონების ვიტრინა (Boutique Real Estate Agency & Investment Showcase).
+Next.js 16 (App Router, Turbopack) · React 19 · Tailwind CSS v4 · Motion.
 
-First, run the development server:
+---
+
+## ლოკალური გაშვება
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # production build
+npm run lint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Vercel-ზე ატვირთვა
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. GitHub repo-ს შექმნა და push.
+2. Vercel → **Add New… → Project** → repo-ს import.
+3. დამატებითი კონფიგურაცია **არ სჭირდება** — Vercel თავად ცნობს Next.js-ს.
+   Environment variables ამ ეტაპზე არ გვაქვს.
+4. დომენი `adressrealty.com` მიება Vercel → Settings → Domains-ში.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## სად რა იცვლება
 
-To learn more about Next.js, take a look at the following resources:
+| რისი შეცვლა გინდა | ფაილი |
+| --- | --- |
+| ტელეფონი, WhatsApp, email, დომენი | `lib/site.ts` |
+| ნავიგაციის პუნქტები, ენების სია | `lib/site.ts` |
+| პროექტები (ფასი, ROI, ფოტო, სტატუსი) | `lib/data.ts` → `projects` |
+| ფილტრის ვარიანტები (ქალაქი/სტატუსი/ბიუჯეტი) | `lib/data.ts` |
+| უპირატესობები და მეტრიკები | `lib/data.ts` → `advantages`, `metrics` |
+| პარტნიორი დეველოპერები | `lib/data.ts` → `developers` |
+| ფერები და შრიფტები | `app/globals.css` (`@theme` ბლოკი) |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+ბრენდის ფერები ამოღებულია ლოგოს არტვორკიდან:
+`#c15e36` (მთავარი ტერაკოტა) · `#fcd2be` (ღია ატმისფერი) · `#f7f4ef` (კრემი).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## გასათვალისწინებელი — გამოქვეყნებამდე
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **პროექტების მონაცემები** (`lib/data.ts`) დემო-შევსებაა: ფასები, ROI, ჩაბარების
+  ვადები და მისამართები კლიენტთან უნდა დადასტურდეს.
+- **პარტნიორი დეველოპერების სია** placeholder-ია. საჯარო გაშვებამდე უნდა
+  დადასტურდეს, ვისთან არის რეალური ხელშეკრულება.
+- **ფოტოები** Unsplash-იდან მოდის (`next.config.ts` → `remotePatterns`).
+  რეალური რენდერებით ჩანაცვლებისას ჰოსტი იქვე დაემატოს.
+- **სამუშაო საათები** კონტაქტის ბლოკში (`components/site/contact-cta.tsx`)
+  დასაზუსტებელია.
+- **ენების გადამრთველი** ჯერ მხოლოდ ვიზუალური UI-ია — თარგმანი არ არის
+  ჩართული. i18n შემდეგ ეტაპზე.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
+
+## სტრუქტურა
+
+```
+app/
+  layout.tsx            შრიფტები, metadata, html shell
+  page.tsx              სექციების კომპოზიცია
+  globals.css           დიზაინ-სისტემა (@theme)
+  icon.svg              favicon ბრენდის მარკით
+components/
+  site/                 გვერდის სექციები
+  ui/                   მრავალჯერ გამოსაყენებელი ელემენტები
+lib/
+  site.ts               საკონტაქტო და საიტის კონფიგი
+  data.ts               კონტენტი
+  utils.ts              cn(), formatAmount()
+```
+
+`AGENTS.md`-ს ბლოკს `next dev` თვითონ წერს — commit-ში დატოვება ნორმალურია.

@@ -1,0 +1,38 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
+import { site } from "@/lib/site";
+
+/** Mobile-only shortcut; appears once the hero has scrolled away. */
+export function WhatsAppFab() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setVisible(window.scrollY > 600);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  return (
+    <AnimatePresence>
+      {visible && (
+        <motion.a
+          href={site.whatsappWithText}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="WhatsApp კონსულტაცია"
+          initial={{ opacity: 0, scale: 0.8, y: 12 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.8, y: 12 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          className="fixed right-5 bottom-5 z-40 inline-flex size-13 items-center justify-center rounded-full bg-brand-500 text-cream shadow-[0_14px_36px_-8px_rgba(193,94,54,0.85)] sm:hidden"
+        >
+          <WhatsAppIcon className="size-6" />
+        </motion.a>
+      )}
+    </AnimatePresence>
+  );
+}

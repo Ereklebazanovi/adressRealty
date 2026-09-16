@@ -1,0 +1,196 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { Menu, Phone, X } from "lucide-react";
+import { Logo } from "@/components/ui/logo";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
+import { locales, nav, site, type LocaleCode } from "@/lib/site";
+import { cn } from "@/lib/utils";
+
+export function SiteHeader() {
+  const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [locale, setLocale] = useState<LocaleCode>("ge");
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Lock the page behind the mobile overlay.
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen]);
+
+  return (
+    <>
+      <header className="fixed inset-x-0 top-0 z-50 px-4 pt-3 sm:px-6 sm:pt-5">
+        <div
+          className={cn(
+            "mx-auto flex max-w-7xl items-center justify-between gap-6 rounded-2xl border px-4 py-3 transition-all duration-500 sm:px-6",
+            scrolled
+              ? "border-white/10 bg-ink-900/70 shadow-[0_18px_50px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
+              : "border-transparent bg-transparent",
+          )}
+        >
+          <Logo markSize={38} />
+
+          <nav className="hidden items-center gap-9 lg:flex">
+            {nav.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="group relative text-[0.82rem] tracking-[0.06em] text-white/65 transition-colors duration-300 hover:text-white"
+              >
+                {item.label}
+                <span className="absolute -bottom-1.5 left-0 h-px w-0 bg-brand-400 transition-all duration-400 group-hover:w-full" />
+              </a>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <LocaleSwitcher
+              value={locale}
+              onChange={setLocale}
+              className="hidden sm:flex"
+            />
+
+            <a
+              href={site.whatsappWithText}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden items-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-[0.8rem] font-medium tracking-wide text-cream transition-all duration-300 hover:bg-brand-400 hover:shadow-[0_10px_30px_-8px_rgba(193,94,54,0.7)] sm:inline-flex"
+            >
+              <WhatsAppIcon className="size-4" />
+              WhatsApp
+            </a>
+
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              aria-label="მენიუს გახსნა"
+              className="inline-flex size-10 items-center justify-center rounded-xl border border-white/10 text-white/80 transition-colors hover:border-white/25 hover:text-white lg:hidden"
+            >
+              <Menu className="size-5" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3 }}
+            className="fixed inset-0 z-60 bg-ink-950/97 backdrop-blur-xl lg:hidden"
+          >
+            <div className="flex h-full flex-col px-6 pt-6 pb-10">
+              <div className="flex items-center justify-between">
+                <Logo markSize={38} />
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen(false)}
+                  aria-label="მენიუს დახურვა"
+                  className="inline-flex size-10 items-center justify-center rounded-xl border border-white/10 text-white/80 transition-colors hover:border-white/25 hover:text-white"
+                >
+                  <X className="size-5" />
+                </button>
+              </div>
+
+              <nav className="mt-14 flex flex-col gap-1">
+                {nav.map((item, i) => (
+                  <motion.a
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMenuOpen(false)}
+                    initial={{ opacity: 0, x: -16 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.06 * i + 0.1, duration: 0.45 }}
+                    className="border-b border-white/[0.07] py-5 font-display text-3xl text-white/90 transition-colors hover:text-brand-300"
+                  >
+                    {item.label}
+                  </motion.a>
+                ))}
+              </nav>
+
+              <div className="mt-auto space-y-4">
+                <LocaleSwitcher
+                  value={locale}
+                  onChange={setLocale}
+                  className="w-fit"
+                />
+                <a
+                  href={site.whatsappWithText}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-2.5 rounded-xl bg-brand-500 px-5 py-4 font-medium text-cream"
+                >
+                  <WhatsAppIcon className="size-5" />
+                  WhatsApp კონსულტაცია
+                </a>
+                <a
+                  href={site.phoneHref}
+                  className="flex items-center justify-center gap-2.5 rounded-xl border border-white/12 px-5 py-4 text-white/85"
+                >
+                  <Phone className="size-4" />
+                  {site.phoneDisplay}
+                </a>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+
+function LocaleSwitcher({
+  value,
+  onChange,
+  className,
+}: {
+  value: LocaleCode;
+  onChange: (code: LocaleCode) => void;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "items-center gap-0.5 rounded-xl border border-white/10 p-0.5",
+        className,
+      )}
+    >
+      {locales.map((item) => (
+        <button
+          key={item.code}
+          type="button"
+          onClick={() => onChange(item.code)}
+          aria-pressed={value === item.code}
+          className={cn(
+            "relative rounded-lg px-2.5 py-1.5 text-[0.7rem] font-medium tracking-[0.1em] transition-colors duration-300",
+            value === item.code
+              ? "text-cream"
+              : "text-white/45 hover:text-white/80",
+          )}
+        >
+          {value === item.code && (
+            <motion.span
+              layoutId="locale-pill"
+              transition={{ type: "spring", stiffness: 400, damping: 34 }}
+              className="absolute inset-0 rounded-lg bg-white/10"
+            />
+          )}
+          <span className="relative">{item.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}

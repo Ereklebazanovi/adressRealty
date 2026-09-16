@@ -1,26 +1,112 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  /* ---------------------------------------------------------------
+     Graphite — deep and velvety, never pure black. Kept slightly cool
+     so the warm terracotta brand mark reads as the only warm note.
+     --------------------------------------------------------------- */
+  --color-ink-950: #0a0b0d;
+  --color-ink-900: #0e1013;
+  --color-ink-850: #121418;
+  --color-ink-800: #16181d;
+  --color-ink-750: #1b1e24;
+  --color-ink-700: #22262d;
+  --color-ink-600: #2c313a;
+
+  /* ---------------------------------------------------------------
+     Brand — sampled directly from the Address Realty logo artwork.
+     #c15e36 is the exact mark colour, #fcd2be the hairline, #f7f4ef
+     the cream disc.
+     --------------------------------------------------------------- */
+  --color-brand-100: #fcd2be;
+  --color-brand-200: #f2b498;
+  --color-brand-300: #dc967d;
+  --color-brand-400: #d17450;
+  --color-brand-500: #c15e36;
+  --color-brand-600: #a54c2a;
+  --color-brand-700: #843b20;
+  --color-cream: #f7f4ef;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter), var(--font-georgian-sans), ui-sans-serif,
+    system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-playfair), var(--font-georgian-serif), ui-serif,
+    Georgia, serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    /* Clears the floating header when jumping to an anchor. */
+    scroll-padding-top: 7rem;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--color-ink-950);
+    color: rgb(255 255 255 / 0.92);
+  }
+
+  ::selection {
+    background-color: var(--color-brand-500);
+    color: var(--color-cream);
+  }
+
+  /* A dark scrollbar keeps the chrome from breaking the mood on desktop. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-ink-700) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-ink-950);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-ink-700);
+    border-radius: 9999px;
+    border: 3px solid var(--color-ink-950);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-ink-600);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-400);
+    outline-offset: 3px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer utilities {
+  /* Small caps-style label used above every section heading. */
+  .eyebrow {
+    font-size: 0.6875rem;
+    line-height: 1;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  /* Very fine film grain. Lifts large flat dark areas out of "cheap black". */
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .hairline {
+    border-color: rgb(255 255 255 / 0.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
