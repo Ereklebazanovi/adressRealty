@@ -67,16 +67,19 @@ export function Hero() {
         />
       </motion.div>
 
-      {/* Two washes: a vertical fade that seats the copy top and bottom, and
-          a corner vignette. The middle band stays near-clear so the footage
-          keeps its motion. */}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-plate/80 via-plate/20 to-plate/90" />
+      {/*
+       * The plate resolves to black at its own bottom edge rather than
+       * blending into the page. Dark-over-dark keeps the footage clean the
+       * whole way down; the boundary with the page below is then a cut, the
+       * way a shot ends in film, instead of a smear between two grounds that
+       * cannot mix.
+       *
+       * Stops rather than the three-stop shorthand, so the middle band can
+       * stay near-clear for the footage while the last third drives hard to
+       * opaque.
+       */}
+      <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgba(4,8,8,0.85)_0%,rgba(4,8,8,0.14)_38%,rgba(4,8,8,0.42)_70%,rgba(4,8,8,0.99)_100%)]" />
       <div className="absolute inset-0 -z-10 bg-[radial-gradient(115%_85%_at_50%_42%,transparent_28%,rgba(4,8,8,0.62)_100%)]" />
-
-      {/* The plate dissolves into the page rather than ending on a ruled
-          edge. `to-ivory` is the ground token, so this lands on paper in
-          light and on graphite in dark without a second rule. */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-24 bg-gradient-to-b from-transparent to-ivory sm:h-32" />
 
       {/*
        * The hero carries four things and nothing else. The three figures that
@@ -86,7 +89,7 @@ export function Hero() {
        */}
       <motion.div
         style={reduce ? undefined : { opacity: fade }}
-        className="mx-auto w-full max-w-7xl px-5 pt-40 pb-32 sm:px-6 sm:pb-36 lg:pb-40"
+        className="mx-auto w-full max-w-7xl px-5 pt-40 pb-20 sm:px-6 sm:pb-24 lg:pb-28"
       >
         <motion.div
           initial={{ opacity: 0 }}

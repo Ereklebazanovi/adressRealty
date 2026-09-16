@@ -25,7 +25,7 @@ export function StatsBand() {
 
   return (
     <section className="border-b border-rule bg-surface-2">
-      <div className="mx-auto w-full max-w-7xl px-5 sm:px-6">
+      <div className="mx-auto w-full max-w-7xl px-5 pt-4 sm:px-6 sm:pt-8 lg:pt-10">
         <dl className="grid divide-y divide-rule sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           {stats.map((stat, i) => (
             <motion.div
