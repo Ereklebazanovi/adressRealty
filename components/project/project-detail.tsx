@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Gallery } from "./gallery";
 import { FloorPlans } from "./floor-plans";
+import { Parallax } from "@/components/ui/parallax";
 import { Reveal } from "@/components/ui/reveal";
 import { useLocale } from "@/components/site/locale-context";
 import { dict, fill } from "@/lib/dictionary";
@@ -95,7 +96,10 @@ export function ProjectDetail({ project }: { project: Project }) {
             </span>
           </div>
 
-          <div className="relative mt-10 aspect-16/10 overflow-hidden rounded-2xl border border-rule sm:aspect-16/9">
+          <Parallax
+            className="mt-10 aspect-16/10 rounded-2xl border border-rule sm:aspect-16/9"
+            amount={7}
+          >
             <Image
               src={project.image}
               alt=""
@@ -105,7 +109,7 @@ export function ProjectDetail({ project }: { project: Project }) {
               sizes="(min-width: 1280px) 1100px, 100vw"
               className="object-cover object-center"
             />
-          </div>
+          </Parallax>
 
           <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8 border-t border-rule pt-8 sm:flex sm:flex-wrap sm:gap-x-14 sm:gap-y-7">
             <Fact

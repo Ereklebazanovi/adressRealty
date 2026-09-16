@@ -113,7 +113,7 @@ export function FloorPlans({ project }: { project: Project }) {
               href={enquiry}
               target="_blank"
               rel="noopener noreferrer"
-              className="group mt-5 inline-flex items-center gap-3 rounded-xl bg-brand-600 px-6 py-3.5 text-[0.85rem] font-medium tracking-[0.03em] text-cream transition-colors duration-300 hover:bg-brand-700"
+              className="group mt-5 inline-flex items-center gap-3 rounded-xl bg-brand-600 px-6 py-3.5 text-[0.85rem] font-medium tracking-[0.03em] text-on-brand transition-colors duration-300 hover:bg-brand-700"
             >
               <WhatsAppIcon className="size-4 shrink-0" />
               {t(dict.detail.ctaButton)} · {unitLabel}

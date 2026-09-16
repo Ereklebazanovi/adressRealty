@@ -1,42 +1,49 @@
 @import "tailwindcss";
 
+/* next-themes writes .dark onto <html>; this teaches Tailwind the variant. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   /* ---------------------------------------------------------------
-     Ground — ivory sampled from the logo's own cream disc. The mark is
-     drawn on exactly this value, so logo1.png (transparent) dissolves
-     into the page instead of sitting on it as a bright coin.
+     These names are ROLES, not literal colours. `ivory` is always the
+     page ground and `petrol` is always the primary ink — the .dark block
+     further down swaps what those roles resolve to. That is what lets the
+     whole site theme from about a dozen declarations instead of a `dark:`
+     on every element.
 
-     Surfaces go *up* from the ground rather than down: a card is plain
-     white, a banded section is a half-step back toward the ivory. On a
-     light page that is the whole depth model — no shadows needed.
+     Light — ivory sampled from the logo's own cream disc, so logo1.png
+     dissolves into the page. Surfaces go *up* from the ground: a card is
+     plain white, a banded section a half-step back.
      --------------------------------------------------------------- */
   --color-ivory: #f7f4ef;
   --color-surface: #ffffff;
   --color-surface-2: #faf8f5;
 
-  /* ---------------------------------------------------------------
-     Ink — deep petrol, never black. Petrol and terracotta sit near
-     opposite each other on the wheel, so the accent has something to
-     push against; against black the same terracotta goes muddy.
+  /* Deep petrol, never black. Petrol sits near opposite terracotta on the
+     wheel, so the accent has something to push against.
 
      Opacity is the only tier control: /100 headings, /90 and /80 body,
      /70 the muted floor. Nothing below /70 carries text — at /65 the
-     contrast on ivory drops under 4.5:1.
-     --------------------------------------------------------------- */
+     contrast on ivory drops under 4.5:1. */
   --color-petrol: #0e3a3e;
-  /* Deeper still, for the one surface that stays dark: the lightbox. */
-  --color-petrol-900: #0a2b2e;
-
   --color-rule: #ded7cb;
 
   /* ---------------------------------------------------------------
-     Brand — sampled directly from the Address Realty logo artwork.
-     #c15e36 is the exact mark colour, #fcd2be the hairline, #f7f4ef
-     the cream disc.
+     Fixed in both themes. `scrim` and `plate` sit on photography or on
+     the hero video, which is a dark plate regardless of the theme, so
+     they must not follow the ground.
+     --------------------------------------------------------------- */
+  --color-scrim: #0a2b2e;
+  --color-petrol-900: #0a2b2e;
+  --color-plate: #040808;
 
-     On ivory the filled buttons use 600, not 500: cream on #c15e36 is
-     3.9:1, cream on #a54c2a is 5.2:1. Accent *text* uses 600 or 700
-     for the same reason.
+  /* ---------------------------------------------------------------
+     Brand — sampled from the logo artwork. #c15e36 is the exact mark
+     colour, #fcd2be the hairline, #f7f4ef the cream disc.
+
+     600 and 700 are the two that carry text and fills, so the .dark
+     block lifts them: on graphite, #a54c2a is unreadable. `on-brand` is
+     whatever reads on top of a brand fill in the current theme.
      --------------------------------------------------------------- */
   --color-brand-100: #fcd2be;
   --color-brand-200: #f2b498;
@@ -45,14 +52,32 @@
   --color-brand-500: #c15e36;
   --color-brand-600: #a54c2a;
   --color-brand-700: #843b20;
+  --color-on-brand: #f7f4ef;
   --color-cream: #f7f4ef;
 }
 
+/* -----------------------------------------------------------------
+   Dark — deep velvet graphite, not black, so the terracotta keeps its
+   warmth. Only the role tokens are redefined; no component knows.
+   ----------------------------------------------------------------- */
+.dark {
+  --color-ivory: #0f1318;
+  --color-surface: #161c23;
+  --color-surface-2: #121820;
+  --color-petrol: #f3f1ed;
+  --color-rule: #273039;
+
+  --color-brand-600: #d9825c;
+  --color-brand-700: #e8a98c;
+  --color-on-brand: #0a1f22;
+}
+
 @theme inline {
-  /* Latin (with Azerbaijani ə and Turkish ı/ğ/ş, both in latin-ext) comes
-     from Archivo and Bodoni Moda. Neither covers Cyrillic or Georgian, so
-     Inter and Playfair carry Russian and the Noto Georgian families carry
-     Georgian — the browser falls back per glyph, not per string. */
+  /* Latin — including Azerbaijani ə and Turkish ı/ğ/ş, both in latin-ext —
+     comes from Archivo and Bodoni Moda. Neither ships Cyrillic or Georgian,
+     so Inter and Playfair are loaded with the Cyrillic subset only to catch
+     Russian, and the Noto Georgian families catch Georgian. The browser
+     resolves this per glyph, so a mixed string still renders correctly. */
   --font-sans: var(--font-archivo), var(--font-inter), var(--font-georgian-sans),
     ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: var(--font-bodoni), var(--font-playfair),
@@ -72,13 +97,47 @@
     color: var(--color-petrol);
   }
 
+  /* The theme cross-fade. :where() keeps specificity at zero, so any
+     Tailwind transition utility on an element still wins, and only colour
+     properties are listed — transform and opacity stay untouched so the
+     Motion animations are unaffected. */
+  body,
+  body
+    :where(
+      header,
+      section,
+      article,
+      aside,
+      footer,
+      nav,
+      div,
+      span,
+      p,
+      a,
+      li,
+      dl,
+      dt,
+      dd,
+      h1,
+      h2,
+      h3,
+      h4,
+      button,
+      input,
+      svg
+    ) {
+    transition-property: background-color, border-color, color, fill, stroke;
+    transition-duration: 500ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
   ::selection {
     background-color: var(--color-brand-500);
     color: var(--color-cream);
   }
 
-  /* Bodoni is a Didone: its thin strokes need the extra optical size at
-     display settings, and synthetic bolding would destroy the contrast. */
+  /* Bodoni is a Didone: its thin strokes need the real optical size, and
+     synthetic bolding would flatten the contrast that makes it a Didone. */
   .font-display {
     font-optical-sizing: auto;
     font-synthesis-weight: none;
@@ -100,9 +159,6 @@
     border-radius: 9999px;
     border: 3px solid var(--color-ivory);
   }
-  ::-webkit-scrollbar-thumb:hover {
-    background: #c9bfae;
-  }
 
   :focus-visible {
     outline: 2px solid var(--color-brand-600);
@@ -120,9 +176,8 @@
     font-weight: 600;
   }
 
-  /* Paper tooth. On the dark build this was lifting flat black; here it
-     does the opposite job — it keeps large ivory fields from reading as
-     flat screen white. Half the old strength, or it reads as dirt. */
+  /* Paper tooth — keeps large flat fields from reading as screen white.
+     Half the strength of the dark build's grain, or it reads as dirt. */
   .grain::after {
     content: "";
     position: absolute;
@@ -130,6 +185,9 @@
     pointer-events: none;
     opacity: 0.022;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .dark .grain::after {
+    opacity: 0.05;
   }
 
   .hairline {
@@ -140,5 +198,10 @@
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  /* The theme swap should still be instant rather than animated here. */
+  body,
+  body :where(*) {
+    transition-duration: 0.01ms !important;
   }
 }

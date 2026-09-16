@@ -175,8 +175,8 @@ function GalleryTile({
         preload={preload}
         className="object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.05]"
       />
-      <span className="absolute inset-0 bg-petrol/5 transition-colors duration-500 group-hover:bg-petrol/30" />
-      <span className="absolute right-3 bottom-3 inline-flex size-9 items-center justify-center rounded-lg border border-rule bg-petrol/60 text-petrol/90 opacity-0 backdrop-blur-md transition-opacity duration-300 group-hover:opacity-100">
+      <span className="absolute inset-0 bg-scrim/5 transition-colors duration-500 group-hover:bg-scrim/30" />
+      <span className="absolute right-3 bottom-3 inline-flex size-9 items-center justify-center rounded-lg border border-cream/20 bg-scrim/60 text-cream/90 opacity-0 backdrop-blur-md transition-opacity duration-300 group-hover:opacity-100">
         <Expand className="size-4" />
       </span>
     </button>

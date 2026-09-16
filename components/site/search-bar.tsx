@@ -2,6 +2,7 @@
 
 import { Building2, MapPin, Search, Wallet } from "lucide-react";
 import { Select } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { useFilters } from "./filter-context";
 import { useLocale } from "./locale-context";
 import { dict } from "@/lib/dictionary";
@@ -15,7 +16,7 @@ import {
   type StatusValue,
 } from "@/lib/data";
 
-export function SearchBar() {
+export function SearchBar({ onDark = false }: { onDark?: boolean }) {
   const { filters, setFilter } = useFilters();
   const { t } = useLocale();
 
@@ -30,7 +31,14 @@ export function SearchBar() {
     options.map((o) => ({ value: o.value, label: t(o.label) }));
 
   return (
-    <div className="rounded-2xl border border-rule bg-surface/85 p-1.5 shadow-[0_20px_44px_-26px_rgba(40,28,18,0.25)] backdrop-blur-2xl">
+    <div
+      className={cn(
+        "rounded-2xl border p-1.5 backdrop-blur-2xl",
+        onDark
+          ? "border-white/20 bg-plate/45 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.7)]"
+          : "border-rule bg-surface/85 shadow-[0_20px_44px_-26px_rgba(40,28,18,0.25)]",
+      )}
+    >
       {/* Each field owns its own divider border — a separate divider element
           would claim a grid column and push the button onto a second row. */}
       <div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:gap-0">
@@ -40,6 +48,7 @@ export function SearchBar() {
           value={filters.city}
           options={localize(cityOptions)}
           onChange={(v) => setFilter("city", v)}
+          onDark={onDark}
         />
 
         <Select<StatusValue>
@@ -48,7 +57,11 @@ export function SearchBar() {
           value={filters.status}
           options={localize(statusOptions)}
           onChange={(v) => setFilter("status", v)}
-          className="border-t border-rule sm:border-t-0 sm:border-l"
+          onDark={onDark}
+          className={cn(
+            "border-t sm:border-t-0 sm:border-l",
+            onDark ? "border-white/15" : "border-rule",
+          )}
         />
 
         <Select<PriceValue>
@@ -57,13 +70,17 @@ export function SearchBar() {
           value={filters.price}
           options={localize(priceOptions)}
           onChange={(v) => setFilter("price", v)}
-          className="border-t border-rule sm:col-span-2 lg:col-span-1 lg:border-t-0 lg:border-l"
+          onDark={onDark}
+          className={cn(
+            "border-t sm:col-span-2 lg:col-span-1 lg:border-t-0 lg:border-l",
+            onDark ? "border-white/15" : "border-rule",
+          )}
         />
 
         <button
           type="button"
           onClick={goToResults}
-          className="mt-1 inline-flex items-center justify-center gap-2.5 rounded-xl bg-brand-600 px-7 py-3.5 text-[0.82rem] font-medium tracking-[0.05em] text-cream transition-colors duration-300 hover:bg-brand-700 sm:col-span-2 lg:col-span-1 lg:mt-0 lg:ml-1.5"
+          className="mt-1 inline-flex items-center justify-center gap-2.5 rounded-xl bg-brand-600 px-7 py-3.5 text-[0.82rem] font-medium tracking-[0.05em] text-on-brand transition-colors duration-300 hover:bg-brand-700 sm:col-span-2 lg:col-span-1 lg:mt-0 lg:ml-1.5"
         >
           <Search className="size-3.5" />
           {t(dict.search.submit)}

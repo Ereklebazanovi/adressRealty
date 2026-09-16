@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { Parallax } from "@/components/ui/parallax";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { useLocale } from "./locale-context";
 import { dict, fill } from "@/lib/dictionary";
@@ -37,20 +38,22 @@ export function ProjectCard({ project }: { project: Project }) {
           outside it so the two anchors never nest. */}
       <Link
         href={detailHref}
-        className="relative block aspect-4/3 overflow-hidden"
+        className="relative block aspect-4/5 overflow-hidden"
       >
-        <Image
-          src={project.image}
-          alt={t(project.imageAlt)}
-          fill
-          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-          className="object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.04]"
-        />
+        <Parallax className="absolute inset-0" amount={6}>
+          <Image
+            src={project.image}
+            alt={t(project.imageAlt)}
+            fill
+            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            className="object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.05]"
+          />
+        </Parallax>
 
         {/* Status is the only mark left on the photograph — the name and the
             figures moved down onto the paper, where they can be set properly
             instead of fighting a gradient. */}
-        <span className="absolute top-4 left-4 inline-flex items-center gap-2 rounded-full bg-petrol/70 px-3 py-1.5 text-[0.68rem] tracking-[0.08em] text-cream backdrop-blur-md">
+        <span className="absolute top-4 left-4 inline-flex items-center gap-2 rounded-full bg-scrim/70 px-3 py-1.5 text-[0.68rem] tracking-[0.08em] text-cream backdrop-blur-md">
           <span
             className={
               project.status === "construction"
@@ -62,9 +65,9 @@ export function ProjectCard({ project }: { project: Project }) {
         </span>
       </Link>
 
-      <div className="flex flex-1 flex-col px-6 pt-6 pb-6">
+      <div className="flex flex-1 flex-col px-7 pt-7 pb-7">
         <p className="eyebrow text-petrol/70">{project.developer}</p>
-        <h3 className="mt-3 font-display text-[1.4rem] leading-[1.2] font-normal text-petrol">
+        <h3 className="mt-3.5 font-display text-[1.6rem] leading-[1.18] font-normal text-petrol">
           <Link href={detailHref} className="transition-colors hover:text-brand-700">
             {project.name}
           </Link>
@@ -77,23 +80,18 @@ export function ProjectCard({ project }: { project: Project }) {
           {t(project.highlight)}
         </p>
 
-        <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="font-display text-[1.7rem] leading-none text-petrol tabular-nums">
+        <div className="mt-7 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span className="font-display text-[1.95rem] leading-none text-petrol tabular-nums">
             ${formatAmount(project.priceUsd)}
           </span>
           <span className="text-[0.9rem] leading-none text-petrol/70 tabular-nums">
             ≈ ₾{formatAmount(project.priceGel)}
           </span>
         </div>
-        <p className="mt-2.5 text-[0.78rem] text-petrol/70">
-          {fill(t(dict.card.perSqm), {
-            v: `$${formatAmount(project.pricePerSqmUsd)}`,
-          })}{" "}
-          · {fill(t(dict.card.minArea), { v: project.minAreaSqm })}
-        </p>
 
-        {/* Hard figures as a quiet spec table — the yield included, so it
-            reads as one line of the record rather than a sticker. */}
+        {/* Hard figures as a quiet spec table — the yield included, and the
+            per-m² line folded in, so the body reads as one block of prose and
+            one of figures rather than alternating them. */}
         <dl className="mt-6 divide-y divide-rule border-y border-rule text-[0.78rem]">
           <Row label={t(dict.card.roiLabel)}>
             <span className="font-medium text-brand-700">{project.roi}</span>
@@ -103,9 +101,15 @@ export function ProjectCard({ project }: { project: Project }) {
           <Row label={t(dict.card.layouts)}>
             {project.unitTypes.map((type) => t(unitTypeLabels[type])).join(" · ")}
           </Row>
+          <Row label={t(dict.card.startingPrice)}>
+            {fill(t(dict.card.perSqm), {
+              v: `$${formatAmount(project.pricePerSqmUsd)}`,
+            })}{" "}
+            · {fill(t(dict.card.minArea), { v: project.minAreaSqm })}
+          </Row>
         </dl>
 
-        <div className="mt-auto flex items-stretch gap-2 pt-6">
+        <div className="mt-auto flex items-stretch gap-2 pt-7">
           <Link
             href={detailHref}
             className="flex flex-1 items-center justify-between gap-3 rounded-xl border border-rule px-5 py-3.5 text-[0.82rem] text-petrol/85 transition-colors duration-300 hover:border-petrol/30 hover:bg-petrol/[0.04] hover:text-petrol"

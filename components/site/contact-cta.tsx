@@ -38,7 +38,7 @@ export function ContactCta() {
               href={whatsappLink(t(dict.contact.enquiry))}
               target="_blank"
               rel="noopener noreferrer"
-              className="group inline-flex items-center justify-center gap-3 rounded-xl bg-brand-600 px-7 py-4 text-[0.88rem] font-medium tracking-[0.02em] text-cream transition-colors duration-300 hover:bg-brand-700 sm:px-9"
+              className="group inline-flex items-center justify-center gap-3 rounded-xl bg-brand-600 px-7 py-4 text-[0.88rem] font-medium tracking-[0.02em] text-on-brand transition-colors duration-300 hover:bg-brand-700 sm:px-9"
             >
               <WhatsAppIcon className="size-[1.1rem] shrink-0" />
               {t(dict.header.whatsappConsult)}

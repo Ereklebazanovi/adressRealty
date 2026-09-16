@@ -60,6 +60,21 @@ export const dict = {
       "Главная страница",
     ),
     language: t("Dil", "Dil", "Language", "ენა", "Язык"),
+    /** Announced on the theme toggle: the mode it will switch *to*. */
+    lightMode: t(
+      "İşıqlı rejim",
+      "Açık tema",
+      "Light mode",
+      "ნათელი რეჟიმი",
+      "Светлая тема",
+    ),
+    darkMode: t(
+      "Qaranlıq rejim",
+      "Koyu tema",
+      "Dark mode",
+      "მუქი რეჟიმი",
+      "Тёмная тема",
+    ),
     whatsappConsult: t(
       "WhatsApp konsultasiyası",
       "WhatsApp danışmanlığı",

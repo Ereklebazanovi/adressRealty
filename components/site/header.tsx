@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Menu, Phone, X } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
+import { ThemeToggle } from "./theme-toggle";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { useLocale } from "./locale-context";
 import { dict } from "@/lib/dictionary";
@@ -64,11 +65,13 @@ export function SiteHeader() {
                 switcher sits inside the overlay menu instead. */}
             <LocaleSwitcher className="hidden lg:flex" />
 
+            <ThemeToggle />
+
             <a
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-[0.8rem] font-medium tracking-[0.03em] text-cream transition-colors duration-300 hover:bg-brand-700 sm:inline-flex"
+              className="hidden items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-[0.8rem] font-medium tracking-[0.03em] text-on-brand transition-colors duration-300 hover:bg-brand-700 sm:inline-flex"
             >
               <WhatsAppIcon className="size-4" />
               WhatsApp
@@ -125,12 +128,15 @@ export function SiteHeader() {
               </nav>
 
               <div className="mt-auto space-y-4 pt-10">
-                <LocaleSwitcher className="w-full justify-between" />
+                <div className="flex items-center gap-3">
+                  <LocaleSwitcher className="w-full justify-between" />
+                  <ThemeToggle className="size-11 shrink-0" />
+                </div>
                 <a
                   href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2.5 rounded-xl bg-brand-600 px-5 py-4 font-medium text-cream"
+                  className="flex items-center justify-center gap-2.5 rounded-xl bg-brand-600 px-5 py-4 font-medium text-on-brand"
                 >
                   <WhatsAppIcon className="size-5" />
                   {t(dict.header.whatsappConsult)}
