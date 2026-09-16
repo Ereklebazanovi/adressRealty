@@ -84,12 +84,12 @@ export function Select<T extends string>({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listboxId : undefined}
-        className="w-full rounded-xl px-4 py-3 text-left transition-colors duration-300 hover:bg-white/[0.04]"
+        className="w-full rounded-xl px-4 py-2.5 text-left transition-colors duration-300 hover:bg-white/[0.04]"
       >
-        <span className="eyebrow block text-white/35">{label}</span>
-        <span className="mt-2 flex items-center gap-2.5">
-          {icon && <span className="text-brand-400">{icon}</span>}
-          <span className="flex-1 truncate text-[0.9rem] text-white/90">
+        <span className="eyebrow block text-[0.625rem] text-white/45">{label}</span>
+        <span className="mt-1.5 flex items-center gap-2.5">
+          {icon && <span className="text-brand-400/80">{icon}</span>}
+          <span className="flex-1 truncate text-[0.875rem] text-white/90">
             {selected.label}
           </span>
           <ChevronDown

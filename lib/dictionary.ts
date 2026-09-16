@@ -295,6 +295,23 @@ export const dict = {
       "მინიმუმ {v} მ²",
       "от {v} м²",
     ),
+    /** Row label for the yield figure. Always framed as an estimate. */
+    roiLabel: t(
+      "Təxmini gəlirlilik",
+      "Tahmini getiri",
+      "Est. ROI",
+      "სავარაუდო ROI",
+      "Ожид. доходность",
+    ),
+    /** Follows the ROI figure: "~12% / annual". */
+    roiPeriod: t("illik", "yıllık", "annual", "წლიური", "годовых"),
+    layouts: t(
+      "Mənzil tipləri",
+      "Daire tipleri",
+      "Layouts",
+      "ბინის ტიპები",
+      "Планировки",
+    ),
     /** {y} year, {q} arabic quarter, {r} roman quarter */
     handover: t(
       "{r} rüb {y}",

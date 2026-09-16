@@ -40,7 +40,7 @@ export function SiteHeader() {
       <header className="fixed inset-x-0 top-0 z-50 px-4 pt-3 sm:px-6 sm:pt-5">
         <div
           className={cn(
-            "mx-auto flex max-w-7xl items-center justify-between gap-6 rounded-2xl border px-4 py-3 transition-all duration-500 sm:px-6",
+            "mx-auto flex max-w-7xl items-center justify-between gap-3 rounded-2xl border px-4 py-3 transition-all duration-500 sm:gap-6 sm:px-6",
             scrolled
               ? "border-white/10 bg-ink-900/70 shadow-[0_18px_50px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
               : "border-transparent bg-transparent",
@@ -70,7 +70,7 @@ export function SiteHeader() {
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden items-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-[0.8rem] font-medium tracking-wide text-cream transition-all duration-300 hover:bg-brand-400 hover:shadow-[0_10px_30px_-8px_rgba(193,94,54,0.7)] sm:inline-flex"
+              className="hidden items-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-[0.8rem] font-medium tracking-[0.03em] text-cream ring-1 ring-white/10 ring-inset transition-colors duration-300 hover:bg-brand-400 sm:inline-flex"
             >
               <WhatsAppIcon className="size-4" />
               WhatsApp
@@ -97,7 +97,7 @@ export function SiteHeader() {
             transition={{ duration: 0.3 }}
             className="fixed inset-0 z-60 bg-ink-950/97 backdrop-blur-xl lg:hidden"
           >
-            <div className="flex h-full flex-col overflow-y-auto px-6 pt-6 pb-10">
+            <div className="flex h-full flex-col overflow-y-auto px-8 pt-6 pb-10 sm:px-12 sm:pt-8">
               <div className="flex items-center justify-between">
                 <Logo markSize={38} />
                 <button
@@ -119,7 +119,7 @@ export function SiteHeader() {
                     initial={{ opacity: 0, x: -16 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.06 * i + 0.1, duration: 0.45 }}
-                    className="border-b border-white/[0.07] py-5 font-display text-3xl text-white/90 transition-colors hover:text-brand-300"
+                    className="border-b border-white/[0.07] py-5 font-display text-[1.75rem] text-white/90 transition-colors hover:text-brand-300 sm:text-3xl"
                   >
                     {t(item.label)}
                   </motion.a>

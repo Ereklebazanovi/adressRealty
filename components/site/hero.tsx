@@ -46,23 +46,25 @@ export function Hero() {
             </span>
           </div>
 
-          <h1 className="mt-7 font-display text-[2.1rem] leading-[1.12] font-medium tracking-[-0.01em] text-white text-balance sm:text-5xl lg:text-[3.85rem]">
+          <h1 className="mt-7 font-display text-[2rem] leading-[1.18] font-medium tracking-[-0.01em] text-white text-balance sm:text-5xl sm:leading-[1.1] lg:text-[3.85rem]">
             {t(dict.hero.title)}
           </h1>
 
-          <p className="mt-6 max-w-xl text-[0.9rem] leading-relaxed text-white/60 sm:text-base">
+          <p className="mt-6 max-w-xl text-[0.92rem] leading-[1.75] text-white/60 sm:text-base sm:leading-relaxed">
             {t(dict.hero.subtitle)}
           </p>
 
-          <dl className="mt-9 grid grid-cols-3 gap-x-4 sm:mt-10 sm:flex sm:flex-wrap sm:gap-x-14 sm:gap-y-6">
+          {/* A hairline and real padding keep the three figures from
+              crowding the paragraph on a phone. */}
+          <dl className="mt-9 grid grid-cols-3 gap-x-5 border-t border-white/10 pt-7 sm:mt-11 sm:flex sm:flex-wrap sm:gap-x-14 sm:gap-y-6 sm:border-t-0 sm:pt-0">
             {heroStats.map((stat) => (
               <div key={stat.label}>
                 <dt className="sr-only">{stat.label}</dt>
                 <dd>
-                  <span className="block font-display text-xl text-white sm:text-3xl">
+                  <span className="block font-display text-[1.55rem] leading-none text-white sm:text-3xl">
                     {stat.value}
                   </span>
-                  <span className="mt-1.5 block text-[0.66rem] leading-snug tracking-[0.03em] text-white/60 sm:text-[0.72rem] sm:tracking-[0.05em]">
+                  <span className="mt-2.5 block text-[0.7rem] leading-[1.45] tracking-[0.02em] text-white/65 sm:mt-2 sm:text-[0.72rem] sm:tracking-[0.05em]">
                     {stat.label}
                   </span>
                 </dd>
@@ -71,7 +73,7 @@ export function Hero() {
           </dl>
         </div>
 
-        <div className="mt-10 lg:mt-14">
+        <div className="mt-11 lg:mt-14">
           <SearchBar />
         </div>
 

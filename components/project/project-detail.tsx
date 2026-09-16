@@ -14,7 +14,6 @@ import {
   ShieldCheck,
   Store,
   Sun,
-  TrendingUp,
   Trees,
   Waves,
 } from "lucide-react";
@@ -79,38 +78,37 @@ export function ProjectDetail({ project }: { project: Project }) {
             {t(dict.detail.back)}
           </Link>
 
-          <div className="mt-8 flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-ink-950/55 px-3 py-1.5 text-[0.68rem] tracking-[0.08em] text-white/80 backdrop-blur-md">
-              <span
-                className={
-                  project.status === "construction"
-                    ? "size-1.5 rounded-full bg-brand-400"
-                    : "size-1.5 rounded-full bg-white/70"
-                }
-              />
-              {t(statusLabels[project.status])}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-500/30 bg-brand-500/15 px-3 py-1.5 text-[0.68rem] font-medium tracking-[0.04em] text-brand-100 backdrop-blur-md">
-              <TrendingUp className="size-3" />
-              ROI {project.roi}
-            </span>
-          </div>
+          <span className="mt-8 inline-flex items-center gap-2 rounded-full border border-white/15 bg-ink-950/50 px-3 py-1.5 text-[0.68rem] tracking-[0.08em] text-white/80 backdrop-blur-md">
+            <span
+              className={
+                project.status === "construction"
+                  ? "size-1.5 rounded-full bg-brand-400"
+                  : "size-1.5 rounded-full bg-white/70"
+              }
+            />
+            {t(statusLabels[project.status])}
+          </span>
 
           <p className="eyebrow mt-7 text-brand-200/90">{project.developer}</p>
-          <h1 className="mt-4 font-display text-[2.1rem] leading-[1.12] font-medium tracking-[-0.01em] text-white text-balance sm:text-5xl lg:text-[3.4rem]">
+          <h1 className="mt-5 font-display text-[2rem] leading-[1.18] font-medium tracking-[-0.01em] text-white text-balance sm:text-5xl sm:leading-[1.1] lg:text-[3.4rem]">
             {project.name}
           </h1>
           <p className="mt-4 text-[0.95rem] text-white/60">
             {city} · {t(project.district)}
           </p>
 
-          <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-7 sm:flex sm:flex-wrap sm:gap-x-14">
+          <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8 border-t border-white/10 pt-8 sm:flex sm:flex-wrap sm:gap-x-14 sm:gap-y-7 sm:border-t-0 sm:pt-0">
             <Fact
               label={t(dict.card.startingPrice)}
               value={`$${formatAmount(project.priceUsd)}`}
               note={`≈ ₾${formatAmount(project.priceGel)}`}
             />
             <Fact label={t(dict.detail.handoverLabel)} value={handover} />
+            <Fact
+              label={t(dict.card.roiLabel)}
+              value={project.roi}
+              note={`/ ${t(dict.card.roiPeriod)}`}
+            />
             <Fact
               label={t(dict.detail.floors)}
               value={String(project.floors)}
@@ -151,7 +149,7 @@ export function ProjectDetail({ project }: { project: Project }) {
       </section>
 
       {/* -------------------------- Infrastructure ------------------------ */}
-      <section className="border-y border-white/8 bg-ink-900/40">
+      <section className="border-y border-white/8 bg-ink-975">
         <div className="mx-auto w-full max-w-7xl px-5 py-20 sm:px-6 lg:py-24">
           <Reveal>
             <SectionLabel text={t(dict.detail.amenitiesHeading)} />

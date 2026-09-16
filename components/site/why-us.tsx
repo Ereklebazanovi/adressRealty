@@ -20,7 +20,7 @@ export function WhyUs() {
   return (
     <section
       id="investment"
-      className="relative border-y border-white/8 bg-ink-900/40"
+      className="relative border-y border-white/8 bg-ink-975"
     >
       <div className="mx-auto w-full max-w-7xl px-5 py-24 sm:px-6 lg:py-32">
         <SectionHeading

@@ -2,20 +2,23 @@
 
 @theme {
   /* ---------------------------------------------------------------
-     Graphite — deep and velvety, never pure black. Kept slightly cool
-     so the warm terracotta brand mark reads as the only warm note.
+     Graphite — deep and velvety, never pure black, kept slightly cool so
+     the warm terracotta brand mark reads as the only warm note.
 
-     The scale sits a step above true black and the gap between the page
-     (950) and card surfaces (850) is wide enough to read at a glance, so
-     sections separate without the room feeling like a basement.
+     The scale is a push-pull rather than one ramp: 975 is a recessed band
+     that sits *below* the page, 950 is the page itself, 850 is the raised
+     card surface. A section therefore separates from its neighbours from
+     both directions, which is what gives the page depth without any of it
+     drifting towards grey.
      --------------------------------------------------------------- */
+  --color-ink-975: #0c1016;
   --color-ink-950: #10141a;
-  --color-ink-900: #161b23;
-  --color-ink-850: #1c222c;
-  --color-ink-800: #232a36;
-  --color-ink-750: #2a3340;
-  --color-ink-700: #343e4d;
-  --color-ink-600: #45505f;
+  --color-ink-900: #131821;
+  --color-ink-850: #161c24;
+  --color-ink-800: #1c232d;
+  --color-ink-750: #242c38;
+  --color-ink-700: #2f3845;
+  --color-ink-600: #414b5a;
 
   /* ---------------------------------------------------------------
      Brand — sampled directly from the Address Realty logo artwork.

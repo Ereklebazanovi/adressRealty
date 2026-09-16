@@ -12,7 +12,7 @@ export function SiteFooter() {
   const { t, locale } = useLocale();
 
   return (
-    <footer className="border-t border-white/8 bg-ink-900/50">
+    <footer className="border-t border-white/8 bg-ink-975">
       <div className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-6 lg:py-20">
         <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr_1.2fr]">
           <div>
