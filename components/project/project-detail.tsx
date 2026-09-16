@@ -68,7 +68,7 @@ export function ProjectDetail({ project }: { project: Project }) {
           className="-z-20 object-cover object-center"
         />
         <div className="absolute inset-0 -z-10 bg-gradient-to-b from-ink-950/92 via-ink-950/60 to-ink-950" />
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(120%_80%_at_50%_0%,transparent_20%,rgba(10,11,13,0.85)_100%)]" />
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(120%_80%_at_50%_0%,transparent_20%,rgba(16,20,26,0.85)_100%)]" />
 
         <div className="mx-auto w-full max-w-7xl px-5 pb-14 sm:px-6 lg:pb-20">
           <Link
