@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Uncompressed video masters. The deployed /public/heroVideo.mp4 is the
+# 1080p30 encode; keep the original alongside it for future re-encodes.
+public/*.source.mp4

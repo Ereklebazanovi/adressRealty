@@ -13,9 +13,12 @@ import { useLocale } from "./locale-context";
 import { dict } from "@/lib/dictionary";
 import { cn } from "@/lib/utils";
 
-/** Shown while the video buffers, and instead of it under reduced motion. */
-const POSTER =
-  "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1600&q=55";
+/**
+ * Shown while the video buffers, and in place of it under reduced motion.
+ * Pulled from frame 45 of the footage itself rather than from stock, so the
+ * swap to video is invisible and the first paint costs no third-party request.
+ */
+const POSTER = "/hero-poster.jpg";
 
 export function Hero() {
   const { t } = useLocale();
