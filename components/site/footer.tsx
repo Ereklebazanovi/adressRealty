@@ -12,25 +12,25 @@ export function SiteFooter() {
   const { t, locale } = useLocale();
 
   return (
-    <footer className="border-t border-white/8 bg-ink-975">
+    <footer className="border-t border-rule bg-surface-2">
       <div className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-6 lg:py-20">
         <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr_1.2fr]">
           <div>
             <Logo markSize={42} />
-            <p className="mt-6 max-w-sm text-[0.85rem] leading-relaxed text-white/45">
+            <p className="mt-6 max-w-sm text-[0.85rem] leading-relaxed text-petrol/70">
               {t(dict.footer.about)}
             </p>
           </div>
 
           <nav className="flex flex-col gap-3.5">
-            <p className="eyebrow mb-1.5 text-white/30">
+            <p className="eyebrow mb-1.5 text-petrol/70">
               {t(dict.footer.navHeading)}
             </p>
             {nav.map((item) => (
               <Link
                 key={item.href}
                 href={`/${locale}${item.href}`}
-                className="w-fit text-[0.85rem] text-white/55 transition-colors hover:text-brand-200"
+                className="w-fit text-[0.85rem] text-petrol/75 transition-colors hover:text-brand-600"
               >
                 {t(item.label)}
               </Link>
@@ -38,13 +38,13 @@ export function SiteFooter() {
           </nav>
 
           <div className="flex flex-col gap-3.5">
-            <p className="eyebrow mb-1.5 text-white/30">
+            <p className="eyebrow mb-1.5 text-petrol/70">
               {t(dict.footer.contactHeading)}
             </p>
 
             <a
               href={site.phoneHref}
-              className="inline-flex w-fit items-center gap-2.5 text-[0.85rem] text-white/55 transition-colors hover:text-brand-200"
+              className="inline-flex w-fit items-center gap-2.5 text-[0.85rem] text-petrol/75 transition-colors hover:text-brand-600"
             >
               <Phone className="size-3.5 shrink-0" />
               {site.phoneIntl}
@@ -54,7 +54,7 @@ export function SiteFooter() {
               href={whatsappLink(t(dict.contact.enquiry))}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex w-fit items-center gap-2.5 text-[0.85rem] text-white/55 transition-colors hover:text-brand-200"
+              className="inline-flex w-fit items-center gap-2.5 text-[0.85rem] text-petrol/75 transition-colors hover:text-brand-600"
             >
               <WhatsAppIcon className="size-3.5 shrink-0" />
               WhatsApp
@@ -62,26 +62,26 @@ export function SiteFooter() {
 
             <a
               href={`mailto:${site.email}`}
-              className="inline-flex w-fit items-center gap-2.5 text-[0.85rem] text-white/55 transition-colors hover:text-brand-200"
+              className="inline-flex w-fit items-center gap-2.5 text-[0.85rem] text-petrol/75 transition-colors hover:text-brand-600"
             >
               <Mail className="size-3.5 shrink-0" />
               {site.email}
             </a>
 
-            <p className="inline-flex items-center gap-2.5 text-[0.85rem] text-white/45">
+            <p className="inline-flex items-center gap-2.5 text-[0.85rem] text-petrol/70">
               <MapPin className="size-3.5 shrink-0" />
               {t(dict.footer.location)}
             </p>
           </div>
         </div>
 
-        <div className="mt-14 flex flex-col-reverse gap-4 border-t border-white/8 pt-7 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-14 flex flex-col-reverse gap-4 border-t border-rule pt-7 sm:flex-row sm:items-center sm:justify-between">
           {/* The page is prerendered at build time, so the year can differ from
               the visitor's clock across a New Year boundary. */}
-          <p className="text-[0.75rem] text-white/30" suppressHydrationWarning>
+          <p className="text-[0.75rem] text-petrol/70" suppressHydrationWarning>
             {fill(t(dict.footer.rights), { year: new Date().getFullYear() })}
           </p>
-          <p className="text-[0.75rem] tracking-[0.12em] text-white/30">
+          <p className="text-[0.75rem] tracking-[0.12em] text-petrol/70">
             {site.domain}
           </p>
         </div>

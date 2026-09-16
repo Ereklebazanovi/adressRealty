@@ -30,7 +30,7 @@ export function SearchBar() {
     options.map((o) => ({ value: o.value, label: t(o.label) }));
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-ink-900/55 p-1.5 shadow-[0_24px_60px_-28px_rgba(0,0,0,0.85)] backdrop-blur-2xl">
+    <div className="rounded-2xl border border-rule bg-surface/85 p-1.5 shadow-[0_20px_44px_-26px_rgba(40,28,18,0.25)] backdrop-blur-2xl">
       {/* Each field owns its own divider border — a separate divider element
           would claim a grid column and push the button onto a second row. */}
       <div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:gap-0">
@@ -48,7 +48,7 @@ export function SearchBar() {
           value={filters.status}
           options={localize(statusOptions)}
           onChange={(v) => setFilter("status", v)}
-          className="border-t border-white/[0.07] sm:border-t-0 sm:border-l"
+          className="border-t border-rule sm:border-t-0 sm:border-l"
         />
 
         <Select<PriceValue>
@@ -57,13 +57,13 @@ export function SearchBar() {
           value={filters.price}
           options={localize(priceOptions)}
           onChange={(v) => setFilter("price", v)}
-          className="border-t border-white/[0.07] sm:col-span-2 lg:col-span-1 lg:border-t-0 lg:border-l"
+          className="border-t border-rule sm:col-span-2 lg:col-span-1 lg:border-t-0 lg:border-l"
         />
 
         <button
           type="button"
           onClick={goToResults}
-          className="mt-1 inline-flex items-center justify-center gap-2.5 rounded-xl bg-brand-500 px-7 py-3.5 text-[0.82rem] font-medium tracking-[0.05em] text-cream ring-1 ring-white/10 ring-inset transition-colors duration-300 hover:bg-brand-400 sm:col-span-2 lg:col-span-1 lg:mt-0 lg:ml-1.5"
+          className="mt-1 inline-flex items-center justify-center gap-2.5 rounded-xl bg-brand-600 px-7 py-3.5 text-[0.82rem] font-medium tracking-[0.05em] text-cream transition-colors duration-300 hover:bg-brand-700 sm:col-span-2 lg:col-span-1 lg:mt-0 lg:ml-1.5"
         >
           <Search className="size-3.5" />
           {t(dict.search.submit)}

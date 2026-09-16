@@ -31,7 +31,7 @@ export function WhatsAppFab() {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.8, y: 12 }}
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed right-5 bottom-5 z-40 inline-flex size-13 items-center justify-center rounded-full bg-brand-500 text-cream ring-1 ring-white/10 ring-inset shadow-[0_12px_32px_-10px_rgba(0,0,0,0.9)] sm:hidden"
+          className="fixed right-5 bottom-5 z-40 inline-flex size-13 items-center justify-center rounded-full bg-brand-600 text-cream shadow-[0_12px_28px_-10px_rgba(40,28,18,0.35)] sm:hidden"
         >
           <WhatsAppIcon className="size-6" />
         </motion.a>

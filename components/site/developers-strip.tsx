@@ -14,8 +14,8 @@ export function DevelopersStrip() {
       className="mx-auto w-full max-w-7xl px-5 py-20 sm:px-6 lg:py-24"
     >
       <Reveal className="text-center">
-        <span className="eyebrow text-white/35">{t(dict.developers.eyebrow)}</span>
-        <p className="mx-auto mt-5 max-w-lg text-[0.88rem] leading-relaxed text-white/45">
+        <span className="eyebrow text-petrol/70">{t(dict.developers.eyebrow)}</span>
+        <p className="mx-auto mt-5 max-w-lg text-[0.88rem] leading-relaxed text-petrol/70">
           {t(dict.developers.description)}
         </p>
       </Reveal>
@@ -27,7 +27,7 @@ export function DevelopersStrip() {
         {developers.map((name) => (
           <div
             key={name}
-            className="flex items-center justify-center text-center text-[0.74rem] font-medium tracking-[0.2em] text-white/40 transition-colors duration-500 hover:text-white/80"
+            className="flex items-center justify-center text-center text-[0.74rem] font-medium tracking-[0.2em] text-petrol/70 transition-colors duration-500 hover:text-petrol/85"
           >
             {name}
           </div>

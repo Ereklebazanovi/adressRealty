@@ -54,15 +54,15 @@ export function FloorPlans({ project }: { project: Project }) {
               className={cn(
                 "relative rounded-xl border px-4 py-2.5 text-[0.82rem] transition-colors duration-300",
                 active
-                  ? "border-brand-500/45 text-cream"
-                  : "border-white/10 text-white/55 hover:border-white/25 hover:text-white/85",
+                  ? "border-brand-600/45 text-brand-700"
+                  : "border-rule text-petrol/75 hover:border-petrol/30 hover:text-petrol/90",
               )}
             >
               {active && (
                 <motion.span
                   layoutId="plan-tab"
                   transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                  className="absolute inset-0 rounded-xl bg-brand-500/12"
+                  className="absolute inset-0 rounded-xl bg-brand-600/12"
                 />
               )}
               <span className="relative">{t(unitTypeLabels[item.type])}</span>
@@ -75,45 +75,45 @@ export function FloorPlans({ project }: { project: Project }) {
         <FloorPlanDiagram type={plan.type} key={plan.type} />
 
         <div className="flex flex-col">
-          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/8">
-            <div className="bg-ink-850 px-5 py-6">
-              <dt className="eyebrow text-white/35">
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-rule bg-rule">
+            <div className="bg-surface px-5 py-6">
+              <dt className="eyebrow text-petrol/70">
                 {t(dict.detail.planArea)}
               </dt>
-              <dd className="mt-3 font-display text-2xl text-white">
+              <dd className="mt-3 font-display text-2xl text-petrol">
                 {plan.areaSqm} m²
               </dd>
             </div>
-            <div className="bg-ink-850 px-5 py-6">
-              <dt className="eyebrow text-white/35">
+            <div className="bg-surface px-5 py-6">
+              <dt className="eyebrow text-petrol/70">
                 {t(dict.card.startingPrice)}
               </dt>
-              <dd className="mt-3 font-display text-2xl text-white">
+              <dd className="mt-3 font-display text-2xl text-petrol">
                 ${formatAmount(plan.priceFromUsd)}
               </dd>
-              <dd className="mt-1.5 text-[0.8rem] text-white/45">
+              <dd className="mt-1.5 text-[0.8rem] text-petrol/70">
                 ≈ ₾{formatAmount(plan.priceFromGel)}
               </dd>
             </div>
           </dl>
 
-          <p className="mt-5 flex items-start gap-2.5 text-[0.78rem] leading-relaxed text-white/40">
-            <Info className="mt-0.5 size-3.5 shrink-0 text-brand-400/70" />
+          <p className="mt-5 flex items-start gap-2.5 text-[0.78rem] leading-relaxed text-petrol/70">
+            <Info className="mt-0.5 size-3.5 shrink-0 text-brand-600" />
             {t(dict.detail.plansNote)}
           </p>
 
           <div className="pt-10">
-            <h3 className="font-display text-lg leading-snug text-white">
+            <h3 className="font-display text-lg leading-snug text-petrol">
               {t(dict.detail.ctaHeading)}
             </h3>
-            <p className="mt-2.5 text-[0.85rem] leading-relaxed text-white/50">
+            <p className="mt-2.5 text-[0.85rem] leading-relaxed text-petrol/70">
               {t(dict.detail.ctaBody)}
             </p>
             <a
               href={enquiry}
               target="_blank"
               rel="noopener noreferrer"
-              className="group mt-5 inline-flex items-center gap-3 rounded-xl bg-brand-500 px-6 py-3.5 text-[0.85rem] font-medium tracking-[0.03em] text-cream ring-1 ring-white/10 ring-inset transition-colors duration-300 hover:bg-brand-400"
+              className="group mt-5 inline-flex items-center gap-3 rounded-xl bg-brand-600 px-6 py-3.5 text-[0.85rem] font-medium tracking-[0.03em] text-cream transition-colors duration-300 hover:bg-brand-700"
             >
               <WhatsAppIcon className="size-4 shrink-0" />
               {t(dict.detail.ctaButton)} · {unitLabel}
@@ -132,12 +132,12 @@ function roomStyle(key: PlanRoom["key"]) {
     return { fill: "rgba(193,94,54,0.14)", stroke: "rgba(193,94,54,0.42)" };
   }
   if (key === "master" || key === "bedroom") {
-    return { fill: "rgba(255,255,255,0.055)", stroke: "rgba(255,255,255,0.18)" };
+    return { fill: "rgba(14,58,62,0.07)", stroke: "rgba(14,58,62,0.30)" };
   }
   if (key === "balcony" || key === "terrace") {
-    return { fill: "none", stroke: "rgba(255,255,255,0.2)", dashed: true };
+    return { fill: "none", stroke: "rgba(14,58,62,0.32)", dashed: true };
   }
-  return { fill: "rgba(255,255,255,0.028)", stroke: "rgba(255,255,255,0.13)" };
+  return { fill: "rgba(14,58,62,0.045)", stroke: "rgba(14,58,62,0.22)" };
 }
 
 /**
@@ -154,7 +154,7 @@ function FloorPlanDiagram({ type }: { type: Project["plans"][number]["type"] }) 
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-      className="relative w-full overflow-hidden rounded-2xl border border-white/10 bg-ink-850 p-4 sm:p-6"
+      className="relative w-full overflow-hidden rounded-2xl border border-rule bg-surface p-4 sm:p-6"
     >
       <div
         className="relative w-full"
@@ -187,7 +187,7 @@ function FloorPlanDiagram({ type }: { type: Project["plans"][number]["type"] }) 
         {rooms.map((room, index) => (
           <span
             key={`${room.key}-${index}-label`}
-            className="absolute -translate-x-1/2 -translate-y-1/2 px-1 text-center text-[0.55rem] leading-tight text-white/55 sm:text-[0.68rem]"
+            className="absolute -translate-x-1/2 -translate-y-1/2 px-1 text-center text-[0.55rem] leading-tight text-petrol/75 sm:text-[0.68rem]"
             style={{
               left: `${room.x + room.w / 2}%`,
               top: `${((room.y + room.h / 2) / height) * 100}%`,

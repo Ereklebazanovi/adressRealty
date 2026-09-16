@@ -2,28 +2,41 @@
 
 @theme {
   /* ---------------------------------------------------------------
-     Graphite — deep and velvety, never pure black, kept slightly cool so
-     the warm terracotta brand mark reads as the only warm note.
+     Ground — ivory sampled from the logo's own cream disc. The mark is
+     drawn on exactly this value, so logo1.png (transparent) dissolves
+     into the page instead of sitting on it as a bright coin.
 
-     The scale is a push-pull rather than one ramp: 975 is a recessed band
-     that sits *below* the page, 950 is the page itself, 850 is the raised
-     card surface. A section therefore separates from its neighbours from
-     both directions, which is what gives the page depth without any of it
-     drifting towards grey.
+     Surfaces go *up* from the ground rather than down: a card is plain
+     white, a banded section is a half-step back toward the ivory. On a
+     light page that is the whole depth model — no shadows needed.
      --------------------------------------------------------------- */
-  --color-ink-975: #0c1016;
-  --color-ink-950: #10141a;
-  --color-ink-900: #131821;
-  --color-ink-850: #161c24;
-  --color-ink-800: #1c232d;
-  --color-ink-750: #242c38;
-  --color-ink-700: #2f3845;
-  --color-ink-600: #414b5a;
+  --color-ivory: #f7f4ef;
+  --color-surface: #ffffff;
+  --color-surface-2: #faf8f5;
+
+  /* ---------------------------------------------------------------
+     Ink — deep petrol, never black. Petrol and terracotta sit near
+     opposite each other on the wheel, so the accent has something to
+     push against; against black the same terracotta goes muddy.
+
+     Opacity is the only tier control: /100 headings, /90 and /80 body,
+     /70 the muted floor. Nothing below /70 carries text — at /65 the
+     contrast on ivory drops under 4.5:1.
+     --------------------------------------------------------------- */
+  --color-petrol: #0e3a3e;
+  /* Deeper still, for the one surface that stays dark: the lightbox. */
+  --color-petrol-900: #0a2b2e;
+
+  --color-rule: #ded7cb;
 
   /* ---------------------------------------------------------------
      Brand — sampled directly from the Address Realty logo artwork.
      #c15e36 is the exact mark colour, #fcd2be the hairline, #f7f4ef
      the cream disc.
+
+     On ivory the filled buttons use 600, not 500: cream on #c15e36 is
+     3.9:1, cream on #a54c2a is 5.2:1. Accent *text* uses 600 or 700
+     for the same reason.
      --------------------------------------------------------------- */
   --color-brand-100: #fcd2be;
   --color-brand-200: #f2b498;
@@ -36,10 +49,14 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-inter), var(--font-georgian-sans), ui-sans-serif,
-    system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: var(--font-playfair), var(--font-georgian-serif), ui-serif,
-    Georgia, serif;
+  /* Latin (with Azerbaijani ə and Turkish ı/ğ/ş, both in latin-ext) comes
+     from Archivo and Bodoni Moda. Neither covers Cyrillic or Georgian, so
+     Inter and Playfair carry Russian and the Noto Georgian families carry
+     Georgian — the browser falls back per glyph, not per string. */
+  --font-sans: var(--font-archivo), var(--font-inter), var(--font-georgian-sans),
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-bodoni), var(--font-playfair),
+    var(--font-georgian-serif), ui-serif, Georgia, serif;
 }
 
 @layer base {
@@ -51,8 +68,8 @@
   }
 
   body {
-    background-color: var(--color-ink-950);
-    color: rgb(255 255 255 / 0.92);
+    background-color: var(--color-ivory);
+    color: var(--color-petrol);
   }
 
   ::selection {
@@ -60,29 +77,35 @@
     color: var(--color-cream);
   }
 
-  /* A dark scrollbar keeps the chrome from breaking the mood on desktop. */
+  /* Bodoni is a Didone: its thin strokes need the extra optical size at
+     display settings, and synthetic bolding would destroy the contrast. */
+  .font-display {
+    font-optical-sizing: auto;
+    font-synthesis-weight: none;
+  }
+
   * {
     scrollbar-width: thin;
-    scrollbar-color: var(--color-ink-700) transparent;
+    scrollbar-color: var(--color-rule) transparent;
   }
   ::-webkit-scrollbar {
     width: 10px;
     height: 10px;
   }
   ::-webkit-scrollbar-track {
-    background: var(--color-ink-950);
+    background: var(--color-ivory);
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--color-ink-700);
+    background: var(--color-rule);
     border-radius: 9999px;
-    border: 3px solid var(--color-ink-950);
+    border: 3px solid var(--color-ivory);
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--color-ink-600);
+    background: #c9bfae;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-brand-400);
+    outline: 2px solid var(--color-brand-600);
     outline-offset: 3px;
   }
 }
@@ -92,23 +115,25 @@
   .eyebrow {
     font-size: 0.6875rem;
     line-height: 1;
-    letter-spacing: 0.24em;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
-    font-weight: 500;
+    font-weight: 600;
   }
 
-  /* Very fine film grain. Lifts large flat dark areas out of "cheap black". */
+  /* Paper tooth. On the dark build this was lifting flat black; here it
+     does the opposite job — it keeps large ivory fields from reading as
+     flat screen white. Half the old strength, or it reads as dirt. */
   .grain::after {
     content: "";
     position: absolute;
     inset: 0;
     pointer-events: none;
-    opacity: 0.035;
+    opacity: 0.022;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
   .hairline {
-    border-color: rgb(255 255 255 / 0.08);
+    border-color: var(--color-rule);
   }
 }
 

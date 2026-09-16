@@ -84,17 +84,17 @@ export function Select<T extends string>({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listboxId : undefined}
-        className="w-full rounded-xl px-4 py-2.5 text-left transition-colors duration-300 hover:bg-white/[0.04]"
+        className="w-full rounded-xl px-4 py-2.5 text-left transition-colors duration-300 hover:bg-petrol/[0.04]"
       >
-        <span className="eyebrow block text-[0.625rem] text-white/45">{label}</span>
+        <span className="eyebrow block text-[0.625rem] text-petrol/70">{label}</span>
         <span className="mt-1.5 flex items-center gap-2.5">
-          {icon && <span className="text-brand-400/80">{icon}</span>}
-          <span className="flex-1 truncate text-[0.875rem] text-white/90">
+          {icon && <span className="text-brand-600">{icon}</span>}
+          <span className="flex-1 truncate text-[0.875rem] text-petrol">
             {selected.label}
           </span>
           <ChevronDown
             className={cn(
-              "size-4 shrink-0 text-white/35 transition-transform duration-300",
+              "size-4 shrink-0 text-petrol/70 transition-transform duration-300",
               open && "rotate-180",
             )}
           />
@@ -111,7 +111,7 @@ export function Select<T extends string>({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-xl border border-white/10 bg-ink-850/95 p-1.5 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85)] backdrop-blur-xl"
+            className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-xl border border-rule bg-surface/97 p-1.5 shadow-[0_22px_48px_-20px_rgba(40,28,18,0.26)] backdrop-blur-xl"
           >
             {options.map((option, index) => {
               const isSelected = option.value === value;
@@ -123,8 +123,8 @@ export function Select<T extends string>({
                     onMouseEnter={() => setActive(index)}
                     className={cn(
                       "flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-[0.85rem] transition-colors duration-200",
-                      isSelected ? "text-brand-200" : "text-white/70",
-                      active === index && "bg-white/[0.06]",
+                      isSelected ? "text-brand-600" : "text-petrol/80",
+                      active === index && "bg-petrol/[0.05]",
                     )}
                   >
                     {option.label}

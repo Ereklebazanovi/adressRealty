@@ -20,7 +20,7 @@ export function WhyUs() {
   return (
     <section
       id="investment"
-      className="relative border-y border-white/8 bg-ink-975"
+      className="relative border-y border-rule bg-surface-2"
     >
       <div className="mx-auto w-full max-w-7xl px-5 py-24 sm:px-6 lg:py-32">
         <SectionHeading
@@ -29,22 +29,22 @@ export function WhyUs() {
           description={t(dict.why.description)}
         />
 
-        <div className="mt-16 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/8 sm:grid-cols-2">
+        <div className="mt-16 grid gap-px overflow-hidden rounded-2xl border border-rule bg-rule sm:grid-cols-2">
           {advantages.map((item, index) => {
             const Icon = icons[item.icon];
             return (
               <Reveal
                 key={item.icon}
                 delay={index}
-                className="bg-ink-850 p-7 transition-colors duration-500 hover:bg-ink-800 lg:p-9"
+                className="bg-surface p-7 transition-colors duration-500 hover:bg-surface-2 lg:p-9"
               >
-                <span className="inline-flex size-11 items-center justify-center rounded-xl border border-brand-500/25 bg-brand-500/10 text-brand-300">
+                <span className="inline-flex size-11 items-center justify-center rounded-xl border border-brand-600/30 bg-brand-600/10 text-brand-600">
                   <Icon className="size-[1.15rem]" />
                 </span>
-                <h3 className="mt-6 font-display text-xl leading-snug text-white">
+                <h3 className="mt-6 font-display text-xl leading-snug text-petrol">
                   {t(item.title)}
                 </h3>
-                <p className="mt-3.5 text-[0.88rem] leading-relaxed text-white/50">
+                <p className="mt-3.5 text-[0.88rem] leading-relaxed text-petrol/70">
                   {t(item.body)}
                 </p>
               </Reveal>
@@ -52,13 +52,13 @@ export function WhyUs() {
           })}
         </div>
 
-        <Reveal className="mt-16 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/8 lg:grid-cols-4">
+        <Reveal className="mt-16 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-rule bg-rule lg:grid-cols-4">
           {metrics.map((metric) => (
-            <div key={metric.value} className="bg-ink-950 px-6 py-9 text-center">
-              <p className="font-display text-3xl text-brand-300 sm:text-4xl">
+            <div key={metric.value} className="bg-surface px-6 py-9 text-center">
+              <p className="font-display text-3xl text-brand-600 sm:text-4xl">
                 {metric.value}
               </p>
-              <p className="mt-3 text-[0.75rem] leading-relaxed tracking-[0.03em] text-white/45">
+              <p className="mt-3 text-[0.75rem] leading-relaxed tracking-[0.03em] text-petrol/70">
                 {t(metric.label)}
               </p>
             </div>

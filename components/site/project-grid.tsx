@@ -28,8 +28,8 @@ export function ProjectGrid() {
 
   return (
     <>
-      <div className="mt-12 flex items-center justify-between gap-4 border-b border-white/8 pb-5">
-        <p className="text-[0.8rem] text-white/45">
+      <div className="mt-12 flex items-center justify-between gap-4 border-b border-rule pb-5">
+        <p className="text-[0.8rem] text-petrol/70">
           {fill(t(dict.projects.found), {
             n: visible.length,
             total: projects.length,
@@ -40,7 +40,7 @@ export function ProjectGrid() {
           <button
             type="button"
             onClick={reset}
-            className="inline-flex shrink-0 items-center gap-2 text-[0.78rem] text-white/50 transition-colors hover:text-brand-200"
+            className="inline-flex shrink-0 items-center gap-2 text-[0.78rem] text-petrol/70 transition-colors hover:text-brand-600"
           >
             <RotateCcw className="size-3.5" />
             {t(dict.projects.clearFilter)}
@@ -73,18 +73,18 @@ export function ProjectGrid() {
           </AnimatePresence>
         </motion.div>
       ) : (
-        <div className="mt-10 flex flex-col items-center rounded-2xl border border-dashed border-white/12 px-6 py-20 text-center">
-          <SearchX className="size-7 text-white/25" />
-          <p className="mt-5 font-display text-xl text-white/85">
+        <div className="mt-10 flex flex-col items-center rounded-2xl border border-dashed border-rule px-6 py-20 text-center">
+          <SearchX className="size-7 text-petrol/55" />
+          <p className="mt-5 font-display text-xl text-petrol/90">
             {t(dict.projects.emptyTitle)}
           </p>
-          <p className="mt-2.5 max-w-sm text-[0.85rem] leading-relaxed text-white/45">
+          <p className="mt-2.5 max-w-sm text-[0.85rem] leading-relaxed text-petrol/70">
             {t(dict.projects.emptyBody)}
           </p>
           <button
             type="button"
             onClick={reset}
-            className="mt-7 inline-flex items-center gap-2 rounded-xl border border-white/12 px-5 py-3 text-[0.82rem] text-white/80 transition-colors hover:border-white/25 hover:text-white"
+            className="mt-7 inline-flex items-center gap-2 rounded-xl border border-rule px-5 py-3 text-[0.82rem] text-petrol/85 transition-colors hover:border-petrol/30 hover:text-petrol"
           >
             <RotateCcw className="size-3.5" />
             {t(dict.projects.showAll)}

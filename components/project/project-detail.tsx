@@ -56,48 +56,58 @@ export function ProjectDetail({ project }: { project: Project }) {
   return (
     <>
       {/* ------------------------------ Hero ------------------------------ */}
-      <section className="grain relative isolate flex min-h-[78svh] flex-col justify-end overflow-hidden pt-32">
-        <Image
-          src={project.image}
-          alt=""
-          fill
-          preload
-          quality={90}
-          sizes="100vw"
-          className="-z-20 object-cover object-center"
-        />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-ink-950/92 via-ink-950/60 to-ink-950" />
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(120%_80%_at_50%_0%,transparent_20%,rgba(16,20,26,0.85)_100%)]" />
-
-        <div className="mx-auto w-full max-w-7xl px-5 pb-14 sm:px-6 lg:pb-20">
+      {/*
+       * Masthead on paper, then the photograph beneath it. Reversing the dark
+       * build's stack — type over a full-bleed image — is what lets the title
+       * be set in Bodoni at a real size instead of being pushed to whatever
+       * survives on top of a gradient.
+       */}
+      <section className="grain relative isolate pt-24 sm:pt-28">
+        <div className="mx-auto w-full max-w-7xl px-5 sm:px-6">
           <Link
             href={`/${locale}#projects`}
-            className="inline-flex items-center gap-2.5 text-[0.78rem] tracking-[0.06em] text-white/50 transition-colors hover:text-brand-200"
+            className="inline-flex items-center gap-2.5 text-[0.78rem] tracking-[0.06em] text-petrol/70 transition-colors hover:text-brand-700"
           >
             <ArrowLeft className="size-3.5" />
             {t(dict.detail.back)}
           </Link>
 
-          <span className="mt-8 inline-flex items-center gap-2 rounded-full border border-white/15 bg-ink-950/50 px-3 py-1.5 text-[0.68rem] tracking-[0.08em] text-white/80 backdrop-blur-md">
-            <span
-              className={
-                project.status === "construction"
-                  ? "size-1.5 rounded-full bg-brand-400"
-                  : "size-1.5 rounded-full bg-white/70"
-              }
+          <div className="mt-9 grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+            <div>
+              <p className="eyebrow text-brand-700">{project.developer}</p>
+              <h1 className="mt-5 font-display text-[2rem] leading-[1.14] font-normal tracking-[-0.012em] text-balance text-petrol sm:text-[2.8rem] sm:leading-[1.08] lg:text-[3.3rem]">
+                {project.name}
+              </h1>
+              <p className="mt-4 text-[0.95rem] text-petrol/75">
+                {city} · {t(project.district)}
+              </p>
+            </div>
+
+            <span className="inline-flex w-fit items-center gap-2 rounded-full border border-rule px-3.5 py-2 text-[0.68rem] tracking-[0.08em] text-petrol/85">
+              <span
+                className={
+                  project.status === "construction"
+                    ? "size-1.5 rounded-full bg-brand-600"
+                    : "size-1.5 rounded-full bg-petrol/55"
+                }
+              />
+              {t(statusLabels[project.status])}
+            </span>
+          </div>
+
+          <div className="relative mt-10 aspect-16/10 overflow-hidden rounded-2xl border border-rule sm:aspect-16/9">
+            <Image
+              src={project.image}
+              alt=""
+              fill
+              preload
+              quality={88}
+              sizes="(min-width: 1280px) 1100px, 100vw"
+              className="object-cover object-center"
             />
-            {t(statusLabels[project.status])}
-          </span>
+          </div>
 
-          <p className="eyebrow mt-7 text-brand-200/90">{project.developer}</p>
-          <h1 className="mt-5 font-display text-[2rem] leading-[1.18] font-medium tracking-[-0.01em] text-white text-balance sm:text-5xl sm:leading-[1.1] lg:text-[3.4rem]">
-            {project.name}
-          </h1>
-          <p className="mt-4 text-[0.95rem] text-white/60">
-            {city} · {t(project.district)}
-          </p>
-
-          <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8 border-t border-white/10 pt-8 sm:flex sm:flex-wrap sm:gap-x-14 sm:gap-y-7 sm:border-t-0 sm:pt-0">
+          <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8 border-t border-rule pt-8 sm:flex sm:flex-wrap sm:gap-x-14 sm:gap-y-7">
             <Fact
               label={t(dict.card.startingPrice)}
               value={`$${formatAmount(project.priceUsd)}`}
@@ -119,20 +129,19 @@ export function ProjectDetail({ project }: { project: Project }) {
               value={fill(t(dict.card.minArea), { v: project.minAreaSqm })}
               icon={<Building2 className="size-3.5" />}
             />
-          </dl>
-        </div>
+          </dl>        </div>
       </section>
 
       {/* ----------------------------- About ------------------------------ */}
       <section className="mx-auto w-full max-w-7xl px-5 py-20 sm:px-6 lg:py-24">
         <Reveal className="max-w-3xl">
           <div className="flex items-center gap-3.5">
-            <span className="h-px w-10 bg-brand-500" />
-            <span className="eyebrow text-brand-200/90">
+            <span className="h-px w-10 bg-brand-600" />
+            <span className="eyebrow text-brand-600">
               {t(dict.detail.aboutHeading)}
             </span>
           </div>
-          <p className="mt-7 font-display text-[1.35rem] leading-[1.55] text-white/85 text-balance sm:text-[1.6rem]">
+          <p className="mt-7 font-display text-[1.35rem] leading-[1.55] text-petrol/90 text-balance sm:text-[1.6rem]">
             {t(project.about)}
           </p>
         </Reveal>
@@ -149,7 +158,7 @@ export function ProjectDetail({ project }: { project: Project }) {
       </section>
 
       {/* -------------------------- Infrastructure ------------------------ */}
-      <section className="border-y border-white/8 bg-ink-975">
+      <section className="border-y border-rule bg-surface-2">
         <div className="mx-auto w-full max-w-7xl px-5 py-20 sm:px-6 lg:py-24">
           <Reveal>
             <SectionLabel text={t(dict.detail.amenitiesHeading)} />
@@ -157,19 +166,19 @@ export function ProjectDetail({ project }: { project: Project }) {
 
           <Reveal
             delay={1}
-            className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/8 sm:grid-cols-2 lg:grid-cols-3"
+            className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-rule bg-rule sm:grid-cols-2 lg:grid-cols-3"
           >
             {project.amenities.map((amenity) => {
               const Icon = amenityIcons[amenity];
               return (
                 <div
                   key={amenity}
-                  className="flex items-center gap-4 bg-ink-850 px-6 py-6 transition-colors duration-500 hover:bg-ink-800"
+                  className="flex items-center gap-4 bg-surface px-6 py-6 transition-colors duration-500 hover:bg-surface-2"
                 >
-                  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-brand-500/25 bg-brand-500/10 text-brand-300">
+                  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-brand-600/30 bg-brand-600/10 text-brand-600">
                     <Icon className="size-[1.05rem]" />
                   </span>
-                  <span className="text-[0.9rem] text-white/80">
+                  <span className="text-[0.9rem] text-petrol/85">
                     {t(amenityLabels[amenity])}
                   </span>
                 </div>
@@ -195,8 +204,8 @@ export function ProjectDetail({ project }: { project: Project }) {
 function SectionLabel({ text }: { text: string }) {
   return (
     <div className="flex items-center gap-3.5">
-      <span className="h-px w-10 shrink-0 bg-brand-500" />
-      <h2 className="font-display text-[1.6rem] leading-tight font-medium text-white sm:text-[2rem]">
+      <span className="h-px w-10 shrink-0 bg-brand-600" />
+      <h2 className="font-display text-[1.6rem] leading-tight font-medium text-petrol sm:text-[2rem]">
         {text}
       </h2>
     </div>
@@ -216,15 +225,15 @@ function Fact({
 }) {
   return (
     <div>
-      <dt className="eyebrow flex items-center gap-1.5 text-white/35">
+      <dt className="eyebrow flex items-center gap-1.5 text-petrol/70">
         {icon}
         {label}
       </dt>
-      <dd className="mt-2.5 font-display text-lg text-white sm:text-xl">
+      <dd className="mt-2.5 font-display text-lg text-petrol tabular-nums sm:text-xl">
         {value}
       </dd>
       {note && (
-        <dd className="mt-1 text-[0.8rem] text-white/45">{note}</dd>
+        <dd className="mt-1 text-[0.8rem] text-petrol/70">{note}</dd>
       )}
     </div>
   );

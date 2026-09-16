@@ -74,7 +74,7 @@ export function Gallery({
         ))}
       </div>
 
-      <p className="mt-4 text-[0.75rem] text-white/30">
+      <p className="mt-4 text-[0.75rem] text-petrol/70">
         {t(dict.detail.galleryHint)}
       </p>
 
@@ -88,17 +88,17 @@ export function Gallery({
             role="dialog"
             aria-modal="true"
             aria-label={t(dict.detail.galleryHeading)}
-            className="fixed inset-0 z-70 flex flex-col bg-ink-950/97 backdrop-blur-xl"
+            className="fixed inset-0 z-70 flex flex-col bg-petrol-900/97 backdrop-blur-xl"
           >
             <div className="flex items-center justify-between px-5 py-4 sm:px-8">
-              <span className="text-[0.8rem] tabular-nums text-white/50">
+              <span className="text-[0.8rem] tabular-nums text-cream/60">
                 {openIndex + 1} / {images.length}
               </span>
               <button
                 type="button"
                 onClick={close}
                 aria-label={t(dict.detail.close)}
-                className="inline-flex size-10 items-center justify-center rounded-xl border border-white/10 text-white/80 transition-colors hover:border-white/25 hover:text-white"
+                className="inline-flex size-10 items-center justify-center rounded-xl border border-cream/20 text-cream/80 transition-colors hover:border-cream/45 hover:text-cream"
               >
                 <X className="size-5" />
               </button>
@@ -163,7 +163,7 @@ function GalleryTile({
       type="button"
       onClick={onOpen}
       className={cn(
-        "group relative overflow-hidden rounded-2xl border border-white/10 transition-colors duration-500 hover:border-white/25",
+        "group relative overflow-hidden rounded-2xl border border-rule transition-colors duration-500 hover:border-petrol/30",
         className,
       )}
     >
@@ -175,8 +175,8 @@ function GalleryTile({
         preload={preload}
         className="object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.05]"
       />
-      <span className="absolute inset-0 bg-ink-950/10 transition-colors duration-500 group-hover:bg-ink-950/35" />
-      <span className="absolute right-3 bottom-3 inline-flex size-9 items-center justify-center rounded-lg border border-white/15 bg-ink-950/55 text-white/85 opacity-0 backdrop-blur-md transition-opacity duration-300 group-hover:opacity-100">
+      <span className="absolute inset-0 bg-petrol/5 transition-colors duration-500 group-hover:bg-petrol/30" />
+      <span className="absolute right-3 bottom-3 inline-flex size-9 items-center justify-center rounded-lg border border-rule bg-petrol/60 text-petrol/90 opacity-0 backdrop-blur-md transition-opacity duration-300 group-hover:opacity-100">
         <Expand className="size-4" />
       </span>
     </button>
@@ -199,7 +199,7 @@ function LightboxArrow({
       onClick={onClick}
       aria-label={label}
       className={cn(
-        "absolute top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/12 bg-ink-900/70 text-white/80 backdrop-blur-md transition-colors hover:border-white/30 hover:text-white",
+        "absolute top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-cream/20 bg-petrol-900/70 text-cream/80 backdrop-blur-md transition-colors hover:border-cream/45 hover:text-cream",
         side === "left" ? "left-2 sm:left-5" : "right-2 sm:right-5",
       )}
     >

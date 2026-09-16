@@ -37,15 +37,13 @@ export function SiteHeader() {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-50 px-4 pt-3 sm:px-6 sm:pt-5">
-        <div
-          className={cn(
-            "mx-auto flex max-w-7xl items-center justify-between gap-3 rounded-2xl border px-4 py-3 transition-all duration-500 sm:gap-6 sm:px-6",
-            scrolled
-              ? "border-white/10 bg-ink-900/70 shadow-[0_18px_50px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
-              : "border-transparent bg-transparent",
-          )}
-        >
+      <header
+        className={cn(
+          "fixed inset-x-0 top-0 z-50 border-b border-rule bg-ivory/85 backdrop-blur-md transition-shadow duration-500",
+          scrolled && "shadow-[0_14px_34px_-24px_rgba(40,28,18,0.35)]",
+        )}
+      >
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-3.5 sm:gap-6 sm:px-6">
           <Logo markSize={38} />
 
           <nav className="hidden items-center gap-9 lg:flex">
@@ -53,10 +51,10 @@ export function SiteHeader() {
               <Link
                 key={item.href}
                 href={`/${locale}${item.href}`}
-                className="group relative text-[0.82rem] tracking-[0.06em] text-white/65 transition-colors duration-300 hover:text-white"
+                className="group relative text-[0.82rem] tracking-[0.06em] text-petrol/80 transition-colors duration-300 hover:text-petrol"
               >
                 {t(item.label)}
-                <span className="absolute -bottom-1.5 left-0 h-px w-0 bg-brand-400 transition-all duration-400 group-hover:w-full" />
+                <span className="absolute -bottom-1.5 left-0 h-px w-0 bg-brand-600 transition-all duration-400 group-hover:w-full" />
               </Link>
             ))}
           </nav>
@@ -70,7 +68,7 @@ export function SiteHeader() {
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden items-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-[0.8rem] font-medium tracking-[0.03em] text-cream ring-1 ring-white/10 ring-inset transition-colors duration-300 hover:bg-brand-400 sm:inline-flex"
+              className="hidden items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-[0.8rem] font-medium tracking-[0.03em] text-cream transition-colors duration-300 hover:bg-brand-700 sm:inline-flex"
             >
               <WhatsAppIcon className="size-4" />
               WhatsApp
@@ -80,7 +78,7 @@ export function SiteHeader() {
               type="button"
               onClick={() => setMenuOpen(true)}
               aria-label={t(dict.header.openMenu)}
-              className="inline-flex size-10 items-center justify-center rounded-xl border border-white/10 text-white/80 transition-colors hover:border-white/25 hover:text-white lg:hidden"
+              className="inline-flex size-10 items-center justify-center rounded-xl border border-rule text-petrol/85 transition-colors hover:border-petrol/30 hover:text-petrol lg:hidden"
             >
               <Menu className="size-5" />
             </button>
@@ -95,16 +93,16 @@ export function SiteHeader() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="fixed inset-0 z-60 bg-ink-950/97 backdrop-blur-xl lg:hidden"
+            className="fixed inset-0 z-60 bg-ivory/97 backdrop-blur-xl lg:hidden"
           >
-            <div className="flex h-full flex-col overflow-y-auto px-8 pt-6 pb-10 sm:px-12 sm:pt-8">
+            <div className="flex h-full flex-col overflow-y-auto px-5 pt-3.5 pb-10 sm:px-6">
               <div className="flex items-center justify-between">
                 <Logo markSize={38} />
                 <button
                   type="button"
                   onClick={() => setMenuOpen(false)}
                   aria-label={t(dict.header.closeMenu)}
-                  className="inline-flex size-10 items-center justify-center rounded-xl border border-white/10 text-white/80 transition-colors hover:border-white/25 hover:text-white"
+                  className="inline-flex size-10 items-center justify-center rounded-xl border border-rule text-petrol/85 transition-colors hover:border-petrol/30 hover:text-petrol"
                 >
                   <X className="size-5" />
                 </button>
@@ -119,7 +117,7 @@ export function SiteHeader() {
                     initial={{ opacity: 0, x: -16 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.06 * i + 0.1, duration: 0.45 }}
-                    className="border-b border-white/[0.07] py-5 font-display text-[1.75rem] text-white/90 transition-colors hover:text-brand-300 sm:text-3xl"
+                    className="border-b border-rule py-5 font-display text-[1.75rem] text-petrol transition-colors hover:text-brand-600 sm:text-3xl"
                   >
                     {t(item.label)}
                   </motion.a>
@@ -132,14 +130,14 @@ export function SiteHeader() {
                   href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2.5 rounded-xl bg-brand-500 px-5 py-4 font-medium text-cream"
+                  className="flex items-center justify-center gap-2.5 rounded-xl bg-brand-600 px-5 py-4 font-medium text-cream"
                 >
                   <WhatsAppIcon className="size-5" />
                   {t(dict.header.whatsappConsult)}
                 </a>
                 <a
                   href={site.phoneHref}
-                  className="flex items-center justify-center gap-2.5 rounded-xl border border-white/12 px-5 py-4 text-white/85"
+                  className="flex items-center justify-center gap-2.5 rounded-xl border border-rule px-5 py-4 text-petrol/90"
                 >
                   <Phone className="size-4" />
                   {site.phoneDisplay}
@@ -163,7 +161,7 @@ function LocaleSwitcher({ className }: { className?: string }) {
       role="group"
       aria-label={t(dict.header.language)}
       className={cn(
-        "flex items-center gap-0.5 rounded-xl border border-white/10 p-0.5",
+        "flex items-center gap-0.5 rounded-xl border border-rule p-0.5",
         className,
       )}
     >
@@ -178,14 +176,14 @@ function LocaleSwitcher({ className }: { className?: string }) {
             title={localeMeta[code].endonym}
             className={cn(
               "relative rounded-lg px-2.5 py-1.5 text-[0.7rem] font-medium tracking-[0.1em] transition-colors duration-300",
-              active ? "text-cream" : "text-white/45 hover:text-white/80",
+              active ? "text-petrol" : "text-petrol/70 hover:text-petrol",
             )}
           >
             {active && (
               <motion.span
                 layoutId="locale-pill"
                 transition={{ type: "spring", stiffness: 400, damping: 34 }}
-                className="absolute inset-0 rounded-lg bg-white/10"
+                className="absolute inset-0 rounded-lg bg-petrol/8"
               />
             )}
             <span className="relative">{localeMeta[code].label}</span>

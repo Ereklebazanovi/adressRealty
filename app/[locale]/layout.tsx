@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import {
+  Archivo,
+  Bodoni_Moda,
   Inter,
   Noto_Sans_Georgian,
   Noto_Serif_Georgian,
@@ -12,20 +14,35 @@ import { site, siteMeta } from "@/lib/site";
 import "../globals.css";
 
 /*
- * Latin (including Azerbaijani ə and Turkish ı/ğ/ş, both inside latin-ext)
- * and Cyrillic come from Inter and Playfair. Neither covers Georgian, so the
- * Noto Georgian families sit next in each stack and the browser falls back
- * per glyph. See --font-sans / --font-display in globals.css.
+ * Three scripts, four slots. Archivo and Bodoni Moda carry Latin — which
+ * includes Azerbaijani ə and Turkish ı/ğ/ş, both inside latin-ext — but
+ * neither ships Cyrillic or Georgian. So Inter and Playfair are loaded
+ * with the Cyrillic subset *only*, purely to catch Russian, and the Noto
+ * Georgian families catch Georgian. The browser resolves this per glyph,
+ * so a single mixed string still renders correctly.
+ * See --font-sans / --font-display in globals.css for the stack order.
  */
+const archivo = Archivo({
+  variable: "--font-archivo",
+  subsets: ["latin", "latin-ext"],
+  display: "swap",
+});
+
+const bodoni = Bodoni_Moda({
+  variable: "--font-bodoni",
+  subsets: ["latin", "latin-ext"],
+  display: "swap",
+});
+
 const inter = Inter({
   variable: "--font-inter",
-  subsets: ["latin", "latin-ext", "cyrillic"],
+  subsets: ["cyrillic"],
   display: "swap",
 });
 
 const playfair = Playfair_Display({
   variable: "--font-playfair",
-  subsets: ["latin", "latin-ext", "cyrillic"],
+  subsets: ["cyrillic"],
   display: "swap",
 });
 
@@ -79,8 +96,8 @@ export async function generateMetadata({
 }
 
 export const viewport: Viewport = {
-  themeColor: "#10141a",
-  colorScheme: "dark",
+  themeColor: "#f7f4ef",
+  colorScheme: "light",
 };
 
 export default async function LocaleLayout({
@@ -96,9 +113,9 @@ export default async function LocaleLayout({
       // Next.js 16 no longer overrides scroll-behavior during navigation
       // unless this attribute is present.
       data-scroll-behavior="smooth"
-      className={`${inter.variable} ${playfair.variable} ${georgianSans.variable} ${georgianSerif.variable} h-full antialiased`}
+      className={`${archivo.variable} ${bodoni.variable} ${inter.variable} ${playfair.variable} ${georgianSans.variable} ${georgianSerif.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-ink-950 font-sans">
+      <body className="min-h-full flex flex-col bg-ivory font-sans">
         <LocaleProvider locale={locale}>{children}</LocaleProvider>
       </body>
     </html>
