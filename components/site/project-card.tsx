@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { ViewTransition, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -38,17 +38,27 @@ export function ProjectCard({ project }: { project: Project }) {
           outside it so the two anchors never nest. */}
       <Link
         href={detailHref}
+        transitionTypes={["nav-forward"]}
         className="relative block aspect-4/5 overflow-hidden"
       >
-        <Parallax className="absolute inset-0" amount={6}>
-          <Image
-            src={project.image}
-            alt={t(project.imageAlt)}
-            fill
-            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-            className="object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.05]"
-          />
-        </Parallax>
+        {/* Shared element. The same name on the detail masthead is what lets
+            the browser carry this one photograph across the navigation
+            instead of swapping two unrelated images. */}
+        <ViewTransition
+          name={`project-${project.slug}`}
+          share="morph"
+          default="none"
+        >
+          <Parallax className="absolute inset-0" amount={6}>
+            <Image
+              src={project.image}
+              alt={t(project.imageAlt)}
+              fill
+              sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+              className="object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.05]"
+            />
+          </Parallax>
+        </ViewTransition>
 
         {/* Status is the only mark left on the photograph — the name and the
             figures moved down onto the paper, where they can be set properly
@@ -68,7 +78,11 @@ export function ProjectCard({ project }: { project: Project }) {
       <div className="flex flex-1 flex-col px-7 pt-7 pb-7">
         <p className="eyebrow text-petrol/70">{project.developer}</p>
         <h3 className="mt-3.5 font-display text-[1.6rem] leading-[1.18] font-normal text-petrol">
-          <Link href={detailHref} className="transition-colors hover:text-brand-700">
+          <Link
+            href={detailHref}
+            transitionTypes={["nav-forward"]}
+            className="transition-colors hover:text-brand-700"
+          >
             {project.name}
           </Link>
         </h3>
@@ -99,7 +113,9 @@ export function ProjectCard({ project }: { project: Project }) {
           </Row>
           <Row label={t(dict.detail.handoverLabel)}>{handover}</Row>
           <Row label={t(dict.card.layouts)}>
-            {project.unitTypes.map((type) => t(unitTypeLabels[type])).join(" · ")}
+            {project.unitTypes
+              .map((type) => t(unitTypeLabels[type]))
+              .join(" · ")}
           </Row>
           <Row label={t(dict.card.startingPrice)}>
             {fill(t(dict.card.perSqm), {
@@ -112,6 +128,7 @@ export function ProjectCard({ project }: { project: Project }) {
         <div className="mt-auto flex items-stretch gap-2 pt-7">
           <Link
             href={detailHref}
+            transitionTypes={["nav-forward"]}
             className="flex flex-1 items-center justify-between gap-3 rounded-xl border border-rule px-5 py-3.5 text-[0.82rem] text-petrol/85 transition-colors duration-300 hover:border-petrol/30 hover:bg-petrol/[0.04] hover:text-petrol"
           >
             {t(dict.card.cta)}

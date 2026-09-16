@@ -374,3 +374,142 @@ html.loader-busy body {
     display: none;
   }
 }
+
+/* -------------------------------------------------------------------
+   The return pass. Same choreography, roughly half the length, and the
+   wordmark sits it out — on a reload the mark alone is enough to say
+   whose site this is.
+   ------------------------------------------------------------------- */
+.loader-brief .page-loader {
+  animation-delay: 0.78s;
+  animation-duration: 0.62s;
+}
+.loader-brief .page-loader__inner {
+  animation-delay: 0.62s;
+  animation-duration: 0.22s;
+}
+.loader-brief .mark-guide {
+  animation-delay: 0s;
+  animation-duration: 0.28s;
+}
+.loader-brief .mark-node {
+  animation-duration: 0.3s;
+}
+.loader-brief .mark-node-a {
+  animation-delay: 0.06s;
+}
+.loader-brief .mark-node-b {
+  animation-delay: 0.12s;
+}
+.loader-brief .mark-curve {
+  animation-delay: 0.16s;
+  animation-duration: 0.46s;
+}
+.loader-brief .mark-mid {
+  animation-delay: 0.46s;
+  animation-duration: 0.2s;
+}
+.loader-brief .page-loader__wordmark {
+  display: none;
+}
+
+/* ===================================================================
+   ROUTE TRANSITIONS — React's <ViewTransition>, which Next activates
+   automatically because a navigation is a Transition.
+
+   Three jobs: morph the project photograph from card to masthead, slide
+   the page contents in the direction of travel, and hold the header
+   still so there is one fixed reference point while the rest moves.
+   =================================================================== */
+
+/* The transition overlay swallows clicks for its whole duration; letting
+   them through keeps the page usable mid-animation. */
+::view-transition {
+  pointer-events: none;
+}
+
+/* --- the photograph, card frame to masthead frame ------------------- */
+::view-transition-group(.morph) {
+  animation-duration: 460ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-image-pair(.morph) {
+  animation-name: vt-morph-blur;
+}
+/* A touch of blur mid-flight hides the pixel interpolation between two
+   very different crops — 4:5 on the card, 16:9 on the masthead. */
+@keyframes vt-morph-blur {
+  30% {
+    filter: blur(4px);
+  }
+}
+
+/* --- direction of travel -------------------------------------------- */
+::view-transition-old(.nav-forward) {
+  --vt-slide: -56px;
+  animation:
+    150ms ease-in both vt-fade reverse,
+    440ms cubic-bezier(0.22, 1, 0.36, 1) both vt-slide reverse;
+}
+::view-transition-new(.nav-forward) {
+  --vt-slide: 56px;
+  animation:
+    220ms ease-out 150ms both vt-fade,
+    440ms cubic-bezier(0.22, 1, 0.36, 1) both vt-slide;
+}
+::view-transition-old(.nav-back) {
+  --vt-slide: 56px;
+  animation:
+    150ms ease-in both vt-fade reverse,
+    440ms cubic-bezier(0.22, 1, 0.36, 1) both vt-slide reverse;
+}
+::view-transition-new(.nav-back) {
+  --vt-slide: -56px;
+  animation:
+    220ms ease-out 150ms both vt-fade,
+    440ms cubic-bezier(0.22, 1, 0.36, 1) both vt-slide;
+}
+
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+@keyframes vt-slide {
+  from {
+    translate: var(--vt-slide);
+  }
+  to {
+    translate: 0;
+  }
+}
+
+/* --- the header is the anchor, so it does not move ------------------ */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+/* Without this both headers are briefly painted and the bar flickers. */
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+/* Directional slides are the likeliest motion-sickness trigger here, so
+   under reduced motion every transition collapses to the browser's own
+   instant swap. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

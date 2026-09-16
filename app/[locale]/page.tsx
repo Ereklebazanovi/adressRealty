@@ -1,3 +1,4 @@
+import { ViewTransition } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site/header";
@@ -34,18 +35,32 @@ export default function Home() {
     <>
       <SiteHeader />
 
-      <main className="flex-1">
-        {/* The hero search bar and the showcase grid share one filter state. */}
-        <FilterProvider>
-          <Hero />
-          <StatsBand />
-          <FeaturedProjects />
-        </FilterProvider>
+      <ViewTransition
+        enter={{
+          "nav-forward": "nav-forward",
+          "nav-back": "nav-back",
+          default: "none",
+        }}
+        exit={{
+          "nav-forward": "nav-forward",
+          "nav-back": "nav-back",
+          default: "none",
+        }}
+        default="none"
+      >
+        <main className="flex-1">
+          {/* The hero search bar and the showcase grid share one filter state. */}
+          <FilterProvider>
+            <Hero />
+            <StatsBand />
+            <FeaturedProjects />
+          </FilterProvider>
 
-        <WhyUs />
-        <DevelopersStrip />
-        <ContactCta />
-      </main>
+          <WhyUs />
+          <DevelopersStrip />
+          <ContactCta />
+        </main>
+      </ViewTransition>
 
       <SiteFooter />
       <WhatsAppFab />

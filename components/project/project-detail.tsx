@@ -1,5 +1,6 @@
 "use client";
 
+import { ViewTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -68,12 +69,12 @@ export function ProjectDetail({ project }: { project: Project }) {
         <div className="mx-auto w-full max-w-7xl px-5 sm:px-6">
           <Link
             href={`/${locale}#projects`}
+            transitionTypes={["nav-back"]}
             className="inline-flex items-center gap-2.5 text-[0.78rem] tracking-[0.06em] text-petrol/70 transition-colors hover:text-brand-700"
           >
             <ArrowLeft className="size-3.5" />
             {t(dict.detail.back)}
           </Link>
-
           <div className="mt-9 grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
             <div>
               <p className="eyebrow text-brand-700">{project.developer}</p>
@@ -96,22 +97,27 @@ export function ProjectDetail({ project }: { project: Project }) {
               {t(statusLabels[project.status])}
             </span>
           </div>
-
-          <Parallax
-            className="mt-10 aspect-16/10 rounded-2xl border border-rule sm:aspect-16/9"
-            amount={7}
+          {/* The other half of the shared element; see project-card.tsx. */}
+          <ViewTransition
+            name={`project-${project.slug}`}
+            share="morph"
+            default="none"
           >
-            <Image
-              src={project.image}
-              alt=""
-              fill
-              preload
-              quality={88}
-              sizes="(min-width: 1280px) 1100px, 100vw"
-              className="object-cover object-center"
-            />
-          </Parallax>
-
+            <Parallax
+              className="mt-10 aspect-16/10 rounded-2xl border border-rule sm:aspect-16/9"
+              amount={7}
+            >
+              <Image
+                src={project.image}
+                alt=""
+                fill
+                preload
+                quality={88}
+                sizes="(min-width: 1280px) 1100px, 100vw"
+                className="object-cover object-center"
+              />
+            </Parallax>
+          </ViewTransition>
           <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8 border-t border-rule pt-8 sm:flex sm:flex-wrap sm:gap-x-14 sm:gap-y-7">
             <Fact
               label={t(dict.card.startingPrice)}
@@ -134,7 +140,8 @@ export function ProjectDetail({ project }: { project: Project }) {
               value={fill(t(dict.card.minArea), { v: project.minAreaSqm })}
               icon={<Building2 className="size-3.5" />}
             />
-          </dl>        </div>
+          </dl>{" "}
+        </div>
       </section>
 
       {/* ----------------------------- About ------------------------------ */}
@@ -237,9 +244,7 @@ function Fact({
       <dd className="mt-2.5 font-display text-lg text-petrol tabular-nums sm:text-xl">
         {value}
       </dd>
-      {note && (
-        <dd className="mt-1 text-[0.8rem] text-petrol/70">{note}</dd>
-      )}
+      {note && <dd className="mt-1 text-[0.8rem] text-petrol/70">{note}</dd>}
     </div>
   );
 }

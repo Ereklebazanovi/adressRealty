@@ -5,17 +5,24 @@ import { BrandMark } from "@/components/ui/brand-mark";
  *
  * Everything the loader does is CSS keyframes, so it still completes and
  * clears itself if this never executes or if JS is blocked entirely. The
- * script only adds the two things CSS cannot decide on its own: whether this
- * is a repeat view within the session, and the scroll lock while the plate
- * is up.
+ * script only decides which of the two passes to run, and holds the scroll
+ * for as long as that pass lasts.
+ *
+ * First arrival in a session gets the full draw. Every load after it — a
+ * reload, a hard navigation, a link from outside — gets the same choreography
+ * at roughly half the length and without the wordmark, so the brand still
+ * lands but nobody sits through the whole thing twice. To make every load
+ * identical, drop the `loader-brief` branch; to suppress it after the first,
+ * add `loader-skip` there instead.
  */
 const INTRO_SCRIPT = `(function(){try{
 var d=document.documentElement;
-if(sessionStorage.getItem('ar-intro')==='1'){d.classList.add('loader-skip');return}
-sessionStorage.setItem('ar-intro','1');
 if(matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('loader-skip');return}
+var first=sessionStorage.getItem('ar-intro')!=='1';
+sessionStorage.setItem('ar-intro','1');
+if(!first)d.classList.add('loader-brief');
 d.classList.add('loader-busy');
-setTimeout(function(){d.classList.remove('loader-busy')},2700);
+setTimeout(function(){d.classList.remove('loader-busy')},first?2700:1400);
 }catch(e){}})();`;
 
 /**

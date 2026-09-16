@@ -1,3 +1,4 @@
+import { ViewTransition } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site/header";
@@ -5,12 +6,7 @@ import { SiteFooter } from "@/components/site/footer";
 import { WhatsAppFab } from "@/components/site/whatsapp-fab";
 import { ProjectDetail } from "@/components/project/project-detail";
 import { getProject, projects } from "@/lib/data";
-import {
-  hreflangAlternates,
-  isLocale,
-  localeUrl,
-  pick,
-} from "@/lib/i18n";
+import { hreflangAlternates, isLocale, localeUrl, pick } from "@/lib/i18n";
 import { site } from "@/lib/site";
 
 /**
@@ -66,9 +62,23 @@ export default async function ProjectPage({
     <>
       <SiteHeader />
 
-      <main className="flex-1">
-        <ProjectDetail project={project} />
-      </main>
+      <ViewTransition
+        enter={{
+          "nav-forward": "nav-forward",
+          "nav-back": "nav-back",
+          default: "none",
+        }}
+        exit={{
+          "nav-forward": "nav-forward",
+          "nav-back": "nav-back",
+          default: "none",
+        }}
+        default="none"
+      >
+        <main className="flex-1">
+          <ProjectDetail project={project} />
+        </main>
+      </ViewTransition>
 
       <SiteFooter />
       <WhatsAppFab />

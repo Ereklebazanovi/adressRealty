@@ -39,6 +39,8 @@ export function SiteHeader() {
   return (
     <>
       <header
+        // The one fixed reference point while the page slides underneath it.
+        style={{ viewTransitionName: "site-header" }}
         className={cn(
           "fixed inset-x-0 top-0 z-50 border-b border-rule bg-ivory/85 backdrop-blur-md transition-shadow duration-500",
           scrolled && "shadow-[0_14px_34px_-24px_rgba(40,28,18,0.35)]",
