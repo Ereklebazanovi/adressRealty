@@ -71,11 +71,19 @@ export const dict = {
 
   hero: {
     eyebrow: t(
-      "Butik investisiya agentliyi · Tbilisi & Batumi",
-      "Butik yatırım ajansı · Tiflis & Batum",
-      "Boutique investment agency · Tbilisi & Batumi",
-      "ბუტიკური საინვესტიციო სააგენტო · თბილისი & ბათუმი",
-      "Бутиковое инвестиционное агентство · Тбилиси и Батуми",
+      "Butik investisiya agentliyi",
+      "Butik yatırım ajansı",
+      "Boutique investment agency",
+      "ბუტიკური საინვესტიციო სააგენტო",
+      "Инвестиционное агентство",
+    ),
+    /** Appended to the eyebrow from sm upwards; dropped on phones. */
+    eyebrowPlaces: t(
+      "Tbilisi & Batumi",
+      "Tiflis & Batum",
+      "Tbilisi & Batumi",
+      "თბილისი & ბათუმი",
+      "Тбилиси и Батуми",
     ),
     title: t(
       "Gürcüstanda eksklüziv daşınmaz əmlak və investisiya portfeli",

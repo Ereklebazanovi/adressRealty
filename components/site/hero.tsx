@@ -18,7 +18,7 @@ export function Hero() {
   return (
     <section className="grain relative isolate flex min-h-[100svh] flex-col justify-end overflow-hidden pt-32">
       <Image
-        src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab"
+        src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00"
         alt=""
         fill
         preload
@@ -36,8 +36,13 @@ export function Hero() {
         <div className="max-w-3xl">
           <div className="flex items-center gap-3.5">
             <span className="h-px w-10 shrink-0 bg-brand-500" />
+            {/* The city pair is dropped on phones so the label never wraps
+                under the rule. */}
             <span className="eyebrow text-brand-200/90">
               {t(dict.hero.eyebrow)}
+              <span className="hidden sm:inline">
+                {" "}· {t(dict.hero.eyebrowPlaces)}
+              </span>
             </span>
           </div>
 
@@ -57,7 +62,7 @@ export function Hero() {
                   <span className="block font-display text-xl text-white sm:text-3xl">
                     {stat.value}
                   </span>
-                  <span className="mt-1.5 block text-[0.66rem] leading-snug tracking-[0.03em] text-white/45 sm:text-[0.72rem] sm:tracking-[0.05em]">
+                  <span className="mt-1.5 block text-[0.66rem] leading-snug tracking-[0.03em] text-white/60 sm:text-[0.72rem] sm:tracking-[0.05em]">
                     {stat.label}
                   </span>
                 </dd>
