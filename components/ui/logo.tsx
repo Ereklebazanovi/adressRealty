@@ -18,11 +18,11 @@ export function Logo({
   className?: string;
   markSize?: number;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
 
   return (
     <Link
-      href="/"
+      href={`/${locale}`}
       aria-label={`${site.name} — ${t(dict.header.home)}`}
       className={cn("group flex items-center gap-3", className)}
     >

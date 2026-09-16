@@ -10,8 +10,42 @@ export type UnitType =
   | "threeBed"
   | "penthouse";
 
+export type Amenity =
+  | "pool"
+  | "parking"
+  | "spa"
+  | "fitness"
+  | "concierge"
+  | "security"
+  | "lobby"
+  | "rooftop"
+  | "garden"
+  | "commercial";
+
+export type ImageKind =
+  | "exterior"
+  | "interior"
+  | "bedroom"
+  | "bathroom"
+  | "fitness"
+  | "pool"
+  | "terrace";
+
+/**
+ * Alt text is derived from the project name plus a localized kind label, so a
+ * new photo needs no new translations.
+ */
+export type GalleryImage = { src: string; kind: ImageKind };
+
 /** `null` handover means the building is already delivered. */
 export type Handover = { year: number; quarter: number } | null;
+
+export type UnitPlan = {
+  type: UnitType;
+  areaSqm: number;
+  priceFromUsd: number;
+  priceFromGel: number;
+};
 
 export type Project = {
   slug: string;
@@ -22,8 +56,13 @@ export type Project = {
   district: Localized;
   status: ProjectStatus;
   handover: Handover;
+  floors: number;
   image: string;
   imageAlt: Localized;
+  gallery: GalleryImage[];
+  amenities: Amenity[];
+  about: Localized;
+  plans: UnitPlan[];
   /** Starting price for the smallest unit. */
   priceUsd: number;
   priceGel: number;
@@ -42,6 +81,8 @@ const l = (
   ka: string,
   ru: string,
 ): Localized => ({ az, tr, en, ka, ru });
+
+const U = "https://images.unsplash.com/";
 
 /**
  * Curated showcase — the proposal calls for 4–6 featured projects.
@@ -65,7 +106,8 @@ export const projects: Project[] = [
     ),
     status: "construction",
     handover: { year: 2027, quarter: 4 },
-    image: "https://images.unsplash.com/photo-1518005020951-eccb494ad742",
+    floors: 34,
+    image: `${U}photo-1518005020951-eccb494ad742`,
     imageAlt: l(
       "Əyri fasadlı yaşayış qülləsi",
       "Kavisli cepheli konut kulesi",
@@ -73,6 +115,26 @@ export const projects: Project[] = [
       "მოხრილფასადიანი საცხოვრებელი კოშკი",
       "Жилая башня с изогнутым фасадом",
     ),
+    gallery: [
+      { src: `${U}photo-1518005020951-eccb494ad742`, kind: "exterior" },
+      { src: `${U}photo-1600607687939-ce8a6c25118c`, kind: "interior" },
+      { src: `${U}photo-1595526114035-0d45ed16cfbf`, kind: "bedroom" },
+      { src: `${U}photo-1571902943202-507ec2618e8f`, kind: "fitness" },
+      { src: `${U}photo-1584622650111-993a426fbf0a`, kind: "bathroom" },
+    ],
+    amenities: ["pool", "spa", "fitness", "parking", "concierge", "security"],
+    about: l(
+      "Sahil zolağında 34 mərtəbəli qüllə: mənzillərin böyük hissəsi dənizə baxır, aşağı mərtəbələrdə hovuz, SPA və fitnes yerləşir. Layihə idarəetmə şirkəti ilə birlikdə satılır — mənzili qısamüddətli icarəyə vermək üçün ayrıca operator axtarmağa ehtiyac yoxdur.",
+      "Sahil şeridinde 34 katlı kule: dairelerin büyük bölümü denize bakıyor, alt katlarda havuz, SPA ve fitness yer alıyor. Proje bir yönetim şirketiyle birlikte satılıyor — daireyi kısa dönem kiralamak için ayrıca operatör aramanıza gerek yok.",
+      "A 34-storey tower on the seafront: most apartments face the water, with a pool, spa and fitness centre on the lower levels. The project is sold together with a management company, so letting the unit short-term needs no separate operator.",
+      "34-სართულიანი კოშკი ზღვისპირა ზოლში: ბინების დიდი ნაწილი ზღვას იყურება, ქვედა სართულებზე აუზი, სპა და ფიტნესია. პროექტი მართვის კომპანიასთან ერთად იყიდება — ბინის მოკლევადიანი გაქირავებისთვის ცალკე ოპერატორის ძებნა საჭირო არ არის.",
+      "34-этажная башня на первой линии: большинство квартир смотрит на море, на нижних уровнях бассейн, спа и фитнес. Проект продаётся вместе с управляющей компанией — искать отдельного оператора для краткосрочной аренды не нужно.",
+    ),
+    plans: [
+      { type: "studio", areaSqm: 38, priceFromUsd: 89_000, priceFromGel: 240_300 },
+      { type: "oneBed", areaSqm: 54, priceFromUsd: 121_000, priceFromGel: 326_700 },
+      { type: "twoBed", areaSqm: 78, priceFromUsd: 168_000, priceFromGel: 453_600 },
+    ],
     priceUsd: 89_000,
     priceGel: 240_300,
     pricePerSqmUsd: 1_450,
@@ -92,16 +154,11 @@ export const projects: Project[] = [
     name: "Krtsanisi Luxury Residence",
     developer: "Lisi Development",
     city: "tbilisi",
-    district: l(
-      "Krtsanisi",
-      "Krtsanisi",
-      "Krtsanisi",
-      "კრწანისი",
-      "Крцаниси",
-    ),
+    district: l("Krtsanisi", "Krtsanisi", "Krtsanisi", "კრწანისი", "Крцаниси"),
     status: "construction",
     handover: { year: 2026, quarter: 3 },
-    image: "https://images.unsplash.com/photo-1613490493576-7fde63acd811",
+    floors: 6,
+    image: `${U}photo-1613490493576-7fde63acd811`,
     imageAlt: l(
       "Hovuzlu müasir ağ villa",
       "Havuzlu modern beyaz villa",
@@ -109,6 +166,25 @@ export const projects: Project[] = [
       "თანამედროვე თეთრი ვილა აუზით",
       "Современная белая вилла с бассейном",
     ),
+    gallery: [
+      { src: `${U}photo-1613490493576-7fde63acd811`, kind: "exterior" },
+      { src: `${U}photo-1600585154340-be6161a56a0c`, kind: "exterior" },
+      { src: `${U}photo-1600210492486-724fe5c67fb0`, kind: "interior" },
+      { src: `${U}photo-1595526114035-0d45ed16cfbf`, kind: "bedroom" },
+    ],
+    amenities: ["garden", "parking", "security", "concierge", "pool"],
+    about: l(
+      "Diplomatik rayonda qapalı ərazidə alçaqmərtəbəli klub evi. Hər blokda az sayda mənzil var, aşağı mərtəbələrdə isə şəxsi həyətlər. Mərkəzə on beş dəqiqə, amma küçə səs-küyü olmadan.",
+      "Diplomatik bölgede kapalı sitede az katlı kulüp evi. Her blokta az sayıda daire, alt katlarda ise özel bahçeler bulunuyor. Merkeze on beş dakika, ancak sokak gürültüsü olmadan.",
+      "A low-rise club house on gated grounds in the diplomatic quarter. Each block holds only a handful of apartments, and the ground floors come with private gardens. Fifteen minutes from the centre, without the street noise.",
+      "დაბალსართულიანი კლუბური სახლი დახურულ ტერიტორიაზე, სადიპლომატო უბანში. თითოეულ კორპუსში მცირე რაოდენობის ბინაა, ქვედა სართულებზე კი კერძო ეზოები. ცენტრამდე თხუთმეტი წუთი, ქუჩის ხმაურის გარეშე.",
+      "Малоэтажный клубный дом на закрытой территории в дипломатическом районе. В каждом блоке немного квартир, а на нижних этажах — частные дворы. Пятнадцать минут до центра, но без уличного шума.",
+    ),
+    plans: [
+      { type: "twoBed", areaSqm: 92, priceFromUsd: 165_000, priceFromGel: 445_500 },
+      { type: "threeBed", areaSqm: 128, priceFromUsd: 232_000, priceFromGel: 626_400 },
+      { type: "penthouse", areaSqm: 186, priceFromUsd: 358_000, priceFromGel: 966_600 },
+    ],
     priceUsd: 165_000,
     priceGel: 445_500,
     pricePerSqmUsd: 1_890,
@@ -137,7 +213,8 @@ export const projects: Project[] = [
     ),
     status: "completed",
     handover: null,
-    image: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c",
+    floors: 12,
+    image: `${U}photo-1600607687939-ce8a6c25118c`,
     imageAlt: l(
       "İşıqlı müasir qonaq otağı və terasa çıxış",
       "Aydınlık modern oturma odası ve terasa açılan kapı",
@@ -145,6 +222,25 @@ export const projects: Project[] = [
       "სინათლით სავსე თანამედროვე მისაღები ტერასით",
       "Светлая современная гостиная с выходом на террасу",
     ),
+    gallery: [
+      { src: `${U}photo-1600607687939-ce8a6c25118c`, kind: "interior" },
+      { src: `${U}photo-1600210492486-724fe5c67fb0`, kind: "interior" },
+      { src: `${U}photo-1584622650111-993a426fbf0a`, kind: "bathroom" },
+      { src: `${U}photo-1595526114035-0d45ed16cfbf`, kind: "bedroom" },
+    ],
+    amenities: ["parking", "concierge", "security", "lobby", "commercial"],
+    about: l(
+      "Tbilisinin ən bahalı rayonunun mərkəzində təhvil verilmiş bina. Mənzilləri həm ağ karkas, həm də tam təmirlə götürmək olar, infrastruktur isə artıq işləyir — köçmək üçün gözləmək lazım deyil.",
+      "Tiflis'in en pahalı semtinin merkezinde teslim edilmiş bina. Daireler hem kaba inşaat hem de tam tadilatlı alınabiliyor, altyapı ise hâlihazırda çalışıyor — taşınmak için beklemek gerekmiyor.",
+      "A delivered building in the heart of Tbilisi's most expensive district. Apartments come either as a white box or fully finished, and the infrastructure already works — there is nothing to wait for before moving in.",
+      "ჩაბარებული კორპუსი თბილისის ყველაზე ძვირადღირებული უბნის ცენტრში. ბინების აღება შესაძლებელია როგორც თეთრი კარკასით, ისე სრული რემონტით, ინფრასტრუქტურა კი უკვე მუშაობს — შესვლისთვის ლოდინი არ სჭირდება.",
+      "Сданный дом в сердце самого дорогого района Тбилиси. Квартиры можно взять как в белом каркасе, так и с полным ремонтом, а инфраструктура уже работает — ждать заселения не нужно.",
+    ),
+    plans: [
+      { type: "oneBed", areaSqm: 68, priceFromUsd: 210_000, priceFromGel: 567_000 },
+      { type: "twoBed", areaSqm: 96, priceFromUsd: 289_000, priceFromGel: 780_300 },
+      { type: "threeBed", areaSqm: 134, priceFromUsd: 398_000, priceFromGel: 1_074_600 },
+    ],
     priceUsd: 210_000,
     priceGel: 567_000,
     pricePerSqmUsd: 2_350,
@@ -173,7 +269,8 @@ export const projects: Project[] = [
     ),
     status: "construction",
     handover: { year: 2028, quarter: 2 },
-    image: "https://images.unsplash.com/photo-1493397212122-2b85dda8106b",
+    floors: 22,
+    image: `${U}photo-1493397212122-2b85dda8106b`,
     imageAlt: l(
       "Dalğavari perforasiyalı fasad detalı",
       "Dalgalı perfore cephe detayı",
@@ -181,6 +278,24 @@ export const projects: Project[] = [
       "ტალღოვანი პერფორირებული ფასადის დეტალი",
       "Фрагмент волнистого перфорированного фасада",
     ),
+    gallery: [
+      { src: `${U}photo-1493397212122-2b85dda8106b`, kind: "exterior" },
+      { src: `${U}photo-1580587771525-78b9dba3b914`, kind: "pool" },
+      { src: `${U}photo-1571902943202-507ec2618e8f`, kind: "fitness" },
+      { src: `${U}photo-1584622650111-993a426fbf0a`, kind: "bathroom" },
+    ],
+    amenities: ["pool", "fitness", "rooftop", "parking", "security", "commercial"],
+    about: l(
+      "Kompakt formatlar üzərində qurulmuş layihə: studiyalar və birotaqlılar qısamüddətli icarə üçün ən yaxşı doluluq göstəricisi verir. Bulvara üç yüz metr, damüstü terasa isə bütün il açıqdır.",
+      "Kompakt formatlar üzerine kurulu bir proje: stüdyolar ve bir artı birler kısa dönem kiralamada en iyi doluluğu veriyor. Bulvara üç yüz metre, çatı terası ise yıl boyu açık.",
+      "A project built around compact formats: studios and one-bedrooms deliver the strongest short-let occupancy. Three hundred metres to the boulevard, with a rooftop terrace open all year.",
+      "კომპაქტურ ფორმატებზე აგებული პროექტი: სტუდიოები და ერთსაძინებლიანები საუკეთესო დატვირთვას იძლევა მოკლევადიან გაქირავებაზე. ბულვარამდე სამასი მეტრი, სახურავის ტერასა კი მთელი წელი ღიაა.",
+      "Проект, построенный вокруг компактных форматов: студии и однокомнатные дают лучшую загрузку в краткосрочной аренде. Триста метров до бульвара, а терраса на крыше открыта круглый год.",
+    ),
+    plans: [
+      { type: "studio", areaSqm: 29, priceFromUsd: 72_000, priceFromGel: 194_400 },
+      { type: "oneBed", areaSqm: 46, priceFromUsd: 104_000, priceFromGel: 280_800 },
+    ],
     priceUsd: 72_000,
     priceGel: 194_400,
     pricePerSqmUsd: 1_290,
@@ -209,7 +324,8 @@ export const projects: Project[] = [
     ),
     status: "construction",
     handover: { year: 2027, quarter: 1 },
-    image: "https://images.unsplash.com/photo-1600573472550-8090b5e0745e",
+    floors: 18,
+    image: `${U}photo-1600573472550-8090b5e0745e`,
     imageAlt: l(
       "Hovuzlu həyətə açılan panoramik şüşə",
       "Havuzlu avluya açılan panoramik cam",
@@ -217,6 +333,25 @@ export const projects: Project[] = [
       "პანორამული მინა აუზიან ეზოზე",
       "Панорамное остекление с выходом во двор с бассейном",
     ),
+    gallery: [
+      { src: `${U}photo-1600573472550-8090b5e0745e`, kind: "interior" },
+      { src: `${U}photo-1600596542815-ffad4c1539a9`, kind: "pool" },
+      { src: `${U}photo-1600210492486-724fe5c67fb0`, kind: "interior" },
+      { src: `${U}photo-1595526114035-0d45ed16cfbf`, kind: "bedroom" },
+    ],
+    amenities: ["pool", "fitness", "garden", "parking", "security", "commercial"],
+    about: l(
+      "Biznes rayonunun mərkəzində, metroya piyada məsafədə. Bu, uzunmüddətli icarə üçün ən sabit seqmentdir: ətrafda ofislər, universitetlər və klinikalar var, ona görə kirayəçi axtarışı uzun çəkmir.",
+      "İş merkezi bölgesinin ortasında, metroya yürüme mesafesinde. Uzun dönem kiralama için en istikrarlı segment: çevrede ofisler, üniversiteler ve klinikler var, bu yüzden kiracı aramak uzun sürmüyor.",
+      "In the middle of the business district, walking distance from the metro. This is the steadiest segment for long-term rental: offices, universities and clinics are all nearby, so tenants do not take long to find.",
+      "ბიზნეს-უბნის ცენტრში, მეტროსთან ფეხით სავალ მანძილზე. ეს ყველაზე სტაბილური სეგმენტია გრძელვადიანი გაქირავებისთვის: გარშემო ოფისები, უნივერსიტეტები და კლინიკებია, ამიტომ მოიჯარის ძებნა დიდხანს არ გრძელდება.",
+      "В центре делового района, в пешей доступности от метро. Это самый стабильный сегмент для долгосрочной аренды: вокруг офисы, университеты и клиники, поэтому арендатор находится быстро.",
+    ),
+    plans: [
+      { type: "oneBed", areaSqm: 54, priceFromUsd: 118_000, priceFromGel: 318_600 },
+      { type: "twoBed", areaSqm: 76, priceFromUsd: 159_000, priceFromGel: 429_300 },
+      { type: "threeBed", areaSqm: 104, priceFromUsd: 214_000, priceFromGel: 577_800 },
+    ],
     priceUsd: 118_000,
     priceGel: 318_600,
     pricePerSqmUsd: 1_620,
@@ -236,16 +371,11 @@ export const projects: Project[] = [
     name: "Lisi Lake Villas",
     developer: "Dirsi",
     city: "tbilisi",
-    district: l(
-      "Lisi gölü",
-      "Lisi Gölü",
-      "Lisi Lake",
-      "ლისის ტბა",
-      "Озеро Лиси",
-    ),
+    district: l("Lisi gölü", "Lisi Gölü", "Lisi Lake", "ლისის ტბა", "Озеро Лиси"),
     status: "completed",
     handover: null,
-    image: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750",
+    floors: 3,
+    image: `${U}photo-1512917774080-9991f1c4c750`,
     imageAlt: l(
       "Hovuzlu və terasalı müasir villa",
       "Havuzlu ve teraslı modern villa",
@@ -253,6 +383,24 @@ export const projects: Project[] = [
       "თანამედროვე ვილა აუზითა და ტერასით",
       "Современная вилла с бассейном и террасой",
     ),
+    gallery: [
+      { src: `${U}photo-1512917774080-9991f1c4c750`, kind: "exterior" },
+      { src: `${U}photo-1600585154340-be6161a56a0c`, kind: "exterior" },
+      { src: `${U}photo-1580587771525-78b9dba3b914`, kind: "pool" },
+      { src: `${U}photo-1600210492486-724fe5c67fb0`, kind: "interior" },
+    ],
+    amenities: ["pool", "garden", "parking", "security", "rooftop"],
+    about: l(
+      "Göl yaxınlığında qapalı icmada ayrıca villalar. Hər evin öz torpaq sahəsi və şəhərə panoram mənzərəsi var. Bu, icarə gəliri üçün deyil, yaşamaq və kapitalı saxlamaq üçün seqmentdir.",
+      "Göl yakınında kapalı bir toplulukta müstakil villalar. Her evin kendi arsası ve şehre panoramik manzarası var. Bu, kira getirisi için değil, oturmak ve sermayeyi korumak için bir segment.",
+      "Detached villas in a closed community by the lake. Each house has its own plot and a panoramic view over the city. This is a segment for living and preserving capital rather than for rental yield.",
+      "ცალკე მდგომი ვილები დახურულ თემში, ტბასთან. თითოეულ სახლს აქვს საკუთარი ნაკვეთი და პანორამული ხედი ქალაქზე. ეს სეგმენტი საიჯარო შემოსავლისთვის კი არა, საცხოვრებლად და კაპიტალის შესანარჩუნებლადაა.",
+      "Отдельно стоящие виллы в закрытом сообществе у озера. У каждого дома свой участок и панорамный вид на город. Это сегмент для жизни и сохранения капитала, а не для арендной доходности.",
+    ),
+    plans: [
+      { type: "threeBed", areaSqm: 165, priceFromUsd: 340_000, priceFromGel: 918_000 },
+      { type: "penthouse", areaSqm: 240, priceFromUsd: 495_000, priceFromGel: 1_336_500 },
+    ],
     priceUsd: 340_000,
     priceGel: 918_000,
     pricePerSqmUsd: 2_100,
@@ -268,6 +416,84 @@ export const projects: Project[] = [
     ),
   },
 ];
+
+export function getProject(slug: string) {
+  return projects.find((project) => project.slug === slug);
+}
+
+/* -------------------------------------------------------------------------
+   Schematic floor plans.
+
+   Rooms are laid out on a 100 x 70 grid and drawn as SVG, so a layout is one
+   small data structure instead of an image. They convey proportion only —
+   the developer's official drawings replace them per project.
+   ------------------------------------------------------------------------- */
+
+export type RoomKey =
+  | "living"
+  | "kitchen"
+  | "master"
+  | "bedroom"
+  | "bath"
+  | "hall"
+  | "balcony"
+  | "terrace";
+
+export type PlanRoom = {
+  key: RoomKey;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+};
+
+export const PLAN_GRID = { width: 100, height: 70 } as const;
+
+export const planLayouts: Record<UnitType, PlanRoom[]> = {
+  studio: [
+    { key: "hall", x: 0, y: 0, w: 24, h: 24 },
+    { key: "bath", x: 0, y: 24, w: 24, h: 24 },
+    { key: "living", x: 24, y: 0, w: 76, h: 48 },
+    { key: "balcony", x: 0, y: 48, w: 100, h: 22 },
+  ],
+  oneBed: [
+    { key: "hall", x: 0, y: 0, w: 22, h: 20 },
+    { key: "bath", x: 0, y: 20, w: 22, h: 28 },
+    { key: "kitchen", x: 22, y: 0, w: 30, h: 28 },
+    { key: "living", x: 52, y: 0, w: 48, h: 28 },
+    { key: "bedroom", x: 22, y: 28, w: 78, h: 20 },
+    { key: "balcony", x: 0, y: 48, w: 100, h: 22 },
+  ],
+  twoBed: [
+    { key: "hall", x: 0, y: 0, w: 20, h: 24 },
+    { key: "bath", x: 0, y: 24, w: 20, h: 24 },
+    { key: "kitchen", x: 20, y: 0, w: 28, h: 24 },
+    { key: "living", x: 48, y: 0, w: 52, h: 24 },
+    { key: "master", x: 20, y: 24, w: 40, h: 24 },
+    { key: "bedroom", x: 60, y: 24, w: 40, h: 24 },
+    { key: "balcony", x: 0, y: 48, w: 100, h: 22 },
+  ],
+  threeBed: [
+    { key: "hall", x: 0, y: 0, w: 20, h: 24 },
+    { key: "bath", x: 0, y: 24, w: 20, h: 24 },
+    { key: "kitchen", x: 20, y: 0, w: 26, h: 24 },
+    { key: "living", x: 46, y: 0, w: 54, h: 24 },
+    { key: "master", x: 20, y: 24, w: 28, h: 24 },
+    { key: "bedroom", x: 48, y: 24, w: 26, h: 24 },
+    { key: "bedroom", x: 74, y: 24, w: 26, h: 24 },
+    { key: "balcony", x: 0, y: 48, w: 100, h: 22 },
+  ],
+  penthouse: [
+    { key: "hall", x: 0, y: 0, w: 18, h: 22 },
+    { key: "bath", x: 0, y: 22, w: 18, h: 22 },
+    { key: "kitchen", x: 18, y: 0, w: 26, h: 22 },
+    { key: "living", x: 44, y: 0, w: 56, h: 22 },
+    { key: "master", x: 18, y: 22, w: 30, h: 22 },
+    { key: "bedroom", x: 48, y: 22, w: 26, h: 22 },
+    { key: "bedroom", x: 74, y: 22, w: 26, h: 22 },
+    { key: "terrace", x: 0, y: 44, w: 100, h: 26 },
+  ],
+};
 
 /* -------------------------------------------------------------------------
    Shared label lookups. Cities, statuses and unit types repeat across
@@ -290,6 +516,40 @@ export const unitTypeLabels: Record<UnitType, Localized> = {
   twoBed: dict.unitTypes.twoBed,
   threeBed: dict.unitTypes.threeBed,
   penthouse: dict.unitTypes.penthouse,
+};
+
+export const roomLabels: Record<RoomKey, Localized> = {
+  living: dict.rooms.living,
+  kitchen: dict.rooms.kitchen,
+  master: dict.rooms.master,
+  bedroom: dict.rooms.bedroom,
+  bath: dict.rooms.bath,
+  hall: dict.rooms.hall,
+  balcony: dict.rooms.balcony,
+  terrace: dict.rooms.terrace,
+};
+
+export const amenityLabels: Record<Amenity, Localized> = {
+  pool: dict.amenities.pool,
+  parking: dict.amenities.parking,
+  spa: dict.amenities.spa,
+  fitness: dict.amenities.fitness,
+  concierge: dict.amenities.concierge,
+  security: dict.amenities.security,
+  lobby: dict.amenities.lobby,
+  rooftop: dict.amenities.rooftop,
+  garden: dict.amenities.garden,
+  commercial: dict.amenities.commercial,
+};
+
+export const imageKindLabels: Record<ImageKind, Localized> = {
+  exterior: dict.imageKinds.exterior,
+  interior: dict.imageKinds.interior,
+  bedroom: dict.imageKinds.bedroom,
+  bathroom: dict.imageKinds.bathroom,
+  fitness: dict.imageKinds.fitness,
+  pool: dict.imageKinds.pool,
+  terrace: dict.imageKinds.terrace,
 };
 
 /* ------------------------------- Filters -------------------------------- */

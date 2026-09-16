@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site/header";
 import { Hero } from "@/components/site/hero";
 import { FeaturedProjects } from "@/components/site/featured-projects";
@@ -7,16 +9,32 @@ import { ContactCta } from "@/components/site/contact-cta";
 import { SiteFooter } from "@/components/site/footer";
 import { WhatsAppFab } from "@/components/site/whatsapp-fab";
 import { FilterProvider } from "@/components/site/filter-context";
-import { LocaleProvider } from "@/components/site/locale-context";
+import { hreflangAlternates, isLocale, localeUrl, pick } from "@/lib/i18n";
+import { site, siteMeta } from "@/lib/site";
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/[locale]">): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+
+  return {
+    title: pick(siteMeta.title, locale),
+    description: pick(siteMeta.description, locale),
+    alternates: {
+      canonical: localeUrl(site.url, locale),
+      languages: hreflangAlternates(site.url),
+    },
+  };
+}
 
 export default function Home() {
   return (
-    // Locale wraps the whole page; the filter state is only shared between the
-    // hero search bar and the showcase grid.
-    <LocaleProvider>
+    <>
       <SiteHeader />
 
       <main className="flex-1">
+        {/* The hero search bar and the showcase grid share one filter state. */}
         <FilterProvider>
           <Hero />
           <FeaturedProjects />
@@ -29,6 +47,6 @@ export default function Home() {
 
       <SiteFooter />
       <WhatsAppFab />
-    </LocaleProvider>
+    </>
   );
 }

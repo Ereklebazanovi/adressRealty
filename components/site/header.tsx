@@ -1,18 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Menu, Phone, X } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { useLocale } from "./locale-context";
 import { dict } from "@/lib/dictionary";
-import { locales, localeMeta, type Locale } from "@/lib/i18n";
+import { locales, localeMeta, localizePath } from "@/lib/i18n";
 import { nav, site, whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 export function SiteHeader() {
-  const { t, locale, setLocale } = useLocale();
+  const { t, locale } = useLocale();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -48,25 +50,21 @@ export function SiteHeader() {
 
           <nav className="hidden items-center gap-9 lg:flex">
             {nav.map((item) => (
-              <a
+              <Link
                 key={item.href}
-                href={item.href}
+                href={`/${locale}${item.href}`}
                 className="group relative text-[0.82rem] tracking-[0.06em] text-white/65 transition-colors duration-300 hover:text-white"
               >
                 {t(item.label)}
                 <span className="absolute -bottom-1.5 left-0 h-px w-0 bg-brand-400 transition-all duration-400 group-hover:w-full" />
-              </a>
+              </Link>
             ))}
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-3">
             {/* Five locales are too wide for the bar below lg, where the same
                 switcher sits inside the overlay menu instead. */}
-            <LocaleSwitcher
-              value={locale}
-              onChange={setLocale}
-              className="hidden lg:flex"
-            />
+            <LocaleSwitcher className="hidden lg:flex" />
 
             <a
               href={whatsappHref}
@@ -116,7 +114,7 @@ export function SiteHeader() {
                 {nav.map((item, i) => (
                   <motion.a
                     key={item.href}
-                    href={item.href}
+                    href={`/${locale}${item.href}`}
                     onClick={() => setMenuOpen(false)}
                     initial={{ opacity: 0, x: -16 }}
                     animate={{ opacity: 1, x: 0 }}
@@ -129,11 +127,7 @@ export function SiteHeader() {
               </nav>
 
               <div className="mt-auto space-y-4 pt-10">
-                <LocaleSwitcher
-                  value={locale}
-                  onChange={setLocale}
-                  className="w-full justify-between"
-                />
+                <LocaleSwitcher className="w-full justify-between" />
                 <a
                   href={whatsappHref}
                   target="_blank"
@@ -159,16 +153,10 @@ export function SiteHeader() {
   );
 }
 
-function LocaleSwitcher({
-  value,
-  onChange,
-  className,
-}: {
-  value: Locale;
-  onChange: (code: Locale) => void;
-  className?: string;
-}) {
-  const { t } = useLocale();
+/** Switching language is a navigation to the same page under another locale. */
+function LocaleSwitcher({ className }: { className?: string }) {
+  const { t, locale } = useLocale();
+  const pathname = usePathname();
 
   return (
     <div
@@ -179,28 +167,31 @@ function LocaleSwitcher({
         className,
       )}
     >
-      {locales.map((code) => (
-        <button
-          key={code}
-          type="button"
-          onClick={() => onChange(code)}
-          aria-pressed={value === code}
-          title={localeMeta[code].endonym}
-          className={cn(
-            "relative rounded-lg px-2.5 py-1.5 text-[0.7rem] font-medium tracking-[0.1em] transition-colors duration-300",
-            value === code ? "text-cream" : "text-white/45 hover:text-white/80",
-          )}
-        >
-          {value === code && (
-            <motion.span
-              layoutId="locale-pill"
-              transition={{ type: "spring", stiffness: 400, damping: 34 }}
-              className="absolute inset-0 rounded-lg bg-white/10"
-            />
-          )}
-          <span className="relative">{localeMeta[code].label}</span>
-        </button>
-      ))}
+      {locales.map((code) => {
+        const active = code === locale;
+        return (
+          <Link
+            key={code}
+            href={localizePath(pathname, code)}
+            hrefLang={localeMeta[code].htmlLang}
+            aria-current={active ? "true" : undefined}
+            title={localeMeta[code].endonym}
+            className={cn(
+              "relative rounded-lg px-2.5 py-1.5 text-[0.7rem] font-medium tracking-[0.1em] transition-colors duration-300",
+              active ? "text-cream" : "text-white/45 hover:text-white/80",
+            )}
+          >
+            {active && (
+              <motion.span
+                layoutId="locale-pill"
+                transition={{ type: "spring", stiffness: 400, damping: 34 }}
+                className="absolute inset-0 rounded-lg bg-white/10"
+              />
+            )}
+            <span className="relative">{localeMeta[code].label}</span>
+          </Link>
+        );
+      })}
     </div>
   );
 }

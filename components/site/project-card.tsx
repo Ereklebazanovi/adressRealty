@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { ArrowUpRight, CalendarDays, TrendingUp } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { useLocale } from "./locale-context";
@@ -16,9 +17,10 @@ import {
 } from "@/lib/data";
 
 export function ProjectCard({ project }: { project: Project }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
 
   const city = t(cityLabels[project.city]);
+  const detailHref = `/${locale}/projects/${project.slug}`;
 
   const enquiry = whatsappLink(
     fill(t(dict.card.enquiry), { project: project.name, city }),
@@ -30,7 +32,12 @@ export function ProjectCard({ project }: { project: Project }) {
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-ink-850 transition-all duration-500 hover:border-white/20 hover:shadow-[0_32px_70px_-32px_rgba(0,0,0,0.95)]">
-      <div className="relative aspect-4/5 overflow-hidden">
+      {/* The visual is the primary link; the WhatsApp shortcut below stays
+          outside it so the two anchors never nest. */}
+      <Link
+        href={detailHref}
+        className="relative block aspect-4/5 overflow-hidden"
+      >
         <Image
           src={project.image}
           alt={t(project.imageAlt)}
@@ -67,7 +74,7 @@ export function ProjectCard({ project }: { project: Project }) {
             {city} · {t(project.district)}
           </p>
         </div>
-      </div>
+      </Link>
 
       <div className="flex flex-1 flex-col p-5">
         <div>
@@ -111,18 +118,25 @@ export function ProjectCard({ project }: { project: Project }) {
           </span>
         </p>
 
-        <a
-          href={enquiry}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-white/12 px-4 py-3.5 text-[0.82rem] text-white/85 transition-all duration-300 hover:border-brand-500/50 hover:bg-brand-500/10 hover:text-white"
-        >
-          <span className="inline-flex items-center gap-2.5">
-            <WhatsAppIcon className="size-4 shrink-0 text-brand-300" />
+        <div className="mt-6 flex items-stretch gap-2">
+          <Link
+            href={detailHref}
+            className="flex flex-1 items-center justify-between gap-3 rounded-xl border border-white/12 px-4 py-3.5 text-[0.82rem] text-white/85 transition-all duration-300 hover:border-brand-500/50 hover:bg-brand-500/10 hover:text-white"
+          >
             {t(dict.card.cta)}
-          </span>
-          <ArrowUpRight className="size-4 shrink-0 text-white/40 transition-transform duration-300 group-hover:translate-x-0.5" />
-        </a>
+            <ArrowUpRight className="size-4 shrink-0 text-white/40 transition-transform duration-300 group-hover:translate-x-0.5" />
+          </Link>
+
+          <a
+            href={enquiry}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t(dict.header.whatsappConsult)}
+            className="inline-flex shrink-0 items-center justify-center rounded-xl border border-white/12 px-4 text-brand-300 transition-all duration-300 hover:border-brand-500/50 hover:bg-brand-500/10"
+          >
+            <WhatsAppIcon className="size-4" />
+          </a>
+        </div>
       </div>
     </article>
   );

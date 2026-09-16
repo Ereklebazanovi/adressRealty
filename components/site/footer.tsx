@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
@@ -8,7 +9,7 @@ import { nav, site, whatsappLink } from "@/lib/site";
 import { useLocale } from "./locale-context";
 
 export function SiteFooter() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
 
   return (
     <footer className="border-t border-white/8 bg-ink-900/50">
@@ -26,13 +27,13 @@ export function SiteFooter() {
               {t(dict.footer.navHeading)}
             </p>
             {nav.map((item) => (
-              <a
+              <Link
                 key={item.href}
-                href={item.href}
+                href={`/${locale}${item.href}`}
                 className="w-fit text-[0.85rem] text-white/55 transition-colors hover:text-brand-200"
               >
                 {t(item.label)}
-              </a>
+              </Link>
             ))}
           </nav>
 

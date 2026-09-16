@@ -78,3 +78,30 @@ export function formatHandover(
     .replace("{q}", String(handover.quarter))
     .replace("{r}", ROMAN[handover.quarter] ?? String(handover.quarter));
 }
+
+/**
+ * Swap (or add) the locale segment of a pathname.
+ * "/tr/projects/vake-signature" + "ka" -> "/ka/projects/vake-signature"
+ */
+export function localizePath(pathname: string, locale: Locale) {
+  const segments = pathname.split("/").filter(Boolean);
+  if (segments.length > 0 && isLocale(segments[0])) segments[0] = locale;
+  else segments.unshift(locale);
+  return `/${segments.join("/")}`;
+}
+
+/** Absolute URL for a localized route — used for canonical and hreflang tags. */
+export function localeUrl(baseUrl: string, locale: Locale, path = "") {
+  const suffix = path.replace(/^\/+/, "");
+  return `${baseUrl}/${locale}${suffix ? `/${suffix}` : ""}`;
+}
+
+/** hreflang map for every supported locale, plus x-default on the fallback. */
+export function hreflangAlternates(baseUrl: string, path = "") {
+  const languages: Record<string, string> = {};
+  for (const code of locales) {
+    languages[localeMeta[code].htmlLang] = localeUrl(baseUrl, code, path);
+  }
+  languages["x-default"] = localeUrl(baseUrl, defaultLocale, path);
+  return languages;
+}
