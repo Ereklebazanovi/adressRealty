@@ -1,0 +1,391 @@
+import {
+  amenityLabels,
+  cityLabels,
+  imageKindLabels,
+  statusLabels,
+  unitTypeLabels,
+  type Amenity,
+  type City,
+  type GalleryImage,
+  type Handover,
+  type ImageKind,
+  type Project,
+  type ProjectStatus,
+  type UnitPlan,
+  type UnitType,
+} from "./data";
+import { locales, type Localized } from "./i18n";
+
+/**
+ * Projects as they are stored in Firestore.
+ *
+ * Not the same shape as `Project`, and deliberately so: three of that type's
+ * fields are facts about the floor plans rather than independent values, and
+ * storing them would mean a broker could save a project whose headline price
+ * disagrees with its own cheapest unit. They are derived in `toProject`
+ * instead — verified against every project in `lib/data.ts` before the split.
+ *
+ * `pricePerSqmUsd` is *not* derived. It reads like it should be, but the
+ * repo's figures run 1290–2350 while priceUsd/minArea runs 1793–3088: it is a
+ * market rate for the building, not this unit's arithmetic.
+ */
+export type ProjectDoc = {
+  /** Also the document id, and the URL segment. Immutable after creation. */
+  slug: string;
+  /** Brand names stay in Latin script across every locale. */
+  name: string;
+  developer: string;
+  city: City;
+  status: ProjectStatus;
+  /** `null` means the building is already delivered. */
+  handover: Handover;
+  floors: number;
+  image: string;
+  pricePerSqmUsd: number;
+  /** A display string, so it always reads as an estimate. */
+  roi: string;
+  amenities: Amenity[];
+  gallery: GalleryImage[];
+  plans: UnitPlan[];
+  district: Localized;
+  imageAlt: Localized;
+  about: Localized;
+  highlight: Localized;
+};
+
+/** The four translatable fields, in the order the editor shows them. */
+export const LOCALIZED_FIELDS = [
+  "district",
+  "highlight",
+  "about",
+  "imageAlt",
+] as const;
+
+export type LocalizedField = (typeof LOCALIZED_FIELDS)[number];
+
+/* ----------------------------- option lists ------------------------------ */
+
+/**
+ * Every valid value for each closed set, taken from the label records.
+ *
+ * Derived rather than written out: the records are `Record<Amenity, …>`, so
+ * the compiler already forces them to be exhaustive, and reading their keys
+ * means a new amenity appears in the editor the moment it exists. A hand-kept
+ * array beside them would be one more thing to forget.
+ */
+const keysOf = <K extends string>(record: Record<K, unknown>) =>
+  Object.keys(record) as K[];
+
+export const ALL_CITIES = keysOf(cityLabels);
+export const ALL_STATUSES = keysOf(statusLabels);
+export const ALL_UNIT_TYPES = keysOf(unitTypeLabels);
+export const ALL_AMENITIES = keysOf(amenityLabels);
+export const ALL_IMAGE_KINDS = keysOf(imageKindLabels);
+
+/* -------------------------------- parsing -------------------------------- */
+
+const LIMITS = {
+  slug: 80,
+  name: 120,
+  developer: 120,
+  url: 600,
+  roi: 40,
+  short: 400,
+  long: 4000,
+} as const;
+
+function str(value: unknown, max: number, fallback = ""): string {
+  if (typeof value !== "string") return fallback;
+  const trimmed = value.trim();
+  return trimmed ? trimmed.slice(0, max) : fallback;
+}
+
+function int(value: unknown, fallback: number, min = 0, max = 1_000_000_000) {
+  const parsed = typeof value === "string" ? Number(value) : value;
+  if (typeof parsed !== "number" || !Number.isFinite(parsed)) return fallback;
+  const rounded = Math.round(parsed);
+  return rounded < min || rounded > max ? fallback : rounded;
+}
+
+function oneOf<T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+  fallback: T,
+): T {
+  return typeof value === "string" && (allowed as readonly string[]).includes(value)
+    ? (value as T)
+    : fallback;
+}
+
+/**
+ * Keep only known members, without duplicates, **in the stored order**.
+ *
+ * The order is content, not noise: the amenity grid renders this array as it
+ * comes, so "garden, parking, security" leads a villa listing with its garden
+ * while the canonical order would lead with the pool. Sorting into a fixed
+ * order here silently restyled five of the six repo projects — which is how
+ * this was caught.
+ */
+function subsetOf<T extends string>(value: unknown, allowed: readonly T[]): T[] {
+  if (!Array.isArray(value)) return [];
+  const known = new Set<string>(allowed);
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const entry of value) {
+    if (typeof entry !== "string") continue;
+    if (!known.has(entry) || seen.has(entry)) continue;
+    seen.add(entry);
+    out.push(entry as T);
+  }
+  return out;
+}
+
+/**
+ * Normalise a stored map into a full `Localized`.
+ *
+ * Gaps become `""` rather than being left absent, because `pick()` treats an
+ * empty string as missing and walks the fallback chain — so a project saved
+ * with Azerbaijani only still renders in Russian, showing the Azerbaijani.
+ * That is what lets the editor require one language instead of five.
+ */
+export function parseLocalized(value: unknown): Localized {
+  const raw =
+    value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+  const out = {} as Localized;
+  for (const locale of locales) out[locale] = str(raw[locale], LIMITS.long);
+  return out;
+}
+
+function parseHandover(value: unknown): Handover {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  const year = int(raw.year, 0, 2000, 2100);
+  const quarter = int(raw.quarter, 0, 1, 4);
+  // Either both are usable or the building is treated as delivered.
+  return year && quarter ? { year, quarter } : null;
+}
+
+function parsePlans(value: unknown): UnitPlan[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((entry): UnitPlan | null => {
+      if (!entry || typeof entry !== "object") return null;
+      const raw = entry as Record<string, unknown>;
+      const areaSqm = int(raw.areaSqm, 0, 1, 10_000);
+      const priceFromUsd = int(raw.priceFromUsd, 0, 1);
+      if (!areaSqm || !priceFromUsd) return null;
+      return {
+        type: oneOf(raw.type, ALL_UNIT_TYPES, "studio"),
+        areaSqm,
+        priceFromUsd,
+      };
+    })
+    .filter((plan): plan is UnitPlan => plan !== null);
+}
+
+function parseGallery(value: unknown): GalleryImage[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((entry): GalleryImage | null => {
+      if (!entry || typeof entry !== "object") return null;
+      const raw = entry as Record<string, unknown>;
+      const src = str(raw.src, LIMITS.url);
+      if (!src) return null;
+      return { src, kind: oneOf(raw.kind, ALL_IMAGE_KINDS, "exterior") };
+    })
+    .filter((image): image is GalleryImage => image !== null);
+}
+
+/**
+ * Read one untrusted document into a `ProjectDoc`.
+ *
+ * Forgiving by design, like the leads table: these documents outlive the code
+ * that wrote them, so a project saved before a field existed must still open
+ * in the editor rather than crash it. Whether the result is *publishable* is
+ * a separate question, answered by `projectProblems`.
+ */
+export function parseProjectDoc(id: string, data: unknown): ProjectDoc {
+  const raw =
+    data && typeof data === "object" ? (data as Record<string, unknown>) : {};
+
+  return {
+    // The document id wins over any `slug` field: they are the same thing, and
+    // the id is the one the URL actually resolves through.
+    slug: str(id, LIMITS.slug),
+    name: str(raw.name, LIMITS.name),
+    developer: str(raw.developer, LIMITS.developer),
+    city: oneOf(raw.city, ALL_CITIES, "tbilisi"),
+    status: oneOf(raw.status, ALL_STATUSES, "construction"),
+    handover: parseHandover(raw.handover),
+    floors: int(raw.floors, 0, 0, 300),
+    image: str(raw.image, LIMITS.url),
+    pricePerSqmUsd: int(raw.pricePerSqmUsd, 0, 0),
+    roi: str(raw.roi, LIMITS.roi),
+    amenities: subsetOf(raw.amenities, ALL_AMENITIES),
+    gallery: parseGallery(raw.gallery),
+    plans: parsePlans(raw.plans),
+    district: parseLocalized(raw.district),
+    imageAlt: parseLocalized(raw.imageAlt),
+    about: parseLocalized(raw.about),
+    highlight: parseLocalized(raw.highlight),
+  };
+}
+
+/* ------------------------------ derivations ------------------------------ */
+
+/**
+ * The bridge to the shape the site renders.
+ *
+ * `priceUsd`, `minAreaSqm` and `unitTypes` are read off the floor plans here.
+ * When the site switches from `lib/data.ts` to Firestore this function is the
+ * whole of the change on the read side.
+ */
+export function toProject(doc: ProjectDoc): Project {
+  const prices = doc.plans.map((plan) => plan.priceFromUsd);
+  const areas = doc.plans.map((plan) => plan.areaSqm);
+
+  return {
+    slug: doc.slug,
+    name: doc.name,
+    developer: doc.developer,
+    city: doc.city,
+    district: doc.district,
+    status: doc.status,
+    handover: doc.handover,
+    floors: doc.floors,
+    image: doc.image,
+    imageAlt: doc.imageAlt,
+    gallery: doc.gallery,
+    amenities: doc.amenities,
+    about: doc.about,
+    plans: doc.plans,
+    // A project with no plans cannot be published — see `projectProblems` —
+    // so these zeroes are only ever seen by the editor's own preview.
+    priceUsd: prices.length ? Math.min(...prices) : 0,
+    pricePerSqmUsd: doc.pricePerSqmUsd,
+    minAreaSqm: areas.length ? Math.min(...areas) : 0,
+    roi: doc.roi,
+    unitTypes: doc.plans.map((plan) => plan.type),
+    highlight: doc.highlight,
+  };
+}
+
+/** Turn a project name into a URL segment. "Vake Signature" -> "vake-signature" */
+export function slugify(value: string) {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    // Strip combining marks, so "Krtsanisi" survives and "é" becomes "e".
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, LIMITS.slug);
+}
+
+export function isValidSlug(value: string) {
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) && value.length <= LIMITS.slug;
+}
+
+/* ------------------------------ publishable ------------------------------ */
+
+/** A field that must be filled, and the message shown when it is not. */
+export type ProjectProblem = { field: string; message: string };
+
+/**
+ * What still stands between this draft and a page a visitor could read.
+ *
+ * Separate from parsing on purpose. Parsing decides what a document *is*, so
+ * it has to accept half-finished work or the editor could not open it.
+ * This decides whether the work is finished, and it is what the editor shows
+ * and what gates publishing.
+ *
+ * Only Azerbaijani is required of the four translatable fields: the locale
+ * fallback chain (az -> tr -> en) means a missing Russian district renders
+ * the Azerbaijani rather than an empty node, so demanding all five would stop
+ * a project going live over a translation nobody has written yet.
+ */
+export function projectProblems(doc: ProjectDoc): ProjectProblem[] {
+  const problems: ProjectProblem[] = [];
+  const need = (field: string, message: string) =>
+    problems.push({ field, message });
+
+  if (!isValidSlug(doc.slug)) need("slug", "მისამართი (slug) არასწორია.");
+  if (!doc.name) need("name", "პროექტის სახელი სავალდებულოა.");
+  if (!doc.developer) need("developer", "დეველოპერი სავალდებულოა.");
+  if (!doc.image) need("image", "მთავარი სურათის ბმული სავალდებულოა.");
+  if (!doc.pricePerSqmUsd) need("pricePerSqmUsd", "კვ.მ ფასი სავალდებულოა.");
+  if (!doc.roi) need("roi", "ROI სავალდებულოა.");
+  if (!doc.floors) need("floors", "სართულების რაოდენობა სავალდებულოა.");
+  if (doc.plans.length === 0) {
+    need("plans", "სულ მცირე ერთი ბინის ტიპი სავალდებულოა.");
+  }
+  if (doc.amenities.length === 0) {
+    need("amenities", "სულ მცირე ერთი ინფრასტრუქტურის პუნქტი სავალდებულოა.");
+  }
+  for (const field of LOCALIZED_FIELDS) {
+    if (!doc[field].az) need(field, "აზერბაიჯანული ტექსტი სავალდებულოა.");
+  }
+
+  return problems;
+}
+
+/** How many of the five languages this project is fully written in. */
+export function localeCompleteness(doc: ProjectDoc) {
+  return locales.map((locale) => ({
+    locale,
+    filled: LOCALIZED_FIELDS.filter((field) => doc[field][locale]).length,
+    total: LOCALIZED_FIELDS.length,
+  }));
+}
+
+/* -------------------------------- blank ---------------------------------- */
+
+const emptyLocalized = (): Localized => parseLocalized({});
+
+/** A new, empty project — every field present so the form is never undefined. */
+export function blankProjectDoc(): ProjectDoc {
+  return {
+    slug: "",
+    name: "",
+    developer: "",
+    city: "tbilisi",
+    status: "construction",
+    handover: { year: new Date().getFullYear() + 2, quarter: 4 },
+    floors: 0,
+    image: "",
+    pricePerSqmUsd: 0,
+    roi: "",
+    amenities: [],
+    gallery: [],
+    plans: [],
+    district: emptyLocalized(),
+    imageAlt: emptyLocalized(),
+    about: emptyLocalized(),
+    highlight: emptyLocalized(),
+  };
+}
+
+/** Strip the derived fields off a repo `Project` to get a storable document. */
+export function docFromProject(project: Project): ProjectDoc {
+  return {
+    slug: project.slug,
+    name: project.name,
+    developer: project.developer,
+    city: project.city,
+    status: project.status,
+    handover: project.handover,
+    floors: project.floors,
+    image: project.image,
+    pricePerSqmUsd: project.pricePerSqmUsd,
+    roi: project.roi,
+    amenities: project.amenities,
+    gallery: project.gallery,
+    plans: project.plans,
+    district: project.district,
+    imageAlt: project.imageAlt,
+    about: project.about,
+    highlight: project.highlight,
+  };
+}
+
+export type { Amenity, City, GalleryImage, ImageKind, ProjectStatus, UnitPlan, UnitType };

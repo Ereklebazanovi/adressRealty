@@ -11,10 +11,11 @@ import { ui } from "./copy";
 import { AuthGate } from "./auth-gate";
 import { useAuth } from "./auth-provider";
 
-/** Every page in the panel. Two so far; projects joins them next. */
+/** Every page in the panel, in the order a broker's day runs through them. */
 const PAGES = [
-  { href: "/admin", label: ui.leads },
-  { href: "/admin/settings", label: ui.settings },
+  { href: "/admin", label: ui.leads, exact: true },
+  { href: "/admin/projects", label: ui.projects, exact: false },
+  { href: "/admin/settings", label: ui.settings, exact: false },
 ] as const;
 
 /**
@@ -91,8 +92,9 @@ function AdminHeader() {
 /**
  * Panel navigation.
  *
- * `/admin` is matched exactly rather than by prefix — every route starts with
- * it, so a prefix test would light up the leads tab on every page.
+ * `/admin` is matched exactly — every route starts with it, so a prefix test
+ * would light the leads tab on every page. The others match by prefix, so the
+ * projects tab stays lit while a project is open at /admin/projects/<slug>.
  */
 function AdminNav() {
   const pathname = usePathname();
@@ -100,7 +102,9 @@ function AdminNav() {
   return (
     <nav className="flex min-w-0 items-center gap-1">
       {PAGES.map((page) => {
-        const active = pathname === page.href;
+        const active = page.exact
+          ? pathname === page.href
+          : pathname === page.href || pathname.startsWith(`${page.href}/`);
         return (
           <Link
             key={page.href}

@@ -95,12 +95,41 @@ service cloud.firestore {
     }
 
     /**
-     * Showcase projects. Public reads so the site can be rendered from the
-     * database once `lib/data.ts` moves here; writes are the admin panel's.
+     * Showcase projects.
+     *
+     * Public read, so the site can be rendered from here once `lib/data.ts`
+     * moves across. Until that switch this collection runs in parallel and
+     * only the panel reads it.
+     *
+     * The checks are shallow on purpose. A project document is deep — four
+     * five-language maps, a plans array, a gallery array — and expressing
+     * that in rules would be a second, diverging copy of `parseProjectDoc`.
+     * That function is what protects the site: it validates field by field on
+     * read and drops what it cannot use, so a malformed project renders
+     * incompletely rather than breaking the page. What the rules are for here
+     * is making sure only a broker can write at all, and that a document
+     * cannot arrive without the fields the list view needs to render a row.
      */
     match /projects/{projectId} {
       allow read: if true;
-      allow write: if isAdmin();
+
+      allow write: if isAdmin()
+                   && request.resource.data.keys().hasAll([
+                        'name', 'developer', 'city', 'status', 'plans',
+                        'updatedAt', 'updatedBy'
+                      ])
+                   && isShortString(request.resource.data.name, 120)
+                   && request.resource.data.city in ['tbilisi', 'batumi']
+                   && request.resource.data.status in ['construction', 'completed']
+                   && request.resource.data.plans is list
+                   && request.resource.data.plans.size() <= 12
+                   // `slug` is never a field: the document id is the slug, so
+                   // storing it too would let the two disagree.
+                   && !request.resource.data.keys().hasAny(['slug'])
+                   && request.resource.data.updatedAt == request.time
+                   && request.resource.data.updatedBy == request.auth.uid;
+
+      allow delete: if isAdmin();
     }
 
     /**

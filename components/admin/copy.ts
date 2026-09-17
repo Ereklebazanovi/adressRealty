@@ -1,4 +1,15 @@
-import { unitTypeLabels, type UnitType } from "@/lib/data";
+import {
+  amenityLabels,
+  cityLabels,
+  imageKindLabels,
+  statusLabels,
+  unitTypeLabels,
+  type Amenity,
+  type City,
+  type ImageKind,
+  type ProjectStatus,
+  type UnitType,
+} from "@/lib/data";
 import { localeMeta, pick, type Locale } from "@/lib/i18n";
 import type { LeadChannel, LeadPlacement, LeadStatus } from "@/lib/leads";
 
@@ -76,6 +87,91 @@ export const ui = {
   settingsLoadError: "პარამეტრების წაკითხვა ვერ მოხერხდა.",
   settingsSaveError: "შენახვა ვერ მოხერხდა. სცადეთ ხელახლა.",
   settingsInvalidRate: "კურსი უნდა იყოს 0.5-დან 20-მდე.",
+
+  /* ------------------------------ projects ------------------------------- */
+
+  projects: "პროექტები",
+  projectNew: "ახალი პროექტი",
+  projectsEmpty: "პროექტები ჯერ არ არის.",
+  projectsImport: "repo-დან იმპორტი",
+  projectsImportHint:
+    "lib/data.ts-ის პროექტები ჩაიწერება ბაზაში. არსებულს არ გადააწერს.",
+  projectsImported: "დაიმპორტდა",
+  projectsImportedNone: "ყველა პროექტი უკვე ბაზაშია.",
+  projectsImportError: "იმპორტი ვერ მოხერხდა.",
+
+  projectsParallel:
+    "ეს კოლექცია ჯერ პარალელურად მუშაობს — საიტი კიდევ lib/data.ts-იდან იკითხება. გადართვა ცალკე, გამიზნული ნაბიჯია.",
+
+  colName: "პროექტი",
+  colCity: "ქალაქი",
+  colPlans: "ბინები",
+  colLanguages: "ენები",
+  colUpdated: "განახლდა",
+
+  projectIdentity: "იდენტობა",
+  projectFacts: "ფაქტები",
+  projectContent: "ტექსტები",
+  projectPlansHeading: "ბინების ტიპოლოგია",
+  projectAmenities: "ინფრასტრუქტურა",
+  projectGallery: "გალერეა",
+
+  fieldSlug: "მისამართი (slug)",
+  fieldSlugHint: "URL-ის სეგმენტი. შექმნის შემდეგ აღარ იცვლება.",
+  fieldSlugLocked: "slug აღარ იცვლება — URL-ებს და SEO-ს გატეხავდა.",
+  fieldSlugTaken: "ეს slug უკვე დაკავებულია.",
+  fieldSlugInvalid: "მხოლოდ პატარა ლათინური ასოები, ციფრები და ტირე.",
+  fieldName: "სახელი",
+  fieldNameHint: "ლათინურად ყველა ენაზე — ბრენდის სახელი არ ითარგმნება.",
+  fieldDeveloper: "დეველოპერი",
+  fieldCity: "ქალაქი",
+  fieldStatus: "სტატუსი",
+  fieldFloors: "სართული",
+  fieldHandover: "ჩაბარება",
+  fieldHandoverDelivered: "ჩაბარებულია",
+  fieldHandoverYear: "წელი",
+  fieldHandoverQuarter: "კვარტალი",
+  fieldPricePerSqm: "კვ.მ ფასი (USD)",
+  fieldPricePerSqmHint:
+    "შენობის საბაზრო მაჩვენებელი. არ გამოითვლება ფასი/ფართობიდან.",
+  fieldRoi: "ROI",
+  fieldRoiHint: "ტექსტი და არა რიცხვი — მაგ. „8-10%“.",
+  fieldImage: "მთავარი სურათი (URL)",
+
+  planType: "ტიპი",
+  planArea: "ფართობი (m²)",
+  planPrice: "ფასიდან (USD)",
+  planAdd: "ბინის ტიპის დამატება",
+  planEmpty: "ბინის ტიპები ჯერ არ არის.",
+
+  galleryAdd: "სურათის დამატება",
+  galleryEmpty: "გალერეა ცარიელია.",
+  galleryUrl: "სურათის URL",
+  galleryKind: "რა არის სურათზე",
+
+  amenityOrderNote: "გვერდზე ამ რიგით გამოჩნდება:",
+  amenityNone: "ჯერ არჩეული არ არის.",
+
+  derivedHeading: "გამოითვლება ავტომატურად",
+  derivedFromPlans: "ბინების ტიპოლოგიიდან",
+  derivedPrice: "საწყისი ფასი",
+  derivedMinArea: "მინ. ფართობი",
+  derivedTypes: "ტიპები",
+
+  remove: "წაშლა",
+  deleteProject: "პროექტის წაშლა",
+  deleteConfirm: "ნამდვილად წაიშალოს? ამის დაბრუნება ვერ მოხდება.",
+  deleteYes: "ვშლი",
+  cancel: "გაუქმება",
+  back: "უკან",
+
+  publishable: "გამოსაქვეყნებლად მზადაა",
+  notPublishable: "შესავსებია",
+  projectLoadError: "პროექტის წაკითხვა ვერ მოხერხდა.",
+  projectNotFound: "ასეთი პროექტი არ არსებობს.",
+  projectSaveError: "შენახვა ვერ მოხერხდა. სცადეთ ხელახლა.",
+  projectDeleteError: "წაშლა ვერ მოხერხდა.",
+  requiredAz: "სავალდებულოა მხოლოდ აზერბაიჯანული — დანარჩენს fallback ჯაჭვი ფარავს.",
 } as const;
 
 /* ------------------------------- statuses -------------------------------- */
@@ -161,6 +257,37 @@ export function placementLabel(placement: string) {
 export function unitLabel(type: string) {
   const field = unitTypeLabels[type as UnitType];
   return field ? pick(field, ADMIN_LOCALE) : type;
+}
+
+/**
+ * The site's own labels, resolved into Georgian for the panel.
+ *
+ * Reusing `lib/data.ts`'s records rather than retyping the words means the
+ * editor cannot end up calling a thing something the site does not.
+ */
+export function cityLabel(city: string) {
+  const field = cityLabels[city as City];
+  return field ? pick(field, ADMIN_LOCALE) : city;
+}
+
+export function statusLabel(status: string) {
+  const field = statusLabels[status as ProjectStatus];
+  return field ? pick(field, ADMIN_LOCALE) : status;
+}
+
+export function amenityLabel(amenity: string) {
+  const field = amenityLabels[amenity as Amenity];
+  return field ? pick(field, ADMIN_LOCALE) : amenity;
+}
+
+export function imageKindLabel(kind: string) {
+  const field = imageKindLabels[kind as ImageKind];
+  return field ? pick(field, ADMIN_LOCALE) : kind;
+}
+
+/** "Azərbaycan", "Türkçe" — a language named in its own words. */
+export function localeEndonym(locale: string) {
+  return localeMeta[locale as Locale]?.endonym ?? locale;
 }
 
 /** "az" -> "AZ". Unknown codes are shown as-is. */
