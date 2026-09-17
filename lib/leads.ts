@@ -25,15 +25,29 @@ export const LEAD_PLACEMENTS = [
 ] as const;
 export type LeadPlacement = (typeof LEAD_PLACEMENTS)[number];
 
-/** Pipeline state. The endpoint only ever writes `new`; the rest is the CRM. */
+/**
+ * Pipeline state, in the order a lead moves through it.
+ *
+ * The endpoint only ever writes `new`; everything after that is a broker
+ * moving the lead along in the panel. The array order is the display order,
+ * so the filter row and the status menu read as a funnel rather than as an
+ * alphabetical list.
+ */
 export const LEAD_STATUSES = [
   "new",
   "contacted",
-  "qualified",
+  "meeting",
   "won",
   "lost",
 ] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
+
+export function isLeadStatus(value: unknown): value is LeadStatus {
+  return (
+    typeof value === "string" &&
+    (LEAD_STATUSES as readonly string[]).includes(value)
+  );
+}
 
 /** The project the visitor was looking at, flattened for the leads table. */
 export type LeadProject = {
@@ -71,6 +85,11 @@ export type LeadRecord = LeadInput & {
    * admin panel, so the two never differ by the visitor's clock.
    */
   createdAt: string;
+  /**
+   * When a broker last moved the lead. Absent on a lead nobody has touched,
+   * which is what distinguishes "never worked" from "set back to new".
+   */
+  statusChangedAt?: string;
   /** Derived server-side from request headers, never sent by the client. */
   context: {
     country: string | null;

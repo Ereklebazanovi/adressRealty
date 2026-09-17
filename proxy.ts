@@ -20,9 +20,13 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Skip the API, Next internals, the metadata files and anything with a file
-  // extension. `api` has to be excluded explicitly: /api/leads carries no
-  // locale and no dot, so without it a POST would be redirected to
-  // /az/api/leads — which does not exist — and every lead would 404.
-  matcher: ["/((?!api|_next|favicon.ico|icon.svg|.*\..*).*)"],
+  // Skip the API, the admin panel, Next internals, the metadata files and
+  // anything with a file extension.
+  //
+  // `api` and `admin` have to be named explicitly: neither carries a locale
+  // and neither has a dot in its path, so without them /api/leads would be
+  // redirected to /az/api/leads and every lead would 404, and /admin to
+  // /az/admin, which does not exist either. The panel is single-language by
+  // design — it lives outside /[locale] entirely.
+  matcher: ["/((?!api|admin|_next|favicon.ico|icon.svg|.*\..*).*)"],
 };

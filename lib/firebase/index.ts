@@ -13,3 +13,6 @@ export {
   missingFirebaseKeys,
 } from "./config";
 export { getDb, getFirebaseApp } from "./app";
+// Auth is NOT re-exported here: importing it would drag firebase/auth into
+// every bundle that touches this barrel, the public site included. The admin
+// imports `./auth` directly.

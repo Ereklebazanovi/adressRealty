@@ -1,65 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
-import {
-  Archivo,
-  Bodoni_Moda,
-  Inter,
-  Noto_Sans_Georgian,
-  Noto_Serif_Georgian,
-  Playfair_Display,
-} from "next/font/google";
 import { LocaleProvider } from "@/components/site/locale-context";
 import { PageLoader } from "@/components/site/page-loader";
 import { ScrollRail } from "@/components/site/scroll-rail";
 import { ThemeProvider } from "@/components/site/theme-provider";
+import { fontVariables } from "@/lib/fonts";
 import { isLocale, locales, localeMeta, pick } from "@/lib/i18n";
 import { site, siteMeta } from "@/lib/site";
 import "../globals.css";
-
-/*
- * Three scripts, four slots. Archivo and Bodoni Moda carry Latin — which
- * includes Azerbaijani ə and Turkish ı/ğ/ş, both inside latin-ext — but
- * neither ships Cyrillic or Georgian. So Inter and Playfair are loaded
- * with the Cyrillic subset *only*, purely to catch Russian, and the Noto
- * Georgian families catch Georgian. The browser resolves this per glyph,
- * so a single mixed string still renders correctly.
- * See --font-sans / --font-display in globals.css for the stack order.
- */
-const archivo = Archivo({
-  variable: "--font-archivo",
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-});
-
-const bodoni = Bodoni_Moda({
-  variable: "--font-bodoni",
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-});
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["cyrillic"],
-  display: "swap",
-});
-
-const playfair = Playfair_Display({
-  variable: "--font-playfair",
-  subsets: ["cyrillic"],
-  display: "swap",
-});
-
-const georgianSans = Noto_Sans_Georgian({
-  variable: "--font-georgian-sans",
-  subsets: ["georgian", "latin"],
-  display: "swap",
-});
-
-const georgianSerif = Noto_Serif_Georgian({
-  variable: "--font-georgian-serif",
-  subsets: ["georgian", "latin"],
-  display: "swap",
-});
 
 /** The five supported languages are the only valid first segments. */
 export function generateStaticParams() {
@@ -121,7 +69,7 @@ export default async function LocaleLayout({
       // next-themes writes the class before paint, which the server cannot
       // know about; without this React reports it as a hydration mismatch.
       suppressHydrationWarning
-      className={`${archivo.variable} ${bodoni.variable} ${inter.variable} ${playfair.variable} ${georgianSans.variable} ${georgianSerif.variable} h-full antialiased`}
+      className={`${fontVariables} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-ivory font-sans">
         <ThemeProvider>

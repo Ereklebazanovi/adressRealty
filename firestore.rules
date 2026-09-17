@@ -3,11 +3,9 @@ rules_version = '2';
 /**
  * Firestore Security Rules — adressrealty-72be6
  *
- * NOT YET PUBLISHED. The database is still in Test Mode, which allows every
- * read and write until the trial window closes and then denies all of them.
- * Publish this file before that happens, either from the console
- * (Firestore -> Rules -> paste -> Publish) or with `firebase deploy --only
- * firestore:rules`.
+ * Published — Test Mode is no longer what is protecting this database.
+ * Re-publish after editing this file, from the console (Firestore -> Rules ->
+ * paste -> Publish) or with `firebase deploy --only firestore:rules`.
  *
  * The shape of the problem: the site writes leads from a Route Handler using
  * the *web* credentials, because there is no service account in the project
@@ -16,8 +14,9 @@ rules_version = '2';
  * can be appended and never read, listed, edited or deleted from the public
  * web; everything else is read-only to visitors.
  *
- * When the admin panel lands, a broker is an authenticated user carrying the
- * custom claim `admin: true`, set once per account with the Admin SDK.
+ * The admin panel reads and updates from the browser as the signed-in broker,
+ * so these rules are the only thing standing between a leaked /admin URL and
+ * the client's pipeline. The page itself is a public, empty shell.
  */
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -73,9 +72,26 @@ service cloud.firestore {
 
     match /leads/{leadId} {
       allow create: if isValidLead(request.resource.data);
+
       // Append-only from the public web. Reading the pipeline, moving a lead
       // through it and deleting one are all broker actions.
-      allow read, update, delete: if isAdmin();
+      allow read, delete: if isAdmin();
+
+      /*
+       * An update is a pipeline move and nothing else.
+       *
+       * The broker is trusted, but a bug in the panel is not: restricting the
+       * affected keys means no amount of bad client code can overwrite what
+       * the visitor actually asked for — the project, the unit, the message —
+       * while the record is being worked. `statusChangedAt` is stamped from
+       * the server clock for the same reason `createdAt` is.
+       */
+      allow update: if isAdmin()
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['status', 'statusChangedAt'])
+                    && request.resource.data.status in
+                         ['new', 'contacted', 'meeting', 'won', 'lost']
+                    && request.resource.data.statusChangedAt == request.time;
     }
 
     /**
