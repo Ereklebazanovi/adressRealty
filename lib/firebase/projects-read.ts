@@ -1,0 +1,178 @@
+import { COLLECTIONS } from "./collections";
+import { firebaseConfig, isFirebaseConfigured } from "./config";
+import { projects as repoProjects } from "../data";
+import { parseProjectDoc, toProject, type ProjectDoc } from "../projects";
+import type { Project } from "../data";
+
+/**
+ * Reading the showcase for the public, static site.
+ *
+ * Same route as the settings read, for the same three reasons: it goes
+ * through `fetch`, so Next.js caches and revalidates it natively; it keeps
+ * the Firestore SDK out of the bundle for 35 prerendered pages; and
+ * `projects` is public-read under the security rules, so no credentials are
+ * involved.
+ */
+
+/** Busted by `/api/revalidate` when a broker saves. */
+export const PROJECTS_TAG = "site-projects";
+
+/**
+ * The staleness window, and so the site's ISR window.
+ *
+ * The same hour the settings read uses — the lower of the two would win for
+ * the whole route anyway, so a second number here would be decoration. What
+ * makes an edit appear sooner is the revalidate call from the panel, not a
+ * shorter window.
+ */
+const REVALIDATE_SECONDS = 3600;
+
+/** Enough for a boutique portfolio several times over. */
+const PAGE_SIZE = 100;
+
+/* ------------------------------- decoding -------------------------------- */
+
+/**
+ * Firestore's REST value wrappers, unwrapped.
+ *
+ * Recursive, unlike the settings decoder: a project holds four five-language
+ * maps plus two arrays of maps. `parseProjectDoc` does the validating — this
+ * only has to turn `{stringValue: "x"}` back into `"x"`.
+ */
+function decodeValue(field: unknown): unknown {
+  if (!field || typeof field !== "object") return undefined;
+  const f = field as Record<string, unknown>;
+
+  if ("stringValue" in f) return f.stringValue;
+  if ("integerValue" in f) return Number(f.integerValue);
+  if ("doubleValue" in f) return Number(f.doubleValue);
+  if ("booleanValue" in f) return f.booleanValue;
+  if ("timestampValue" in f) return f.timestampValue;
+  if ("nullValue" in f) return null;
+  if ("mapValue" in f) {
+    const map = f.mapValue as { fields?: unknown };
+    return decodeFields(map?.fields);
+  }
+  if ("arrayValue" in f) {
+    const array = f.arrayValue as { values?: unknown };
+    return Array.isArray(array?.values)
+      ? array.values.map((entry) => decodeValue(entry))
+      : [];
+  }
+  return undefined;
+}
+
+function decodeFields(fields: unknown): Record<string, unknown> {
+  if (!fields || typeof fields !== "object") return {};
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(fields)) {
+    out[key] = decodeValue(value);
+  }
+  return out;
+}
+
+/** The last path segment of `projects/next-address-batumi` is the slug. */
+function idOf(name: unknown) {
+  return typeof name === "string" ? (name.split("/").pop() ?? "") : "";
+}
+
+/* -------------------------------- reading -------------------------------- */
+
+/**
+ * The repo's own projects, as the fallback.
+ *
+ * `lib/data.ts` stays in the tree precisely for this. The round trip through
+ * `docFromProject`/`toProject` is verified identical for all six, so falling
+ * back here renders exactly what the site rendered before the switch.
+ */
+function repoFallback(): Project[] {
+  return repoProjects;
+}
+
+/** Matches the step the panel's backfill writes, so the two agree exactly. */
+const ORDER_STEP = 10;
+
+/** slug -> the rank the curated repo order implies. */
+const repoRank = new Map(
+  repoProjects.map((project, index) => [project.slug, (index + 1) * ORDER_STEP]),
+);
+
+/** A project with neither a stored order nor a place in the repo sorts last. */
+const UNRANKED = 1_000_000;
+
+/**
+ * Where a project sits on the grid.
+ *
+ * A stored `order` always wins — curation is the agency's call. When it is
+ * absent, the repo's own array position stands in, and it resolves to exactly
+ * the number the panel's backfill would write. That is what makes the switch
+ * from `lib/data.ts` to Firestore invisible: the six imported projects keep
+ * the curated order on the first deploy, before anyone has clicked anything,
+ * and clicking the backfill later changes the stored data without changing
+ * the page.
+ */
+function rankOf(doc: ProjectDoc) {
+  if (doc.order > 0) return doc.order;
+  return repoRank.get(doc.slug) ?? UNRANKED;
+}
+
+/**
+ * Every project, in curated order.
+ *
+ * Sorted in memory rather than with `orderBy('order')`, and that is not a
+ * shortcut: a Firestore query that orders by a field **excludes documents
+ * missing it**, so one project saved before `order` existed would silently
+ * vanish from the site. Sorting here cannot hide anything. At this volume it
+ * also costs nothing and needs no composite index.
+ *
+ * Falls back to the repo on a failure *or* an empty collection. Empty is the
+ * honest case before anyone has imported, and an empty showcase is a broken
+ * site — a stale one is not.
+ */
+export async function readProjects(): Promise<Project[]> {
+  if (!isFirebaseConfigured) return repoFallback();
+
+  const { projectId, apiKey } = firebaseConfig();
+  const url =
+    `https://firestore.googleapis.com/v1/projects/${projectId}` +
+    `/databases/(default)/documents/${COLLECTIONS.projects}` +
+    `?key=${apiKey}&pageSize=${PAGE_SIZE}`;
+
+  let docs: ProjectDoc[];
+  try {
+    const response = await fetch(url, {
+      next: { revalidate: REVALIDATE_SECONDS, tags: [PROJECTS_TAG] },
+    });
+    if (!response.ok) return repoFallback();
+
+    const body = (await response.json()) as { documents?: unknown };
+    if (!Array.isArray(body.documents) || body.documents.length === 0) {
+      return repoFallback();
+    }
+
+    docs = body.documents.map((entry) => {
+      const document = entry as { name?: unknown; fields?: unknown };
+      return parseProjectDoc(idOf(document.name), decodeFields(document.fields));
+    });
+  } catch {
+    return repoFallback();
+  }
+
+  // A project with no floor plans has no price and no layouts to show, so it
+  // would render as a card full of dashes. Held back rather than published
+  // half-finished — the panel calls the same rule "not publishable".
+  const publishable = docs.filter((doc) => doc.plans.length > 0 && doc.name);
+  if (publishable.length === 0) return repoFallback();
+
+  return publishable
+    .sort((a, b) => rankOf(a) - rankOf(b) || a.slug.localeCompare(b.slug))
+    .map(toProject);
+}
+
+/** One project by slug, or `null`. */
+export async function readProjectBySlug(
+  slug: string,
+): Promise<Project | null> {
+  const all = await readProjects();
+  return all.find((project) => project.slug === slug) ?? null;
+}

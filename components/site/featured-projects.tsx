@@ -2,10 +2,11 @@
 
 import { SectionHeading } from "@/components/ui/section-heading";
 import { dict } from "@/lib/dictionary";
+import type { Project } from "@/lib/data";
 import { useLocale } from "./locale-context";
 import { ProjectGrid } from "./project-grid";
 
-export function FeaturedProjects() {
+export function FeaturedProjects({ projects }: { projects: Project[] }) {
   const { t } = useLocale();
 
   return (
@@ -19,7 +20,7 @@ export function FeaturedProjects() {
         description={t(dict.projects.description)}
       />
 
-      <ProjectGrid />
+      <ProjectGrid projects={projects} />
     </section>
   );
 }

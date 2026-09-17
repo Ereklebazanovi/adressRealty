@@ -111,39 +111,78 @@ export async function deleteProject(slug: string) {
   await deleteDoc(projectRef(slug));
 }
 
+/** Steps of ten, so a project can be slotted between two without renumbering. */
+const ORDER_STEP = 10;
+
 /**
- * Import the six projects from `lib/data.ts`.
+ * Import the projects from `lib/data.ts`, and backfill the display order.
  *
- * So the broker's first sight of the panel is their own portfolio rather than
- * an empty table. Existing documents are left alone — this is an import, not
- * a reset, and running it twice must not overwrite a week of edits.
+ * Two jobs, one button, because they are the same job from the broker's side:
+ * make the database hold the portfolio the site shows.
  *
- * Returns what it did, so the UI can say so rather than just claiming success.
+ * **Content is never overwritten.** A project already in the database keeps
+ * every word of it — running this twice must not cost a week of edits. The
+ * one thing it will write to an existing document is a *missing* `order`,
+ * which is filling a gap rather than replacing an answer: the field arrived
+ * after the first import, and without it the showcase would fall back to
+ * alphabetical instead of the curated order.
+ *
+ * Returns what it actually did, so the UI can say so rather than claim success.
  */
 export async function seedProjectsFromRepo(uid: string) {
-  const existing = new Set(
-    (await getDocs(projectsRef())).docs.map((entry) => entry.id),
+  const snapshot = await getDocs(projectsRef());
+  const existing = new Map(snapshot.docs.map((entry) => [entry.id, entry.data()]));
+
+  const repoOrder = new Map(
+    repoProjects.map((project, index) => [
+      project.slug,
+      (index + 1) * ORDER_STEP,
+    ]),
   );
 
-  const toImport = repoProjects.filter((project) => !existing.has(project.slug));
-  if (toImport.length === 0) {
-    return { imported: 0, skipped: existing.size };
+  const missing = repoProjects.filter((project) => !existing.has(project.slug));
+
+  // A project the broker created themselves sorts after the curated six.
+  let nextOrder = (repoProjects.length + 1) * ORDER_STEP;
+  const needsOrder = snapshot.docs.filter(
+    (entry) => typeof entry.data().order !== "number",
+  );
+
+  if (missing.length === 0 && needsOrder.length === 0) {
+    return { imported: 0, backfilled: 0, skipped: existing.size };
   }
 
-  // One batch: six documents either all arrive or none do, so a failure
+  // One batch: either the whole import lands or none of it does, so a failure
   // halfway cannot leave a half-imported portfolio to reconcile by hand.
   const batch = writeBatch(getDb());
-  for (const project of toImport) {
-    const { slug, ...fields } = docFromProject(project);
+
+  for (const project of missing) {
+    const { slug, ...fields } = docFromProject(
+      project,
+      repoOrder.get(project.slug) ?? nextOrder++,
+    );
     batch.set(projectRef(slug), {
       ...fields,
       updatedAt: serverTimestamp(),
       updatedBy: uid,
     });
   }
+
+  for (const entry of needsOrder) {
+    batch.update(projectRef(entry.id), {
+      order: repoOrder.get(entry.id) ?? nextOrder++,
+      updatedAt: serverTimestamp(),
+      updatedBy: uid,
+    });
+  }
+
   await batch.commit();
 
-  return { imported: toImport.length, skipped: existing.size };
+  return {
+    imported: missing.length,
+    backfilled: needsOrder.length,
+    skipped: existing.size,
+  };
 }
 
 /** How many projects the repo would contribute — for the import button. */

@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import { Field } from "./field";
 import { formatWhen, ui } from "./copy";
 import { useAuth } from "./auth-provider";
+import { refreshSite } from "./refresh-site";
 
 /**
  * The settings form.
@@ -74,6 +75,7 @@ export function SettingsForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState(false);
+  const [refresh, setRefresh] = useState<"refreshed" | "delayed" | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -100,6 +102,7 @@ export function SettingsForm() {
   const set = <K extends keyof Draft>(key: K, value: string) => {
     setDraft((current) => ({ ...current, [key]: value }));
     setJustSaved(false);
+    setRefresh(null);
   };
 
   // What would actually be written. Comparing against this rather than
@@ -128,6 +131,9 @@ export function SettingsForm() {
       setDraft(toDraft(parsed));
       setUpdatedAt(new Date());
       setJustSaved(true);
+      // Same reasoning as the project editor: the site is prerendered, so a
+      // save is not yet a change a visitor can see.
+      setRefresh(await refreshSite(user));
     } catch {
       setError(ui.settingsSaveError);
     } finally {
@@ -302,7 +308,7 @@ export function SettingsForm() {
       <p className="mt-6 flex items-start gap-2.5 text-[0.76rem] leading-relaxed text-petrol/60">
         <Clock className="mt-0.5 size-3.5 shrink-0 text-brand-600" />
         <span>
-          {ui.settingsPropagation}
+          {refresh === "refreshed" ? ui.siteRefreshed : ui.settingsPropagation}
           {updatedAt && (
             <>
               {" · "}

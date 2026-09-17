@@ -32,6 +32,15 @@ import { locales, type Localized } from "./i18n";
 export type ProjectDoc = {
   /** Also the document id, and the URL segment. Immutable after creation. */
   slug: string;
+  /**
+   * Display order on the showcase grid, ascending.
+   *
+   * Curation is the agency's job, so it is a stored number rather than a
+   * side effect of when a project was edited. Seeded in steps of ten, so a
+   * project can be moved between two others by typing a number between them
+   * instead of renumbering the portfolio.
+   */
+  order: number;
   /** Brand names stay in Latin script across every locale. */
   name: string;
   developer: string;
@@ -212,6 +221,9 @@ export function parseProjectDoc(id: string, data: unknown): ProjectDoc {
     // The document id wins over any `slug` field: they are the same thing, and
     // the id is the one the URL actually resolves through.
     slug: str(id, LIMITS.slug),
+    // Absent on a document written before this field existed; such projects
+    // sort first, and the panel's import action backfills them.
+    order: int(raw.order, 0, 0, 100_000),
     name: str(raw.name, LIMITS.name),
     developer: str(raw.developer, LIMITS.developer),
     city: oneOf(raw.city, ALL_CITIES, "tbilisi"),
@@ -346,6 +358,7 @@ const emptyLocalized = (): Localized => parseLocalized({});
 export function blankProjectDoc(): ProjectDoc {
   return {
     slug: "",
+    order: 0,
     name: "",
     developer: "",
     city: "tbilisi",
@@ -365,10 +378,16 @@ export function blankProjectDoc(): ProjectDoc {
   };
 }
 
-/** Strip the derived fields off a repo `Project` to get a storable document. */
-export function docFromProject(project: Project): ProjectDoc {
+/**
+ * Strip the derived fields off a repo `Project` to get a storable document.
+ *
+ * `order` cannot come from the project itself — in the repo it is the array
+ * index — so the caller passes it.
+ */
+export function docFromProject(project: Project, order: number): ProjectDoc {
   return {
     slug: project.slug,
+    order,
     name: project.name,
     developer: project.developer,
     city: project.city,

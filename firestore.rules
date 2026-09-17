@@ -47,6 +47,23 @@ service cloud.firestore {
     }
 
     /**
+     * A broker may read their own grant, and only their own.
+     *
+     * This exists for `/api/revalidate`, which has no service account to
+     * verify an admin with. It re-reads this document using the caller's own
+     * ID token, so the answer to "is this an admin?" comes from these rules
+     * rather than from a second copy of the logic in a route handler.
+     *
+     * `get` only, never `list`: a broker can confirm their own grant and
+     * cannot enumerate who else has one. Nothing is writable — that still
+     * falls through to the closing deny-all, so a grant can only be created
+     * from the console or the Admin SDK.
+     */
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    /**
      * A well-formed lead, checked field by field.
      *
      * This is the actual gate on the public create: without it, anyone

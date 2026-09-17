@@ -1,6 +1,25 @@
 import type { FirebaseOptions } from "firebase/app";
 
 /**
+ * The config once it has been validated.
+ *
+ * `FirebaseOptions` marks every field optional, which is right for the SDK
+ * and wrong here: `firebaseConfig()` throws unless all six are present, so
+ * callers that build a REST URL out of them should not have to re-narrow.
+ */
+export type ResolvedFirebaseConfig = Required<
+  Pick<
+    FirebaseOptions,
+    | "apiKey"
+    | "authDomain"
+    | "projectId"
+    | "storageBucket"
+    | "messagingSenderId"
+    | "appId"
+  >
+>;
+
+/**
  * The web config, read from `NEXT_PUBLIC_FIREBASE_*`.
  *
  * `process.env.NEXT_PUBLIC_*` is inlined at build time, so each key is read as
@@ -38,11 +57,11 @@ export function missingFirebaseKeys() {
  * The validated config. Throws if called while unconfigured, which
  * `isFirebaseConfigured` is there to prevent.
  */
-export function firebaseConfig(): FirebaseOptions {
+export function firebaseConfig(): ResolvedFirebaseConfig {
   if (!isFirebaseConfigured) {
     throw new Error(
       `Firebase is not configured — missing: ${missingFirebaseKeys().join(", ")}`,
     );
   }
-  return env as FirebaseOptions;
+  return env as ResolvedFirebaseConfig;
 }

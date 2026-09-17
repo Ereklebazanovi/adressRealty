@@ -3,13 +3,21 @@
 import { useMemo } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { RotateCcw, SearchX } from "lucide-react";
-import { priceOptions, projects } from "@/lib/data";
+import { priceOptions, type Project } from "@/lib/data";
 import { dict, fill } from "@/lib/dictionary";
 import { useFilters } from "./filter-context";
 import { useLocale } from "./locale-context";
 import { ProjectCard } from "./project-card";
 
-export function ProjectGrid() {
+/**
+ * The showcase grid.
+ *
+ * Projects arrive as a prop rather than being imported. They are read from
+ * Firestore on the server now, so this component cannot reach them itself —
+ * and should not: the list belongs in the prerendered HTML, not fetched after
+ * paint.
+ */
+export function ProjectGrid({ projects }: { projects: Project[] }) {
   const { filters, reset, isFiltered } = useFilters();
   const { t } = useLocale();
 
@@ -24,7 +32,7 @@ export function ProjectGrid() {
         project.priceUsd >= band.min &&
         project.priceUsd < band.max,
     );
-  }, [filters]);
+  }, [filters, projects]);
 
   return (
     <>

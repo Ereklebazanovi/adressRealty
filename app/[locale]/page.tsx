@@ -11,6 +11,7 @@ import { ContactCta } from "@/components/site/contact-cta";
 import { SiteFooter } from "@/components/site/footer";
 import { WhatsAppFab } from "@/components/site/whatsapp-fab";
 import { FilterProvider } from "@/components/site/filter-context";
+import { readProjects } from "@/lib/firebase/projects-read";
 import { hreflangAlternates, isLocale, localeUrl, pick } from "@/lib/i18n";
 import { site, siteMeta } from "@/lib/site";
 
@@ -30,7 +31,16 @@ export async function generateMetadata({
   };
 }
 
-export default function Home() {
+/**
+ * The showcase is read here, on the server, and handed down.
+ *
+ * A cached `fetch`, so the page still prerenders — the revalidate window on
+ * that call is what makes this ISR, and `/api/revalidate` is what makes a
+ * broker's edit appear without waiting for it.
+ */
+export default async function Home() {
+  const projects = await readProjects();
+
   return (
     <>
       <SiteHeader />
@@ -53,7 +63,7 @@ export default function Home() {
           <FilterProvider>
             <Hero />
             <StatsBand />
-            <FeaturedProjects />
+            <FeaturedProjects projects={projects} />
           </FilterProvider>
 
           <WhyUs />

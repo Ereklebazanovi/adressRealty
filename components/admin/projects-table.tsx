@@ -20,6 +20,7 @@ import { formatAmount } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { cityLabel, formatWhen, statusLabel, ui, unitLabel } from "./copy";
 import { useAuth } from "./auth-provider";
+import { refreshSite } from "./refresh-site";
 
 /**
  * The projects list.
@@ -64,12 +65,12 @@ export function ProjectsTable() {
     setSeeding(true);
     setSeedResult(null);
     try {
-      const { imported } = await seedProjectsFromRepo(user.uid);
-      setSeedResult(
-        imported === 0
-          ? ui.projectsImportedNone
-          : `${ui.projectsImported}: ${imported}`,
-      );
+      const { imported, backfilled } = await seedProjectsFromRepo(user.uid);
+      const parts: string[] = [];
+      if (imported) parts.push(`${ui.projectsImported}: ${imported}`);
+      if (backfilled) parts.push(`${ui.projectsBackfilled}: ${backfilled}`);
+      setSeedResult(parts.length ? parts.join(" · ") : ui.projectsImportedNone);
+      if (imported || backfilled) await refreshSite(user);
     } catch {
       setSeedResult(ui.projectsImportError);
     } finally {

@@ -417,9 +417,15 @@ export const projects: Project[] = [
   },
 ];
 
-export function getProject(slug: string) {
-  return projects.find((project) => project.slug === slug);
-}
+/*
+ * `getProject(slug)` used to live here and has been removed on purpose.
+ *
+ * The site reads its showcase from Firestore now; this array is the fallback
+ * for when that read fails or comes back empty. A second lookup helper that
+ * silently bypassed the database would be the "two sources of truth" trap
+ * with a convenient name. Use `readProjectBySlug` in `lib/firebase/
+ * projects-read.ts`, which falls back here on its own.
+ */
 
 /* -------------------------------------------------------------------------
    Schematic floor plans.

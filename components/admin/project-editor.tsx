@@ -52,6 +52,7 @@ import {
 } from "./array-editors";
 import { LocalizedEditor } from "./localized-editor";
 import { amenityLabel, cityLabel, statusLabel, ui } from "./copy";
+import { refreshSite } from "./refresh-site";
 import { useAuth } from "./auth-provider";
 
 /**
@@ -100,7 +101,12 @@ const quarterChoices: Choice[] = [1, 2, 3, 4].map((q) => ({
 type Draft = {
   doc: ProjectDoc;
   plans: PlanDraft[];
-  numbers: { floors: string; pricePerSqmUsd: string; handoverYear: string };
+  numbers: {
+    floors: string;
+    pricePerSqmUsd: string;
+    handoverYear: string;
+    order: string;
+  };
   /** `true` means the building is delivered and has no handover date. */
   delivered: boolean;
 };
@@ -114,6 +120,7 @@ function blankDraft(): Draft {
       floors: "",
       pricePerSqmUsd: "",
       handoverYear: String(doc.handover?.year ?? ""),
+      order: "",
     },
     delivered: doc.handover === null,
   };
@@ -127,6 +134,7 @@ function draftOf(found: ProjectDoc): Draft {
       floors: found.floors ? String(found.floors) : "",
       pricePerSqmUsd: found.pricePerSqmUsd ? String(found.pricePerSqmUsd) : "",
       handoverYear: String(found.handover?.year ?? new Date().getFullYear() + 2),
+      order: found.order ? String(found.order) : "",
     },
     delivered: found.handover === null,
   };
@@ -148,6 +156,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
   const [savedOnce, setSavedOnce] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [slugTaken, setSlugTaken] = useState(false);
+  const [refresh, setRefresh] = useState<"refreshed" | "delayed" | null>(null);
 
   /**
    * Load an existing project.
@@ -184,6 +193,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
   const edit = (change: (current: Draft) => Draft) => {
     setDraft(change);
     setSavedOnce(false);
+    setRefresh(null);
   };
 
   /**
@@ -198,6 +208,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
         ...doc,
         floors: numbers.floors,
         pricePerSqmUsd: numbers.pricePerSqmUsd,
+        order: numbers.order,
         handover: delivered
           ? null
           : { year: numbers.handoverYear, quarter: doc.handover?.quarter ?? 4 },
@@ -274,6 +285,8 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
 
       await saveProject(parsed, user.uid);
       setSavedOnce(true);
+      // The site is prerendered, so a save alone is not visible yet.
+      setRefresh(await refreshSite(user));
 
       if (creating) {
         // Land on the project's own URL, so a reload reopens what was created
@@ -294,6 +307,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
     setError(null);
     try {
       await deleteProject(doc.slug);
+      await refreshSite(user);
       router.replace("/admin/projects");
     } catch {
       setError(ui.projectDeleteError);
@@ -384,6 +398,16 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
               {slugTaken ? ui.fieldSlugTaken : ui.fieldSlugInvalid}
             </p>
           )}
+
+          <Field
+            label={ui.fieldOrder}
+            hint={ui.fieldOrderHint}
+            value={numbers.order}
+            onChange={(value) => patchNumbers({ order: value })}
+            inputMode="numeric"
+            placeholder="10"
+            disabled={busy}
+          />
 
           <Field
             label={ui.fieldDeveloper}
@@ -613,10 +637,20 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
               initial={{ opacity: 0, x: -6 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0 }}
-              className="inline-flex items-center gap-2 text-[0.8rem] text-[#1a6b43] dark:text-[#7fe0b0]"
+              className={cn(
+                "inline-flex items-center gap-2 text-[0.8rem]",
+                refresh === "delayed"
+                  ? "text-petrol/65"
+                  : "text-[#1a6b43] dark:text-[#7fe0b0]",
+              )}
             >
-              <Check className="size-4" />
-              {ui.saved}
+              <Check className="size-4 shrink-0" />
+              {/* Whether the site has it yet is a different fact from whether
+                  it saved, and conflating them is how a broker ends up
+                  refreshing the homepage in confusion. */}
+              {refresh === "delayed"
+                ? ui.siteRefreshFailed
+                : `${ui.saved} · ${ui.siteRefreshed}`}
             </motion.span>
           )}
         </AnimatePresence>

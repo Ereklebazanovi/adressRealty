@@ -4,20 +4,32 @@ import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site/header";
 import { SiteFooter } from "@/components/site/footer";
 import { ProjectDetail } from "@/components/project/project-detail";
-import { getProject, projects } from "@/lib/data";
+import { readProjectBySlug, readProjects } from "@/lib/firebase/projects-read";
 import { hreflangAlternates, isLocale, localeUrl, pick } from "@/lib/i18n";
 import { site } from "@/lib/site";
 
 /**
  * The parent [locale] segment already enumerates the languages, so this only
  * has to contribute the slugs — Next combines the two.
+ *
+ * Read from Firestore at build time now. A project the broker adds afterwards
+ * is not in this list, which is exactly what `dynamicParams` is for.
  */
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  const projects = await readProjects();
   return projects.map((project) => ({ slug: project.slug }));
 }
 
-/** Unknown slugs are a 404 rather than a page rendered at request time. */
-export const dynamicParams = false;
+/**
+ * A slug not prerendered above is rendered on demand rather than 404'd.
+ *
+ * This used to be `false`, which was right when the portfolio could only
+ * change by deploying. Now a broker can publish a project and send the link
+ * in the same minute, and a 404 until the next build would be the wrong
+ * answer. A genuinely unknown slug still 404s — `readProjectBySlug` returns
+ * null and `notFound()` is called below.
+ */
+export const dynamicParams = true;
 
 export async function generateMetadata({
   params,
@@ -25,7 +37,7 @@ export async function generateMetadata({
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
 
-  const project = getProject(slug);
+  const project = await readProjectBySlug(slug);
   if (!project) notFound();
 
   const path = `projects/${project.slug}`;
@@ -54,7 +66,7 @@ export default async function ProjectPage({
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
 
-  const project = getProject(slug);
+  const project = await readProjectBySlug(slug);
   if (!project) notFound();
 
   return (
