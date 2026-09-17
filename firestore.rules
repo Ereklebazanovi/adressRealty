@@ -22,8 +22,25 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    /**
+     * A broker.
+     *
+     * Two mechanisms, deliberately, because they are available at different
+     * times. A document under `admins/{uid}` can be created by hand in the
+     * console and needs no service account, so it works from the moment
+     * Firebase Auth is switched on. The custom claim is the better answer
+     * once there is a service account to set it with — it travels inside the
+     * ID token, so it costs no document read per rule evaluation.
+     *
+     * Whichever is in use, granting access requires the console or the Admin
+     * SDK. Neither can be self-assigned by a signed-in user: `admins` is not
+     * writable by anyone (it falls through to the closing deny-all), and a
+     * claim can only be set server-side.
+     */
     function isAdmin() {
-      return request.auth != null && request.auth.token.admin == true;
+      return request.auth != null
+             && (request.auth.token.admin == true
+                 || exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
 
     function isShortString(value, max) {
