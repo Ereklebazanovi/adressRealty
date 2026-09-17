@@ -1,0 +1,76 @@
+import {
+  Timestamp,
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+} from "firebase/firestore";
+import { COLLECTIONS } from "./collections";
+import { getDb } from "./app";
+import {
+  SETTINGS_DOC,
+  parseSettings,
+  type SiteSettings,
+} from "../settings";
+
+/**
+ * Site settings, from the admin panel's side.
+ *
+ * Uses the SDK rather than REST because a write has to be authenticated as
+ * the signed-in broker — the security rules only accept it from an account
+ * with an admin grant. The public read path is the other file, and goes
+ * through `fetch` so Next.js can cache it.
+ */
+
+export type SettingsRecord = {
+  settings: SiteSettings;
+  /** Null until somebody saves, and on a document written before this field. */
+  updatedAt: Date | null;
+  updatedBy: string | null;
+};
+
+function settingsRef() {
+  return doc(getDb(), COLLECTIONS.settings, SETTINGS_DOC);
+}
+
+/**
+ * Read the document once.
+ *
+ * A one-shot read rather than a live subscription, deliberately: this page is
+ * a form. A snapshot landing mid-edit would either overwrite what the broker
+ * is typing or be silently discarded, and neither is worth the freshness on a
+ * document two people will never edit at the same minute.
+ */
+export async function readSettingsOnce(): Promise<SettingsRecord> {
+  const snapshot = await getDoc(settingsRef());
+  const data = snapshot.exists() ? snapshot.data() : {};
+
+  return {
+    // `parseSettings` fills every gap from the defaults, so a document that
+    // does not exist yet still renders a complete, correct form.
+    settings: parseSettings(data),
+    updatedAt:
+      data.updatedAt instanceof Timestamp ? data.updatedAt.toDate() : null,
+    updatedBy: typeof data.updatedBy === "string" ? data.updatedBy : null,
+  };
+}
+
+/**
+ * Save the whole document.
+ *
+ * `merge: true` so the stamp fields and anything a later version adds are not
+ * dropped by an older form. The values written are the parsed ones, not the
+ * raw form state — the same validation the public site reads through, so the
+ * database cannot end up holding a rate the site would refuse to display.
+ */
+export async function saveSettings(settings: SiteSettings, uid: string) {
+  await setDoc(
+    settingsRef(),
+    {
+      ...parseSettings(settings),
+      updatedAt: serverTimestamp(),
+      updatedBy: uid,
+    },
+    { merge: true },
+  );
+}

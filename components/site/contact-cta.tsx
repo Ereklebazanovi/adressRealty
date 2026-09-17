@@ -4,13 +4,14 @@ import { ArrowUpRight, Clock, Phone } from "lucide-react";
 import { Reveal } from "@/components/ui/reveal";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { dict } from "@/lib/dictionary";
-import { site, whatsappLink } from "@/lib/site";
 import { useLocale } from "./locale-context";
+import { useSettings } from "./settings-context";
 import { useLeadCapture } from "./use-lead-capture";
 
 export function ContactCta() {
   const { t } = useLocale();
   const captureLead = useLeadCapture();
+  const { settings, tel, wa } = useSettings();
 
   // Unencoded, so the stored lead reads as the sentence the broker receives.
   const enquiryText = t(dict.contact.enquiry);
@@ -40,7 +41,7 @@ export function ContactCta() {
 
           <div className="mt-12 flex flex-col items-stretch justify-center gap-3 sm:flex-row">
             <a
-              href={whatsappLink(enquiryText)}
+              href={wa(enquiryText)}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() =>
@@ -58,14 +59,14 @@ export function ContactCta() {
             </a>
 
             <a
-              href={site.phoneHref}
+              href={tel}
               onClick={() =>
                 captureLead({ channel: "call", placement: "contact_section" })
               }
               className="inline-flex items-center justify-center gap-3 rounded-xl border border-rule px-9 py-4 text-[0.88rem] font-medium tracking-[0.02em] text-petrol transition-colors duration-300 hover:border-petrol/35 hover:bg-petrol/[0.04]"
             >
               <Phone className="size-4" />
-              {site.phoneDisplay}
+              {settings.phoneDisplay}
             </a>
           </div>
 

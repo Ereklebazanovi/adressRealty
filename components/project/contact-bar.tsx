@@ -6,8 +6,8 @@ import { Phone } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { useLocale } from "@/components/site/locale-context";
 import { useLeadCapture } from "@/components/site/use-lead-capture";
+import { useSettings } from "@/components/site/settings-context";
 import { dict, fill } from "@/lib/dictionary";
-import { site, whatsappLink } from "@/lib/site";
 import { leadProjectOf, leadUnitOf } from "@/lib/leads";
 import { formatAmount } from "@/lib/utils";
 import { cityLabels, unitTypeLabels, type Project, type UnitPlan } from "@/lib/data";
@@ -35,6 +35,7 @@ export function ContactBar({
 }) {
   const { t } = useLocale();
   const captureLead = useLeadCapture();
+  const { settings, tel, wa, gel } = useSettings();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -63,7 +64,7 @@ export function ContactBar({
     unit: unitLabel,
     area: plan.areaSqm,
   });
-  const enquiry = whatsappLink(enquiryText);
+  const enquiry = wa(enquiryText);
 
   /** Both buttons record the exact unit shown in the bar at the time. */
   const capture = (channel: "whatsapp" | "call") =>
@@ -97,18 +98,18 @@ export function ContactBar({
                   ${formatAmount(plan.priceFromUsd)}
                 </span>
                 <span className="text-[0.8rem] leading-none text-petrol/70 tabular-nums">
-                  ≈ ₾{formatAmount(plan.priceFromGel)}
+                  ≈ ₾{formatAmount(gel(plan.priceFromUsd))}
                 </span>
               </p>
             </div>
 
             <a
-              href={site.phoneHref}
+              href={tel}
               onClick={() => capture("call")}
               className="inline-flex flex-1 items-center justify-center gap-2.5 rounded-xl border border-rule px-4 py-3 text-[0.82rem] font-medium text-petrol transition-colors duration-300 hover:border-petrol/30 hover:bg-petrol/[0.04] sm:flex-none sm:px-6"
             >
               <Phone className="size-4 shrink-0" />
-              <span className="truncate">{site.phoneDisplay}</span>
+              <span className="truncate">{settings.phoneDisplay}</span>
             </a>
 
             <a

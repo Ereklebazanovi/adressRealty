@@ -4,14 +4,15 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { dict } from "@/lib/dictionary";
-import { whatsappLink } from "@/lib/site";
 import { useLocale } from "./locale-context";
+import { useSettings } from "./settings-context";
 import { useLeadCapture } from "./use-lead-capture";
 
 /** Mobile-only shortcut; appears once the hero has scrolled away. */
 export function WhatsAppFab() {
   const { t } = useLocale();
   const captureLead = useLeadCapture();
+  const { wa } = useSettings();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -25,7 +26,7 @@ export function WhatsAppFab() {
     <AnimatePresence>
       {visible && (
         <motion.a
-          href={whatsappLink(t(dict.contact.enquiry))}
+          href={wa(t(dict.contact.enquiry))}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={t(dict.header.whatsappConsult)}

@@ -5,13 +5,15 @@ import { Mail, MapPin, Phone } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { dict, fill } from "@/lib/dictionary";
-import { nav, site, whatsappLink } from "@/lib/site";
+import { nav, site } from "@/lib/site";
 import { useLocale } from "./locale-context";
+import { useSettings } from "./settings-context";
 import { useLeadCapture } from "./use-lead-capture";
 
 export function SiteFooter() {
   const { t, locale } = useLocale();
   const captureLead = useLeadCapture();
+  const { settings, tel, mailto, wa } = useSettings();
 
   // Unencoded, so the stored lead reads as the sentence the broker receives.
   const enquiryText = t(dict.contact.enquiry);
@@ -48,18 +50,18 @@ export function SiteFooter() {
             </p>
 
             <a
-              href={site.phoneHref}
+              href={tel}
               onClick={() =>
                 captureLead({ channel: "call", placement: "footer" })
               }
               className="inline-flex w-fit items-center gap-2.5 text-[0.85rem] text-petrol/75 transition-colors hover:text-brand-600"
             >
               <Phone className="size-3.5 shrink-0" />
-              {site.phoneIntl}
+              {settings.phoneIntl}
             </a>
 
             <a
-              href={whatsappLink(enquiryText)}
+              href={wa(enquiryText)}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() =>
@@ -76,14 +78,14 @@ export function SiteFooter() {
             </a>
 
             <a
-              href={`mailto:${site.email}`}
+              href={mailto}
               onClick={() =>
                 captureLead({ channel: "email", placement: "footer" })
               }
               className="inline-flex w-fit items-center gap-2.5 text-[0.85rem] text-petrol/75 transition-colors hover:text-brand-600"
             >
               <Mail className="size-3.5 shrink-0" />
-              {site.email}
+              {settings.email}
             </a>
 
             <p className="inline-flex items-center gap-2.5 text-[0.85rem] text-petrol/70">

@@ -40,11 +40,18 @@ export type GalleryImage = { src: string; kind: ImageKind };
 /** `null` handover means the building is already delivered. */
 export type Handover = { year: number; quarter: number } | null;
 
+/**
+ * Prices are held in dollars only.
+ *
+ * The lari figure used to be stored beside each one at a static ~2.70, which
+ * meant two numbers that could disagree and a rate nobody could change
+ * without a deploy. It is now derived at the live rate from `settings` —
+ * `useSettings().gel(usd)`.
+ */
 export type UnitPlan = {
   type: UnitType;
   areaSqm: number;
   priceFromUsd: number;
-  priceFromGel: number;
 };
 
 export type Project = {
@@ -63,9 +70,8 @@ export type Project = {
   amenities: Amenity[];
   about: Localized;
   plans: UnitPlan[];
-  /** Starting price for the smallest unit. */
+  /** Starting price for the smallest unit, in USD. See `UnitPlan`. */
   priceUsd: number;
-  priceGel: number;
   pricePerSqmUsd: number;
   minAreaSqm: number;
   /** Kept as a display string so it always reads as an estimate. */
@@ -131,12 +137,11 @@ export const projects: Project[] = [
       "34-этажная башня на первой линии: большинство квартир смотрит на море, на нижних уровнях бассейн, спа и фитнес. Проект продаётся вместе с управляющей компанией — искать отдельного оператора для краткосрочной аренды не нужно.",
     ),
     plans: [
-      { type: "studio", areaSqm: 38, priceFromUsd: 89_000, priceFromGel: 240_300 },
-      { type: "oneBed", areaSqm: 54, priceFromUsd: 121_000, priceFromGel: 326_700 },
-      { type: "twoBed", areaSqm: 78, priceFromUsd: 168_000, priceFromGel: 453_600 },
+      { type: "studio", areaSqm: 38, priceFromUsd: 89_000 },
+      { type: "oneBed", areaSqm: 54, priceFromUsd: 121_000 },
+      { type: "twoBed", areaSqm: 78, priceFromUsd: 168_000 },
     ],
     priceUsd: 89_000,
-    priceGel: 240_300,
     pricePerSqmUsd: 1_450,
     minAreaSqm: 38,
     roi: "~12%",
@@ -181,12 +186,11 @@ export const projects: Project[] = [
       "Малоэтажный клубный дом на закрытой территории в дипломатическом районе. В каждом блоке немного квартир, а на нижних этажах — частные дворы. Пятнадцать минут до центра, но без уличного шума.",
     ),
     plans: [
-      { type: "twoBed", areaSqm: 92, priceFromUsd: 165_000, priceFromGel: 445_500 },
-      { type: "threeBed", areaSqm: 128, priceFromUsd: 232_000, priceFromGel: 626_400 },
-      { type: "penthouse", areaSqm: 186, priceFromUsd: 358_000, priceFromGel: 966_600 },
+      { type: "twoBed", areaSqm: 92, priceFromUsd: 165_000 },
+      { type: "threeBed", areaSqm: 128, priceFromUsd: 232_000 },
+      { type: "penthouse", areaSqm: 186, priceFromUsd: 358_000 },
     ],
     priceUsd: 165_000,
-    priceGel: 445_500,
     pricePerSqmUsd: 1_890,
     minAreaSqm: 92,
     roi: "~9.5%",
@@ -237,12 +241,11 @@ export const projects: Project[] = [
       "Сданный дом в сердце самого дорогого района Тбилиси. Квартиры можно взять как в белом каркасе, так и с полным ремонтом, а инфраструктура уже работает — ждать заселения не нужно.",
     ),
     plans: [
-      { type: "oneBed", areaSqm: 68, priceFromUsd: 210_000, priceFromGel: 567_000 },
-      { type: "twoBed", areaSqm: 96, priceFromUsd: 289_000, priceFromGel: 780_300 },
-      { type: "threeBed", areaSqm: 134, priceFromUsd: 398_000, priceFromGel: 1_074_600 },
+      { type: "oneBed", areaSqm: 68, priceFromUsd: 210_000 },
+      { type: "twoBed", areaSqm: 96, priceFromUsd: 289_000 },
+      { type: "threeBed", areaSqm: 134, priceFromUsd: 398_000 },
     ],
     priceUsd: 210_000,
-    priceGel: 567_000,
     pricePerSqmUsd: 2_350,
     minAreaSqm: 68,
     roi: "~8%",
@@ -293,11 +296,10 @@ export const projects: Project[] = [
       "Проект, построенный вокруг компактных форматов: студии и однокомнатные дают лучшую загрузку в краткосрочной аренде. Триста метров до бульвара, а терраса на крыше открыта круглый год.",
     ),
     plans: [
-      { type: "studio", areaSqm: 29, priceFromUsd: 72_000, priceFromGel: 194_400 },
-      { type: "oneBed", areaSqm: 46, priceFromUsd: 104_000, priceFromGel: 280_800 },
+      { type: "studio", areaSqm: 29, priceFromUsd: 72_000 },
+      { type: "oneBed", areaSqm: 46, priceFromUsd: 104_000 },
     ],
     priceUsd: 72_000,
-    priceGel: 194_400,
     pricePerSqmUsd: 1_290,
     minAreaSqm: 29,
     roi: "~13%",
@@ -348,12 +350,11 @@ export const projects: Project[] = [
       "В центре делового района, в пешей доступности от метро. Это самый стабильный сегмент для долгосрочной аренды: вокруг офисы, университеты и клиники, поэтому арендатор находится быстро.",
     ),
     plans: [
-      { type: "oneBed", areaSqm: 54, priceFromUsd: 118_000, priceFromGel: 318_600 },
-      { type: "twoBed", areaSqm: 76, priceFromUsd: 159_000, priceFromGel: 429_300 },
-      { type: "threeBed", areaSqm: 104, priceFromUsd: 214_000, priceFromGel: 577_800 },
+      { type: "oneBed", areaSqm: 54, priceFromUsd: 118_000 },
+      { type: "twoBed", areaSqm: 76, priceFromUsd: 159_000 },
+      { type: "threeBed", areaSqm: 104, priceFromUsd: 214_000 },
     ],
     priceUsd: 118_000,
-    priceGel: 318_600,
     pricePerSqmUsd: 1_620,
     minAreaSqm: 54,
     roi: "~10%",
@@ -398,11 +399,10 @@ export const projects: Project[] = [
       "Отдельно стоящие виллы в закрытом сообществе у озера. У каждого дома свой участок и панорамный вид на город. Это сегмент для жизни и сохранения капитала, а не для арендной доходности.",
     ),
     plans: [
-      { type: "threeBed", areaSqm: 165, priceFromUsd: 340_000, priceFromGel: 918_000 },
-      { type: "penthouse", areaSqm: 240, priceFromUsd: 495_000, priceFromGel: 1_336_500 },
+      { type: "threeBed", areaSqm: 165, priceFromUsd: 340_000 },
+      { type: "penthouse", areaSqm: 240, priceFromUsd: 495_000 },
     ],
     priceUsd: 340_000,
-    priceGel: 918_000,
     pricePerSqmUsd: 2_100,
     minAreaSqm: 165,
     roi: "~7.5%",

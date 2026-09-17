@@ -7,10 +7,10 @@ import { ArrowUpRight } from "lucide-react";
 import { Parallax } from "@/components/ui/parallax";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { useLocale } from "./locale-context";
+import { useSettings } from "./settings-context";
 import { useLeadCapture } from "./use-lead-capture";
 import { dict, fill } from "@/lib/dictionary";
 import { formatHandover } from "@/lib/i18n";
-import { whatsappLink } from "@/lib/site";
 import { leadProjectOf } from "@/lib/leads";
 import { formatAmount } from "@/lib/utils";
 import {
@@ -23,6 +23,7 @@ import {
 export function ProjectCard({ project }: { project: Project }) {
   const { t, locale } = useLocale();
   const captureLead = useLeadCapture();
+  const { wa, gel } = useSettings();
 
   const city = t(cityLabels[project.city]);
   const detailHref = `/${locale}/projects/${project.slug}`;
@@ -32,7 +33,7 @@ export function ProjectCard({ project }: { project: Project }) {
     project: project.name,
     city,
   });
-  const enquiry = whatsappLink(enquiryText);
+  const enquiry = wa(enquiryText);
 
   const handover = project.handover
     ? formatHandover(t(dict.card.handover), project.handover)
@@ -105,7 +106,7 @@ export function ProjectCard({ project }: { project: Project }) {
             ${formatAmount(project.priceUsd)}
           </span>
           <span className="text-[0.9rem] leading-none text-petrol/70 tabular-nums">
-            ≈ ₾{formatAmount(project.priceGel)}
+            ≈ ₾{formatAmount(gel(project.priceUsd))}
           </span>
         </div>
 

@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { LocaleProvider } from "@/components/site/locale-context";
 import { PageLoader } from "@/components/site/page-loader";
 import { ScrollRail } from "@/components/site/scroll-rail";
+import { SettingsProvider } from "@/components/site/settings-context";
 import { ThemeProvider } from "@/components/site/theme-provider";
+import { readSiteSettings } from "@/lib/firebase/settings-read";
 import { fontVariables } from "@/lib/fonts";
 import { isLocale, locales, localeMeta, pick } from "@/lib/i18n";
 import { site, siteMeta } from "@/lib/site";
@@ -60,6 +62,11 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
+  // A cached `fetch`, so the 40 pages still prerender at build time — the
+  // revalidate window on that call is what turns them into ISR and lets a
+  // settings change reach the site without a deploy. See `readSiteSettings`.
+  const settings = await readSiteSettings();
+
   return (
     <html
       lang={localeMeta[locale].htmlLang}
@@ -74,9 +81,11 @@ export default async function LocaleLayout({
       <body className="min-h-full flex flex-col bg-ivory font-sans">
         <ThemeProvider>
           <LocaleProvider locale={locale}>
-            <PageLoader />
-            <ScrollRail />
-            {children}
+            <SettingsProvider settings={settings}>
+              <PageLoader />
+              <ScrollRail />
+              {children}
+            </SettingsProvider>
           </LocaleProvider>
         </ThemeProvider>
       </body>

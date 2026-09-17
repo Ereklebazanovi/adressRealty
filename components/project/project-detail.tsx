@@ -25,6 +25,7 @@ import { Parallax } from "@/components/ui/parallax";
 import { WordReveal } from "@/components/ui/word-reveal";
 import { Reveal } from "@/components/ui/reveal";
 import { useLocale } from "@/components/site/locale-context";
+import { useSettings } from "@/components/site/settings-context";
 import { dict, fill } from "@/lib/dictionary";
 import { formatHandover } from "@/lib/i18n";
 import { formatAmount } from "@/lib/utils";
@@ -51,6 +52,7 @@ const amenityIcons: Record<Amenity, typeof Waves> = {
 
 export function ProjectDetail({ project }: { project: Project }) {
   const { t, locale } = useLocale();
+  const { gel } = useSettings();
 
   // Held here rather than inside FloorPlans so the docked bar can quote the
   // layout the visitor is currently looking at.
@@ -127,7 +129,7 @@ export function ProjectDetail({ project }: { project: Project }) {
             <Fact
               label={t(dict.card.startingPrice)}
               value={`$${formatAmount(project.priceUsd)}`}
-              note={`≈ ₾${formatAmount(project.priceGel)}`}
+              note={`≈ ₾${formatAmount(gel(project.priceUsd))}`}
             />
             <Fact label={t(dict.detail.handoverLabel)} value={handover} />
             <Fact

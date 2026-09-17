@@ -9,6 +9,7 @@ import { BrandMark } from "@/components/ui/brand-mark";
 import { isFirebaseConfigured } from "@/lib/firebase";
 import { getFirebaseAuth } from "@/lib/firebase/auth";
 import { cn } from "@/lib/utils";
+import { Field } from "./field";
 import { ui } from "./copy";
 import { useAuth } from "./auth-provider";
 
@@ -122,7 +123,9 @@ export function LoginForm() {
               value={email}
               onChange={setEmail}
               autoComplete="username"
+              inputMode="email"
               disabled={disabled}
+              required
             />
 
             <Field
@@ -133,6 +136,7 @@ export function LoginForm() {
               onChange={setPassword}
               autoComplete="current-password"
               disabled={disabled}
+              required
               trailing={
                 <button
                   type="button"
@@ -176,48 +180,5 @@ export function LoginForm() {
         </div>
       </motion.div>
     </main>
-  );
-}
-
-function Field({
-  label,
-  icon,
-  type,
-  value,
-  onChange,
-  autoComplete,
-  disabled,
-  trailing,
-}: {
-  label: string;
-  icon: React.ReactNode;
-  type: string;
-  value: string;
-  onChange: (value: string) => void;
-  autoComplete: string;
-  disabled: boolean;
-  trailing?: React.ReactNode;
-}) {
-  return (
-    <label className="block">
-      <span className="eyebrow block text-[0.625rem] text-petrol/70">
-        {label}
-      </span>
-      <span className="mt-2 flex items-center gap-2.5 rounded-xl border border-rule bg-ivory px-3.5 py-3 transition-colors duration-300 focus-within:border-brand-600/45">
-        <span className="shrink-0 text-brand-600">{icon}</span>
-        <input
-          type={type}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          autoComplete={autoComplete}
-          disabled={disabled}
-          required
-          // Transparent rather than a surface colour: the wrapper owns the
-          // field's ground, so the focus state can sit on its border.
-          className="min-w-0 flex-1 bg-transparent text-[0.88rem] text-petrol outline-none placeholder:text-petrol/40"
-        />
-        {trailing}
-      </span>
-    </label>
   );
 }

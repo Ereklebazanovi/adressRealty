@@ -103,10 +103,30 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    /** Exchange rate, phone numbers, feature flags. Same posture. */
+    /**
+     * The lari rate and the contact details — `settings/site`.
+     *
+     * Public read, because every prerendered page on the site carries these
+     * values and the render path reads them unauthenticated over REST.
+     *
+     * The key list is here to document the shape and to keep the document
+     * from becoming a dumping ground; it is not the site's protection. That
+     * is `parseSettings`, which validates field by field on read and falls
+     * back to the values in the repo — so even a garbage write degrades to a
+     * correct-looking site rather than a broken one.
+     */
     match /settings/{settingId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isAdmin()
+                   && request.resource.data.keys().hasOnly([
+                        'usdToGel', 'phoneE164', 'phoneDisplay', 'phoneIntl',
+                        'whatsappE164', 'email', 'updatedAt', 'updatedBy'
+                      ])
+                   && request.resource.data.usdToGel is number
+                   && request.resource.data.usdToGel > 0.5
+                   && request.resource.data.usdToGel < 20
+                   && request.resource.data.updatedAt == request.time
+                   && request.resource.data.updatedBy == request.auth.uid;
     }
 
     /** Anything not named above does not exist as far as clients go. */

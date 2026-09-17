@@ -12,26 +12,21 @@ export {
   type Localized as LocalizedValue,
 } from "./i18n";
 
-const PHONE_E164 = "995595058686";
-
-/** Values that read the same in every language. */
+/**
+ * Identity — the values that read the same in every language *and* never
+ * change without a deploy.
+ *
+ * The phone number, WhatsApp line and email used to live here. They moved to
+ * `lib/settings.ts`, because an office changes its number without telling
+ * anyone and that should not need a developer. Their previous values are the
+ * defaults there, so nothing about the rendered site changed. Components read
+ * them through `useSettings()`.
+ */
 export const site = {
   name: "Address Realty",
   domain: "adressrealty.com",
   url: "https://adressrealty.com",
-  phoneDisplay: "595 05 86 86",
-  phoneIntl: "+995 595 05 86 86",
-  phoneHref: `tel:+${PHONE_E164}`,
-  whatsappBase: `https://wa.me/${PHONE_E164}`,
-  email: "info@adressrealty.com",
 } as const;
-
-/** Build a wa.me link carrying a message already written in the visitor's language. */
-export function whatsappLink(message?: string) {
-  return message
-    ? `${site.whatsappBase}?text=${encodeURIComponent(message)}`
-    : site.whatsappBase;
-}
 
 export const nav: { href: string; label: Localized }[] = [
   { href: "#projects", label: dict.nav.projects },

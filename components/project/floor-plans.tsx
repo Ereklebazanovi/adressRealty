@@ -5,8 +5,8 @@ import { ArrowUpRight, Info } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { useLocale } from "@/components/site/locale-context";
 import { useLeadCapture } from "@/components/site/use-lead-capture";
+import { useSettings } from "@/components/site/settings-context";
 import { dict, fill } from "@/lib/dictionary";
-import { whatsappLink } from "@/lib/site";
 import { leadProjectOf, leadUnitOf } from "@/lib/leads";
 import { formatAmount } from "@/lib/utils";
 import {
@@ -32,6 +32,7 @@ export function FloorPlans({
 }) {
   const { t } = useLocale();
   const captureLead = useLeadCapture();
+  const { wa, gel } = useSettings();
 
   const plan = project.plans[activeIndex];
   const unitLabel = t(unitTypeLabels[plan.type]);
@@ -43,7 +44,7 @@ export function FloorPlans({
     unit: unitLabel,
     area: plan.areaSqm,
   });
-  const enquiry = whatsappLink(enquiryText);
+  const enquiry = wa(enquiryText);
 
   return (
     <div>
@@ -102,7 +103,7 @@ export function FloorPlans({
                 ${formatAmount(plan.priceFromUsd)}
               </dd>
               <dd className="mt-1.5 text-[0.8rem] text-petrol/70">
-                ≈ ₾{formatAmount(plan.priceFromGel)}
+                ≈ ₾{formatAmount(gel(plan.priceFromUsd))}
               </dd>
             </div>
           </dl>

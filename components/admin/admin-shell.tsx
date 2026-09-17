@@ -1,12 +1,21 @@
 "use client";
 
 import { type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { ThemeToggle } from "@/components/site/theme-toggle";
+import { cn } from "@/lib/utils";
 import { ui } from "./copy";
 import { AuthGate } from "./auth-gate";
 import { useAuth } from "./auth-provider";
+
+/** Every page in the panel. Two so far; projects joins them next. */
+const PAGES = [
+  { href: "/admin", label: ui.leads },
+  { href: "/admin/settings", label: ui.settings },
+] as const;
 
 /**
  * The chrome around every signed-in admin page.
@@ -35,19 +44,23 @@ function AdminHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-rule bg-ivory/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
-        {/* The mark and wordmark, unlinked. There is one page here so far, and
-            a logo that goes nowhere is better than one that silently leaves
-            the panel for the public site. */}
-        <div className="flex items-center gap-3">
-          <BrandMark className="size-9 shrink-0 text-brand-600" />
-          <span className="flex flex-col leading-none">
-            <span className="font-display text-[0.9rem] font-medium tracking-[0.2em] text-petrol">
-              ADDRESS
+        <div className="flex min-w-0 items-center gap-4 sm:gap-8">
+          {/* The mark and wordmark, unlinked — a logo that quietly leaves the
+              panel for the public site is worse than one that goes nowhere.
+              The nav beside it is what navigates. */}
+          <div className="flex shrink-0 items-center gap-3">
+            <BrandMark className="size-9 shrink-0 text-brand-600" />
+            <span className="hidden flex-col leading-none sm:flex">
+              <span className="font-display text-[0.9rem] font-medium tracking-[0.2em] text-petrol">
+                ADDRESS
+              </span>
+              <span className="mt-1 text-[0.58rem] font-medium tracking-[0.34em] text-brand-600">
+                {ui.panel}
+              </span>
             </span>
-            <span className="mt-1 text-[0.58rem] font-medium tracking-[0.34em] text-brand-600">
-              {ui.panel}
-            </span>
-          </span>
+          </div>
+
+          <AdminNav />
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
@@ -72,5 +85,38 @@ function AdminHeader() {
         </div>
       </div>
     </header>
+  );
+}
+
+/**
+ * Panel navigation.
+ *
+ * `/admin` is matched exactly rather than by prefix — every route starts with
+ * it, so a prefix test would light up the leads tab on every page.
+ */
+function AdminNav() {
+  const pathname = usePathname();
+
+  return (
+    <nav className="flex min-w-0 items-center gap-1">
+      {PAGES.map((page) => {
+        const active = pathname === page.href;
+        return (
+          <Link
+            key={page.href}
+            href={page.href}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "rounded-lg px-3 py-2 text-[0.82rem] whitespace-nowrap transition-colors duration-300",
+              active
+                ? "bg-petrol/[0.06] text-petrol"
+                : "text-petrol/65 hover:text-petrol",
+            )}
+          >
+            {page.label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }

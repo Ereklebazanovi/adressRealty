@@ -45,6 +45,37 @@ export const ui = {
   noUnit: "—",
   statusLabel: "სტატუსის შეცვლა",
   savingStatus: "ინახება…",
+
+  settings: "პარამეტრები",
+  save: "შენახვა",
+  saving: "ინახება…",
+  saved: "შენახულია",
+  revert: "ცვლილებების გაუქმება",
+
+  settingsRate: "ლარის კურსი",
+  settingsRateLabel: "1 USD = ? GEL",
+  settingsRateHint:
+    "მეორადი ფასის ხაზისთვის. ყველა ფასი დოლარშია; ლარი შეფასებაა და „≈“-ით აღინიშნება.",
+
+  settingsContact: "კონტაქტი",
+  settingsPhoneE164: "ტელეფონი — ბმულისთვის",
+  settingsPhoneE164Hint: "მხოლოდ ციფრები. აქედან შენდება tel: ბმული.",
+  settingsPhoneDisplay: "ტელეფონი — მოკლე",
+  settingsPhoneDisplayHint: "რაც ღილაკებზე იწერება.",
+  settingsPhoneIntl: "ტელეფონი — საერთაშორისო",
+  settingsPhoneIntlHint: "სრული ფორმა, ფუტერისთვის.",
+  settingsWhatsapp: "WhatsApp ნომერი",
+  settingsWhatsappHint:
+    "მხოლოდ ციფრები. ოფისის ნომრისგან განსხვავებული შეიძლება იყოს.",
+  settingsEmail: "ელ. ფოსტა",
+
+  settingsPreview: "როგორც ვიზიტორი დაინახავს",
+  settingsPropagation:
+    "საიტზე ერთ საათში აისახება — ან მაშინვე, ხელახალი deploy-ის შემდეგ.",
+  settingsUpdated: "ბოლო ცვლილება",
+  settingsLoadError: "პარამეტრების წაკითხვა ვერ მოხერხდა.",
+  settingsSaveError: "შენახვა ვერ მოხერხდა. სცადეთ ხელახლა.",
+  settingsInvalidRate: "კურსი უნდა იყოს 0.5-დან 20-მდე.",
 } as const;
 
 /* ------------------------------- statuses -------------------------------- */

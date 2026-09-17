@@ -9,15 +9,17 @@ import { Logo } from "@/components/ui/logo";
 import { ThemeToggle } from "./theme-toggle";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { useLocale } from "./locale-context";
+import { useSettings } from "./settings-context";
 import { useLeadCapture } from "./use-lead-capture";
 import { dict } from "@/lib/dictionary";
 import { locales, localeMeta, localizePath } from "@/lib/i18n";
-import { nav, site, whatsappLink } from "@/lib/site";
+import { nav } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 export function SiteHeader() {
   const { t, locale } = useLocale();
   const captureLead = useLeadCapture();
+  const { settings, tel, wa } = useSettings();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -38,7 +40,7 @@ export function SiteHeader() {
 
   // Unencoded, so the stored lead reads as the sentence the broker receives.
   const enquiryText = t(dict.contact.enquiry);
-  const whatsappHref = whatsappLink(enquiryText);
+  const whatsappHref = wa(enquiryText);
 
   /** The bar and the overlay menu share one pair of buttons, one placement. */
   const capture = (channel: "whatsapp" | "call") =>
@@ -158,12 +160,12 @@ export function SiteHeader() {
                   {t(dict.header.whatsappConsult)}
                 </a>
                 <a
-                  href={site.phoneHref}
+                  href={tel}
                   onClick={() => capture("call")}
                   className="flex items-center justify-center gap-2.5 rounded-xl border border-rule px-5 py-4 text-petrol/90"
                 >
                   <Phone className="size-4" />
-                  {site.phoneDisplay}
+                  {settings.phoneDisplay}
                 </a>
               </div>
             </div>
