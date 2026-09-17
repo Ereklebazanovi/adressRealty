@@ -5,8 +5,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { Phone } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { useLocale } from "@/components/site/locale-context";
+import { useLeadCapture } from "@/components/site/use-lead-capture";
 import { dict, fill } from "@/lib/dictionary";
 import { site, whatsappLink } from "@/lib/site";
+import { leadProjectOf, leadUnitOf } from "@/lib/leads";
 import { formatAmount } from "@/lib/utils";
 import { cityLabels, unitTypeLabels, type Project, type UnitPlan } from "@/lib/data";
 
@@ -32,6 +34,7 @@ export function ContactBar({
   plan: UnitPlan;
 }) {
   const { t } = useLocale();
+  const captureLead = useLeadCapture();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -52,14 +55,25 @@ export function ContactBar({
 
   const unitLabel = t(unitTypeLabels[plan.type]);
 
-  const enquiry = whatsappLink(
-    fill(t(dict.detail.unitEnquiry), {
-      project: project.name,
-      city: t(cityLabels[project.city]),
-      unit: unitLabel,
-      area: plan.areaSqm,
-    }),
-  );
+  // Kept unencoded so the lead record stores the same sentence the broker is
+  // about to read in WhatsApp, rather than a percent-escaped URL.
+  const enquiryText = fill(t(dict.detail.unitEnquiry), {
+    project: project.name,
+    city: t(cityLabels[project.city]),
+    unit: unitLabel,
+    area: plan.areaSqm,
+  });
+  const enquiry = whatsappLink(enquiryText);
+
+  /** Both buttons record the exact unit shown in the bar at the time. */
+  const capture = (channel: "whatsapp" | "call") =>
+    captureLead({
+      channel,
+      placement: "enquiry_bar",
+      project: leadProjectOf(project),
+      unit: leadUnitOf(plan),
+      message: channel === "whatsapp" ? enquiryText : null,
+    });
 
   return (
     <AnimatePresence>
@@ -90,6 +104,7 @@ export function ContactBar({
 
             <a
               href={site.phoneHref}
+              onClick={() => capture("call")}
               className="inline-flex flex-1 items-center justify-center gap-2.5 rounded-xl border border-rule px-4 py-3 text-[0.82rem] font-medium text-petrol transition-colors duration-300 hover:border-petrol/30 hover:bg-petrol/[0.04] sm:flex-none sm:px-6"
             >
               <Phone className="size-4 shrink-0" />
@@ -100,6 +115,7 @@ export function ContactBar({
               href={enquiry}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => capture("whatsapp")}
               className="inline-flex flex-1 items-center justify-center gap-2.5 rounded-xl bg-brand-600 px-4 py-3 text-[0.82rem] font-medium tracking-[0.02em] text-on-brand transition-colors duration-300 hover:bg-brand-700 sm:flex-none sm:px-7"
             >
               <WhatsAppIcon className="size-4 shrink-0" />

@@ -7,9 +7,11 @@ import { ArrowUpRight } from "lucide-react";
 import { Parallax } from "@/components/ui/parallax";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { useLocale } from "./locale-context";
+import { useLeadCapture } from "./use-lead-capture";
 import { dict, fill } from "@/lib/dictionary";
 import { formatHandover } from "@/lib/i18n";
 import { whatsappLink } from "@/lib/site";
+import { leadProjectOf } from "@/lib/leads";
 import { formatAmount } from "@/lib/utils";
 import {
   cityLabels,
@@ -20,13 +22,17 @@ import {
 
 export function ProjectCard({ project }: { project: Project }) {
   const { t, locale } = useLocale();
+  const captureLead = useLeadCapture();
 
   const city = t(cityLabels[project.city]);
   const detailHref = `/${locale}/projects/${project.slug}`;
 
-  const enquiry = whatsappLink(
-    fill(t(dict.card.enquiry), { project: project.name, city }),
-  );
+  // Unencoded, so the stored lead reads as the sentence the broker receives.
+  const enquiryText = fill(t(dict.card.enquiry), {
+    project: project.name,
+    city,
+  });
+  const enquiry = whatsappLink(enquiryText);
 
   const handover = project.handover
     ? formatHandover(t(dict.card.handover), project.handover)
@@ -140,6 +146,14 @@ export function ProjectCard({ project }: { project: Project }) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label={t(dict.header.whatsappConsult)}
+            onClick={() =>
+              captureLead({
+                channel: "whatsapp",
+                placement: "project_card",
+                project: leadProjectOf(project),
+                message: enquiryText,
+              })
+            }
             className="inline-flex shrink-0 items-center justify-center rounded-xl border border-rule px-4 text-brand-700 transition-colors duration-300 hover:border-petrol/30 hover:bg-petrol/[0.04]"
           >
             <WhatsAppIcon className="size-4" />

@@ -7,9 +7,14 @@ import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { dict, fill } from "@/lib/dictionary";
 import { nav, site, whatsappLink } from "@/lib/site";
 import { useLocale } from "./locale-context";
+import { useLeadCapture } from "./use-lead-capture";
 
 export function SiteFooter() {
   const { t, locale } = useLocale();
+  const captureLead = useLeadCapture();
+
+  // Unencoded, so the stored lead reads as the sentence the broker receives.
+  const enquiryText = t(dict.contact.enquiry);
 
   return (
     <footer className="border-t border-rule bg-surface-2">
@@ -44,6 +49,9 @@ export function SiteFooter() {
 
             <a
               href={site.phoneHref}
+              onClick={() =>
+                captureLead({ channel: "call", placement: "footer" })
+              }
               className="inline-flex w-fit items-center gap-2.5 text-[0.85rem] text-petrol/75 transition-colors hover:text-brand-600"
             >
               <Phone className="size-3.5 shrink-0" />
@@ -51,9 +59,16 @@ export function SiteFooter() {
             </a>
 
             <a
-              href={whatsappLink(t(dict.contact.enquiry))}
+              href={whatsappLink(enquiryText)}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() =>
+                captureLead({
+                  channel: "whatsapp",
+                  placement: "footer",
+                  message: enquiryText,
+                })
+              }
               className="inline-flex w-fit items-center gap-2.5 text-[0.85rem] text-petrol/75 transition-colors hover:text-brand-600"
             >
               <WhatsAppIcon className="size-3.5 shrink-0" />
@@ -62,6 +77,9 @@ export function SiteFooter() {
 
             <a
               href={`mailto:${site.email}`}
+              onClick={() =>
+                captureLead({ channel: "email", placement: "footer" })
+              }
               className="inline-flex w-fit items-center gap-2.5 text-[0.85rem] text-petrol/75 transition-colors hover:text-brand-600"
             >
               <Mail className="size-3.5 shrink-0" />

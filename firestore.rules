@@ -1,0 +1,84 @@
+rules_version = '2';
+
+/**
+ * Firestore Security Rules — adressrealty-72be6
+ *
+ * NOT YET PUBLISHED. The database is still in Test Mode, which allows every
+ * read and write until the trial window closes and then denies all of them.
+ * Publish this file before that happens, either from the console
+ * (Firestore -> Rules -> paste -> Publish) or with `firebase deploy --only
+ * firestore:rules`.
+ *
+ * The shape of the problem: the site writes leads from a Route Handler using
+ * the *web* credentials, because there is no service account in the project
+ * yet. So `leads` has to accept an unauthenticated create — and the rules,
+ * not the endpoint, are what keep that from becoming an open database. A lead
+ * can be appended and never read, listed, edited or deleted from the public
+ * web; everything else is read-only to visitors.
+ *
+ * When the admin panel lands, a broker is an authenticated user carrying the
+ * custom claim `admin: true`, set once per account with the Admin SDK.
+ */
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+
+    function isShortString(value, max) {
+      return value is string && value.size() <= max;
+    }
+
+    /**
+     * A well-formed lead, checked field by field.
+     *
+     * This is the actual gate on the public create: without it, anyone
+     * holding the web API key — which ships in the browser bundle, by
+     * design — could write arbitrary documents into the collection.
+     */
+    function isValidLead(lead) {
+      return lead.keys().hasOnly([
+               'channel', 'placement', 'locale', 'path',
+               'project', 'unit', 'message', 'status', 'createdAt', 'context'
+             ])
+             && lead.channel in ['whatsapp', 'call', 'email']
+             && lead.placement in ['header', 'project_card', 'floor_plans',
+                                   'enquiry_bar', 'contact_section', 'footer', 'fab']
+             && lead.locale in ['az', 'tr', 'en', 'ka', 'ru']
+             && isShortString(lead.path, 512)
+             && (lead.message == null || isShortString(lead.message, 2000))
+             // Server-owned: a new lead is always `new`, and always stamped
+             // with the server's clock rather than the visitor's.
+             && lead.status == 'new'
+             && lead.createdAt == request.time;
+    }
+
+    match /leads/{leadId} {
+      allow create: if isValidLead(request.resource.data);
+      // Append-only from the public web. Reading the pipeline, moving a lead
+      // through it and deleting one are all broker actions.
+      allow read, update, delete: if isAdmin();
+    }
+
+    /**
+     * Showcase projects. Public reads so the site can be rendered from the
+     * database once `lib/data.ts` moves here; writes are the admin panel's.
+     */
+    match /projects/{projectId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    /** Exchange rate, phone numbers, feature flags. Same posture. */
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    /** Anything not named above does not exist as far as clients go. */
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

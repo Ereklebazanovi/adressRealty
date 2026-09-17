@@ -20,6 +20,9 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Skip Next internals, the metadata files and anything with a file extension.
-  matcher: ["/((?!_next|favicon.ico|icon.svg|.*\..*).*)"],
+  // Skip the API, Next internals, the metadata files and anything with a file
+  // extension. `api` has to be excluded explicitly: /api/leads carries no
+  // locale and no dot, so without it a POST would be redirected to
+  // /az/api/leads — which does not exist — and every lead would 404.
+  matcher: ["/((?!api|_next|favicon.ico|icon.svg|.*\..*).*)"],
 };

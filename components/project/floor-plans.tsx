@@ -4,8 +4,10 @@ import { motion } from "motion/react";
 import { ArrowUpRight, Info } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { useLocale } from "@/components/site/locale-context";
+import { useLeadCapture } from "@/components/site/use-lead-capture";
 import { dict, fill } from "@/lib/dictionary";
 import { whatsappLink } from "@/lib/site";
+import { leadProjectOf, leadUnitOf } from "@/lib/leads";
 import { formatAmount } from "@/lib/utils";
 import {
   PLAN_GRID,
@@ -29,18 +31,19 @@ export function FloorPlans({
   onSelect: (index: number) => void;
 }) {
   const { t } = useLocale();
+  const captureLead = useLeadCapture();
 
   const plan = project.plans[activeIndex];
   const unitLabel = t(unitTypeLabels[plan.type]);
 
-  const enquiry = whatsappLink(
-    fill(t(dict.detail.unitEnquiry), {
-      project: project.name,
-      city: t(cityLabels[project.city]),
-      unit: unitLabel,
-      area: plan.areaSqm,
-    }),
-  );
+  // Unencoded, so the stored lead reads as the sentence the broker receives.
+  const enquiryText = fill(t(dict.detail.unitEnquiry), {
+    project: project.name,
+    city: t(cityLabels[project.city]),
+    unit: unitLabel,
+    area: plan.areaSqm,
+  });
+  const enquiry = whatsappLink(enquiryText);
 
   return (
     <div>
@@ -120,6 +123,15 @@ export function FloorPlans({
               href={enquiry}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() =>
+                captureLead({
+                  channel: "whatsapp",
+                  placement: "floor_plans",
+                  project: leadProjectOf(project),
+                  unit: leadUnitOf(plan),
+                  message: enquiryText,
+                })
+              }
               className="group mt-5 inline-flex items-center gap-3 rounded-xl bg-brand-600 px-6 py-3.5 text-[0.85rem] font-medium tracking-[0.03em] text-on-brand transition-colors duration-300 hover:bg-brand-700"
             >
               <WhatsAppIcon className="size-4 shrink-0" />

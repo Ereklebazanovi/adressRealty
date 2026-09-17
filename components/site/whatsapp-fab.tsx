@@ -6,10 +6,12 @@ import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { dict } from "@/lib/dictionary";
 import { whatsappLink } from "@/lib/site";
 import { useLocale } from "./locale-context";
+import { useLeadCapture } from "./use-lead-capture";
 
 /** Mobile-only shortcut; appears once the hero has scrolled away. */
 export function WhatsAppFab() {
   const { t } = useLocale();
+  const captureLead = useLeadCapture();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -27,6 +29,13 @@ export function WhatsAppFab() {
           target="_blank"
           rel="noopener noreferrer"
           aria-label={t(dict.header.whatsappConsult)}
+          onClick={() =>
+            captureLead({
+              channel: "whatsapp",
+              placement: "fab",
+              message: t(dict.contact.enquiry),
+            })
+          }
           initial={{ opacity: 0, scale: 0.8, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.8, y: 12 }}

@@ -6,9 +6,14 @@ import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { dict } from "@/lib/dictionary";
 import { site, whatsappLink } from "@/lib/site";
 import { useLocale } from "./locale-context";
+import { useLeadCapture } from "./use-lead-capture";
 
 export function ContactCta() {
   const { t } = useLocale();
+  const captureLead = useLeadCapture();
+
+  // Unencoded, so the stored lead reads as the sentence the broker receives.
+  const enquiryText = t(dict.contact.enquiry);
 
   return (
     <section
@@ -35,9 +40,16 @@ export function ContactCta() {
 
           <div className="mt-12 flex flex-col items-stretch justify-center gap-3 sm:flex-row">
             <a
-              href={whatsappLink(t(dict.contact.enquiry))}
+              href={whatsappLink(enquiryText)}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() =>
+                captureLead({
+                  channel: "whatsapp",
+                  placement: "contact_section",
+                  message: enquiryText,
+                })
+              }
               className="group inline-flex items-center justify-center gap-3 rounded-xl bg-brand-600 px-7 py-4 text-[0.88rem] font-medium tracking-[0.02em] text-on-brand transition-colors duration-300 hover:bg-brand-700 sm:px-9"
             >
               <WhatsAppIcon className="size-[1.1rem] shrink-0" />
@@ -47,6 +59,9 @@ export function ContactCta() {
 
             <a
               href={site.phoneHref}
+              onClick={() =>
+                captureLead({ channel: "call", placement: "contact_section" })
+              }
               className="inline-flex items-center justify-center gap-3 rounded-xl border border-rule px-9 py-4 text-[0.88rem] font-medium tracking-[0.02em] text-petrol transition-colors duration-300 hover:border-petrol/35 hover:bg-petrol/[0.04]"
             >
               <Phone className="size-4" />

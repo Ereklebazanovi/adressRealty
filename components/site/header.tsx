@@ -9,6 +9,7 @@ import { Logo } from "@/components/ui/logo";
 import { ThemeToggle } from "./theme-toggle";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { useLocale } from "./locale-context";
+import { useLeadCapture } from "./use-lead-capture";
 import { dict } from "@/lib/dictionary";
 import { locales, localeMeta, localizePath } from "@/lib/i18n";
 import { nav, site, whatsappLink } from "@/lib/site";
@@ -16,6 +17,7 @@ import { cn } from "@/lib/utils";
 
 export function SiteHeader() {
   const { t, locale } = useLocale();
+  const captureLead = useLeadCapture();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -34,7 +36,17 @@ export function SiteHeader() {
     };
   }, [menuOpen]);
 
-  const whatsappHref = whatsappLink(t(dict.contact.enquiry));
+  // Unencoded, so the stored lead reads as the sentence the broker receives.
+  const enquiryText = t(dict.contact.enquiry);
+  const whatsappHref = whatsappLink(enquiryText);
+
+  /** The bar and the overlay menu share one pair of buttons, one placement. */
+  const capture = (channel: "whatsapp" | "call") =>
+    captureLead({
+      channel,
+      placement: "header",
+      message: channel === "whatsapp" ? enquiryText : null,
+    });
 
   return (
     <>
@@ -73,6 +85,7 @@ export function SiteHeader() {
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => capture("whatsapp")}
               className="hidden items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-[0.8rem] font-medium tracking-[0.03em] text-on-brand transition-colors duration-300 hover:bg-brand-700 sm:inline-flex"
             >
               <WhatsAppIcon className="size-4" />
@@ -138,6 +151,7 @@ export function SiteHeader() {
                   href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => capture("whatsapp")}
                   className="flex items-center justify-center gap-2.5 rounded-xl bg-brand-600 px-5 py-4 font-medium text-on-brand"
                 >
                   <WhatsAppIcon className="size-5" />
@@ -145,6 +159,7 @@ export function SiteHeader() {
                 </a>
                 <a
                   href={site.phoneHref}
+                  onClick={() => capture("call")}
                   className="flex items-center justify-center gap-2.5 rounded-xl border border-rule px-5 py-4 text-petrol/90"
                 >
                   <Phone className="size-4" />
