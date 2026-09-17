@@ -9,6 +9,7 @@ import {
 } from "@/lib/projects";
 import { formatAmount } from "@/lib/utils";
 import { Field } from "./field";
+import { ImageUpload } from "./image-upload";
 import { RowRemove, SelectField, type Choice } from "./controls";
 import { imageKindLabel, ui, unitLabel } from "./copy";
 
@@ -119,13 +120,35 @@ export function PlansEditor({
   );
 }
 
+/**
+ * The gallery.
+ *
+ * Files, not URLs. The agency is handed photographs by developers, so asking
+ * for a link was asking them to find somewhere to host it first — and a
+ * pasted link from a host outside `next.config.ts` fails silently at render
+ * time, which is the worst way for it to fail.
+ *
+ * Each row is an upload slot showing what is actually in it. The "add" button
+ * takes several files at once, since a gallery arrives as a folder.
+ */
 export function GalleryEditor({
   rows,
   onChange,
+  onAppend,
   disabled = false,
 }: {
   rows: GalleryImage[];
   onChange: (rows: GalleryImage[]) => void;
+  /**
+   * Add one image to the end.
+   *
+   * Separate from `onChange` because a batch upload resolves one file at a
+   * time: `onChange([...rows, image])` would close over the `rows` of the
+   * render that started the batch, so every file after the first would
+   * overwrite the one before it. The parent applies this against current
+   * state instead.
+   */
+  onAppend: (image: GalleryImage) => void;
   disabled?: boolean;
 }) {
   const set = (index: number, patch: Partial<GalleryImage>) =>
@@ -133,51 +156,57 @@ export function GalleryEditor({
 
   return (
     <div>
+      <p className="text-[0.74rem] leading-relaxed text-petrol/55">
+        {ui.galleryOrderNote}
+      </p>
+
       {rows.length === 0 ? (
-        <p className="text-[0.82rem] text-petrol/55">{ui.galleryEmpty}</p>
+        <p className="mt-4 text-[0.82rem] text-petrol/55">{ui.galleryEmpty}</p>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="mt-5 flex flex-col gap-5">
           {rows.map((row, index) => (
-            <div
+            <ImageUpload
+              // Indexed rather than keyed by src: a fresh row has no src yet,
+              // and two rows can legitimately hold the same photograph.
               key={index}
-              className="flex flex-wrap items-end gap-3 rounded-xl border border-rule bg-ivory/60 px-4 py-4 sm:flex-nowrap"
+              label={`${ui.galleryImage} ${index + 1}`}
+              value={row.src}
+              aspect="wide"
+              disabled={disabled}
+              onUploaded={(image) => set(index, { src: image.url })}
+              onClear={() => onChange(rows.filter((_, i) => i !== index))}
             >
-              <div className="w-full flex-1">
-                <Field
-                  label={`${ui.galleryUrl} ${index + 1}`}
-                  value={row.src}
-                  onChange={(value) => set(index, { src: value })}
-                  placeholder="https://images.unsplash.com/photo-…"
+              {/* The kind lives inside the slot, beside the photograph it
+                  describes — it is what the alt text is built from. */}
+              <span className="min-w-40">
+                <SelectField
+                  label={ui.galleryKind}
+                  value={row.kind}
+                  choices={kindChoices}
+                  onChange={(value) =>
+                    set(index, { kind: value as GalleryImage["kind"] })
+                  }
                   disabled={disabled}
                 />
-              </div>
-              <SelectField
-                label={ui.galleryKind}
-                value={row.kind}
-                choices={kindChoices}
-                onChange={(value) =>
-                  set(index, { kind: value as GalleryImage["kind"] })
-                }
-                disabled={disabled}
-                className="w-full sm:w-44"
-              />
-              <div className="pb-0.5">
-                <RowRemove
-                  label={ui.remove}
-                  disabled={disabled}
-                  onClick={() => onChange(rows.filter((_, i) => i !== index))}
-                />
-              </div>
-            </div>
+              </span>
+            </ImageUpload>
           ))}
         </div>
       )}
 
-      <AddRow
-        label={ui.galleryAdd}
-        disabled={disabled}
-        onClick={() => onChange([...rows, { src: "", kind: "exterior" }])}
-      />
+      {/* Several files in one go: appended in the order the OS hands them
+          over, which is the order they were selected. */}
+      <div className="mt-5">
+        <ImageUpload
+          label={ui.galleryAdd}
+          multiple
+          aspect="wide"
+          disabled={disabled}
+          onUploaded={(image) =>
+            onAppend({ src: image.url, kind: "exterior" })
+          }
+        />
+      </div>
     </div>
   );
 }

@@ -51,6 +51,7 @@ import {
   type PlanDraft,
 } from "./array-editors";
 import { LocalizedEditor } from "./localized-editor";
+import { ImageUpload } from "./image-upload";
 import { amenityLabel, cityLabel, statusLabel, ui } from "./copy";
 import { refreshSite } from "./refresh-site";
 import { useAuth } from "./auth-provider";
@@ -523,13 +524,13 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
             )}
           </div>
 
-          <Field
+          <ImageUpload
             label={ui.fieldImage}
-            icon={<ImageIcon className="size-3.5" />}
             value={doc.image}
-            onChange={(value) => patch({ image: value })}
-            placeholder="https://images.unsplash.com/photo-…"
+            aspect="wide"
             disabled={busy}
+            onUploaded={(image) => patch({ image: image.url })}
+            onClear={() => patch({ image: "" })}
           />
         </div>
       </Panel>
@@ -585,6 +586,17 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
         <GalleryEditor
           rows={doc.gallery}
           onChange={(rows) => patch({ gallery: rows })}
+          // Applied against current state, so a ten-file batch appends ten
+          // images rather than overwriting its way down to one.
+          onAppend={(image) =>
+            edit((current) => ({
+              ...current,
+              doc: {
+                ...current.doc,
+                gallery: [...current.doc.gallery, image],
+              },
+            }))
+          }
           disabled={busy}
         />
       </Panel>

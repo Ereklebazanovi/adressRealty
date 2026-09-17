@@ -24,9 +24,9 @@ npm run lint
 
 1. Vercel → **Add New… → Project** → repo-ს import.
 2. **Environment variables** — `.env.example`-ის ექვსივე `NEXT_PUBLIC_FIREBASE_*`
-   ცვლადი უნდა დაემატოს Production / Preview / Development-ზე. მათ გარეშე
-   საიტი აიგება და იმუშავებს, მაგრამ `/api/leads` 503-ს დააბრუნებს და
-   ლიდები არ შეინახება.
+   ცვლადი უნდა დაემატოს Production / Preview / Development-ზე, **პლუს სამი
+   Cloudinary-ის ცვლადი**. მათ გარეშე საიტი აიგება და იმუშავებს, მაგრამ
+   `/api/leads` 503-ს დააბრუნებს და სურათების ატვირთვა არ იმუშავებს.
 3. დომენი `adressrealty.com` მიება Vercel → Settings → Domains-ში.
 
 ---
@@ -543,6 +543,78 @@ readProjectBySlug()     →  null → notFound() → 404
 
 ---
 
+## სურათების ატვირთვა — Cloudinary
+
+URL-ით შეყვანა ამოღებულია. სააგენტოს დეველოპერები **ფაილებს** აწვდიან და არა
+ბმულებს, ანუ URL-ის მოთხოვნა ნიშნავდა, რომ ბროკერს ჯერ სადმე უნდა აეტვირთა
+სურათი. თან `next.config.ts`-ის სიაში არმყოფი ჰოსტიდან ჩასმული ბმული
+**ჩუმად** ტყდება რენდერზე — ეს ყველაზე ცუდი სახეა, რითიც შეიძლება გატყდეს.
+
+### ნაკადი
+
+```
+ბროკერი ირჩევს ფაილს
+        ↓
+POST /api/cloudinary/sign      ← ხელმოწერა, არა ფაილი
+  verifyAdmin() → Rules-ს ეკითხება
+        ↓  { timestamp, signature, apiKey, folder }
+ბრაუზერი → api.cloudinary.com  ← ფაილი პირდაპირ, სერვერის გვერდის ავლით
+        ↓  secure_url
+Firestore
+```
+
+**ფაილი ამ აპლიკაციის სერვერს არ ეხება.** 9MB-იანი master არ გაივლის
+serverless ფუნქციას body-ის ლიმიტითა და ტაიმაუტით, და პროგრესის ზოლი
+ნამდვილია და არა spinner ერთ გაუმჭვირვალე POST-ზე.
+
+> `XMLHttpRequest` გამოიყენება და არა `fetch` — მხოლოდ იმიტომ, რომ `fetch`-ს
+> დღემდე არ აქვს ატვირთვის პროგრესის მოვლენა.
+
+### რატომ signed და არა unsigned preset
+
+unsigned preset საჯარო სტრიქონია: ვინც მას ბრაუზერის bundle-იდან წაიკითხავს,
+შეუძლია დამკვეთის ექაუნთზე ატვირთვა, და origin-ზე მისი საიმედო მიბმა
+შეუძლებელია. ხელმოწერა კი ერთ ფაილზეა და მისი მიღება მხოლოდ
+**ავტორიზებულ ბროკერს** შეუძლია — იმავე წესით, რომლითაც მთელი პანელი
+მუშაობს. **API secret სერვერზე რჩება და ბრაუზერს ვერასოდეს ეგზავნება.**
+
+ანუ: **upload preset შესაქმნელი არ არის** და საჯაროდ არაფერია ბოროტად
+გამოსაყენებელი.
+
+ხელმოწერის ალგორითმი ოფიციალურ `cloudinary` პაკეტთან გადამოწმებულია სამ
+შემთხვევაზე — hash-ები ემთხვევა, ამიტომ პაკეტი dependency-ად არ დაემატა.
+
+### რა მიიღება
+
+| | |
+|---|---|
+| ფორმატები | JPG · PNG · WebP · AVIF |
+| მაქსიმალური ზომა | 10MB (უფასო გეგმის ფაილის ჭერიც ეს არის) |
+| საქაღალდე | `address-realty/projects` |
+| მრავალი ფაილი ერთად | ✅ გალერეის „დამატებაზე" |
+| Drag & drop | ✅ |
+
+მოწოდებაზე Cloudinary თვითონ ირჩევს ფორმატსა და ხარისხს, ანუ 9MB-იანი
+master ვიზიტორთან ~200KB AVIF-ად მიდის.
+
+### არსებული Unsplash-ის სურათები
+
+**რჩება და მუშაობს.** `remotePatterns`-ში ორივე ჰოსტია, პანელი კი
+არსებულ სურათს thumbnail-ად აჩვენებს და ქვეშ აწერს საიდან მოდის
+(„Unsplash" / „Cloudinary"). ატვირთვა ცვლის, არა შლის — ანუ ექვსი
+იმპორტირებული პროექტი ეტაპობრივად გადავა რეალურ ფოტოებზე.
+
+### ⚠️ თუ ცვლადები არ არის
+
+ატვირთვა ხმამაღლა ამბობს „Cloudinary არაკონფიგურირებულია", სერვერის ლოგში
+კი **ასახელებს რომელი სამი ცვლადიდან რომელი აკლია**. საიტი და პანელის
+დანარჩენი ნაწილი ამით არ ზარალდება.
+
+არაავტორიზებული მოძახებელი კონფიგურაციის მდგომარეობას **ვერ იგებს** —
+ავტორიზაცია პირველია, კონფიგის შემოწმება მეორე.
+
+---
+
 ## Proposal-ის სკოუპი — რა გაკეთდა და რა რჩება
 
 | Proposal-ის პუნქტი | სტატუსი |
@@ -570,7 +642,7 @@ readProjectBySlug()     →  null → notFound() → 404
 | 3.5 Admin — პროექტების CRUD 5 ენაზე | ✅ (პარალელურ კოლექციაზე) |
 | საიტის გადართვა Firestore-ზე + revalidation | ✅ |
 | 3.5 Admin — settings (ლარის კურსი, ტელეფონები) | ✅ |
-| Cloudinary pipeline | ⬜ (ახლა Unsplash + next/image) |
+| Cloudinary pipeline — ატვირთვა კომპიუტერიდან | ✅ |
 | ვალუტის კურსი — /admin-იდან იმართება | ✅ |
 | ვალუტის კურსი ეროვნული ბანკიდან (ავტომატური) | ⬜ |
 
@@ -609,6 +681,7 @@ app/
   icon.svg                        favicon ბრენდის მარკით
   api/leads/route.ts              POST → ლიდი Firestore-ში
   api/revalidate/route.ts         POST → ქეშის გასუფთავება (ID-token auth)
+  api/cloudinary/sign/route.ts    POST → ატვირთვის ხელმოწერა
   admin/                          Mini-CRM — მეორე root layout
     layout.tsx                    ka, noindex, Auth + Theme provider
     page.tsx                      ლიდების დაშბორდი
@@ -643,12 +716,15 @@ components/
     array-editors.tsx             გეგმები, გალერეა, გამოთვლადები
     controls.tsx                  select, chips, panel
     field.tsx                     საერთო ველი (login + settings)
+    image-upload.tsx              ფაილის ატვირთვა პროგრესით + drag & drop
     refresh-site.ts               /api/revalidate-ის გამოძახება შენახვის შემდეგ
     copy.ts                       პანელის ქართული ტექსტები + STATUS_META
   ui/                             მრავალჯერ გამოსაყენებელი ელემენტები
 lib/
   firebase/                       app სინგლტონი, COLLECTIONS, auth, ლიდები
     projects-read.ts              საიტის წაკითხვა + rankOf + fallback
+    verify-admin.ts               ID-token → Rules → ადმინია?
+  cloudinary.ts                   კონფიგი, ლიმიტები, thumbnail URL-ები
   fonts.ts                        next/font — ორივე root layout-ისთვის
   settings.ts                     SiteSettings, DEFAULT_SETTINGS, gelFromUsd
   projects.ts                     ProjectDoc, parse, toProject, problems

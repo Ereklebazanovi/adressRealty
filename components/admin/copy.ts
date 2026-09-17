@@ -152,8 +152,21 @@ export const ui = {
 
   galleryAdd: "სურათის დამატება",
   galleryEmpty: "გალერეა ცარიელია.",
-  galleryUrl: "სურათის URL",
+  galleryImage: "სურათი",
   galleryKind: "რა არის სურათზე",
+  galleryOrderNote:
+    "პირველი სურათი გალერეაში დიდად ჩნდება, დანარჩენი — ბადეში. რიგი ისეა, როგორც აქ.",
+
+  uploadChoose: "ფაილის არჩევა",
+  uploadChooseMany: "ფაილების არჩევა",
+  uploadReplace: "შეცვლა",
+  uploadHint: "აირჩიე ფაილი ან ჩააგდე აქ · JPG, PNG, WebP, AVIF · მაქს. 10MB",
+  uploadFailed: "ატვირთვა ვერ მოხერხდა. სცადეთ ხელახლა.",
+  uploadNetwork: "ქსელთან კავშირი გაწყდა ატვირთვის დროს.",
+  uploadNoAccess: "ამ ექაუნთს ატვირთვის უფლება არ აქვს.",
+  uploadNoSession: "სესია ამოიწურა. გამოდი და თავიდან შედი.",
+  uploadNotConfigured:
+    "Cloudinary არაკონფიგურირებულია — გარემოს ცვლადები აკლია.",
 
   amenityOrderNote: "გვერდზე ამ რიგით გამოჩნდება:",
   amenityNone: "ჯერ არჩეული არ არის.",
