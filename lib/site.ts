@@ -36,9 +36,7 @@ export const nav: { href: string; label: Localized }[] = [
 ];
 
 /**
- * Document-level copy. The <head> is rendered on the server before a visitor
- * picks a language, so it is emitted in the default locale; per-locale
- * metadata arrives with URL-level localization (/az, /tr, …) in Phase II.
+ * Document-level copy, resolved per locale by each route's `generateMetadata`.
  */
 export const siteMeta: { title: Localized; description: Localized } = {
   title: {
@@ -55,4 +53,22 @@ export const siteMeta: { title: Localized; description: Localized } = {
     ka: "ბუტიკური საინვესტიციო სააგენტო. შერჩეული ელიტური პროექტები თბილისსა და ბათუმში, 0% საკომისიო მყიდველისთვის, პირდაპირი ფასები დეველოპერებისგან და სრული იურიდიული მხარდაჭერა.",
     ru: "Бутиковое инвестиционное агентство. Отобранные элитные проекты в Тбилиси и Батуми, 0% комиссии для покупателя, прямые цены от застройщиков и полная юридическая поддержка.",
   },
+};
+
+/**
+ * The headline on the share card — `app/[locale]/opengraph-image.tsx`.
+ *
+ * Separate from `siteMeta.title` rather than sliced out of it. The two read
+ * almost the same, but they answer to different constraints: a `<title>` is
+ * truncated by a search engine at roughly sixty characters and carries the
+ * brand name, while this is set at 70px on a 1200-wide card and must not run
+ * past three lines — and the brand is already drawn above it as the logo.
+ * Deriving one from the other would tie a typographic limit to an SEO limit.
+ */
+export const shareHeadline: Localized = {
+  az: "Gürcüstanda eksklüziv əmlak və investisiya",
+  tr: "Gürcistan'da ayrıcalıklı gayrimenkul ve yatırım",
+  en: "Exclusive real estate and investment in Georgia",
+  ka: "ელიტური უძრავი ქონება და ინვესტიცია საქართველოში",
+  ru: "Эксклюзивная недвижимость и инвестиции в Грузии",
 };

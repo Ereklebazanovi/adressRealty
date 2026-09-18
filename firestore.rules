@@ -76,8 +76,11 @@ service cloud.firestore {
                'project', 'unit', 'message', 'status', 'createdAt', 'context'
              ])
              && lead.channel in ['whatsapp', 'call', 'email']
+             // Mirrors LEAD_PLACEMENTS in lib/leads.ts. A placement added
+             // there and not here is silently rejected on write.
              && lead.placement in ['header', 'project_card', 'floor_plans',
-                                   'enquiry_bar', 'contact_section', 'footer', 'fab']
+                                   'enquiry_bar', 'contact_section', 'footer',
+                                   'fab', 'not_found']
              && lead.locale in ['az', 'tr', 'en', 'ka', 'ru']
              && isShortString(lead.path, 512)
              && (lead.message == null || isShortString(lead.message, 2000))

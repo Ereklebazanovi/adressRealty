@@ -254,6 +254,9 @@ export const PLACEMENT_LABELS: Record<LeadPlacement, string> = {
   contact_section: "საკონტაქტო სექცია",
   footer: "ფუტერი",
   fab: "მცურავი ღილაკი",
+  // Worth reading as a warning in the table, not just as a source: it means
+  // a link the office is still sending out no longer resolves.
+  not_found: "გატეხილი ბმული (404)",
 };
 
 /** `channel` is validated at the endpoint, but an old row could predate it. */

@@ -55,7 +55,18 @@ export async function generateMetadata({
       title,
       description,
       url: localeUrl(site.url, locale, path),
-      images: [{ url: project.image, alt: pick(project.imageAlt, locale) }],
+      /*
+       * No `images` here on purpose — `opengraph-image.tsx` beside this file
+       * supplies it.
+       *
+       * This used to hand over `project.image`, the raw building photograph,
+       * and that had to be deleted rather than left to be overridden: the
+       * documentation says file-based metadata takes priority, but measuring
+       * the rendered `<head>` showed the opposite — the explicit array won and
+       * the generated card was never referenced. It also shipped no
+       * `og:image:width`/`height`, which is what leaves a WhatsApp preview
+       * guessing at the crop.
+       */
     },
   };
 }

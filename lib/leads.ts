@@ -22,6 +22,19 @@ export const LEAD_PLACEMENTS = [
   "contact_section",
   "footer",
   "fab",
+  /**
+   * The 404 page.
+   *
+   * Kept separate rather than folded into `contact_section`, small as the
+   * volume will be: a visitor who followed a dead link and wrote anyway is a
+   * different story from one who read to the bottom of the page and wrote —
+   * the first says a link the office is still circulating is broken, and that
+   * is worth being able to see.
+   *
+   * This value must also be listed in `firestore.rules`, which validates the
+   * same closed set on the public create.
+   */
+  "not_found",
 ] as const;
 export type LeadPlacement = (typeof LEAD_PLACEMENTS)[number];
 

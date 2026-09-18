@@ -635,6 +635,86 @@ export const dict = {
     pool: t("Hovuz", "Havuz", "Pool", "აუზი", "Бассейн"),
     terrace: t("Terasa", "Teras", "Terrace", "ტერასა", "Терраса"),
   },
+
+  /**
+   * The 404 page.
+   *
+   * Written as a rescue rather than an apology. Almost every visitor who
+   * lands here arrived from a link a broker sent — a project since taken
+   * down, or a slug that changed — which means they were already interested
+   * enough to click. The page's job is to get them to the portfolio or to
+   * WhatsApp, so the copy names the likely cause and offers both.
+   */
+  notFound: {
+    eyebrow: t(
+      "Səhifə tapılmadı",
+      "Sayfa bulunamadı",
+      "Page not found",
+      "გვერდი ვერ მოიძებნა",
+      "Страница не найдена",
+    ),
+    title: t(
+      "Bu link artıq işləmir",
+      "Bu bağlantı artık çalışmıyor",
+      "This link no longer works",
+      "ეს ბმული აღარ მუშაობს",
+      "Эта ссылка больше не работает",
+    ),
+    description: t(
+      "Layihə portfeldən çıxarılmış ola bilər, ya da ünvan dəyişib. Portfelə baxın — və ya bizə yazın, axtardığınız layihəni tapaq.",
+      "Proje portföyden çıkarılmış ya da adres değişmiş olabilir. Portföye göz atın — veya bize yazın, aradığınız projeyi bulalım.",
+      "The project may have been withdrawn from the portfolio, or the address may have changed. Browse the portfolio — or write to us and we will find the project you were looking for.",
+      "პროექტი შესაძლოა პორტფელიდან მოიხსნა, ან მისამართი შეიცვალა. დაათვალიერეთ პორტფელი — ან მოგვწერეთ და ვიპოვით პროექტს, რომელსაც ეძებდით.",
+      "Возможно, проект убран из портфеля или адрес изменился. Посмотрите портфель — или напишите нам, и мы найдём проект, который вы искали.",
+    ),
+    cta: t(
+      "Portfelə qayıt",
+      "Portföye dön",
+      "Back to the portfolio",
+      "პორტფელში დაბრუნება",
+      "Вернуться к портфелю",
+    ),
+    /** Prefilled WhatsApp text. {path} is the address that failed. */
+    enquiry: t(
+      "Salam! Sizin saytınızda bu linki açdım, amma işləmədi: {path}. Bu layihə ilə maraqlanıram.",
+      "Merhaba! Sitenizde bu bağlantıyı açtım ama çalışmadı: {path}. Bu projeyle ilgileniyorum.",
+      "Hello! I opened this link on your site and it did not work: {path}. I am interested in this project.",
+      "გამარჯობა! თქვენს საიტზე გავხსენი ეს ბმული და არ იმუშავა: {path}. დამაინტერესა ეს პროექტი.",
+      "Здравствуйте! Открыл на вашем сайте эту ссылку, и она не сработала: {path}. Интересует этот проект.",
+    ),
+  },
+
+  /**
+   * The error boundary.
+   *
+   * Says less than the 404 on purpose: a 404 has a known cause worth naming,
+   * while this is an unexpected failure and guessing at it in five languages
+   * would be five guesses. What it does offer is the retry, because the usual
+   * cause is a read that timed out once.
+   */
+  error: {
+    title: t(
+      "Nəsə səhv getdi",
+      "Bir şeyler ters gitti",
+      "Something went wrong",
+      "რაღაც შეცდომა მოხდა",
+      "Что-то пошло не так",
+    ),
+    description: t(
+      "Səhifə yüklənə bilmədi. Yenidən cəhd edin — problem davam edərsə, birbaşa bizə yazın.",
+      "Sayfa yüklenemedi. Tekrar deneyin — sorun sürerse doğrudan bize yazın.",
+      "The page could not be loaded. Try again — if it keeps happening, write to us directly.",
+      "გვერდი ვერ ჩაიტვირთა. სცადეთ ხელახლა — თუ პრობლემა გრძელდება, პირდაპირ მოგვწერეთ.",
+      "Страница не загрузилась. Попробуйте ещё раз — если проблема повторяется, напишите нам напрямую.",
+    ),
+    retry: t(
+      "Yenidən cəhd et",
+      "Tekrar dene",
+      "Try again",
+      "ხელახლა ცდა",
+      "Попробовать снова",
+    ),
+  },
 } as const;
 
 /** Replace `{key}` placeholders in an already-resolved string. */

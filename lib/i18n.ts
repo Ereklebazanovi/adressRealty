@@ -105,3 +105,15 @@ export function hreflangAlternates(baseUrl: string, path = "") {
   languages["x-default"] = localeUrl(baseUrl, defaultLocale, path);
   return languages;
 }
+
+/**
+ * The locale a pathname begins with, or the default when it names none.
+ *
+ * Used by the 404 page, which has no other way to know: it is reached at the
+ * routing level, so it receives no `params` and `proxy.ts` never runs for it.
+ * See `components/site/not-found-view.tsx`.
+ */
+export function localeFromPath(pathname: string | null | undefined): Locale {
+  const first = (pathname ?? "").split("/").filter(Boolean)[0];
+  return first && isLocale(first) ? first : defaultLocale;
+}

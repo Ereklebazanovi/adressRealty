@@ -1,6 +1,24 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    /*
+     * What buys the site a branded 404 at all.
+     *
+     * `app/[locale]/not-found.tsx` was tried first and never rendered, for
+     * any URL shape — a `not-found.tsx` is composed with the root layout
+     * above it, and this app has two root layouts, one of them behind a
+     * dynamic `[locale]` segment. The framework names both of those as the
+     * cases `global-not-found` exists for.
+     *
+     * It is experimental, and that is the trade being made: without it every
+     * dead link a broker has circulated lands on an unstyled English page.
+     * If a future release drops or renames the flag, the build fails loudly
+     * rather than silently serving the stock page — but it is worth checking
+     * on each Next.js upgrade. See `app/global-not-found.tsx`.
+     */
+    globalNotFound: true,
+  },
   images: {
     // Next.js 16 blocks every remote host that is not listed here, and
     // `search: ""` rejects query strings so the optimizer cannot be driven
