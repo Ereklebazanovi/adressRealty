@@ -21,6 +21,8 @@ import {
 import { Gallery } from "./gallery";
 import { FloorPlans } from "./floor-plans";
 import { ContactBar } from "./contact-bar";
+import { LocationMap } from "./location-map";
+import { LeadForm } from "@/components/site/lead-form";
 import { Parallax } from "@/components/ui/parallax";
 import { WordReveal } from "@/components/ui/word-reveal";
 import { Reveal } from "@/components/ui/reveal";
@@ -28,6 +30,7 @@ import { useLocale } from "@/components/site/locale-context";
 import { useSettings } from "@/components/site/settings-context";
 import { dict, fill } from "@/lib/dictionary";
 import { formatHandover } from "@/lib/i18n";
+import { leadProjectOf } from "@/lib/leads";
 import { formatAmount } from "@/lib/utils";
 import {
   amenityLabels,
@@ -207,6 +210,19 @@ export function ProjectDetail({ project }: { project: Project }) {
         </div>
       </section>
 
+      {/* ---------------------------- Location ---------------------------- */}
+      {/* After the building and before the layouts: an investor who has read
+          what it is next asks where it is, and the answer changes whether the
+          floor plans are worth reading at all. */}
+      <section className="mx-auto w-full max-w-7xl px-5 py-20 sm:px-6 lg:py-24">
+        <Reveal>
+          <SectionLabel text={t(dict.detail.mapHeading)} />
+          <div className="mt-8">
+            <LocationMap project={project} />
+          </div>
+        </Reveal>
+      </section>
+
       {/* --------------------------- Floor plans -------------------------- */}
       <section className="mx-auto w-full max-w-7xl px-5 py-20 sm:px-6 lg:py-28">
         <Reveal>
@@ -218,6 +234,20 @@ export function ProjectDetail({ project }: { project: Project }) {
               onSelect={setActivePlan}
             />
           </div>
+        </Reveal>
+      </section>
+
+      {/* ------------------------- Call-back form ------------------------- */}
+      {/* The docked bar below is WhatsApp and a phone number. This is the
+          same conversation for the visitor who wants neither — and it carries
+          the project, so the broker knows what the call is about. The bottom
+          padding clears the docked bar on a phone. */}
+      <section className="mx-auto w-full max-w-3xl px-5 pb-32 sm:px-6 lg:pb-36">
+        <Reveal>
+          <LeadForm
+            placement="contact_section"
+            project={leadProjectOf(project)}
+          />
         </Reveal>
       </section>
 

@@ -73,9 +73,25 @@ service cloud.firestore {
     function isValidLead(lead) {
       return lead.keys().hasOnly([
                'channel', 'placement', 'locale', 'path',
-               'project', 'unit', 'message', 'status', 'createdAt', 'context'
+               'project', 'unit', 'message', 'status', 'createdAt', 'context',
+               // Present only on a `form` lead. A click-through omits them
+               // entirely rather than sending nulls, so its document keeps
+               // the exact shape an older published ruleset already accepts —
+               // which is what stops a deploy from breaking every lead while
+               // this file waits to be published. See lib/leads.ts.
+               'name', 'phone'
              ])
-             && lead.channel in ['whatsapp', 'call', 'email']
+             // Mirrors LEAD_CHANNELS in lib/leads.ts.
+             && lead.channel in ['whatsapp', 'call', 'email', 'form']
+             // `.get` rather than `lead.name`: reading an absent key is an
+             // error in rules, and on a click-through it is absent.
+             && isShortString(lead.get('name', ''), 120)
+             && isShortString(lead.get('phone', ''), 40)
+             // A form lead with nobody to call is not a lead. The endpoint
+             // enforces this too; this is the copy that cannot be bypassed.
+             && (lead.channel != 'form'
+                 || (lead.get('name', '').size() > 0
+                     && lead.get('phone', '').size() > 0))
              // Mirrors LEAD_PLACEMENTS in lib/leads.ts. A placement added
              // there and not here is silently rejected on write.
              && lead.placement in ['header', 'project_card', 'floor_plans',

@@ -140,6 +140,27 @@ export function LeadsTable() {
                   </Td>
 
                   <Td className="align-top">
+                    {/* A form lead leads with the person, not the project:
+                        the broker's next action is to dial this number, and
+                        the number is a link so it can be dialled from the
+                        phone the panel is open on. */}
+                    {(row.contactName || row.phone) && (
+                      <p className="mb-1.5 flex flex-wrap items-baseline gap-x-2.5 text-[0.85rem]">
+                        {row.contactName && (
+                          <span className="font-medium text-petrol">
+                            {row.contactName}
+                          </span>
+                        )}
+                        {row.phone && (
+                          <a
+                            href={`tel:${row.phone.replace(/[^\d+]/g, "")}`}
+                            className="text-[0.8rem] whitespace-nowrap text-brand-700 tabular-nums hover:underline"
+                          >
+                            {row.phone}
+                          </a>
+                        )}
+                      </p>
+                    )}
                     <p className="text-[0.85rem] text-petrol">
                       {row.project?.name ?? ui.noProject}
                     </p>

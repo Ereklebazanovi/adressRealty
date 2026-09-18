@@ -2,6 +2,7 @@
 
 import { ArrowUpRight, Clock, Phone } from "lucide-react";
 import { Reveal } from "@/components/ui/reveal";
+import { LeadForm } from "./lead-form";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { dict } from "@/lib/dictionary";
 import { useLocale } from "./locale-context";
@@ -75,6 +76,21 @@ export function ContactCta() {
             {t(dict.contact.hours)}
           </p>
         </div>
+      </Reveal>
+
+      {/*
+       * The third route, under the two that were already here.
+       *
+       * Order is the argument: this audience is WhatsApp-native, so the plate
+       * above keeps the position it earned. The form is for the visitor those
+       * two buttons were never going to reach — at a desk, on a work machine,
+       * or unwilling to hand a WhatsApp identity to a company they have not
+       * met. It is a second card rather than another row inside the first
+       * because it says something different and needs its own heading to say
+       * it; folding it in would have meant two titles in one plate.
+       */}
+      <Reveal delay={1} className="mx-auto mt-5 max-w-2xl">
+        <LeadForm placement="contact_section" />
       </Reveal>
     </section>
   );

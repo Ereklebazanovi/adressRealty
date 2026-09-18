@@ -142,6 +142,9 @@ export const ui = {
     "შენობის საბაზრო მაჩვენებელი. არ გამოითვლება ფასი/ფართობიდან.",
   fieldRoi: "ROI",
   fieldRoiHint: "ტექსტი და არა რიცხვი — მაგ. „8-10%“.",
+  fieldMapQuery: "რუკის მისამართი",
+  fieldMapQueryHint:
+    "კოორდინატები, მისამართი ან Plus Code — ისე, როგორც Google Maps-ში ჩაწერდით. ცარიელი = რუკა უბანს აჩვენებს და გვერდი ამას ღიად წერს.",
   fieldImage: "მთავარი სურათი (URL)",
 
   planType: "ტიპი",
@@ -244,6 +247,9 @@ export const CHANNEL_LABELS: Record<LeadChannel, string> = {
   whatsapp: "WhatsApp",
   call: "ზარი",
   email: "Email",
+  // The only channel where the visitor is waiting to be called back rather
+  // than having already opened a conversation themselves.
+  form: "ფორმა",
 };
 
 export const PLACEMENT_LABELS: Record<LeadPlacement, string> = {

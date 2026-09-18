@@ -51,6 +51,12 @@ export type ProjectDoc = {
   floors: number;
   image: string;
   pricePerSqmUsd: number;
+  /**
+   * What the location map searches for: coordinates, a street address or a
+   * Plus Code, as typed into Google Maps. Empty means "use the district",
+   * which is what every project starts as.
+   */
+  mapQuery: string;
   /** A display string, so it always reads as an estimate. */
   roi: string;
   amenities: Amenity[];
@@ -99,6 +105,7 @@ const LIMITS = {
   developer: 120,
   url: 600,
   roi: 40,
+  mapQuery: 200,
   short: 400,
   long: 4000,
 } as const;
@@ -232,6 +239,7 @@ export function parseProjectDoc(id: string, data: unknown): ProjectDoc {
     floors: int(raw.floors, 0, 0, 300),
     image: str(raw.image, LIMITS.url),
     pricePerSqmUsd: int(raw.pricePerSqmUsd, 0, 0),
+    mapQuery: str(raw.mapQuery, LIMITS.mapQuery),
     roi: str(raw.roi, LIMITS.roi),
     amenities: subsetOf(raw.amenities, ALL_AMENITIES),
     gallery: parseGallery(raw.gallery),
@@ -275,6 +283,7 @@ export function toProject(doc: ProjectDoc): Project {
     // so these zeroes are only ever seen by the editor's own preview.
     priceUsd: prices.length ? Math.min(...prices) : 0,
     pricePerSqmUsd: doc.pricePerSqmUsd,
+    mapQuery: doc.mapQuery,
     minAreaSqm: areas.length ? Math.min(...areas) : 0,
     roi: doc.roi,
     unitTypes: doc.plans.map((plan) => plan.type),
@@ -367,6 +376,7 @@ export function blankProjectDoc(): ProjectDoc {
     floors: 0,
     image: "",
     pricePerSqmUsd: 0,
+    mapQuery: "",
     roi: "",
     amenities: [],
     gallery: [],
@@ -396,6 +406,7 @@ export function docFromProject(project: Project, order: number): ProjectDoc {
     floors: project.floors,
     image: project.image,
     pricePerSqmUsd: project.pricePerSqmUsd,
+    mapQuery: project.mapQuery ?? "",
     roi: project.roi,
     amenities: project.amenities,
     gallery: project.gallery,

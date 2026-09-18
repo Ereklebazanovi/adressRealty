@@ -78,6 +78,19 @@ export type Project = {
   roi: string;
   unitTypes: UnitType[];
   highlight: Localized;
+  /**
+   * What the location map is asked to find — coordinates, a street address or
+   * a Plus Code, exactly as it would be typed into Google Maps.
+   *
+   * Not localized: it is a query for a geocoder, not copy, and one answer for
+   * every language is the point. Empty is normal and falls back to the
+   * district — see `components/project/location-map.tsx`.
+   *
+   * Optional here and always present on `ProjectDoc`: the six projects in
+   * this file are placeholder data awaiting the client's own, and adding six
+   * empty strings to rows that are about to be replaced would be noise.
+   */
+  mapQuery?: string;
 };
 
 const l = (

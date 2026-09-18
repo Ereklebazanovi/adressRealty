@@ -40,6 +40,9 @@ export type LeadRow = {
   project: LeadProject | null;
   unit: LeadUnit | null;
   message: string | null;
+  /** Both present only on a `form` lead; null on every click-through. */
+  contactName: string | null;
+  phone: string | null;
   country: string | null;
 };
 
@@ -113,6 +116,10 @@ export function leadRowFromDoc(
     project: toProject(data.project),
     unit: toUnit(data.unit),
     message: toText(data.message),
+    // `contactName` rather than `name`, so a row never has two different
+    // things called name — `project.name` is already one of them.
+    contactName: toText(data.name),
+    phone: toText(data.phone),
     country: toText(context.country),
   };
 }

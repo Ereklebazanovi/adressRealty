@@ -466,6 +466,15 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           </div>
 
           <Field
+            label={ui.fieldMapQuery}
+            hint={ui.fieldMapQueryHint}
+            value={doc.mapQuery}
+            onChange={(value) => patch({ mapQuery: value })}
+            placeholder="41.6459, 41.6403"
+            disabled={busy}
+          />
+
+          <Field
             label={ui.fieldPricePerSqm}
             hint={ui.fieldPricePerSqmHint}
             value={numbers.pricePerSqmUsd}

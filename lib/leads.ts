@@ -9,8 +9,19 @@ import type { City, Project, UnitPlan } from "./data";
  * Firebase — the browser bundle gets the types and the validator only.
  */
 
-/** How the visitor chose to make contact. */
-export const LEAD_CHANNELS = ["whatsapp", "call", "email"] as const;
+/**
+ * How the visitor chose to make contact.
+ *
+ * The first three are click-throughs: the visitor left for WhatsApp, the
+ * dialler or a mail client, and what is recorded is the intent. `form` is the
+ * one that is different in kind — the visitor stayed, typed, and is waiting
+ * for a call back. It is the only channel that carries a name and a number,
+ * and the only one where failing to write the lead loses a conversation that
+ * has no other copy.
+ *
+ * Any value added here must also be listed in `firestore.rules`.
+ */
+export const LEAD_CHANNELS = ["whatsapp", "call", "email", "form"] as const;
 export type LeadChannel = (typeof LEAD_CHANNELS)[number];
 
 /** Where on the site the click happened. Answers "what is converting?". */
@@ -85,8 +96,20 @@ export type LeadInput = {
   path: string;
   project?: LeadProject | null;
   unit?: LeadUnit | null;
-  /** The prefilled WhatsApp text actually handed to wa.me, if any. */
+  /**
+   * For a click-through, the prefilled WhatsApp text handed to wa.me. For a
+   * `form` lead, what the visitor actually typed. One field rather than two,
+   * because the broker reads it for the same reason either way.
+   */
   message?: string | null;
+  /** `form` only — nobody types a name to open WhatsApp. */
+  name?: string | null;
+  /**
+   * `form` only. Stored as typed, not normalised to E.164: an investor in
+   * Baku may write +994, 0994 or a local form, and a broker reading it can
+   * tell what was meant where a parser would have to guess a country.
+   */
+  phone?: string | null;
 };
 
 /** What the endpoint stores. Server-owned fields are not accepted from input. */
@@ -121,7 +144,25 @@ export type LeadRecord = LeadInput & {
  * sane about the descriptive fields. Adding a sixth city should never
  * silently stop leads from being recorded.
  */
-const LIMITS = { path: 512, name: 200, slug: 200, message: 2000 } as const;
+const LIMITS = {
+  path: 512,
+  name: 200,
+  slug: 200,
+  message: 2000,
+  person: 120,
+  phone: 40,
+} as const;
+
+/**
+ * Enough digits to be a phone number somebody meant to type.
+ *
+ * Not a format check. The audience spans Azerbaijani, Turkish, Georgian and
+ * Russian numbering, written with or without a country code, with spaces,
+ * dashes or brackets — a regex strict enough to be worth having would reject
+ * real numbers, and a rejected number is a lost client. This only catches the
+ * empty and the obviously unfinished.
+ */
+const MIN_PHONE_DIGITS = 6;
 
 function text(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
@@ -194,6 +235,26 @@ export function parseLeadInput(body: unknown): ParseResult {
     return { ok: false, error: "locale is not a supported language." };
   }
 
+  const name = text(raw.name, LIMITS.person);
+  const phone = text(raw.phone, LIMITS.phone);
+
+  /*
+   * A form lead without a name and a number is not a lead.
+   *
+   * Checked here rather than only in the form, because the form is the one
+   * place a visitor waits for an answer: they are told it was sent, and a
+   * record with nobody to call would make that a lie. The click-through
+   * channels are exempt — nobody types a name to open WhatsApp.
+   */
+  if (channel === "form") {
+    if (!name) {
+      return { ok: false, error: "name is required for a form enquiry." };
+    }
+    if (!phone || (phone.match(/\d/g)?.length ?? 0) < MIN_PHONE_DIGITS) {
+      return { ok: false, error: "phone is required for a form enquiry." };
+    }
+  }
+
   return {
     ok: true,
     lead: {
@@ -204,6 +265,24 @@ export function parseLeadInput(body: unknown): ParseResult {
       project: leadProject(raw.project),
       unit: leadUnit(raw.unit),
       message: text(raw.message, LIMITS.message),
+      /*
+       * Omitted rather than written as null, and this is a deployment rule
+       * before it is a style one.
+       *
+       * The security rules gate a public create with `keys().hasOnly([…])`,
+       * which is evaluated against whatever is *published* — not against the
+       * copy in this repository. Sending `name: null` on every lead would add
+       * two keys to every document, so the moment this code deployed, every
+       * click-through lead would be rejected too, until somebody opened the
+       * Firebase console. Measured: it returned PERMISSION_DENIED for a plain
+       * WhatsApp lead.
+       *
+       * Omitting them keeps a click-through document byte-identical to the
+       * shape already published, so the only thing waiting on the console is
+       * the new form.
+       */
+      ...(name ? { name } : {}),
+      ...(phone ? { phone } : {}),
     },
   };
 }

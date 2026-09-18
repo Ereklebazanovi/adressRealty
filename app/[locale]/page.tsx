@@ -7,6 +7,7 @@ import { StatsBand } from "@/components/site/stats-band";
 import { FeaturedProjects } from "@/components/site/featured-projects";
 import { WhyUs } from "@/components/site/why-us";
 import { DevelopersStrip } from "@/components/site/developers-strip";
+import { Faq } from "@/components/site/faq";
 import { ContactCta } from "@/components/site/contact-cta";
 import { SiteFooter } from "@/components/site/footer";
 import { WhatsAppFab } from "@/components/site/whatsapp-fab";
@@ -68,6 +69,10 @@ export default async function Home() {
 
           <WhyUs />
           <DevelopersStrip />
+          {/* Directly before the contact section on purpose: these four
+              questions are the objections that stop an enquiry being sent,
+              so they are answered in the last screen before it is asked for. */}
+          <Faq />
           <ContactCta />
         </main>
       </ViewTransition>

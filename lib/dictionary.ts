@@ -573,6 +573,28 @@ export const dict = {
       "ინფრასტრუქტურა",
       "Инфраструктура",
     ),
+    mapHeading: t(
+      "Yerləşmə",
+      "Konum",
+      "Location",
+      "მდებარეობა",
+      "Расположение",
+    ),
+    mapOpen: t(
+      "Google Xəritələrdə aç",
+      "Google Haritalar'da aç",
+      "Open in Google Maps",
+      "გახსნა Google Maps-ში",
+      "Открыть в Google Картах",
+    ),
+    /** Shown only while a project has no pinned coordinates. */
+    mapApproximate: t(
+      "Xəritədə rayon göstərilib, binanın dəqiq girişi yox. Dəqiq ünvanı və ətrafdakı infrastrukturu sorğu ilə göndəririk.",
+      "Haritada bölge gösteriliyor, binanın tam girişi değil. Kesin adresi ve çevredeki altyapıyı talep üzerine gönderiyoruz.",
+      "The map shows the district, not the building's exact entrance. We send the precise address and what surrounds it on request.",
+      "რუკაზე უბანია ნაჩვენები და არა შენობის ზუსტი შესასვლელი. ზუსტ მისამართს და გარშემო ინფრასტრუქტურას მოთხოვნისამებრ გიგზავნით.",
+      "На карте показан район, а не точный вход в здание. Точный адрес и окружение отправляем по запросу.",
+    ),
     plansHeading: t(
       "Mənzil tipologiyası və planlar",
       "Daire tipolojisi ve planlar",
@@ -713,6 +735,188 @@ export const dict = {
       "Try again",
       "ხელახლა ცდა",
       "Попробовать снова",
+    ),
+  },
+
+  /**
+   * The call-back form.
+   *
+   * It exists because WhatsApp is not universal. A buyer at a desk, on a work
+   * laptop, or simply unwilling to hand over a WhatsApp identity to a company
+   * they have not met yet has, until now, had no way to start a conversation
+   * on this site. The form asks for the two things a broker cannot call
+   * without and nothing else — a third required field is a third chance to
+   * abandon.
+   */
+  form: {
+    eyebrow: t(
+      "Geri zəng",
+      "Geri arama",
+      "Request a call",
+      "დაგვიკავშირდით",
+      "Обратный звонок",
+    ),
+    title: t(
+      "Sizə özümüz zəng edək",
+      "Sizi biz arayalım",
+      "Let us call you",
+      "ჩვენ დაგირეკავთ",
+      "Мы перезвоним вам",
+    ),
+    description: t(
+      "Nömrənizi qoyun — bir iş günü ərzində zəng edib sizə uyğun layihələri göndərək. WhatsApp istəmirsinizsə, bu ən sadə yoldur.",
+      "Numaranızı bırakın — bir iş günü içinde arayıp size uygun projeleri gönderelim. WhatsApp kullanmak istemiyorsanız en kolay yol bu.",
+      "Leave your number and we will call within one working day and send the projects that fit. The simplest route if you would rather not use WhatsApp.",
+      "დატოვეთ ნომერი — ერთ სამუშაო დღეში დაგირეკავთ და გამოგიგზავნით თქვენზე მორგებულ პროექტებს. თუ WhatsApp არ გირჩევნიათ, ეს ყველაზე მარტივი გზაა.",
+      "Оставьте номер — перезвоним в течение рабочего дня и пришлём подходящие проекты. Самый простой путь, если не хотите писать в WhatsApp.",
+    ),
+    name: t("Adınız", "Adınız", "Your name", "სახელი", "Ваше имя"),
+    phone: t("Telefon", "Telefon", "Phone", "ტელეფონი", "Телефон"),
+    /** Optional, and labelled so — see the note on `form` above. */
+    message: t(
+      "Nə axtarırsınız? (istəyə görə)",
+      "Ne arıyorsunuz? (isteğe bağlı)",
+      "What are you looking for? (optional)",
+      "რას ეძებთ? (სურვილისამებრ)",
+      "Что вы ищете? (необязательно)",
+    ),
+    messageHint: t(
+      "Büdcə, otaq sayı, şəhər — nə bilirsinizsə",
+      "Bütçe, oda sayısı, şehir — ne biliyorsanız",
+      "Budget, number of rooms, city — whatever you already know",
+      "ბიუჯეტი, ოთახების რაოდენობა, ქალაქი — რაც იცით",
+      "Бюджет, количество комнат, город — что уже знаете",
+    ),
+    submit: t("Göndər", "Gönder", "Send", "გაგზავნა", "Отправить"),
+    sending: t(
+      "Göndərilir…",
+      "Gönderiliyor…",
+      "Sending…",
+      "იგზავნება…",
+      "Отправляем…",
+    ),
+    successTitle: t(
+      "Aldıq, təşəkkür edirik",
+      "Aldık, teşekkürler",
+      "Received, thank you",
+      "მივიღეთ, გმადლობთ",
+      "Получили, спасибо",
+    ),
+    successBody: t(
+      "Bir iş günü ərzində zəng edəcəyik. Tələsirsinizsə, WhatsApp-a yazın — daha tez cavab verərik.",
+      "Bir iş günü içinde arayacağız. Acele ediyorsanız WhatsApp'tan yazın — daha hızlı dönüş yaparız.",
+      "We will call within one working day. If it is urgent, write on WhatsApp — the answer comes faster there.",
+      "ერთ სამუშაო დღეში დაგირეკავთ. თუ სასწრაფოა, მოგვწერეთ WhatsApp-ზე — იქ უფრო სწრაფად გიპასუხებთ.",
+      "Перезвоним в течение рабочего дня. Если срочно — напишите в WhatsApp, там ответим быстрее.",
+    ),
+    errorRequired: t(
+      "Adınızı və telefon nömrənizi yazın.",
+      "Adınızı ve telefon numaranızı yazın.",
+      "Please enter your name and phone number.",
+      "მიუთითეთ სახელი და ტელეფონის ნომერი.",
+      "Укажите имя и номер телефона.",
+    ),
+    errorFailed: t(
+      "Göndərilmədi. Yenidən cəhd edin və ya WhatsApp-a yazın.",
+      "Gönderilemedi. Tekrar deneyin ya da WhatsApp'tan yazın.",
+      "It did not send. Try again, or write on WhatsApp.",
+      "ვერ გაიგზავნა. სცადეთ ხელახლა ან მოგვწერეთ WhatsApp-ზე.",
+      "Не отправилось. Попробуйте снова или напишите в WhatsApp.",
+    ),
+    /** Honest and short. There is no privacy policy page to link to yet. */
+    note: t(
+      "Nömrənizi yalnız bu sorğuya cavab vermək üçün saxlayırıq.",
+      "Numaranızı yalnızca bu talebe dönmek için saklıyoruz.",
+      "We keep your number only to answer this enquiry.",
+      "ნომერს მხოლოდ ამ მოთხოვნაზე პასუხისთვის ვინახავთ.",
+      "Мы храним номер только чтобы ответить на этот запрос.",
+    ),
+  },
+
+  /**
+   * The investor FAQ.
+   *
+   * Four questions, and they are the four an Azerbaijani or Turkish buyer
+   * asks before they ask about a building: may I even own it, must I fly in,
+   * what does the state take, and what does *this* agency take. Every one of
+   * them is a reason not to enquire, so they are answered before the enquiry
+   * is asked for — which is why this sits directly above the contact section.
+   *
+   * These are statements about Georgian law and about the agency's own
+   * commercial terms. They are written to be true and are worth a lawyer's
+   * eye before the domain goes public; the wording deliberately avoids
+   * absolutes on anything that varies by case.
+   */
+  faq: {
+    eyebrow: t(
+      "Xarici investor üçün",
+      "Yabancı yatırımcı için",
+      "For foreign investors",
+      "უცხოელი ინვესტორისთვის",
+      "Иностранному инвестору",
+    ),
+    title: t(
+      "Alışdan əvvəl verilən dörd sual",
+      "Alımdan önce sorulan dört soru",
+      "The four questions asked before buying",
+      "ოთხი კითხვა, რომელსაც ყიდვამდე სვამენ",
+      "Четыре вопроса перед покупкой",
+    ),
+    q1: t(
+      "Xarici vətəndaş Gürcüstanda əmlak ala bilərmi?",
+      "Yabancı uyruklu biri Gürcistan'da mülk alabilir mi?",
+      "Can a foreign citizen buy property in Georgia?",
+      "შეუძლია თუ არა უცხო ქვეყნის მოქალაქეს ქონების შეძენა საქართველოში?",
+      "Может ли иностранный гражданин купить недвижимость в Грузии?",
+    ),
+    a1: t(
+      "Bəli — tam mülkiyyət hüququ ilə, gürcü vətəndaşı ilə eyni şərtlərlə. Yaşayış icazəsi, yerli şirkət və ya ortaq tələb olunmur. Məhdudiyyət yalnız kənd təsərrüfatı torpaqlarına aiddir; mənzillərə və qeyri-kənd təsərrüfatı sahələrinə yox.",
+      "Evet — tam mülkiyet hakkıyla, Gürcü vatandaşıyla aynı koşullarda. Oturma izni, yerel şirket veya ortak gerekmiyor. Kısıtlama yalnızca tarım arazileri için geçerli; daireler ve tarım dışı taşınmazlar için değil.",
+      "Yes — with full freehold ownership, on the same terms as a Georgian citizen. No residence permit, local company or partner is required. The restriction applies only to agricultural land, not to apartments or non-agricultural property.",
+      "დიახ — სრული საკუთრების უფლებით, იმავე პირობებით, რაც საქართველოს მოქალაქეს. ბინადრობის ნებართვა, ადგილობრივი კომპანია ან პარტნიორი საჭირო არ არის. შეზღუდვა მხოლოდ სასოფლო-სამეურნეო მიწას ეხება, არა ბინებს და არასასოფლო ქონებას.",
+      "Да — с полным правом собственности, на тех же условиях, что и у гражданина Грузии. Вид на жительство, местная компания или партнёр не нужны. Ограничение касается только сельскохозяйственной земли, но не квартир и не несельскохозяйственной недвижимости.",
+    ),
+    q2: t(
+      "Gürcüstana gəlmədən almaq mümkündürmü?",
+      "Gürcistan'a gelmeden satın almak mümkün mü?",
+      "Is it possible to buy without travelling to Georgia?",
+      "შესაძლებელია თუ არა შეძენა საქართველოში ჩამოსვლის გარეშე?",
+      "Можно ли купить, не приезжая в Грузию?",
+    ),
+    a2: t(
+      "Bəli. Adətən notarial etibarnamə ilə: sənəd sizin ölkənizdə notarius tərəfindən təsdiqlənir, apostil alır və Gürcüstanda tərcümə olunur. Qeydiyyat Ədliyyə Evində aparılır və bir neçə iş günü çəkir. Sənədləri biz hazırlayırıq, siz uçmursunuz.",
+      "Evet. Genellikle noter vekâletnamesiyle: belge kendi ülkenizde noterde onaylanır, apostil alır ve Gürcistan'da tercüme edilir. Tescil Adalet Evi'nde yapılır ve birkaç iş günü sürer. Belgeleri biz hazırlarız, sizin uçmanız gerekmez.",
+      "Yes. Usually by notarised power of attorney: the document is certified before a notary in your country, apostilled, and translated in Georgia. Registration happens at the Public Service Hall and takes a few working days. We prepare the paperwork; you do not need to fly.",
+      "დიახ. როგორც წესი, სანოტარო მინდობილობით: დოკუმენტი მოწმდება ნოტარიუსთან თქვენს ქვეყანაში, იღებს აპოსტილს და ითარგმნება საქართველოში. რეგისტრაცია იუსტიციის სახლში ხდება და რამდენიმე სამუშაო დღეს იღებს. დოკუმენტებს ჩვენ ვამზადებთ, თქვენ ჩამოფრენა არ გჭირდებათ.",
+      "Да. Обычно по нотариальной доверенности: документ заверяется у нотариуса в вашей стране, получает апостиль и переводится в Грузии. Регистрация проходит в Доме юстиции и занимает несколько рабочих дней. Документы готовим мы — прилетать не нужно.",
+    ),
+    q3: t(
+      "Alışda hansı vergilər var?",
+      "Alımda hangi vergiler var?",
+      "What taxes apply on purchase?",
+      "რა გადასახადები ახლავს შეძენას?",
+      "Какие налоги при покупке?",
+    ),
+    a3: t(
+      "Alışın özünə görə vergi yoxdur — Gürcüstanda əmlakın alınmasına köçürmə vergisi tətbiq edilmir. Yalnız reyestrin sabit qeydiyyat haqqı ödənilir. Sonrakı illik əmlak vergisi və icarə gəlirindən vergi sizin gəlirinizdən və statusunuzdan asılıdır — konkret rəqəmi sizin vəziyyətiniz üçün hesablayırıq.",
+      "Alımın kendisi için vergi yok — Gürcistan'da taşınmaz ediniminde devir vergisi uygulanmıyor. Yalnızca tapunun sabit tescil ücreti ödenir. Sonraki yıllık emlak vergisi ve kira geliri vergisi gelirinize ve statünüze bağlıdır — kesin rakamı sizin durumunuz için hesaplıyoruz.",
+      "None on the purchase itself — Georgia levies no transfer tax on acquiring property. Only the registry's fixed registration fee applies. Annual property tax and tax on rental income afterwards depend on your income and status, and we calculate the exact figure for your case.",
+      "თავად შეძენაზე გადასახადი არ არის — საქართველოში ქონების შეძენას გადაცემის გადასახადი არ ახლავს. იხდება მხოლოდ რეესტრის ფიქსირებული სარეგისტრაციო მოსაკრებელი. შემდგომი წლიური ქონების გადასახადი და გაქირავების შემოსავლის გადასახადი თქვენს შემოსავალსა და სტატუსზეა დამოკიდებული — ზუსტ ციფრს თქვენს შემთხვევაზე გამოვთვლით.",
+      "На саму покупку — нет: в Грузии не взимается налог на переход права собственности. Оплачивается только фиксированный регистрационный сбор реестра. Дальнейший ежегодный налог на имущество и налог с дохода от аренды зависят от вашего дохода и статуса — точную цифру считаем под ваш случай.",
+    ),
+    q4: t(
+      "Niyə sizin xidmətiniz alıcı üçün 0%-dir?",
+      "Neden hizmetiniz alıcı için %0?",
+      "Why is your service 0% for the buyer?",
+      "რატომ არის თქვენი მომსახურება მყიდველისთვის 0%?",
+      "Почему ваши услуги для покупателя 0%?",
+    ),
+    a4: t(
+      "Çünki komissiyanı developer ödəyir, siz yox. Mənzilin qiyməti bizim vasitəmizlə də, birbaşa satış ofisində də eynidir — üstəlik ödəniş yoxdur. Biz bazarı tanımağa, developeri yoxlamağa və sənədləri aparmağa görə ödəniş alırıq, sizdən isə heç nə.",
+      "Çünkü komisyonu geliştirici ödüyor, siz değil. Dairenin fiyatı bizim üzerimizden de, doğrudan satış ofisinden de aynı — üzerine ek ödeme yok. Biz pazarı tanımak, geliştiriciyi denetlemek ve evrakı yürütmek için ödeme alıyoruz; sizden hiçbir şey almıyoruz.",
+      "Because the developer pays the commission, not you. The price of the apartment is the same through us as it is at the developer's own sales office — there is nothing added. We are paid for knowing the market, checking the developer and carrying the paperwork; you pay us nothing.",
+      "იმიტომ, რომ საკომისიოს დეველოპერი იხდის და არა თქვენ. ბინის ფასი ჩვენთანაც იგივეა და პირდაპირ გაყიდვების ოფისშიც — ზედ არაფერი ემატება. ჩვენ გვიხდიან ბაზრის ცოდნაში, დეველოპერის გადამოწმებასა და დოკუმენტების წაყვანაში; თქვენგან — არაფერს.",
+      "Потому что комиссию платит застройщик, а не вы. Цена квартиры через нас такая же, как в отделе продаж застройщика — сверху ничего не добавляется. Нам платят за знание рынка, проверку застройщика и ведение документов; с вас — ничего.",
     ),
   },
 } as const;

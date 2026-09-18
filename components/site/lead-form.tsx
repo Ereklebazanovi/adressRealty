@@ -1,0 +1,256 @@
+"use client";
+
+import { useId, useState } from "react";
+import { usePathname } from "next/navigation";
+import { ArrowUpRight, Check } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
+import { useLocale } from "./locale-context";
+import { useSettings } from "./settings-context";
+import { dict } from "@/lib/dictionary";
+import type { LeadInput, LeadPlacement, LeadProject } from "@/lib/leads";
+import { cn } from "@/lib/utils";
+
+/**
+ * The call-back form.
+ *
+ * ## Why the site needs one at all
+ *
+ * Every route to the office was, until now, a WhatsApp link. That works for
+ * the audience it was built for and fails quietly for everyone else: a buyer
+ * at a desk, on a work machine, or unwilling to hand a WhatsApp identity to a
+ * company they have not met. Those visitors left without leaving a trace —
+ * they do not show up as a lost lead because they never became one.
+ *
+ * ## Why it posts rather than fires a beacon
+ *
+ * `useLeadCapture` deliberately ignores the response: a visitor already
+ * halfway to WhatsApp must not be delayed, and a lost record there is only a
+ * reporting gap. This is the opposite case. The conversation exists nowhere
+ * else, the visitor is waiting to be told it arrived, and a silent failure
+ * would be a lie told to their face. So it awaits the response and shows what
+ * actually happened.
+ *
+ * Two fields are required and the third is not. A form asking for an email
+ * as well would convert worse, and the broker's next action is a phone call.
+ */
+export function LeadForm({
+  placement,
+  project = null,
+  className,
+}: {
+  placement: LeadPlacement;
+  /** Attached on a project page, so the broker knows what the call is about. */
+  project?: LeadProject | null;
+  className?: string;
+}) {
+  const { t, locale } = useLocale();
+  const { wa } = useSettings();
+  const pathname = usePathname();
+  const fieldId = useId();
+
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [message, setMessage] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+  const [error, setError] = useState<string | null>(null);
+
+  const busy = state === "sending";
+
+  async function onSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+
+    // Checked here as well as at the endpoint, so the visitor is told what is
+    // missing without a round trip. The endpoint is what actually enforces it.
+    if (!name.trim() || !phone.trim()) {
+      setError(t(dict.form.errorRequired));
+      return;
+    }
+
+    setState("sending");
+    setError(null);
+
+    const payload: LeadInput = {
+      channel: "form",
+      placement,
+      locale,
+      path: pathname,
+      project,
+      name: name.trim(),
+      phone: phone.trim(),
+      message: message.trim() || null,
+    };
+
+    try {
+      const response = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      setState("sent");
+    } catch {
+      // No detail surfaced: the causes are a rejected write, a missing
+      // configuration and a dead connection, and none of them is the
+      // visitor's to act on. What they can act on is WhatsApp, which the
+      // error offers.
+      setState("idle");
+      setError(t(dict.form.errorFailed));
+    }
+  }
+
+  if (state === "sent") {
+    return (
+      <div className={cn("rounded-2xl border border-rule bg-surface p-8 sm:p-10", className)}>
+        <span className="inline-flex size-11 items-center justify-center rounded-full border border-brand-600/30 bg-brand-600/10 text-brand-600">
+          <Check className="size-5" />
+        </span>
+        <h3 className="mt-6 font-display text-[1.5rem] leading-tight font-medium text-petrol sm:text-[1.8rem]">
+          {t(dict.form.successTitle)}
+        </h3>
+        <p className="mt-4 max-w-md text-[0.9rem] leading-[1.7] text-petrol/75">
+          {t(dict.form.successBody)}
+        </p>
+        <a
+          href={wa(t(dict.contact.enquiry))}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-7 inline-flex items-center gap-2.5 text-[0.85rem] font-medium text-brand-700 transition-colors hover:text-brand-600"
+        >
+          <WhatsAppIcon className="size-4 shrink-0" />
+          {t(dict.header.whatsappConsult)}
+          <ArrowUpRight className="size-3.5" />
+        </a>
+      </div>
+    );
+  }
+
+  return (
+    <form
+      onSubmit={onSubmit}
+      noValidate
+      className={cn("rounded-2xl border border-rule bg-surface p-8 sm:p-10", className)}
+    >
+      <span className="eyebrow text-brand-600">{t(dict.form.eyebrow)}</span>
+      <h3 className="mt-5 font-display text-[1.5rem] leading-tight font-medium text-petrol sm:text-[1.9rem]">
+        {t(dict.form.title)}
+      </h3>
+      <p className="mt-4 max-w-md text-[0.9rem] leading-[1.7] text-petrol/75">
+        {t(dict.form.description)}
+      </p>
+
+      <div className="mt-8 grid gap-4 sm:grid-cols-2">
+        <Field
+          id={`${fieldId}-name`}
+          label={t(dict.form.name)}
+          value={name}
+          onChange={setName}
+          autoComplete="name"
+          disabled={busy}
+          required
+        />
+        <Field
+          id={`${fieldId}-phone`}
+          label={t(dict.form.phone)}
+          value={phone}
+          onChange={setPhone}
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          disabled={busy}
+          required
+        />
+      </div>
+
+      <div className="mt-4">
+        <label
+          htmlFor={`${fieldId}-message`}
+          className="eyebrow block text-[0.625rem] text-petrol/70"
+        >
+          {t(dict.form.message)}
+        </label>
+        <textarea
+          id={`${fieldId}-message`}
+          value={message}
+          onChange={(event) => setMessage(event.target.value)}
+          rows={3}
+          maxLength={2000}
+          disabled={busy}
+          placeholder={t(dict.form.messageHint)}
+          className="mt-2.5 w-full resize-y rounded-xl border border-rule bg-ivory px-4 py-3 text-[0.9rem] text-petrol transition-colors outline-none placeholder:text-petrol/40 focus:border-brand-600/50 disabled:opacity-60"
+        />
+      </div>
+
+      {error && (
+        <p role="alert" className="mt-5 text-[0.82rem] leading-relaxed text-brand-700">
+          {error}
+        </p>
+      )}
+
+      <div className="mt-7 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <button
+          type="submit"
+          disabled={busy}
+          className="inline-flex w-full items-center justify-center gap-3 rounded-xl bg-brand-600 px-8 py-4 text-[0.88rem] font-medium tracking-[0.02em] text-on-brand transition-colors duration-300 hover:bg-brand-700 disabled:opacity-70 sm:w-auto"
+        >
+          {busy ? t(dict.form.sending) : t(dict.form.submit)}
+        </button>
+
+        <p className="text-[0.74rem] leading-relaxed text-petrol/55">
+          {t(dict.form.note)}
+        </p>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * A labelled input.
+ *
+ * Local rather than shared with `components/admin/field.tsx`: that one carries
+ * the panel's hints, error slots and monospace numerics, and none of it
+ * belongs on a public form whose whole argument is that it asks for two
+ * things. Two components that look alike and answer to different briefs is
+ * the cheaper mistake here.
+ */
+function Field({
+  id,
+  label,
+  value,
+  onChange,
+  type = "text",
+  inputMode,
+  autoComplete,
+  disabled,
+  required,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  type?: string;
+  inputMode?: "tel" | "text";
+  autoComplete?: string;
+  disabled?: boolean;
+  required?: boolean;
+}) {
+  return (
+    <div>
+      <label htmlFor={id} className="eyebrow block text-[0.625rem] text-petrol/70">
+        {label}
+      </label>
+      <input
+        id={id}
+        type={type}
+        inputMode={inputMode}
+        autoComplete={autoComplete}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        disabled={disabled}
+        required={required}
+        maxLength={120}
+        className="mt-2.5 w-full rounded-xl border border-rule bg-ivory px-4 py-3 text-[0.9rem] text-petrol transition-colors outline-none focus:border-brand-600/50 disabled:opacity-60"
+      />
+    </div>
+  );
+}
