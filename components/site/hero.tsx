@@ -12,6 +12,8 @@ import { WordReveal } from "@/components/ui/word-reveal";
 import { SearchBar } from "./search-bar";
 import { useLocale } from "./locale-context";
 import { dict } from "@/lib/dictionary";
+import type { Locale } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 
 /**
  * Shown while the video buffers, and in place of it under reduced motion.
@@ -20,8 +22,36 @@ import { dict } from "@/lib/dictionary";
  */
 const POSTER = "/hero-poster.jpg";
 
+/**
+ * Headline measure, size, leading and tracking — per script, not per site.
+ *
+ * 67px of Georgian is not 67px of Latin. Mkhedruli has no capitals and no
+ * lowercase: every letter sits in one band with a tall x-height, and its
+ * average advance measured about 0.76em against roughly 0.5em for the Latin
+ * alphabet. At one shared size the Azerbaijani headline set three lines and
+ * the Georgian set four, half again as much ink, and the plate stopped being
+ * cinematic and became a wall.
+ *
+ * So each script is given the size that produces the same *weight on the
+ * page*, rather than the same number. Georgian also takes a wider measure and
+ * more leading — it carries ascenders and descenders that Latin caps do not —
+ * and no negative tracking, which closes its counters before it tightens the
+ * line. Cyrillic sits between the two.
+ *
+ * Written out as whole class strings on purpose: Tailwind v4 finds classes by
+ * scanning source text, so a composed `text-[${size}]` would produce nothing
+ * in the stylesheet.
+ */
+const HEADLINE: Record<Locale, string> = {
+  az: "max-w-4xl text-[2.05rem] leading-[1.12] tracking-[-0.014em] sm:text-[2.9rem] lg:text-[3.6rem]",
+  tr: "max-w-4xl text-[2.05rem] leading-[1.12] tracking-[-0.014em] sm:text-[2.9rem] lg:text-[3.6rem]",
+  en: "max-w-4xl text-[2.05rem] leading-[1.12] tracking-[-0.014em] sm:text-[2.9rem] lg:text-[3.6rem]",
+  ka: "max-w-5xl text-[1.7rem] leading-[1.24] tracking-normal sm:text-[2.4rem] lg:text-[2.95rem]",
+  ru: "max-w-4xl text-[1.95rem] leading-[1.16] tracking-[-0.008em] sm:text-[2.75rem] lg:text-[3.4rem]",
+};
+
 export function Hero() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
 
@@ -107,15 +137,28 @@ export function Hero() {
         </motion.div>
 
         {/*
-         * Monumental rather than uppercase. The reference sets its headlines
-         * in bold caps, but Georgian has no uppercase — text-transform would
-         * leave four locales shouting and one not. Weight, size and tight
-         * tracking carry the same architectural register in all five.
+         * Set in the display face, like every other headline on the site.
          *
-         * Leading opened from 1.02 to 1.08: at display size the tighter
-         * setting was welding the lines into a block.
+         * This was `font-sans font-bold` at 4.2rem — an adaptation of a
+         * reference that sets its headlines in bold caps, reached for because
+         * Georgian has no uppercase and `text-transform` would have left four
+         * locales shouting and one not. What it produced in Georgian was a
+         * four-line wall: 67px of bold Noto Sans, and the headline swallowed
+         * half the plate.
+         *
+         * The register the site actually speaks in is the one every other
+         * heading already uses — Bodoni on the project page, on the section
+         * labels, in the contact plate. The hero was the single exception.
+         * Weight 500 rather than 400 is the concession to the footage: a
+         * Didone's hairlines are thin, and this is white type over moving
+         * video rather than over paper.
          */}
-        <h1 className="mt-10 max-w-4xl font-sans text-[2.4rem] leading-[1.08] font-bold tracking-[-0.033em] text-balance text-white sm:mt-12 sm:text-[3.4rem] lg:text-[4.2rem]">
+        <h1
+          className={cn(
+            "mt-10 font-display font-medium text-balance text-white sm:mt-12",
+            HEADLINE[locale],
+          )}
+        >
           <WordReveal text={t(dict.hero.title)} immediate delay={0.3} />
         </h1>
 
