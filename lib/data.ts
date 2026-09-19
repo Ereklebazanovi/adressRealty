@@ -1,9 +1,39 @@
 import { dict } from "./dictionary";
 import type { Localized } from "./i18n";
 
-export type City = "tbilisi" | "batumi";
 export type ProjectStatus = "construction" | "completed";
-export type UnitType =
+
+/**
+ * A property of one apartment, shown as a chip on its card.
+ *
+ * Closed and translated, unlike the location and the apartment's own name.
+ * A chip is a word the whole portfolio shares and a visitor scans for, so it
+ * has to read the same on every card and exist in five languages; letting a
+ * broker type one would mean an untranslated word on a page in four of them.
+ * The names of the apartments carry everything specific.
+ */
+export type PlanBadge =
+  | "seaView"
+  | "cityView"
+  | "panoramic"
+  | "terrace"
+  | "balcony"
+  | "duplex"
+  | "privateGarden"
+  | "highFloor"
+  | "corner"
+  | "furnished"
+  | "installment"
+  | "smartHome";
+
+/**
+ * The five typology keys projects used to be built from.
+ *
+ * Not a type the model uses any more — a floor plan carries a name now. It
+ * survives as the domain of `legacyUnitTypeLabels`, which is how a document
+ * or a lead written before the change is still read correctly.
+ */
+export type LegacyUnitType =
   | "studio"
   | "oneBed"
   | "twoBed"
@@ -49,9 +79,28 @@ export type Handover = { year: number; quarter: number } | null;
  * `useSettings().gel(usd)`.
  */
 export type UnitPlan = {
-  type: UnitType;
+  /**
+   * What the broker calls this apartment.
+   *
+   * Five languages and free text, because the thing being named is not a
+   * member of a set: "Studio with a sea panorama", "Villa type B", "2+1 with
+   * a terrace". The five generic keys this replaced could not say any of
+   * that, and a project whose stock does not fit them - a villa scheme, a
+   * duplex, an apartment sold by its view - had to be described in the prose
+   * instead of in the price list.
+   */
+  name: Localized;
   areaSqm: number;
   priceFromUsd: number;
+  /**
+   * A real drawing, render or view, uploaded through the panel.
+   *
+   * Optional, and often empty for a while: a project is listed the week the
+   * agency gets the price list and the official drawings arrive later. The
+   * card says so rather than showing a placeholder that looks like a plan.
+   */
+  planImage: string;
+  badges: PlanBadge[];
 };
 
 export type Project = {
@@ -59,7 +108,16 @@ export type Project = {
   /** Brand names stay in Latin script across every locale. */
   name: string;
   developer: string;
-  city: City;
+  /**
+   * The city, town or resort, written by the broker in five languages.
+   *
+   * Free text rather than a key, so the portfolio can hold Telavi, Gudauri or
+   * a plot in Kakheti the day the agency takes it on. The filter's options
+   * are built from the values the published projects carry - see
+   * `lib/locations.ts` - so nothing has to be added in code for a new place
+   * to become a filterable one.
+   */
+  location: Localized;
   district: Localized;
   status: ProjectStatus;
   handover: Handover;
@@ -76,7 +134,6 @@ export type Project = {
   minAreaSqm: number;
   /** Kept as a display string so it always reads as an estimate. */
   roi: string;
-  unitTypes: UnitType[];
   highlight: Localized;
   /**
    * What the location map is asked to find — coordinates, a street address or
@@ -115,7 +172,7 @@ export const projects: Project[] = [
     slug: "next-address-batumi",
     name: "Next Address Batumi",
     developer: "Orbi Group",
-    city: "batumi",
+    location: l("Batumi", "Batum", "Batumi", "ბათუმი", "Батуми"),
     district: l(
       "Yeni Bulvar, sahil zolağı",
       "Yeni Bulvar, sahil şeridi",
@@ -150,15 +207,50 @@ export const projects: Project[] = [
       "34-этажная башня на первой линии: большинство квартир смотрит на море, на нижних уровнях бассейн, спа и фитнес. Проект продаётся вместе с управляющей компанией - искать отдельного оператора для краткосрочной аренды не нужно.",
     ),
     plans: [
-      { type: "studio", areaSqm: 38, priceFromUsd: 89_000 },
-      { type: "oneBed", areaSqm: 54, priceFromUsd: 121_000 },
-      { type: "twoBed", areaSqm: 78, priceFromUsd: 168_000 },
+      {
+        name: l(
+          "Dəniz panoramlı studiya",
+          "Deniz panoramalı stüdyo",
+          "Studio with a sea panorama",
+          "სტუდიო ზღვის პანორამით",
+          "Студия с панорамой моря",
+        ),
+        areaSqm: 38,
+        priceFromUsd: 89_000,
+        planImage: "",
+        badges: ["seaView", "panoramic", "installment"],
+      },
+      {
+        name: l(
+          "1+1 balkonla",
+          "1+1 balkonlu",
+          "1+1 with a balcony",
+          "1+1 აივნით",
+          "1+1 с балконом",
+        ),
+        areaSqm: 54,
+        priceFromUsd: 121_000,
+        planImage: "",
+        badges: ["seaView", "balcony", "installment"],
+      },
+      {
+        name: l(
+          "2+1 künc mənzil",
+          "2+1 köşe daire",
+          "2+1 corner apartment",
+          "2+1 კუთხის ბინა",
+          "2+1 угловая квартира",
+        ),
+        areaSqm: 78,
+        priceFromUsd: 168_000,
+        planImage: "",
+        badges: ["seaView", "corner", "panoramic"],
+      },
     ],
     priceUsd: 89_000,
     pricePerSqmUsd: 1_450,
     minAreaSqm: 38,
     roi: "~12%",
-    unitTypes: ["studio", "oneBed", "twoBed"],
     highlight: l(
       "Dənizlə birinci xətt · idarəetmə şirkəti · zəmanətli doluluq",
       "Denize sıfır · yönetim şirketi · garantili doluluk",
@@ -171,7 +263,7 @@ export const projects: Project[] = [
     slug: "krtsanisi-luxury-residence",
     name: "Krtsanisi Luxury Residence",
     developer: "Lisi Development",
-    city: "tbilisi",
+    location: l("Tbilisi", "Tiflis", "Tbilisi", "თბილისი", "Тбилиси"),
     district: l("Krtsanisi", "Krtsanisi", "Krtsanisi", "კრწანისი", "Крцаниси"),
     status: "construction",
     handover: { year: 2026, quarter: 3 },
@@ -199,15 +291,50 @@ export const projects: Project[] = [
       "Малоэтажный клубный дом на закрытой территории в дипломатическом районе. В каждом блоке немного квартир, а на нижних этажах - частные дворы. Пятнадцать минут до центра, но без уличного шума.",
     ),
     plans: [
-      { type: "twoBed", areaSqm: 92, priceFromUsd: 165_000 },
-      { type: "threeBed", areaSqm: 128, priceFromUsd: 232_000 },
-      { type: "penthouse", areaSqm: 186, priceFromUsd: 358_000 },
+      {
+        name: l(
+          "2+1 şəxsi həyətlə",
+          "2+1 özel bahçeli",
+          "2+1 with a private garden",
+          "2+1 კერძო ეზოთი",
+          "2+1 с собственным двором",
+        ),
+        areaSqm: 92,
+        priceFromUsd: 165_000,
+        planImage: "",
+        badges: ["privateGarden", "terrace"],
+      },
+      {
+        name: l(
+          "3+1 terasa ilə",
+          "3+1 teraslı",
+          "3+1 with a terrace",
+          "3+1 ტერასით",
+          "3+1 с террасой",
+        ),
+        areaSqm: 128,
+        priceFromUsd: 232_000,
+        planImage: "",
+        badges: ["terrace", "cityView"],
+      },
+      {
+        name: l(
+          "Dupleks pentxaus",
+          "Dubleks çatı katı",
+          "Duplex penthouse",
+          "დუპლექსი პენტჰაუსი",
+          "Дуплекс-пентхаус",
+        ),
+        areaSqm: 186,
+        priceFromUsd: 358_000,
+        planImage: "",
+        badges: ["duplex", "terrace", "cityView", "highFloor"],
+      },
     ],
     priceUsd: 165_000,
     pricePerSqmUsd: 1_890,
     minAreaSqm: 92,
     roi: "~9.5%",
-    unitTypes: ["twoBed", "threeBed", "penthouse"],
     highlight: l(
       "Qapalı ərazi · şəxsi həyət · diplomatik rayon",
       "Kapalı site · özel bahçe · diplomatik bölge",
@@ -220,7 +347,7 @@ export const projects: Project[] = [
     slug: "vake-signature",
     name: "Vake Signature",
     developer: "Archi",
-    city: "tbilisi",
+    location: l("Tbilisi", "Tiflis", "Tbilisi", "თბილისი", "Тбилиси"),
     district: l(
       "Vake, Çavçavadze prospekti",
       "Vake, Chavchavadze Caddesi",
@@ -254,15 +381,50 @@ export const projects: Project[] = [
       "Сданный дом в сердце самого дорогого района Тбилиси. Квартиры можно взять как в белом каркасе, так и с полным ремонтом, а инфраструктура уже работает - ждать заселения не нужно.",
     ),
     plans: [
-      { type: "oneBed", areaSqm: 68, priceFromUsd: 210_000 },
-      { type: "twoBed", areaSqm: 96, priceFromUsd: 289_000 },
-      { type: "threeBed", areaSqm: 134, priceFromUsd: 398_000 },
+      {
+        name: l(
+          "1+1 tam təmirli",
+          "1+1 tam yapılı",
+          "1+1, fully fitted",
+          "1+1 სრული რემონტით",
+          "1+1 с полной отделкой",
+        ),
+        areaSqm: 68,
+        priceFromUsd: 210_000,
+        planImage: "",
+        badges: ["furnished", "cityView"],
+      },
+      {
+        name: l(
+          "2+1 panoram şüşələnmə ilə",
+          "2+1 panoramik cepheli",
+          "2+1 with panoramic glazing",
+          "2+1 პანორამული მინით",
+          "2+1 с панорамным остеклением",
+        ),
+        areaSqm: 96,
+        priceFromUsd: 289_000,
+        planImage: "",
+        badges: ["panoramic", "cityView", "smartHome"],
+      },
+      {
+        name: l(
+          "3+1 yuxarı mərtəbədə",
+          "3+1 üst katta",
+          "3+1 on an upper floor",
+          "3+1 ზედა სართულზე",
+          "3+1 на верхнем этаже",
+        ),
+        areaSqm: 134,
+        priceFromUsd: 398_000,
+        planImage: "",
+        badges: ["highFloor", "terrace", "smartHome"],
+      },
     ],
     priceUsd: 210_000,
     pricePerSqmUsd: 2_350,
     minAreaSqm: 68,
     roi: "~8%",
-    unitTypes: ["oneBed", "twoBed", "threeBed"],
     highlight: l(
       "Ağ karkas və tam təmir · hazır infrastruktur",
       "Kaba inşaat ve tam tadilat seçeneği · hazır altyapı",
@@ -275,7 +437,7 @@ export const projects: Project[] = [
     slug: "batumi-marine-residence",
     name: "Batumi Marine Residence",
     developer: "Axis",
-    city: "batumi",
+    location: l("Batumi", "Batum", "Batumi", "ბათუმი", "Батуми"),
     district: l(
       "Köhnə Bulvar",
       "Eski Bulvar",
@@ -309,14 +471,37 @@ export const projects: Project[] = [
       "Проект, построенный вокруг компактных форматов: студии и однокомнатные дают лучшую загрузку в краткосрочной аренде. Триста метров до бульвара, а терраса на крыше открыта круглый год.",
     ),
     plans: [
-      { type: "studio", areaSqm: 29, priceFromUsd: 72_000 },
-      { type: "oneBed", areaSqm: 46, priceFromUsd: 104_000 },
+      {
+        name: l(
+          "Kompakt studiya, icarə üçün",
+          "Kiralık için kompakt stüdyo",
+          "Compact studio, built to let",
+          "კომპაქტური სტუდიო გასაქირავებლად",
+          "Компактная студия под аренду",
+        ),
+        areaSqm: 29,
+        priceFromUsd: 72_000,
+        planImage: "",
+        badges: ["furnished", "installment"],
+      },
+      {
+        name: l(
+          "1+1 dəniz mənzərəsi ilə",
+          "1+1 deniz manzaralı",
+          "1+1 with a sea view",
+          "1+1 ზღვის ხედით",
+          "1+1 с видом на море",
+        ),
+        areaSqm: 46,
+        priceFromUsd: 104_000,
+        planImage: "",
+        badges: ["seaView", "balcony", "installment"],
+      },
     ],
     priceUsd: 72_000,
     pricePerSqmUsd: 1_290,
     minAreaSqm: 29,
     roi: "~13%",
-    unitTypes: ["studio", "oneBed"],
     highlight: l(
       "Qısamüddətli icarə üçün optimal · bulvara 300 m · hovuz və SPA",
       "Kısa dönem kiralama için ideal · bulvara 300 m · havuz ve SPA",
@@ -329,7 +514,7 @@ export const projects: Project[] = [
     slug: "saburtalo-park-avenue",
     name: "Saburtalo Park Avenue",
     developer: "M2",
-    city: "tbilisi",
+    location: l("Tbilisi", "Tiflis", "Tbilisi", "თბილისი", "Тбилиси"),
     district: l(
       "Saburtalo, Vaja-Pşavela",
       "Saburtalo, Vaja-Pshavela",
@@ -363,15 +548,50 @@ export const projects: Project[] = [
       "В центре делового района, в пешей доступности от метро. Это самый стабильный сегмент для долгосрочной аренды: вокруг офисы, университеты и клиники, поэтому арендатор находится быстро.",
     ),
     plans: [
-      { type: "oneBed", areaSqm: 54, priceFromUsd: 118_000 },
-      { type: "twoBed", areaSqm: 76, priceFromUsd: 159_000 },
-      { type: "threeBed", areaSqm: 104, priceFromUsd: 214_000 },
+      {
+        name: l(
+          "1+1 parka baxan",
+          "1+1 parka bakan",
+          "1+1 facing the park",
+          "1+1 პარკის ხედით",
+          "1+1 с видом на парк",
+        ),
+        areaSqm: 54,
+        priceFromUsd: 118_000,
+        planImage: "",
+        badges: ["balcony", "installment"],
+      },
+      {
+        name: l(
+          "2+1 ailə üçün",
+          "2+1 aile için",
+          "2+1 for a family",
+          "2+1 ოჯახისთვის",
+          "2+1 для семьи",
+        ),
+        areaSqm: 76,
+        priceFromUsd: 159_000,
+        planImage: "",
+        badges: ["balcony", "cityView", "installment"],
+      },
+      {
+        name: l(
+          "3+1 künc mənzil",
+          "3+1 köşe daire",
+          "3+1 corner apartment",
+          "3+1 კუთხის ბინა",
+          "3+1 угловая квартира",
+        ),
+        areaSqm: 104,
+        priceFromUsd: 214_000,
+        planImage: "",
+        badges: ["corner", "cityView", "highFloor"],
+      },
     ],
     priceUsd: 118_000,
     pricePerSqmUsd: 1_620,
     minAreaSqm: 54,
     roi: "~10%",
-    unitTypes: ["oneBed", "twoBed", "threeBed"],
     highlight: l(
       "Metroya yaxın · biznes rayonu · yeraltı parkinq",
       "Metroya yakın · iş merkezi bölgesi · yeraltı otopark",
@@ -384,7 +604,7 @@ export const projects: Project[] = [
     slug: "lisi-lake-villas",
     name: "Lisi Lake Villas",
     developer: "Dirsi",
-    city: "tbilisi",
+    location: l("Tbilisi", "Tiflis", "Tbilisi", "თბილისი", "Тбилиси"),
     district: l("Lisi gölü", "Lisi Gölü", "Lisi Lake", "ლისის ტბა", "Озеро Лиси"),
     status: "completed",
     handover: null,
@@ -412,14 +632,37 @@ export const projects: Project[] = [
       "Отдельно стоящие виллы в закрытом сообществе у озера. У каждого дома свой участок и панорамный вид на город. Это сегмент для жизни и сохранения капитала, а не для арендной доходности.",
     ),
     plans: [
-      { type: "threeBed", areaSqm: 165, priceFromUsd: 340_000 },
-      { type: "penthouse", areaSqm: 240, priceFromUsd: 495_000 },
+      {
+        name: l(
+          "Villa, tip A",
+          "Villa, tip A",
+          "Villa, type A",
+          "ვილა, ტიპი A",
+          "Вилла, тип A",
+        ),
+        areaSqm: 165,
+        priceFromUsd: 340_000,
+        planImage: "",
+        badges: ["privateGarden", "cityView", "terrace"],
+      },
+      {
+        name: l(
+          "Villa, tip B - göl mənzərəsi",
+          "Villa, tip B - göl manzaralı",
+          "Villa, type B, facing the lake",
+          "ვილა, ტიპი B - ტბის ხედით",
+          "Вилла, тип B, с видом на озеро",
+        ),
+        areaSqm: 240,
+        priceFromUsd: 495_000,
+        planImage: "",
+        badges: ["privateGarden", "panoramic", "duplex", "terrace"],
+      },
     ],
     priceUsd: 340_000,
     pricePerSqmUsd: 2_100,
     minAreaSqm: 165,
     roi: "~7.5%",
-    unitTypes: ["threeBed", "penthouse"],
     highlight: l(
       "Şəxsi torpaq sahəsi · panoram mənzərə · qapalı icma",
       "Özel arsa · panoramik manzara · kapalı topluluk",
@@ -441,111 +684,59 @@ export const projects: Project[] = [
  */
 
 /* -------------------------------------------------------------------------
-   Schematic floor plans.
+   Shared label lookups.
 
-   Rooms are laid out on a 100 x 70 grid and drawn as SVG, so a layout is one
-   small data structure instead of an image. They convey proportion only —
-   the developer's official drawings replace them per project.
+   What is left here is the closed sets only: statuses, amenities, photo
+   kinds and the badges on an apartment. Locations and the names of the
+   apartments themselves are not among them any more — those are written per
+   project, in five languages, by the person who has the price list.
    ------------------------------------------------------------------------- */
-
-export type RoomKey =
-  | "living"
-  | "kitchen"
-  | "master"
-  | "bedroom"
-  | "bath"
-  | "hall"
-  | "balcony"
-  | "terrace";
-
-export type PlanRoom = {
-  key: RoomKey;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-};
-
-export const PLAN_GRID = { width: 100, height: 70 } as const;
-
-export const planLayouts: Record<UnitType, PlanRoom[]> = {
-  studio: [
-    { key: "hall", x: 0, y: 0, w: 24, h: 24 },
-    { key: "bath", x: 0, y: 24, w: 24, h: 24 },
-    { key: "living", x: 24, y: 0, w: 76, h: 48 },
-    { key: "balcony", x: 0, y: 48, w: 100, h: 22 },
-  ],
-  oneBed: [
-    { key: "hall", x: 0, y: 0, w: 22, h: 20 },
-    { key: "bath", x: 0, y: 20, w: 22, h: 28 },
-    { key: "kitchen", x: 22, y: 0, w: 30, h: 28 },
-    { key: "living", x: 52, y: 0, w: 48, h: 28 },
-    { key: "bedroom", x: 22, y: 28, w: 78, h: 20 },
-    { key: "balcony", x: 0, y: 48, w: 100, h: 22 },
-  ],
-  twoBed: [
-    { key: "hall", x: 0, y: 0, w: 20, h: 24 },
-    { key: "bath", x: 0, y: 24, w: 20, h: 24 },
-    { key: "kitchen", x: 20, y: 0, w: 28, h: 24 },
-    { key: "living", x: 48, y: 0, w: 52, h: 24 },
-    { key: "master", x: 20, y: 24, w: 40, h: 24 },
-    { key: "bedroom", x: 60, y: 24, w: 40, h: 24 },
-    { key: "balcony", x: 0, y: 48, w: 100, h: 22 },
-  ],
-  threeBed: [
-    { key: "hall", x: 0, y: 0, w: 20, h: 24 },
-    { key: "bath", x: 0, y: 24, w: 20, h: 24 },
-    { key: "kitchen", x: 20, y: 0, w: 26, h: 24 },
-    { key: "living", x: 46, y: 0, w: 54, h: 24 },
-    { key: "master", x: 20, y: 24, w: 28, h: 24 },
-    { key: "bedroom", x: 48, y: 24, w: 26, h: 24 },
-    { key: "bedroom", x: 74, y: 24, w: 26, h: 24 },
-    { key: "balcony", x: 0, y: 48, w: 100, h: 22 },
-  ],
-  penthouse: [
-    { key: "hall", x: 0, y: 0, w: 18, h: 22 },
-    { key: "bath", x: 0, y: 22, w: 18, h: 22 },
-    { key: "kitchen", x: 18, y: 0, w: 26, h: 22 },
-    { key: "living", x: 44, y: 0, w: 56, h: 22 },
-    { key: "master", x: 18, y: 22, w: 30, h: 22 },
-    { key: "bedroom", x: 48, y: 22, w: 26, h: 22 },
-    { key: "bedroom", x: 74, y: 22, w: 26, h: 22 },
-    { key: "terrace", x: 0, y: 44, w: 100, h: 26 },
-  ],
-};
-
-/* -------------------------------------------------------------------------
-   Shared label lookups. Cities, statuses and unit types repeat across
-   projects, so they are translated once here instead of per project.
-   ------------------------------------------------------------------------- */
-
-export const cityLabels: Record<City, Localized> = {
-  tbilisi: dict.cities.tbilisi,
-  batumi: dict.cities.batumi,
-};
 
 export const statusLabels: Record<ProjectStatus, Localized> = {
   construction: dict.statuses.construction,
   completed: dict.statuses.completed,
 };
 
-export const unitTypeLabels: Record<UnitType, Localized> = {
-  studio: dict.unitTypes.studio,
-  oneBed: dict.unitTypes.oneBed,
-  twoBed: dict.unitTypes.twoBed,
-  threeBed: dict.unitTypes.threeBed,
-  penthouse: dict.unitTypes.penthouse,
+export const planBadgeLabels: Record<PlanBadge, Localized> = {
+  seaView: dict.planBadges.seaView,
+  cityView: dict.planBadges.cityView,
+  panoramic: dict.planBadges.panoramic,
+  terrace: dict.planBadges.terrace,
+  balcony: dict.planBadges.balcony,
+  duplex: dict.planBadges.duplex,
+  privateGarden: dict.planBadges.privateGarden,
+  highFloor: dict.planBadges.highFloor,
+  corner: dict.planBadges.corner,
+  furnished: dict.planBadges.furnished,
+  installment: dict.planBadges.installment,
+  smartHome: dict.planBadges.smartHome,
 };
 
-export const roomLabels: Record<RoomKey, Localized> = {
-  living: dict.rooms.living,
-  kitchen: dict.rooms.kitchen,
-  master: dict.rooms.master,
-  bedroom: dict.rooms.bedroom,
-  bath: dict.rooms.bath,
-  hall: dict.rooms.hall,
-  balcony: dict.rooms.balcony,
-  terrace: dict.rooms.terrace,
+/* -------------------------------------------------------------------------
+   Migration lookups.
+
+   Neither of these is read to render a page. They exist because documents
+   written before locations and plan names became free text are still in
+   Firestore, and because leads recorded then are still in the pipeline. A
+   project holding `city: "batumi"` opens in the editor as a real location
+   named in five languages, and a lead holding `unit.type: "oneBed"` still
+   reads as "1+1" in the panel.
+
+   Both can go once every project has been saved from the panel once and the
+   old leads have been worked. See `parseProjectDoc`.
+   ------------------------------------------------------------------------- */
+
+export const legacyCityLabels: Record<string, Localized> = {
+  tbilisi: dict.legacyCities.tbilisi,
+  batumi: dict.legacyCities.batumi,
+};
+
+export const legacyUnitTypeLabels: Record<LegacyUnitType, Localized> = {
+  studio: dict.legacyUnitTypes.studio,
+  oneBed: dict.legacyUnitTypes.oneBed,
+  twoBed: dict.legacyUnitTypes.twoBed,
+  threeBed: dict.legacyUnitTypes.threeBed,
+  penthouse: dict.legacyUnitTypes.penthouse,
 };
 
 export const amenityLabels: Record<Amenity, Localized> = {
@@ -578,15 +769,21 @@ export type FilterOption<T extends string> = {
   label: Localized;
 };
 
-export type CityValue = "all" | City;
 export type StatusValue = "all" | ProjectStatus;
 export type PriceValue = "all" | "under-100" | "100-200" | "over-200";
 
-export const cityOptions: FilterOption<CityValue>[] = [
-  { value: "all", label: dict.filters.anyCity },
-  { value: "tbilisi", label: dict.cities.tbilisi },
-  { value: "batumi", label: dict.cities.batumi },
-];
+/**
+ * The first row of the location dropdown.
+ *
+ * The only part of that control written in code. Everything under it is
+ * assembled from the portfolio at render time by `locationOptionsOf` — which
+ * is the whole point: a project in Telavi puts Telavi in the filter, and no
+ * one has to deploy for it.
+ */
+export const anyLocationOption: FilterOption<"all"> = {
+  value: "all",
+  label: dict.filters.anyLocation,
+};
 
 export const statusOptions: FilterOption<StatusValue>[] = [
   { value: "all", label: dict.filters.anyStatus },

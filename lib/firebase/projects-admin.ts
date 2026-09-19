@@ -22,6 +22,7 @@ import {
   parseProjectDoc,
   type ProjectDoc,
 } from "../projects";
+import { locationOptionsOf, type LocationOption } from "../locations";
 
 /**
  * Projects, from the admin panel's side.
@@ -85,6 +86,28 @@ export async function readProject(slug: string): Promise<ProjectDoc | null> {
 export async function slugExists(slug: string) {
   const snapshot = await getDoc(projectRef(slug));
   return snapshot.exists();
+}
+
+/**
+ * The locations the portfolio already uses, for the editor's suggestions.
+ *
+ * This is what stops "zero hardcoding" from turning into a portfolio where
+ * one project is in "Batumi", the next in "batumi " and the third in
+ * "ბათუმი" — three rows in the visitor's filter for one city. Choosing a
+ * suggestion copies the whole five-language name across, so the second
+ * project in a place is spelled exactly like the first in every language.
+ *
+ * Drafts are included on purpose: a broker who entered Telavi yesterday and
+ * has not finished that project should still be offered Telavi today.
+ *
+ * A single read rather than a subscription — the list is needed once, when
+ * the form opens, and a live one would move the dropdown under the cursor.
+ */
+export async function readProjectLocations(): Promise<LocationOption[]> {
+  const snapshot = await getDocs(projectsRef());
+  return locationOptionsOf(
+    snapshot.docs.map((entry) => parseProjectDoc(entry.id, entry.data())),
+  );
 }
 
 /**

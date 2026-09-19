@@ -1,6 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
+import { locales, localeMeta, type Locale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /**
@@ -120,6 +121,47 @@ export function ChipToggles({
           {hint}
         </p>
       )}
+    </div>
+  );
+}
+
+/**
+ * A bare five-language switcher, for a panel heading.
+ *
+ * The content panel has its own richer strip with a filled/total count per
+ * language. This one exists for the apartments panel, which sits above that
+ * strip and edits localized names too: sending the broker down the page to
+ * change language and back up to type is not a workflow. Both drive the same
+ * piece of state, so the two always agree.
+ */
+export function LocaleSwitch({
+  active,
+  onChange,
+  disabled = false,
+}: {
+  active: Locale;
+  onChange: (locale: Locale) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1">
+      {locales.map((locale) => (
+        <button
+          key={locale}
+          type="button"
+          onClick={() => onChange(locale)}
+          disabled={disabled}
+          aria-pressed={locale === active}
+          className={cn(
+            "rounded-lg border px-2.5 py-1 text-[0.7rem] tracking-[0.06em] transition-colors duration-300 disabled:opacity-50",
+            locale === active
+              ? "border-brand-600/45 bg-brand-600/10 text-brand-700"
+              : "border-rule text-petrol/55 hover:border-petrol/30 hover:text-petrol/85",
+          )}
+        >
+          {localeMeta[locale].label}
+        </button>
+      ))}
     </div>
   );
 }

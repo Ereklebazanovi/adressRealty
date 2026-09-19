@@ -72,16 +72,22 @@ function toProject(value: unknown): LeadProject | null {
   const slug = toText(raw.slug);
   const name = toText(raw.name);
   if (!slug || !name) return null;
-  return { slug, name, city: toText(raw.city) ?? "" };
+  // `city` is what a lead recorded before locations became free text holds.
+  return {
+    slug,
+    name,
+    location: toText(raw.location) ?? toText(raw.city) ?? "",
+  };
 }
 
 function toUnit(value: unknown): LeadUnit | null {
   if (!value || typeof value !== "object") return null;
   const raw = value as Record<string, unknown>;
-  const type = toText(raw.type);
-  if (!type) return null;
+  // `type` is the legacy key — "oneBed" and the rest. The table translates it.
+  const name = toText(raw.name) ?? toText(raw.type);
+  if (!name) return null;
   return {
-    type,
+    name,
     areaSqm: typeof raw.areaSqm === "number" ? raw.areaSqm : 0,
     priceFromUsd: typeof raw.priceFromUsd === "number" ? raw.priceFromUsd : 0,
   };

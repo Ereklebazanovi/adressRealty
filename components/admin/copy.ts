@@ -1,14 +1,14 @@
 import {
   amenityLabels,
-  cityLabels,
   imageKindLabels,
+  legacyUnitTypeLabels,
+  planBadgeLabels,
   statusLabels,
-  unitTypeLabels,
   type Amenity,
-  type City,
   type ImageKind,
+  type LegacyUnitType,
+  type PlanBadge,
   type ProjectStatus,
-  type UnitType,
 } from "@/lib/data";
 import { localeMeta, pick, type Locale } from "@/lib/i18n";
 import type { LeadChannel, LeadPlacement, LeadStatus } from "@/lib/leads";
@@ -110,7 +110,7 @@ export const ui = {
     "საიტი ახლა ამ კოლექციიდან იკითხება. lib/data.ts დარჩა fallback-ად: თუ წაკითხვა ჩავარდა ან კოლექცია ცარიელია, საიტი repo-ს პროექტებს აჩვენებს.",
 
   colName: "პროექტი",
-  colCity: "ქალაქი",
+  colLocation: "ლოკაცია",
   colPlans: "ბინები",
   colLanguages: "ენები",
   colUpdated: "განახლდა",
@@ -118,7 +118,7 @@ export const ui = {
   projectIdentity: "იდენტობა",
   projectFacts: "ფაქტები",
   projectContent: "ტექსტები",
-  projectPlansHeading: "ბინების ტიპოლოგია",
+  projectPlansHeading: "ბინები და გეგმარებები",
   projectAmenities: "ინფრასტრუქტურა",
   projectGallery: "გალერეა",
 
@@ -133,7 +133,11 @@ export const ui = {
   fieldName: "სახელი",
   fieldNameHint: "ლათინურად ყველა ენაზე - ბრენდის სახელი არ ითარგმნება.",
   fieldDeveloper: "დეველოპერი",
-  fieldCity: "ქალაქი",
+  fieldLocation: "ლოკაცია (აზერბაიჯანულად)",
+  fieldLocationHint:
+    "ქალაქი, დაბა ან კურორტი - თბილისი, ბათუმი, თელავი, ყაზბეგი, რაც გნებავთ. სიაში არჩევა ავსებს ხუთივე ენას; ახალი ლოკაციის დანარჩენი ენები „ტექსტებში“ იწერება.",
+  fieldLocationExisting: "უკვე გამოყენებული ლოკაციები",
+  fieldLocationNew: "ახალი ლოკაცია",
   fieldStatus: "სტატუსი",
   fieldFloors: "სართული",
   fieldHandover: "ჩაბარება",
@@ -150,11 +154,18 @@ export const ui = {
     "კოორდინატები, მისამართი ან Plus Code - ისე, როგორც Google Maps-ში ჩაწერდით. ცარიელი = რუკა უბანს აჩვენებს და გვერდი ამას ღიად წერს.",
   fieldImage: "მთავარი სურათი (URL)",
 
-  planType: "ტიპი",
+  planName: "ბინის სახელი",
+  planNameHint:
+    "რასაც თქვენ არქმევთ: „სტუდიო ზღვის პანორამით“, „ვილა ტიპი B“, „2+1 ტერასით“.",
   planArea: "ფართობი (m²)",
   planPrice: "ფასიდან (USD)",
-  planAdd: "ბინის ტიპის დამატება",
-  planEmpty: "ბინის ტიპები ჯერ არ არის.",
+  planImage: "ნახაზი ან რენდერი",
+  planBadges: "მახასიათებლები",
+  planAdd: "ბინის დამატება",
+  planEmpty: "ბინები ჯერ არ არის.",
+  planNumber: "ბინა",
+  planLocaleNote:
+    "სახელები ენაზეა მიბმული. აირჩიეთ ენა და შეავსეთ ყველა ბინა, მერე გადადით შემდეგზე - აზერბაიჯანული სავალდებულოა.",
 
   galleryAdd: "სურათის დამატება",
   galleryEmpty: "გალერეა ცარიელია.",
@@ -178,10 +189,10 @@ export const ui = {
   amenityNone: "ჯერ არჩეული არ არის.",
 
   derivedHeading: "გამოითვლება ავტომატურად",
-  derivedFromPlans: "ბინების ტიპოლოგიიდან",
+  derivedFromPlans: "ბინებიდან",
   derivedPrice: "საწყისი ფასი",
   derivedMinArea: "მინ. ფართობი",
-  derivedTypes: "ტიპები",
+  derivedTypes: "ბინები",
 
   remove: "წაშლა",
   deleteProject: "პროექტის წაშლა",
@@ -281,16 +292,17 @@ export function placementLabel(placement: string) {
 }
 
 /**
- * "oneBed" -> "1+1".
+ * What one apartment is called, in the leads table.
  *
- * Reuses the site's own typology labels so the panel and the page can never
- * disagree about what a layout is called. The stored `type` is a plain string
- * — the lead boundary keeps descriptive fields forgiving — so an unrecognised
- * value is shown verbatim instead of blanking the cell.
+ * Almost always passes its argument straight through: the stored value is the
+ * name the broker wrote, already resolved for the visitor's language. The
+ * lookup is for the leads recorded before that was true, which hold one of
+ * the five old typology keys — "oneBed" reads as "1+1" rather than as
+ * "oneBed", which is what keeps the pipeline's history legible.
  */
-export function unitLabel(type: string) {
-  const field = unitTypeLabels[type as UnitType];
-  return field ? pick(field, ADMIN_LOCALE) : type;
+export function unitLabel(name: string) {
+  const legacy = legacyUnitTypeLabels[name as LegacyUnitType];
+  return legacy ? pick(legacy, ADMIN_LOCALE) : name;
 }
 
 /**
@@ -299,11 +311,6 @@ export function unitLabel(type: string) {
  * Reusing `lib/data.ts`'s records rather than retyping the words means the
  * editor cannot end up calling a thing something the site does not.
  */
-export function cityLabel(city: string) {
-  const field = cityLabels[city as City];
-  return field ? pick(field, ADMIN_LOCALE) : city;
-}
-
 export function statusLabel(status: string) {
   const field = statusLabels[status as ProjectStatus];
   return field ? pick(field, ADMIN_LOCALE) : status;
@@ -317,6 +324,11 @@ export function amenityLabel(amenity: string) {
 export function imageKindLabel(kind: string) {
   const field = imageKindLabels[kind as ImageKind];
   return field ? pick(field, ADMIN_LOCALE) : kind;
+}
+
+export function planBadgeLabel(badge: string) {
+  const field = planBadgeLabels[badge as PlanBadge];
+  return field ? pick(field, ADMIN_LOCALE) : badge;
 }
 
 /** "Azərbaycan", "Türkçe" — a language named in its own words. */

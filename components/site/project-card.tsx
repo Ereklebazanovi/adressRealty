@@ -13,25 +13,23 @@ import { dict, fill } from "@/lib/dictionary";
 import { formatHandover } from "@/lib/i18n";
 import { leadProjectOf } from "@/lib/leads";
 import { formatAmount } from "@/lib/utils";
-import {
-  cityLabels,
-  statusLabels,
-  unitTypeLabels,
-  type Project,
-} from "@/lib/data";
+import { statusLabels, type Project } from "@/lib/data";
+
+/** Layout names are broker-written, so the card shows a few and counts the rest. */
+const LAYOUTS_SHOWN = 3;
 
 export function ProjectCard({ project }: { project: Project }) {
   const { t, locale } = useLocale();
   const captureLead = useLeadCapture();
   const { wa, gel } = useSettings();
 
-  const city = t(cityLabels[project.city]);
+  const location = t(project.location);
   const detailHref = `/${locale}/projects/${project.slug}`;
 
   // Unencoded, so the stored lead reads as the sentence the broker receives.
   const enquiryText = fill(t(dict.card.enquiry), {
     project: project.name,
-    city,
+    location,
   });
   const enquiry = wa(enquiryText);
 
@@ -94,7 +92,7 @@ export function ProjectCard({ project }: { project: Project }) {
           </Link>
         </h3>
         <p className="mt-2 text-[0.8rem] text-petrol/70">
-          {city} · {t(project.district)}
+          {location} · {t(project.district)}
         </p>
 
         <p className="mt-5 text-[0.82rem] leading-relaxed text-petrol/75">
@@ -119,10 +117,19 @@ export function ProjectCard({ project }: { project: Project }) {
             <span className="text-petrol/70"> / {t(dict.card.roiPeriod)}</span>
           </Row>
           <Row label={t(dict.detail.handoverLabel)}>{handover}</Row>
+          {/*
+             Three names and a count, not the whole list. These used to be
+             five short typology words that always fitted; they are sentences
+             now ("Studio with a sea panorama"), and a villa scheme with eight
+             of them would turn one spec row into a paragraph.
+           */}
           <Row label={t(dict.card.layouts)}>
-            {project.unitTypes
-              .map((type) => t(unitTypeLabels[type]))
+            {project.plans
+              .slice(0, LAYOUTS_SHOWN)
+              .map((plan) => t(plan.name))
               .join(" · ")}
+            {project.plans.length > LAYOUTS_SHOWN &&
+              ` +${project.plans.length - LAYOUTS_SHOWN}`}
           </Row>
           <Row label={t(dict.card.startingPrice)}>
             {fill(t(dict.card.perSqm), {
@@ -151,7 +158,7 @@ export function ProjectCard({ project }: { project: Project }) {
               captureLead({
                 channel: "whatsapp",
                 placement: "project_card",
-                project: leadProjectOf(project),
+                project: leadProjectOf(project, locale),
                 message: enquiryText,
               })
             }

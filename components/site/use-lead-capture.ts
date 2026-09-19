@@ -89,7 +89,7 @@ export function useLeadCapture() {
         payload.placement,
         payload.path,
         payload.project?.slug ?? "",
-        payload.unit?.type ?? "",
+        payload.unit?.name ?? "",
       ].join("|");
 
       if (isDuplicate(fingerprint)) return;

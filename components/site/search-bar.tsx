@@ -9,10 +9,9 @@ import { useLocale } from "./locale-context";
 import { dict } from "@/lib/dictionary";
 import type { Localized } from "@/lib/i18n";
 import {
-  cityOptions,
+  anyLocationOption,
   priceOptions,
   statusOptions,
-  type CityValue,
   type PriceValue,
   type StatusValue,
 } from "@/lib/data";
@@ -27,6 +26,11 @@ import {
  * visitor can share and a campaign can target. On the catalogue itself the
  * dropdowns have already filtered the grid below, so the button only has to
  * take the reader to it.
+ *
+ * The location list is not in this file and never was meant to be: it comes
+ * off the projects the page is showing, through the filter context. Two
+ * statuses and three budget bands are the site's own decisions; where the
+ * agency sells is the portfolio's.
  */
 export function SearchBar({
   onDark = false,
@@ -35,7 +39,7 @@ export function SearchBar({
   onDark?: boolean;
   submit?: "navigate" | "filter";
 }) {
-  const { filters, setFilter } = useFilters();
+  const { filters, locations, setFilter } = useFilters();
   const { t, locale } = useLocale();
   const router = useRouter();
 
@@ -65,12 +69,12 @@ export function SearchBar({
       {/* Each field owns its own divider border — a separate divider element
           would claim a grid column and push the button onto a second row. */}
       <div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:gap-0">
-        <Select<CityValue>
-          label={t(dict.search.city)}
+        <Select<string>
+          label={t(dict.search.location)}
           icon={<MapPin className="size-3.5" />}
-          value={filters.city}
-          options={localize(cityOptions)}
-          onChange={(v) => setFilter("city", v)}
+          value={filters.location}
+          options={localize([anyLocationOption, ...locations])}
+          onChange={(v) => setFilter("location", v)}
           onDark={onDark}
         />
 

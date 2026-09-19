@@ -10,11 +10,12 @@ import { localeEndonym, ui } from "./copy";
 /**
  * The five-language content editor.
  *
- * One switcher for the whole block rather than tabs on each field. Four
- * fields × five languages is twenty inputs; showing them all is unusable, and
- * a tab strip per field is four strips to keep in your head. A single active
- * language means the broker translates a project the way a person actually
- * does it — one language at a time, top to bottom.
+ * One switcher for the whole block rather than tabs on each field. Five
+ * fields × five languages is twenty-five inputs; showing them all is
+ * unusable, and a tab strip per field is five strips to keep in your head. A
+ * single active language means the broker translates a project the way a
+ * person actually does it — one language at a time, top to bottom. The
+ * apartments panel above shares this same active language.
  *
  * Only Azerbaijani is required. The locale fallback chain (az -> tr -> en)
  * means a missing Russian district renders the Azerbaijani rather than an
@@ -30,6 +31,22 @@ type FieldSpec = {
 };
 
 const FIELDS: FieldSpec[] = [
+  {
+    /*
+     * Also edited in the identity panel, and deliberately.
+     *
+     * That control is where the location is *chosen* — it suggests what the
+     * portfolio already holds and fills all five languages from one click,
+     * which is what keeps the visitor's filter from growing three rows for
+     * one city. This is where a location nobody has entered before gets its
+     * other four spellings written, beside the district it sits next to on
+     * the page.
+     */
+    key: "location",
+    label: "ლოკაცია (ქალაქი, დაბა, კურორტი)",
+    hint: "საიტის ფილტრი სწორედ ამ სახელებისგან იკრიბება. იდენტობის ბლოკში არჩევა ხუთივე ენას ავსებს.",
+    rows: 1,
+  },
   {
     key: "district",
     label: "უბანი / მდებარეობა",

@@ -20,12 +20,12 @@ import {
 import {
   deleteProject,
   readProject,
+  readProjectLocations,
   saveProject,
   slugExists,
 } from "@/lib/firebase/projects-admin";
 import {
   ALL_AMENITIES,
-  ALL_CITIES,
   ALL_STATUSES,
   blankProjectDoc,
   isValidSlug,
@@ -34,11 +34,13 @@ import {
   slugify,
   type ProjectDoc,
 } from "@/lib/projects";
-import { defaultLocale, type Locale } from "@/lib/i18n";
+import { defaultLocale, type Locale, type Localized } from "@/lib/i18n";
+import type { LocationOption } from "@/lib/locations";
 import { cn } from "@/lib/utils";
 import { Field } from "./field";
 import {
   ChipToggles,
+  LocaleSwitch,
   Panel,
   SelectField,
   type Choice,
@@ -51,8 +53,9 @@ import {
   type PlanDraft,
 } from "./array-editors";
 import { LocalizedEditor } from "./localized-editor";
+import { LocationField } from "./location-field";
 import { ImageUpload } from "./image-upload";
-import { amenityLabel, cityLabel, statusLabel, ui } from "./copy";
+import { amenityLabel, statusLabel, ui } from "./copy";
 import { refreshSite } from "./refresh-site";
 import { useAuth } from "./auth-provider";
 
@@ -69,11 +72,6 @@ import { useAuth } from "./auth-provider";
  * work to a missing ROI string. It gates being publishable, and the banner
  * says which fields are still open.
  */
-
-const cityChoices: Choice[] = ALL_CITIES.map((city) => ({
-  value: city,
-  label: cityLabel(city),
-}));
 
 const statusChoices: Choice[] = ALL_STATUSES.map((status) => ({
   value: status,
@@ -150,6 +148,12 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
   const { doc, plans, numbers, delivered } = draft;
 
   const [activeLocale, setActiveLocale] = useState<Locale>(defaultLocale);
+  /**
+   * What the location field suggests. Empty until the read lands, which is
+   * the right failure mode: the field is a free-text input either way, so a
+   * slow or failed read costs autocomplete and never the ability to save.
+   */
+  const [locations, setLocations] = useState<LocationOption[]>([]);
 
   const [loading, setLoading] = useState(!creating);
   const [busy, setBusy] = useState(false);
@@ -189,6 +193,17 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
       alive = false;
     };
   }, [slug, creating]);
+
+  /** The suggestion list, read once. Unlike the project, it is never fatal. */
+  useEffect(() => {
+    let alive = true;
+    readProjectLocations()
+      .then((found) => alive && setLocations(found))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   /** Every edit goes through here, so "saved" is cleared in exactly one place. */
   const edit = (change: (current: Draft) => Draft) => {
@@ -234,7 +249,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
     }));
 
   const setLocalized = (
-    field: "district" | "highlight" | "about" | "imageAlt",
+    field: "location" | "district" | "highlight" | "about" | "imageAlt",
     locale: Locale,
     value: string,
   ) =>
@@ -419,12 +434,14 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           />
 
           <div className="grid gap-5 sm:grid-cols-2">
-            <SelectField
-              label={ui.fieldCity}
-              value={doc.city}
-              choices={cityChoices}
-              onChange={(value) => patch({ city: value as ProjectDoc["city"] })}
+            {/* Free text with suggestions, not a list of cities. See
+                `components/admin/location-field.tsx`. */}
+            <LocationField
+              value={doc.location}
+              onChange={(location: Localized) => patch({ location })}
+              options={locations}
               disabled={busy}
+              invalid={problemFields.has("location")}
             />
             <SelectField
               label={ui.fieldStatus}
@@ -548,19 +565,27 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
       <Panel
         icon={<LayoutGrid className="size-3.5" />}
         title={ui.projectPlansHeading}
+        // The apartments carry localized names, so the language switcher has
+        // to be reachable from here rather than only from the texts panel
+        // further down. Same state, two places to reach it.
         aside={
-          <span className="text-[0.7rem] tracking-[0.06em] text-petrol/45 uppercase">
-            {ui.derivedHeading} ↓
-          </span>
+          <LocaleSwitch
+            active={activeLocale}
+            onChange={setActiveLocale}
+            disabled={busy}
+          />
         }
         className="mt-10"
       >
         <PlansEditor
           rows={plans}
           onChange={(rows) => edit((current) => ({ ...current, plans: rows }))}
+          // The same active language as the texts panel below, so a project
+          // is translated in one pass rather than in two switchers.
+          locale={activeLocale}
           disabled={busy}
         />
-        <DerivedFromPlans rows={plans} />
+        <DerivedFromPlans rows={plans} locale={activeLocale} />
       </Panel>
 
       {/* --------------------------- amenities ---------------------------- */}

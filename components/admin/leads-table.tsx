@@ -185,7 +185,7 @@ export function LeadsTable() {
                     {row.unit ? (
                       <>
                         <p className="text-[0.82rem] whitespace-nowrap text-petrol">
-                          {unitLabel(row.unit.type)}
+                          {unitLabel(row.unit.name)}
                         </p>
                         <p className="mt-1 text-[0.72rem] whitespace-nowrap text-petrol/60 tabular-nums">
                           {row.unit.areaSqm} m² · $

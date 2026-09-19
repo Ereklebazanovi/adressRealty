@@ -10,7 +10,7 @@ import { useSettings } from "@/components/site/settings-context";
 import { dict, fill } from "@/lib/dictionary";
 import { leadProjectOf, leadUnitOf } from "@/lib/leads";
 import { formatAmount } from "@/lib/utils";
-import { cityLabels, unitTypeLabels, type Project, type UnitPlan } from "@/lib/data";
+import type { Project, UnitPlan } from "@/lib/data";
 
 /** Clears the masthead before docking. */
 const SHOW_AFTER = 520;
@@ -21,10 +21,10 @@ const FOOT_ROOM = 220;
  * The docked enquiry bar.
  *
  * It takes the selected floor plan as a prop rather than owning it, so the
- * WhatsApp message names the layout the visitor is actually looking at —
- * switching the tab above rewrites the message underneath. That is the whole
- * point of it: an enquiry that arrives already saying which unit, in which
- * project, at what size, in the visitor's own language.
+ * WhatsApp message names the apartment the visitor is actually looking at —
+ * choosing another card above rewrites the message underneath. That is the
+ * whole point of it: an enquiry that arrives already saying which apartment,
+ * in which project, at what size, in the visitor's own language.
  */
 export function ContactBar({
   project,
@@ -33,7 +33,7 @@ export function ContactBar({
   project: Project;
   plan: UnitPlan;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const captureLead = useLeadCapture();
   const { settings, tel, wa, gel } = useSettings();
   const [visible, setVisible] = useState(false);
@@ -54,13 +54,13 @@ export function ContactBar({
     };
   }, []);
 
-  const unitLabel = t(unitTypeLabels[plan.type]);
+  const unitLabel = t(plan.name);
 
   // Kept unencoded so the lead record stores the same sentence the broker is
   // about to read in WhatsApp, rather than a percent-escaped URL.
   const enquiryText = fill(t(dict.detail.unitEnquiry), {
     project: project.name,
-    city: t(cityLabels[project.city]),
+    location: t(project.location),
     unit: unitLabel,
     area: plan.areaSqm,
   });
@@ -71,8 +71,8 @@ export function ContactBar({
     captureLead({
       channel,
       placement: "enquiry_bar",
-      project: leadProjectOf(project),
-      unit: leadUnitOf(plan),
+      project: leadProjectOf(project, locale),
+      unit: leadUnitOf(plan, locale),
       message: channel === "whatsapp" ? enquiryText : null,
     });
 

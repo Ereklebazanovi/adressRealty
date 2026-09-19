@@ -1,25 +1,25 @@
 import {
   amenityLabels,
-  cityLabels,
   imageKindLabels,
+  legacyCityLabels,
+  legacyUnitTypeLabels,
+  planBadgeLabels,
   statusLabels,
-  unitTypeLabels,
   type Amenity,
-  type City,
   type GalleryImage,
   type Handover,
   type ImageKind,
+  type PlanBadge,
   type Project,
   type ProjectStatus,
   type UnitPlan,
-  type UnitType,
 } from "./data";
 import { locales, type Localized } from "./i18n";
 
 /**
  * Projects as they are stored in Firestore.
  *
- * Not the same shape as `Project`, and deliberately so: three of that type's
+ * Not the same shape as `Project`, and deliberately so: two of that type's
  * fields are facts about the floor plans rather than independent values, and
  * storing them would mean a broker could save a project whose headline price
  * disagrees with its own cheapest unit. They are derived in `toProject`
@@ -44,7 +44,6 @@ export type ProjectDoc = {
   /** Brand names stay in Latin script across every locale. */
   name: string;
   developer: string;
-  city: City;
   status: ProjectStatus;
   /** `null` means the building is already delivered. */
   handover: Handover;
@@ -62,14 +61,29 @@ export type ProjectDoc = {
   amenities: Amenity[];
   gallery: GalleryImage[];
   plans: UnitPlan[];
+  /**
+   * The city, town or resort, in five languages.
+   *
+   * Where a `city: City` key used to be. The site's location filter is built
+   * from whatever values the published projects carry, so putting a project
+   * in Telavi is typing "Telavi" here — there is no list to add it to first.
+   */
+  location: Localized;
   district: Localized;
   imageAlt: Localized;
   about: Localized;
   highlight: Localized;
 };
 
-/** The four translatable fields, in the order the editor shows them. */
+/**
+ * The translatable fields, in the order the editor shows them.
+ *
+ * `location` leads because it is the one a project cannot be found without:
+ * an untranslated district is a line of text a visitor skims past, an
+ * untranslated location is a project missing from the filter they are using.
+ */
 export const LOCALIZED_FIELDS = [
+  "location",
   "district",
   "highlight",
   "about",
@@ -91,11 +105,10 @@ export type LocalizedField = (typeof LOCALIZED_FIELDS)[number];
 const keysOf = <K extends string>(record: Record<K, unknown>) =>
   Object.keys(record) as K[];
 
-export const ALL_CITIES = keysOf(cityLabels);
 export const ALL_STATUSES = keysOf(statusLabels);
-export const ALL_UNIT_TYPES = keysOf(unitTypeLabels);
 export const ALL_AMENITIES = keysOf(amenityLabels);
 export const ALL_IMAGE_KINDS = keysOf(imageKindLabels);
+export const ALL_PLAN_BADGES = keysOf(planBadgeLabels);
 
 /* -------------------------------- parsing -------------------------------- */
 
@@ -181,6 +194,37 @@ function parseHandover(value: unknown): Handover {
   return year && quarter ? { year, quarter } : null;
 }
 
+/**
+ * An empty five-language map, or the words a legacy key used to stand for.
+ *
+ * This is the whole of the location migration. A project document written
+ * before locations were free text holds `city: "batumi"` and no `location`;
+ * read through here it comes back as a real localized name — the same five
+ * spellings the site has always shown — so an untouched project keeps its
+ * place in the filter and its caption on the card, and the next save writes
+ * the new shape.
+ */
+function parseLocation(value: unknown, legacyCity: unknown): Localized {
+  const parsed = parseLocalized(value);
+  if (locales.some((locale) => parsed[locale])) return parsed;
+
+  const legacy =
+    typeof legacyCity === "string" ? legacyCityLabels[legacyCity] : undefined;
+  return legacy ? parseLocalized(legacy) : parsed;
+}
+
+/** The same promotion for one floor plan's name: `type: "oneBed"` -> "1+1". */
+function parsePlanName(value: unknown, legacyType: unknown): Localized {
+  const parsed = parseLocalized(value);
+  if (locales.some((locale) => parsed[locale])) return parsed;
+
+  const legacy =
+    typeof legacyType === "string"
+      ? legacyUnitTypeLabels[legacyType as keyof typeof legacyUnitTypeLabels]
+      : undefined;
+  return legacy ? parseLocalized(legacy) : parsed;
+}
+
 function parsePlans(value: unknown): UnitPlan[] {
   if (!Array.isArray(value)) return [];
   return value
@@ -189,11 +233,16 @@ function parsePlans(value: unknown): UnitPlan[] {
       const raw = entry as Record<string, unknown>;
       const areaSqm = int(raw.areaSqm, 0, 1, 10_000);
       const priceFromUsd = int(raw.priceFromUsd, 0, 1);
+      // An apartment with no size and no price is a blank row in the editor,
+      // not a layout. The name is allowed to be missing — `projectProblems`
+      // is what decides whether an unnamed one may be published.
       if (!areaSqm || !priceFromUsd) return null;
       return {
-        type: oneOf(raw.type, ALL_UNIT_TYPES, "studio"),
+        name: parsePlanName(raw.name, raw.type),
         areaSqm,
         priceFromUsd,
+        planImage: str(raw.planImage, LIMITS.url),
+        badges: subsetOf<PlanBadge>(raw.badges, ALL_PLAN_BADGES),
       };
     })
     .filter((plan): plan is UnitPlan => plan !== null);
@@ -233,7 +282,6 @@ export function parseProjectDoc(id: string, data: unknown): ProjectDoc {
     order: int(raw.order, 0, 0, 100_000),
     name: str(raw.name, LIMITS.name),
     developer: str(raw.developer, LIMITS.developer),
-    city: oneOf(raw.city, ALL_CITIES, "tbilisi"),
     status: oneOf(raw.status, ALL_STATUSES, "construction"),
     handover: parseHandover(raw.handover),
     floors: int(raw.floors, 0, 0, 300),
@@ -244,6 +292,8 @@ export function parseProjectDoc(id: string, data: unknown): ProjectDoc {
     amenities: subsetOf(raw.amenities, ALL_AMENITIES),
     gallery: parseGallery(raw.gallery),
     plans: parsePlans(raw.plans),
+    // `raw.city` is the legacy key, read only when `location` is absent.
+    location: parseLocation(raw.location, raw.city),
     district: parseLocalized(raw.district),
     imageAlt: parseLocalized(raw.imageAlt),
     about: parseLocalized(raw.about),
@@ -256,7 +306,7 @@ export function parseProjectDoc(id: string, data: unknown): ProjectDoc {
 /**
  * The bridge to the shape the site renders.
  *
- * `priceUsd`, `minAreaSqm` and `unitTypes` are read off the floor plans here.
+ * `priceUsd` and `minAreaSqm` are read off the floor plans here.
  * When the site switches from `lib/data.ts` to Firestore this function is the
  * whole of the change on the read side.
  */
@@ -268,7 +318,7 @@ export function toProject(doc: ProjectDoc): Project {
     slug: doc.slug,
     name: doc.name,
     developer: doc.developer,
-    city: doc.city,
+    location: doc.location,
     district: doc.district,
     status: doc.status,
     handover: doc.handover,
@@ -286,7 +336,6 @@ export function toProject(doc: ProjectDoc): Project {
     mapQuery: doc.mapQuery,
     minAreaSqm: areas.length ? Math.min(...areas) : 0,
     roi: doc.roi,
-    unitTypes: doc.plans.map((plan) => plan.type),
     highlight: doc.highlight,
   };
 }
@@ -338,7 +387,12 @@ export function projectProblems(doc: ProjectDoc): ProjectProblem[] {
   if (!doc.roi) need("roi", "ROI სავალდებულოა.");
   if (!doc.floors) need("floors", "სართულების რაოდენობა სავალდებულოა.");
   if (doc.plans.length === 0) {
-    need("plans", "სულ მცირე ერთი ბინის ტიპი სავალდებულოა.");
+    need("plans", "სულ მცირე ერთი ბინა სავალდებულოა.");
+  }
+  // A nameless apartment renders as an empty card. Azerbaijani only, for the
+  // same reason as the fields below: the fallback chain covers the rest.
+  if (doc.plans.some((plan) => !plan.name.az)) {
+    need("plans", "თითოეულ ბინას სახელი სჭირდება (აზერბაიჯანულად).");
   }
   if (doc.amenities.length === 0) {
     need("amenities", "სულ მცირე ერთი ინფრასტრუქტურის პუნქტი სავალდებულოა.");
@@ -370,7 +424,6 @@ export function blankProjectDoc(): ProjectDoc {
     order: 0,
     name: "",
     developer: "",
-    city: "tbilisi",
     status: "construction",
     handover: { year: new Date().getFullYear() + 2, quarter: 4 },
     floors: 0,
@@ -381,6 +434,7 @@ export function blankProjectDoc(): ProjectDoc {
     amenities: [],
     gallery: [],
     plans: [],
+    location: emptyLocalized(),
     district: emptyLocalized(),
     imageAlt: emptyLocalized(),
     about: emptyLocalized(),
@@ -400,7 +454,6 @@ export function docFromProject(project: Project, order: number): ProjectDoc {
     order,
     name: project.name,
     developer: project.developer,
-    city: project.city,
     status: project.status,
     handover: project.handover,
     floors: project.floors,
@@ -411,6 +464,7 @@ export function docFromProject(project: Project, order: number): ProjectDoc {
     amenities: project.amenities,
     gallery: project.gallery,
     plans: project.plans,
+    location: project.location,
     district: project.district,
     imageAlt: project.imageAlt,
     about: project.about,
@@ -418,4 +472,11 @@ export function docFromProject(project: Project, order: number): ProjectDoc {
   };
 }
 
-export type { Amenity, City, GalleryImage, ImageKind, ProjectStatus, UnitPlan, UnitType };
+export type {
+  Amenity,
+  GalleryImage,
+  ImageKind,
+  PlanBadge,
+  ProjectStatus,
+  UnitPlan,
+};

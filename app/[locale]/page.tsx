@@ -15,6 +15,7 @@ import { WhatsAppFab } from "@/components/site/whatsapp-fab";
 import { FilterProvider } from "@/components/site/filter-context";
 import { readProjects } from "@/lib/firebase/projects-read";
 import { hreflangAlternates, isLocale, localeUrl, pick } from "@/lib/i18n";
+import { locationOptionsOf } from "@/lib/locations";
 import { site, siteMeta } from "@/lib/site";
 
 export async function generateMetadata({
@@ -66,8 +67,13 @@ export default async function Home() {
            * carries them to `/[locale]/projects`. The provider is here for
            * that state alone now — the showcase below no longer filters,
            * because the filtered list has its own route.
+           *
+           * The locations are passed for the dropdown rather than for
+           * filtering: they are the portfolio's own, so the hero offers
+           * Telavi the moment a project in Telavi is published, and offers
+           * nothing that would land the visitor on an empty catalogue.
            */}
-          <FilterProvider>
+          <FilterProvider locations={locationOptionsOf(projects)}>
             <Hero />
           </FilterProvider>
 

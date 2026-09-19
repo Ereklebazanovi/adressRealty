@@ -2,6 +2,7 @@ import { COLLECTIONS } from "./collections";
 import { firebaseConfig, isFirebaseConfigured } from "./config";
 import { projects as repoProjects } from "../data";
 import { parseProjectDoc, toProject, type ProjectDoc } from "../projects";
+import { locationKey } from "../locations";
 import type { Project } from "../data";
 
 /**
@@ -35,9 +36,10 @@ const PAGE_SIZE = 100;
 /**
  * Firestore's REST value wrappers, unwrapped.
  *
- * Recursive, unlike the settings decoder: a project holds four five-language
- * maps plus two arrays of maps. `parseProjectDoc` does the validating — this
- * only has to turn `{stringValue: "x"}` back into `"x"`.
+ * Recursive, unlike the settings decoder: a project holds five five-language
+ * maps, a plans array whose rows hold another one each, and a gallery.
+ * `parseProjectDoc` does the validating — this only has to turn
+ * `{stringValue: "x"}` back into `"x"`.
  */
 function decodeValue(field: unknown): unknown {
   if (!field || typeof field !== "object") return undefined;
@@ -158,10 +160,21 @@ export async function readProjects(): Promise<Project[]> {
     return repoFallback();
   }
 
-  // A project with no floor plans has no price and no layouts to show, so it
-  // would render as a card full of dashes. Held back rather than published
-  // half-finished — the panel calls the same rule "not publishable".
-  const publishable = docs.filter((doc) => doc.plans.length > 0 && doc.name);
+  /*
+   * A project with no floor plans has no price and no layouts to show, so it
+   * would render as a card full of dashes. Held back rather than published
+   * half-finished — the panel calls the same rule "not publishable".
+   *
+   * The location is checked for the same reason plus one of its own: the
+   * site's location filter is assembled from these values, and a project with
+   * no name for where it is cannot be found through the control a visitor
+   * would use to look for it. A nameless one would also caption as " · " on
+   * the card. `locationKey` is empty only when all five languages are, so a
+   * project written in Georgian alone still passes.
+   */
+  const publishable = docs.filter(
+    (doc) => doc.plans.length > 0 && doc.name && locationKey(doc.location),
+  );
   if (publishable.length === 0) return repoFallback();
 
   return publishable

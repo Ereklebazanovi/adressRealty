@@ -219,19 +219,19 @@ export const dict = {
     /**
      * "Location", not "City".
      *
-     * The options are two cities today because that is where the stock is,
-     * but Gudauri and Shekvetili are not cities and a resort listed under a
-     * control labelled City reads as a mistake. Renaming the label now means
-     * adding a region later is a data change rather than a copy change.
+     * The copy was ahead of the data here: the control said Location while
+     * the code behind it held a two-member `City` union. It is an open set
+     * now, filled from the portfolio itself, so Gudauri and Shekvetili can
+     * appear in a control that was never going to call them cities.
      */
-    city: t("Yerləşmə", "Konum", "Location", "ლოკაცია", "Локация"),
+    location: t("Yerləşmə", "Konum", "Location", "ლოკაცია", "Локация"),
     status: t("Status", "Durum", "Status", "სტატუსი", "Статус"),
     budget: t("Büdcə", "Bütçe", "Budget", "ბიუჯეტი", "Бюджет"),
     submit: t("Axtar", "Ara", "Search", "ძიება", "Найти"),
   },
 
   filters: {
-    anyCity: t(
+    anyLocation: t(
       "Bütün yerləşmələr",
       "Tüm konumlar",
       "All locations",
@@ -275,7 +275,20 @@ export const dict = {
     ),
   },
 
-  cities: {
+  /**
+   * Legacy only. Nothing on the site reads these to render a page.
+   *
+   * Locations are a broker-written five-language field now, not a union of
+   * two keys. These two entries stay because documents written before that
+   * change are still in Firestore holding `city: "tbilisi"`, and
+   * `parseProjectDoc` promotes such a document to a real `location` using
+   * exactly these words — so an unedited project keeps the spelling the site
+   * has always shown it under, in all five languages.
+   *
+   * Safe to delete once every project document has been saved from the panel
+   * at least once.
+   */
+  legacyCities: {
     tbilisi: t("Tbilisi", "Tiflis", "Tbilisi", "თბილისი", "Тбилиси"),
     batumi: t("Batumi", "Batum", "Batumi", "ბათუმი", "Батуми"),
   },
@@ -291,7 +304,16 @@ export const dict = {
     completed: t("Hazır", "Tamamlandı", "Completed", "დასრულებული", "Сдан"),
   },
 
-  unitTypes: {
+  /**
+   * Legacy only, for the same reason as `legacyCities`.
+   *
+   * A floor plan carries a name the broker writes — "Studio with a sea
+   * panorama", "Villa type B" — rather than one of five generic keys. These
+   * five words are what a plan stored as `type: "oneBed"` is promoted to on
+   * read, and what the leads table falls back to when it is showing an
+   * enquiry recorded before the change.
+   */
+  legacyUnitTypes: {
     studio: t("Studiya", "Stüdyo", "Studio", "სტუდიო", "Студия"),
     oneBed: t("1+1", "1+1", "1+1", "1+1", "1+1"),
     twoBed: t("2+1", "2+1", "2+1", "2+1", "2+1"),
@@ -378,11 +400,11 @@ export const dict = {
       "Весь портфель",
     ),
     catalogueDescription: t(
-      "Şəhərə, təhvil mərhələsinə və büdcəyə görə süzgəcdən keçirin. Hər kartda başlanğıc qiymət, gəlirlilik və mənzil planları var.",
-      "Şehre, teslim aşamasına ve bütçeye göre filtreleyin. Her kartta başlangıç fiyatı, getiri ve daire planları var.",
-      "Filter by city, by stage of delivery and by budget. Every card carries the starting price, the yield and the layouts.",
-      "გაფილტრეთ ქალაქის, ჩაბარების ეტაპისა და ბიუჯეტის მიხედვით. ყველა ბარათზეა საწყისი ფასი, უკუგება და ბინების გეგმები.",
-      "Фильтруйте по городу, стадии сдачи и бюджету. На каждой карточке стартовая цена, доходность и планировки.",
+      "Yerləşməyə, təhvil mərhələsinə və büdcəyə görə süzgəcdən keçirin. Hər kartda başlanğıc qiymət, gəlirlilik və mənzil planları var.",
+      "Konuma, teslim aşamasına ve bütçeye göre filtreleyin. Her kartta başlangıç fiyatı, getiri ve daire planları var.",
+      "Filter by location, by stage of delivery and by budget. Every card carries the starting price, the yield and the layouts.",
+      "გაფილტრეთ ლოკაციის, ჩაბარების ეტაპისა და ბიუჯეტის მიხედვით. ყველა ბარათზეა საწყისი ფასი, უკუგება და ბინების გეგმები.",
+      "Фильтруйте по локации, стадии сдачи и бюджету. На каждой карточке стартовая цена, доходность и планировки.",
     ),
   },
 
@@ -449,13 +471,13 @@ export const dict = {
       "ბინების და ფასების ნახვა",
       "Смотреть планировки и цены",
     ),
-    /** Prefilled WhatsApp text. {project} and {city} are substituted. */
+    /** Prefilled WhatsApp text. {project} and {location} are substituted. */
     enquiry: t(
-      "Salam! {project} layihəsi ({city}) ilə maraqlanıram. Detalları və boş mənzilləri göndərə bilərsinizmi?",
-      "Merhaba! {project} projesiyle ({city}) ilgileniyorum. Detayları ve boş daireleri gönderebilir misiniz?",
-      "Hello! I am interested in the {project} project ({city}). Could you send the details and available units?",
-      "გამარჯობა! დამაინტერესა პროექტი {project} ({city}). შეგიძლიათ გამომიგზავნოთ დეტალები და თავისუფალი ბინები?",
-      "Здравствуйте! Интересует проект {project} ({city}). Можете прислать детали и свободные квартиры?",
+      "Salam! {project} layihəsi ({location}) ilə maraqlanıram. Detalları və boş mənzilləri göndərə bilərsinizmi?",
+      "Merhaba! {project} projesiyle ({location}) ilgileniyorum. Detayları ve boş daireleri gönderebilir misiniz?",
+      "Hello! I am interested in the {project} project ({location}). Could you send the details and available units?",
+      "გამარჯობა! დამაინტერესა პროექტი {project} ({location}). შეგიძლიათ გამომიგზავნოთ დეტალები და თავისუფალი ბინები?",
+      "Здравствуйте! Интересует проект {project} ({location}). Можете прислать детали и свободные квартиры?",
     ),
   },
 
@@ -617,21 +639,86 @@ export const dict = {
       "© {year} Address Realty. Все права защищены.",
     ),
   },
-  rooms: {
-    living: t("Qonaq otağı", "Salon", "Living", "მისაღები", "Гостиная"),
-    kitchen: t("Mətbəx", "Mutfak", "Kitchen", "სამზარეულო", "Кухня"),
-    master: t(
-      "Əsas yataq otağı",
-      "Ebeveyn yatak odası",
-      "Master bedroom",
-      "მთავარი საძინებელი",
-      "Основная спальня",
+  /**
+   * The chips on an apartment card.
+   *
+   * A closed, translated set rather than free text, and that is the one place
+   * this work deliberately stops short of "the broker types it". A name is
+   * written once per apartment and read as a name; a chip is read as a
+   * property, appears across the whole portfolio, and would need five
+   * translations each time somebody invented one. So the words are here and
+   * the broker picks them, exactly as with the amenities above.
+   *
+   * Adding one is three lines: an entry here, a member on `PlanBadge`, a row
+   * in `planBadgeLabels`. The compiler names the two it is missing.
+   */
+  planBadges: {
+    seaView: t(
+      "Dəniz mənzərəsi",
+      "Deniz manzarası",
+      "Sea view",
+      "ზღვის ხედი",
+      "Вид на море",
     ),
-    bedroom: t("Yataq otağı", "Yatak odası", "Bedroom", "საძინებელი", "Спальня"),
-    bath: t("Sanitar qovşaq", "Banyo", "Bathroom", "სველი წერტილი", "Санузел"),
-    hall: t("Dəhliz", "Antre", "Hall", "დერეფანი", "Прихожая"),
-    balcony: t("Balkon", "Balkon", "Balcony", "აივანი", "Балкон"),
+    cityView: t(
+      "Şəhər mənzərəsi",
+      "Şehir manzarası",
+      "City view",
+      "ქალაქის ხედი",
+      "Вид на город",
+    ),
+    panoramic: t(
+      "Panoram şüşələnmə",
+      "Panoramik cephe",
+      "Panoramic glazing",
+      "პანორამული მინა",
+      "Панорамное остекление",
+    ),
     terrace: t("Terasa", "Teras", "Terrace", "ტერასა", "Терраса"),
+    balcony: t("Balkon", "Balkon", "Balcony", "აივანი", "Балкон"),
+    duplex: t("Dupleks", "Dubleks", "Duplex", "დუპლექსი", "Дуплекс"),
+    privateGarden: t(
+      "Şəxsi həyət",
+      "Özel bahçe",
+      "Private garden",
+      "კერძო ეზო",
+      "Собственный двор",
+    ),
+    highFloor: t(
+      "Yuxarı mərtəbələr",
+      "Üst katlar",
+      "Upper floors",
+      "ზედა სართულები",
+      "Верхние этажи",
+    ),
+    corner: t(
+      "Künc mənzil",
+      "Köşe daire",
+      "Corner apartment",
+      "კუთხის ბინა",
+      "Угловая квартира",
+    ),
+    furnished: t(
+      "Mebel ilə",
+      "Mobilyalı",
+      "Furnished",
+      "ავეჯით",
+      "С мебелью",
+    ),
+    installment: t(
+      "Hissə-hissə ödəniş",
+      "Taksitli ödeme",
+      "Payment by instalments",
+      "განვადება",
+      "Рассрочка",
+    ),
+    smartHome: t(
+      "Smart Home",
+      "Akıllı ev",
+      "Smart home",
+      "ჭკვიანი სახლი",
+      "Умный дом",
+    ),
   },
 
   amenities: {
@@ -770,34 +857,29 @@ export const dict = {
       "Типология квартир и планировки",
     ),
     plansNote: t(
-      "Planlar sxematikdir və nisbətləri göstərir. Dəqiq ölçüləri olan rəsmi cizgiləri sorğu ilə göndəririk.",
-      "Planlar şematiktir ve oranları gösterir. Kesin ölçüleri içeren resmî çizimleri talep üzerine gönderiyoruz.",
-      "Plans are schematic and show proportions. Official drawings with exact dimensions are sent on request.",
-      "გეგმები სქემატურია და პროპორციებს აჩვენებს. ზუსტი ზომების მქონე ოფიციალურ ნახაზებს მოთხოვნისამებრ გიგზავნით.",
-      "Планы схематичные и показывают пропорции. Официальные чертежи с точными размерами отправляем по запросу.",
+      "Sahə və qiymət mərtəbəyə və mənzilə görə dəyişir. Dəqiq ölçüləri olan rəsmi cizgiləri və mərtəbə planını sorğu ilə göndəririk.",
+      "Alan ve fiyat kata ve daireye göre değişir. Kesin ölçüleri içeren resmî çizimleri ve kat planını talep üzerine gönderiyoruz.",
+      "Area and price vary by floor and by apartment. Official drawings with exact dimensions and the floor layout are sent on request.",
+      "ფართობი და ფასი იცვლება სართულისა და ბინის მიხედვით. ზუსტი ზომების მქონე ოფიციალურ ნახაზს და სართულის გეგმას მოთხოვნისამებრ გიგზავნით.",
+      "Площадь и цена зависят от этажа и квартиры. Официальные чертежи с точными размерами и план этажа отправляем по запросу.",
+    ),
+    /** Under a plan drawing that can be opened full screen. */
+    planZoom: t(
+      "Cizgiyə toxunun - tam ekranda açılır",
+      "Çizime dokunun - tam ekranda açılır",
+      "Tap the drawing to open it full screen",
+      "შეეხეთ ნახაზს - გაიხსნება სრულ ეკრანზე",
+      "Нажмите на чертёж, чтобы открыть во весь экран",
+    ),
+    /** Stands in for the drawing on an apartment that has none yet. */
+    planNoImage: t(
+      "Bu mənzil üçün cizgini sorğu ilə göndəririk",
+      "Bu daire için çizimi talep üzerine gönderiyoruz",
+      "The drawing for this apartment is sent on request",
+      "ამ ბინის ნახაზს მოთხოვნისამებრ გიგზავნით",
+      "Чертёж этой квартиры отправляем по запросу",
     ),
     planArea: t("Sahə", "Alan", "Area", "ფართობი", "Площадь"),
-    planPrice: t(
-      "Bu tipdən başlayan qiymət",
-      "Bu tipte başlangıç fiyatı",
-      "Starting price for this layout",
-      "საწყისი ფასი ამ ტიპზე",
-      "Стартовая цена этого типа",
-    ),
-    ctaHeading: t(
-      "Bu mənzil tipi üzrə detalları alın",
-      "Bu daire tipi için detayları alın",
-      "Get the details for this layout",
-      "მიიღეთ დეტალები ამ ბინის ტიპზე",
-      "Получите детали по этому типу",
-    ),
-    ctaBody: t(
-      "Rəsmi plan, mərtəbə üzrə mövcud mənzillər və ödəniş şərtlərini WhatsApp-a göndərək.",
-      "Resmî plan, kat bazında boş daireler ve ödeme koşullarını WhatsApp'tan gönderelim.",
-      "We will send the official plan, the units still available per floor and the payment terms on WhatsApp.",
-      "გამოგიგზავნით ოფიციალურ გეგმას, სართულების მიხედვით თავისუფალ ბინებსა და გადახდის პირობებს WhatsApp-ზე.",
-      "Пришлём официальный план, свободные квартиры по этажам и условия оплаты в WhatsApp.",
-    ),
     ctaButton: t(
       "WhatsApp-da soruş",
       "WhatsApp'tan sor",
@@ -805,13 +887,20 @@ export const dict = {
       "კითხვა WhatsApp-ზე",
       "Спросить в WhatsApp",
     ),
-    /** {project}, {city}, {unit}, {area} are substituted. */
+    /**
+     * {project}, {location}, {unit}, {area} are substituted.
+     *
+     * `{unit}` used to be one of five generic typology words, so the sentence
+     * could say "the {unit} type". It is now whatever the broker named the
+     * apartment - "Studio with a sea panorama", "Villa type B" - so the name
+     * is quoted and the sentence no longer calls it a type.
+     */
     unitEnquiry: t(
-      "Salam! {project} ({city}) layihəsində {unit} tipi, təxminən {area} m² maraqlandırır. Planı, mövcud mənzilləri və ödəniş şərtlərini göndərə bilərsinizmi?",
-      "Merhaba! {project} ({city}) projesinde {unit} tipi, yaklaşık {area} m² ilgimi çekiyor. Planı, boş daireleri ve ödeme koşullarını gönderebilir misiniz?",
-      "Hello! I am interested in the {unit} layout, about {area} m², at {project} ({city}). Could you send the plan, available units and payment terms?",
-      "გამარჯობა! დამაინტერესა {unit} ტიპი, დაახლოებით {area} მ², პროექტში {project} ({city}). შეგიძლიათ გამომიგზავნოთ გეგმა, თავისუფალი ბინები და გადახდის პირობები?",
-      "Здравствуйте! Интересует тип {unit}, около {area} м², в проекте {project} ({city}). Можете прислать план, свободные квартиры и условия оплаты?",
+      "Salam! {project} ({location}) layihəsində «{unit}», təxminən {area} m² maraqlandırır. Planı, mövcud mənzilləri və ödəniş şərtlərini göndərə bilərsinizmi?",
+      "Merhaba! {project} ({location}) projesinde «{unit}», yaklaşık {area} m² ilgimi çekiyor. Planı, boş daireleri ve ödeme koşullarını gönderebilir misiniz?",
+      "Hello! I am interested in «{unit}», about {area} m², at {project} ({location}). Could you send the plan, available apartments and payment terms?",
+      "გამარჯობა! დამაინტერესა «{unit}», დაახლოებით {area} მ², პროექტში {project} ({location}). შეგიძლიათ გამომიგზავნოთ გეგმა, თავისუფალი ბინები და გადახდის პირობები?",
+      "Здравствуйте! Интересует «{unit}», около {area} м², в проекте {project} ({location}). Можете прислать план, свободные квартиры и условия оплаты?",
     ),
   },
 

@@ -1,7 +1,6 @@
 import { ImageResponse } from "next/og";
 import { notFound } from "next/navigation";
 import { INK, Rule, Wordmark } from "@/components/og/brand";
-import { cityLabels } from "@/lib/data";
 import { dict, fill } from "@/lib/dictionary";
 import { readProjectBySlug, readProjects } from "@/lib/firebase/projects-read";
 import { formatHandover, isLocale, locales, pick } from "@/lib/i18n";
@@ -90,7 +89,7 @@ export default async function Image({
   if (!project) notFound();
 
   const place = [
-    pick(cityLabels[project.city], locale),
+    pick(project.location, locale),
     pick(project.district, locale),
   ]
     .join(" · ")

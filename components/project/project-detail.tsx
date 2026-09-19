@@ -35,7 +35,6 @@ import { leadProjectOf } from "@/lib/leads";
 import { formatAmount } from "@/lib/utils";
 import {
   amenityLabels,
-  cityLabels,
   statusLabels,
   type Amenity,
   type Project,
@@ -62,7 +61,7 @@ export function ProjectDetail({ project }: { project: Project }) {
   // layout the visitor is currently looking at.
   const [activePlan, setActivePlan] = useState(0);
 
-  const city = t(cityLabels[project.city]);
+  const location = t(project.location);
   const handover = project.handover
     ? formatHandover(t(dict.card.handover), project.handover)
     : t(dict.card.delivered);
@@ -93,7 +92,7 @@ export function ProjectDetail({ project }: { project: Project }) {
                 <WordReveal text={project.name} immediate delay={0.15} />
               </h1>
               <p className="mt-4 text-[0.95rem] text-petrol/75">
-                {city} · {t(project.district)}
+                {location} · {t(project.district)}
               </p>
             </div>
 
@@ -263,7 +262,7 @@ export function ProjectDetail({ project }: { project: Project }) {
         <Reveal>
           <LeadForm
             placement="contact_section"
-            project={leadProjectOf(project)}
+            project={leadProjectOf(project, locale)}
           />
         </Reveal>
       </section>

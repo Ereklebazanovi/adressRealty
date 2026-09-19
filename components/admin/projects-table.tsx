@@ -10,7 +10,7 @@ import {
   watchProjects,
   type ProjectRow,
 } from "@/lib/firebase/projects-admin";
-import { locales, localeMeta } from "@/lib/i18n";
+import { locales, localeMeta, pick } from "@/lib/i18n";
 import {
   LOCALIZED_FIELDS,
   projectProblems,
@@ -18,7 +18,7 @@ import {
 } from "@/lib/projects";
 import { formatAmount } from "@/lib/utils";
 import { cn } from "@/lib/utils";
-import { cityLabel, formatWhen, statusLabel, ui, unitLabel } from "./copy";
+import { formatWhen, statusLabel, ui } from "./copy";
 import { useAuth } from "./auth-provider";
 import { refreshSite } from "./refresh-site";
 
@@ -144,7 +144,7 @@ export function ProjectsTable() {
             <thead>
               <tr className="border-b border-rule bg-surface-2">
                 <Th>{ui.colName}</Th>
-                <Th className="w-[8rem]">{ui.colCity}</Th>
+                <Th className="w-[9rem]">{ui.colLocation}</Th>
                 <Th className="w-[11rem]">{ui.colPlans}</Th>
                 <Th className="w-[12rem]">{ui.colLanguages}</Th>
                 <Th className="w-[9rem]">{ui.colUpdated}</Th>
@@ -183,8 +183,11 @@ export function ProjectsTable() {
                       </Link>
                     </Td>
 
-                    <Td className="align-top text-[0.8rem] whitespace-nowrap text-petrol/80">
-                      {cityLabel(row.city)}
+                    {/* The panel speaks Georgian, so the location reads in
+                        Georgian — and falls back through the chain when
+                        nobody has written it yet. */}
+                    <Td className="align-top text-[0.8rem] text-petrol/80">
+                      {pick(row.location, "ka") || "-"}
                     </Td>
 
                     <Td className="align-top">
@@ -192,8 +195,8 @@ export function ProjectsTable() {
                         <span className="text-[0.8rem] text-petrol/45">-</span>
                       ) : (
                         <>
-                          <span className="block text-[0.8rem] whitespace-nowrap text-petrol/85">
-                            {row.plans.map((p) => unitLabel(p.type)).join(" · ")}
+                          <span className="block text-[0.8rem] text-petrol/85">
+                            {row.plans.map((p) => pick(p.name, "ka") || "-").join(" · ")}
                           </span>
                           <span className="mt-1 block text-[0.72rem] whitespace-nowrap text-petrol/55 tabular-nums">
                             ${formatAmount(

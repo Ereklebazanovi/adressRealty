@@ -1,33 +1,36 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Info, Plus } from "lucide-react";
 import {
   ALL_IMAGE_KINDS,
-  ALL_UNIT_TYPES,
+  ALL_PLAN_BADGES,
+  parseLocalized,
   type GalleryImage,
   type UnitPlan,
 } from "@/lib/projects";
+import { localeMeta, type Locale, type Localized } from "@/lib/i18n";
 import { formatAmount } from "@/lib/utils";
 import { Field } from "./field";
 import { ImageUpload } from "./image-upload";
-import { RowRemove, SelectField, type Choice } from "./controls";
-import { imageKindLabel, ui, unitLabel } from "./copy";
+import { ChipToggles, RowRemove, SelectField, type Choice } from "./controls";
+import { imageKindLabel, planBadgeLabel, ui } from "./copy";
 
 /**
  * The two array-valued fields.
  *
- * Both keep their order, because both are rendered in order: the plan tabs on
- * the project page follow `plans`, and the gallery follows `gallery`. So rows
- * are appended and removed, never sorted behind the broker's back.
+ * Both keep their order, because both are rendered in order: the apartment
+ * cards on the project page follow `plans`, and the gallery follows
+ * `gallery`. So rows are appended and removed, never sorted behind the
+ * broker's back.
  *
  * Numbers are held as strings while being typed — a numeric input bound to a
  * number cannot hold "12" on the way to "120" without the cursor fighting the
  * parse. They are coerced once, on save.
  */
 
-const unitChoices: Choice[] = ALL_UNIT_TYPES.map((type) => ({
-  value: type,
-  label: unitLabel(type),
+const badgeChoices: Choice[] = ALL_PLAN_BADGES.map((badge) => ({
+  value: badge,
+  label: planBadgeLabel(badge),
 }));
 
 const kindChoices: Choice[] = ALL_IMAGE_KINDS.map((kind) => ({
@@ -35,73 +38,155 @@ const kindChoices: Choice[] = ALL_IMAGE_KINDS.map((kind) => ({
   label: imageKindLabel(kind),
 }));
 
-/** A plan row as the form holds it. */
-export type PlanDraft = { type: string; areaSqm: string; priceFromUsd: string };
+/**
+ * One apartment as the form holds it.
+ *
+ * `name` stays a full `Localized` rather than being flattened to the active
+ * language: the editor shows one language at a time, and losing the other
+ * four on every keystroke is exactly the bug that shape invites.
+ */
+export type PlanDraft = {
+  name: Localized;
+  areaSqm: string;
+  priceFromUsd: string;
+  planImage: string;
+  badges: string[];
+};
 
 export function planDraftsOf(plans: UnitPlan[]): PlanDraft[] {
   return plans.map((plan) => ({
-    type: plan.type,
+    name: { ...plan.name },
     areaSqm: String(plan.areaSqm),
     priceFromUsd: String(plan.priceFromUsd),
+    planImage: plan.planImage,
+    badges: [...plan.badges],
   }));
 }
 
+function blankPlanDraft(): PlanDraft {
+  return {
+    name: parseLocalized({}),
+    areaSqm: "",
+    priceFromUsd: "",
+    planImage: "",
+    badges: [],
+  };
+}
+
+/**
+ * Any number of apartments, each with a name the broker writes.
+ *
+ * What this replaced was five fixed typology keys in a `<select>`, which is
+ * why the villa schemes in the portfolio were all "3+1" and "penthouse". A
+ * row is now a small card: a name in the language being edited, the two
+ * figures, the developer's own drawing, and the chips.
+ *
+ * `locale` is the editor's single active language, shared with the texts
+ * panel below — translating a project is done one language at a time, top to
+ * bottom, and two independent switchers on one form would fight each other.
+ */
 export function PlansEditor({
   rows,
   onChange,
+  locale,
   disabled = false,
 }: {
   rows: PlanDraft[];
   onChange: (rows: PlanDraft[]) => void;
+  locale: Locale;
   disabled?: boolean;
 }) {
   const set = (index: number, patch: Partial<PlanDraft>) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
 
+  const toggleBadge = (index: number, badge: string) => {
+    const current = rows[index].badges;
+    set(index, {
+      // Appended rather than sorted, like the amenities: this order is the
+      // order the chips render on the apartment card.
+      badges: current.includes(badge)
+        ? current.filter((entry) => entry !== badge)
+        : [...current, badge],
+    });
+  };
+
   return (
     <div>
+      <p className="flex items-start gap-2.5 text-[0.74rem] leading-relaxed text-petrol/55">
+        <Info className="mt-0.5 size-3.5 shrink-0 text-brand-600" />
+        {ui.planLocaleNote}
+      </p>
+
       {rows.length === 0 ? (
-        <p className="text-[0.82rem] text-petrol/55">{ui.planEmpty}</p>
+        <p className="mt-5 text-[0.82rem] text-petrol/55">{ui.planEmpty}</p>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="mt-5 flex flex-col gap-5">
           {rows.map((row, index) => (
             <div
+              // Indexed: a fresh row has nothing unique about it yet, and two
+              // apartments can legitimately be the same size at the same price.
               key={index}
-              className="flex flex-wrap items-end gap-3 rounded-xl border border-rule bg-ivory/60 px-4 py-4 sm:flex-nowrap"
+              className="rounded-xl border border-rule bg-ivory/60 px-4 py-4 sm:px-5"
             >
-              <SelectField
-                label={ui.planType}
-                value={row.type}
-                choices={unitChoices}
-                onChange={(value) => set(index, { type: value })}
-                disabled={disabled}
-                className="w-full sm:w-44"
-              />
-              <div className="w-full sm:w-32">
-                <Field
-                  label={ui.planArea}
-                  value={row.areaSqm}
-                  onChange={(value) => set(index, { areaSqm: value })}
-                  inputMode="numeric"
-                  placeholder="54"
-                  disabled={disabled}
-                />
-              </div>
-              <div className="w-full flex-1 sm:min-w-36">
-                <Field
-                  label={ui.planPrice}
-                  value={row.priceFromUsd}
-                  onChange={(value) => set(index, { priceFromUsd: value })}
-                  inputMode="numeric"
-                  placeholder="121000"
-                  disabled={disabled}
-                />
-              </div>
-              <div className="pb-0.5">
+              <div className="flex items-start justify-between gap-3">
+                <span className="eyebrow text-[0.6rem] text-petrol/45">
+                  {ui.planNumber} {index + 1}
+                </span>
                 <RowRemove
                   label={ui.remove}
                   disabled={disabled}
                   onClick={() => onChange(rows.filter((_, i) => i !== index))}
+                />
+              </div>
+
+              <div className="mt-3 flex flex-col gap-4">
+                <Field
+                  label={`${ui.planName} · ${localeMeta[locale].label}`}
+                  hint={ui.planNameHint}
+                  value={row.name[locale]}
+                  onChange={(value) =>
+                    set(index, { name: { ...row.name, [locale]: value } })
+                  }
+                  placeholder="Studiya"
+                  disabled={disabled}
+                />
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field
+                    label={ui.planArea}
+                    value={row.areaSqm}
+                    onChange={(value) => set(index, { areaSqm: value })}
+                    inputMode="numeric"
+                    placeholder="54"
+                    disabled={disabled}
+                  />
+                  <Field
+                    label={ui.planPrice}
+                    value={row.priceFromUsd}
+                    onChange={(value) => set(index, { priceFromUsd: value })}
+                    inputMode="numeric"
+                    placeholder="121000"
+                    disabled={disabled}
+                  />
+                </div>
+
+                {/* The same upload slot the gallery uses. A plan arrives as a
+                    PDF export or a JPEG from the developer, never as a URL. */}
+                <ImageUpload
+                  label={ui.planImage}
+                  value={row.planImage}
+                  aspect="wide"
+                  disabled={disabled}
+                  onUploaded={(image) => set(index, { planImage: image.url })}
+                  onClear={() => set(index, { planImage: "" })}
+                />
+
+                <ChipToggles
+                  label={ui.planBadges}
+                  options={badgeChoices}
+                  selected={row.badges}
+                  onToggle={(badge) => toggleBadge(index, badge)}
+                  disabled={disabled}
                 />
               </div>
             </div>
@@ -112,9 +197,7 @@ export function PlansEditor({
       <AddRow
         label={ui.planAdd}
         disabled={disabled}
-        onClick={() =>
-          onChange([...rows, { type: "studio", areaSqm: "", priceFromUsd: "" }])
-        }
+        onClick={() => onChange([...rows, blankPlanDraft()])}
       />
     </div>
   );
@@ -218,7 +301,13 @@ export function GalleryEditor({
  * with them. They are derived now, and showing them here is how the broker
  * sees that entering a cheaper unit moved the project's headline price.
  */
-export function DerivedFromPlans({ rows }: { rows: PlanDraft[] }) {
+export function DerivedFromPlans({
+  rows,
+  locale,
+}: {
+  rows: PlanDraft[];
+  locale: Locale;
+}) {
   const prices = rows
     .map((row) => Number(row.priceFromUsd))
     .filter((value) => Number.isFinite(value) && value > 0);
@@ -240,9 +329,12 @@ export function DerivedFromPlans({ rows }: { rows: PlanDraft[] }) {
       />
       <Cell
         label={ui.derivedTypes}
+        // Read back in the language being edited, which is also how the
+        // missing name in that language shows up as a gap rather than as a
+        // silent fallback to Azerbaijani.
         value={
           rows.length
-            ? rows.map((row) => unitLabel(row.type)).join(" · ")
+            ? rows.map((row) => row.name[locale] || dash).join(" · ")
             : dash
         }
       />

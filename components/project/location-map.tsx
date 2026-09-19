@@ -4,7 +4,7 @@ import { ExternalLink, MapPin } from "lucide-react";
 import { useLocale } from "@/components/site/locale-context";
 import { dict } from "@/lib/dictionary";
 import { pick } from "@/lib/i18n";
-import { cityLabels, type Project } from "@/lib/data";
+import type { Project } from "@/lib/data";
 
 /**
  * Where the building is.
@@ -21,22 +21,25 @@ import { cityLabels, type Project } from "@/lib/data";
  *
  * `project.mapQuery` when a broker has set one: coordinates, a street address
  * or a Plus Code, whatever they pasted out of Google Maps. When it is empty —
- * which is how every project starts — the district and city stand in, and the
- * caption says so rather than letting an approximate pin read as the door.
+ * which is how every project starts — the district and the location stand in,
+ * and the caption says so rather than letting an approximate pin read as the
+ * door.
  *
- * The fallback is built from the **English** district deliberately. It is a
+ * The fallback is built from the **English** names deliberately. It is a
  * geocoder query, not copy: five languages would mean five different searches
- * and, for a place with no established exonym, five different pins.
+ * and, for a place with no established exonym, five different pins. `pick`
+ * walks the fallback chain, so a location written only in Azerbaijani still
+ * produces a query rather than a bare ", Georgia".
  */
 export function LocationMap({ project }: { project: Project }) {
   const { t, locale } = useLocale();
 
-  const city = t(cityLabels[project.city]);
+  const location = t(project.location);
   const pin = project.mapQuery?.trim() ?? "";
   const pinned = pin.length > 0;
   const query =
     pin ||
-    `${pick(project.district, "en")}, ${pick(cityLabels[project.city], "en")}, Georgia`;
+    `${pick(project.district, "en")}, ${pick(project.location, "en")}, Georgia`;
 
   const encoded = encodeURIComponent(query);
   // `hl` localizes the map's own labels; `z` keeps a district-level fallback
@@ -49,7 +52,7 @@ export function LocationMap({ project }: { project: Project }) {
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <p className="flex items-center gap-2 text-[0.95rem] text-petrol/85">
           <MapPin className="size-4 shrink-0 text-brand-600" />
-          {city} · {t(project.district)}
+          {location} · {t(project.district)}
         </p>
 
         <a
@@ -73,7 +76,7 @@ export function LocationMap({ project }: { project: Project }) {
       <div className="mt-6 overflow-hidden rounded-2xl border border-rule bg-surface-2">
         <iframe
           src={embed}
-          title={`${project.name} - ${city}`}
+          title={`${project.name} - ${location}`}
           loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
           className="block h-[20rem] w-full border-0 sm:h-[26rem] dark:brightness-[0.82] dark:contrast-[1.08] dark:saturate-[0.9]"

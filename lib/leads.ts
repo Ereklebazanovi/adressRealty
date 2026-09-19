@@ -1,5 +1,5 @@
-import { isLocale, type Locale } from "./i18n";
-import type { City, Project, UnitPlan } from "./data";
+import { isLocale, pick, type Locale } from "./i18n";
+import type { Project, UnitPlan } from "./data";
 
 /**
  * The lead contract.
@@ -91,12 +91,26 @@ export function isLeadStatus(value: unknown): value is LeadStatus {
 export type LeadProject = {
   slug: string;
   name: string;
-  city: City | string;
+  /**
+   * Where the project is, as plain text in the visitor's own language.
+   *
+   * A string rather than a key, because a location is a string now — and one
+   * already resolved rather than a five-language map, because the broker
+   * reading the pipeline needs one word in the cell, not a document.
+   */
+  location: string;
 };
 
-/** The floor plan selected at the moment of the click. */
+/**
+ * The floor plan selected at the moment of the click.
+ *
+ * `name` is what the broker sees in the pipeline, resolved for the visitor's
+ * language: it used to be one of five typology keys and is now whatever the
+ * apartment is actually called. Leads recorded before that change hold the
+ * old `type` key instead — `leadUnit` below reads either.
+ */
 export type LeadUnit = {
-  type: string;
+  name: string;
   areaSqm: number;
   priceFromUsd: number;
 };
@@ -155,8 +169,8 @@ export type LeadRecord = LeadInput & {
  *
  * A lead is a record of what a visitor clicked, so the boundary is strict
  * about the closed sets it owns (channel, placement, locale) and merely
- * sane about the descriptive fields. Adding a sixth city should never
- * silently stop leads from being recorded.
+ * sane about the descriptive fields. A location the office has never sold in
+ * before should never silently stop leads from being recorded.
  */
 const LIMITS = {
   path: 512,
@@ -208,17 +222,25 @@ function leadProject(value: unknown): LeadProject | null {
   const slug = text(raw.slug, LIMITS.slug);
   const name = text(raw.name, LIMITS.name);
   if (!slug || !name) return null;
-  return { slug, name, city: text(raw.city, LIMITS.name) ?? "" };
+  // `city` is the field name leads carried before locations became free
+  // text. Read as a fallback so an old row still names a place in the panel.
+  return {
+    slug,
+    name,
+    location: text(raw.location, LIMITS.name) ?? text(raw.city, LIMITS.name) ?? "",
+  };
 }
 
 function leadUnit(value: unknown): LeadUnit | null {
   if (!value || typeof value !== "object") return null;
   const raw = value as Record<string, unknown>;
-  const type = text(raw.type, LIMITS.name);
+  // `type` is the legacy field: a key such as "oneBed", which the panel
+  // translates back into "1+1" rather than showing raw.
+  const name = text(raw.name, LIMITS.name) ?? text(raw.type, LIMITS.name);
   const areaSqm = amount(raw.areaSqm);
   const priceFromUsd = amount(raw.priceFromUsd);
-  if (!type || areaSqm === null || priceFromUsd === null) return null;
-  return { type, areaSqm, priceFromUsd };
+  if (!name || areaSqm === null || priceFromUsd === null) return null;
+  return { name, areaSqm, priceFromUsd };
 }
 
 export type ParseResult =
@@ -309,14 +331,22 @@ export function parseLeadInput(body: unknown): ParseResult {
  * `district` and `about` are localized objects and the gallery is a list of
  * URLs — none of it belongs in a lead row, which only needs to identify the
  * project a broker is about to call about.
+ *
+ * The locale is the visitor's, and it is what resolves the location and the
+ * apartment name. A lead is a record of what somebody was looking at, so it
+ * stores the words that were on their screen.
  */
-export function leadProjectOf(project: Project): LeadProject {
-  return { slug: project.slug, name: project.name, city: project.city };
+export function leadProjectOf(project: Project, locale: Locale): LeadProject {
+  return {
+    slug: project.slug,
+    name: project.name,
+    location: pick(project.location, locale),
+  };
 }
 
-export function leadUnitOf(plan: UnitPlan): LeadUnit {
+export function leadUnitOf(plan: UnitPlan, locale: Locale): LeadUnit {
   return {
-    type: plan.type,
+    name: pick(plan.name, locale),
     areaSqm: plan.areaSqm,
     priceFromUsd: plan.priceFromUsd,
   };

@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { RotateCcw, SearchX } from "lucide-react";
 import { priceOptions, type Project } from "@/lib/data";
+import { locationKey } from "@/lib/locations";
 import { dict, fill } from "@/lib/dictionary";
 import { useFilters } from "./filter-context";
 import { useLocale } from "./locale-context";
@@ -27,7 +28,10 @@ export function ProjectGrid({ projects }: { projects: Project[] }) {
 
     return projects.filter(
       (project) =>
-        (filters.city === "all" || project.city === filters.city) &&
+        // Compared on the derived key rather than on the name, so a project
+        // written "Batumi" and one written "ბათუმი" answer the same filter.
+        (filters.location === "all" ||
+          locationKey(project.location) === filters.location) &&
         (filters.status === "all" || project.status === filters.status) &&
         project.priceUsd >= band.min &&
         project.priceUsd < band.max,
