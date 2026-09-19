@@ -653,8 +653,8 @@ export const advantages: {
       "Tərəfdaşlıq müqavilələri bizə start qiymətlərinə, qapalı satış mərhələlərinə və açıq bazara çıxmayan obyektlərə çıxış verir.",
       "İş ortaklığı sözleşmeleri bize başlangıç fiyatlarına, kapalı satış etaplarına ve açık piyasaya çıkmayan birimlere erişim sağlar.",
       "Partnership agreements give us access to launch pricing, closed sales phases and units that never reach the open market.",
-      "პარტნიორული ხელშეკრულებები გვაძლევს წვდომას სტარტ-ფასებზე, დახურულ ეტაპებზე და ისეთ ლოტებზე, რომლებიც ღია ბაზარზე არ გამოდის.",
-      "Партнёрские соглашения дают нам доступ к стартовым ценам, закрытым этапам продаж и лотам, которые не выходят на открытый рынок.",
+      "პარტნიორული ხელშეკრულებები გვაძლევს წვდომას სტარტ-ფასებზე, დახურულ ეტაპებზე და ისეთ ბინებზე, რომლებიც ღია ბაზარზე არ გამოდის.",
+      "Партнёрские соглашения дают нам доступ к стартовым ценам, закрытым этапам продаж и квартирам, которые не выходят на открытый рынок.",
     ),
   },
   {
@@ -687,8 +687,8 @@ export const advantages: {
       "Hər obyekt üzrə icarə potensialını, doluluq ssenarilərini və geri qaytarılma müddətini göstəririk - reklam vədlərini yox.",
       "Her birim için kira potansiyelini, doluluk senaryolarını ve geri dönüş süresini gösteririz - reklam vaatlerini değil.",
       "For every unit we show the rental potential, occupancy scenarios and payback period - not marketing promises.",
-      "თითოეულ ლოტზე გიჩვენებთ საიჯარო პოტენციალს, დატვირთვის სცენარებს და უკუგების ვადას - არა სარეკლამო დაპირებებს.",
-      "По каждому лоту показываем арендный потенциал, сценарии загрузки и срок окупаемости - а не рекламные обещания.",
+      "თითოეულ ბინაზე გიჩვენებთ საიჯარო პოტენციალს, დატვირთვის სცენარებს და უკუგების ვადას - არა სარეკლამო დაპირებებს.",
+      "По каждой квартире показываем арендный потенциал, сценарии загрузки и срок окупаемости - а не рекламные обещания.",
     ),
   },
 ];
@@ -720,8 +720,8 @@ export const metrics: { value: string; label: Localized }[] = [
       "portfeldə seçilmiş obyekt",
       "portföyde seçkin birim",
       "curated units in the portfolio",
-      "შერჩეული ლოტი პორტფელში",
-      "отобранных лотов в портфеле",
+      "შერჩეული ბინა პორტფელში",
+      "отобранных квартир в портфеле",
     ),
   },
   {

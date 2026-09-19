@@ -125,8 +125,8 @@ export const dict = {
       "seçilmiş obyekt",
       "seçkin birim",
       "curated units",
-      "შერჩეული ლოტი",
-      "отобранных лотов",
+      "შერჩეული ბინა",
+      "отобранных квартир",
     ),
     statDevelopers: t(
       "tərəfdaş developer",
@@ -245,8 +245,8 @@ export const dict = {
       "Portfelə yalnız developeri, yerləşməsi və maliyyə modeli bizim tərəfimizdən yoxlanılmış layihələr düşür. Hər obyekt üzrə birbaşa qiymət və gəlirliliyin real hesablamasını alırsınız.",
       "Portföye yalnızca geliştiricisini, konumunu ve finansal modelini bizzat incelediğimiz projeler girer. Her birim için doğrudan fiyatı ve getirinin gerçek hesabını alırsınız.",
       "Only projects whose developer, location and financial model we have vetted ourselves make it into the portfolio. For every unit you get the direct price and a realistic return calculation.",
-      "პორტფელში მხოლოდ ის პროექტები ხვდება, რომელთა დეველოპერი, ლოკაცია და ფინანსური მოდელი ჩვენ თვითონ შევამოწმეთ. თითოეულ ლოტზე მიიღებთ პირდაპირ ფასს და უკუგების რეალურ გათვლას.",
-      "В портфель попадают только проекты, чьего застройщика, локацию и финансовую модель мы проверили сами. По каждому лоту вы получаете прямую цену и реальный расчёт доходности.",
+      "პორტფელში მხოლოდ ის პროექტები ხვდება, რომელთა დეველოპერი, ლოკაცია და ფინანსური მოდელი ჩვენ თვითონ შევამოწმეთ. თითოეულ ბინაზე მიიღებთ პირდაპირ ფასს და უკუგების რეალურ გათვლას.",
+      "В портфель попадают только проекты, чьего застройщика, локацию и финансовую модель мы проверили сами. По каждой квартире вы получаете прямую цену и реальный расчёт доходности.",
     ),
     /** {n} = matches, {total} = catalogue size */
     found: t(
@@ -343,19 +343,19 @@ export const dict = {
       "Сдан",
     ),
     cta: t(
-      "Boş mənzillərə baxın",
-      "Boş daireleri görün",
-      "See available units",
-      "თავისუფალი ლოტების ნახვა",
-      "Смотреть свободные лоты",
+      "Mənzillərə və qiymətlərə baxış",
+      "Daireleri ve fiyatları gör",
+      "View Units & Prices",
+      "ბინების და ფასების ნახვა",
+      "Смотреть планировки и цены",
     ),
     /** Prefilled WhatsApp text. {project} and {city} are substituted. */
     enquiry: t(
       "Salam! {project} layihəsi ({city}) ilə maraqlanıram. Detalları və boş mənzilləri göndərə bilərsinizmi?",
       "Merhaba! {project} projesiyle ({city}) ilgileniyorum. Detayları ve boş daireleri gönderebilir misiniz?",
       "Hello! I am interested in the {project} project ({city}). Could you send the details and available units?",
-      "გამარჯობა! დამაინტერესა პროექტი {project} ({city}). შეგიძლიათ გამომიგზავნოთ დეტალები და თავისუფალი ლოტები?",
-      "Здравствуйте! Интересует проект {project} ({city}). Можете прислать детали и свободные лоты?",
+      "გამარჯობა! დამაინტერესა პროექტი {project} ({city}). შეგიძლიათ გამომიგზავნოთ დეტალები და თავისუფალი ბინები?",
+      "Здравствуйте! Интересует проект {project} ({city}). Можете прислать детали и свободные квартиры?",
     ),
   },
 
@@ -419,8 +419,8 @@ export const dict = {
       "Büdcənizi və məqsədinizi deyin (yaşamaq, yoxsa investisiya üçün), konkret obyektləri qiymətləri, planları və gəlirlilik hesabı ilə göndərək. Konsultasiya pulsuzdur.",
       "Bütçenizi ve amacınızı söyleyin (oturmak için mi yoksa yatırım için mi), somut birimleri fiyatları, planları ve getiri hesabıyla gönderelim. Danışmanlık ücretsizdir.",
       "Tell us your budget and your goal (to live in or to invest) and we will send concrete units with prices, floor plans and a return calculation. The consultation is free.",
-      "გვითხარით ბიუჯეტი და მიზანი (საცხოვრებლად თუ ინვესტიციისთვის) და გამოგიგზავნით კონკრეტულ ლოტებს ფასებით, გეგმებით და უკუგების გათვლით. კონსულტაცია უფასოა.",
-      "Назовите бюджет и цель (для жизни или для инвестиций), и мы пришлём конкретные лоты с ценами, планировками и расчётом доходности. Консультация бесплатна.",
+      "გვითხარით ბიუჯეტი და მიზანი (საცხოვრებლად თუ ინვესტიციისთვის) და გამოგიგზავნით კონკრეტულ ბინებს ფასებით, გეგმებით და უკუგების გათვლით. კონსულტაცია უფასოა.",
+      "Назовите бюджет и цель (для жизни или для инвестиций), и мы пришлём конкретные квартиры с ценами, планировками и расчётом доходности. Консультация бесплатна.",
     ),
     hours: t(
       "Bazar ertəsi – şənbə · 10:00 – 20:00",
