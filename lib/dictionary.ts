@@ -595,6 +595,27 @@ export const dict = {
       "რუკაზე უბანია ნაჩვენები და არა შენობის ზუსტი შესასვლელი. ზუსტ მისამართს და გარშემო ინფრასტრუქტურას მოთხოვნისამებრ გიგზავნით.",
       "На карте показан район, а не точный вход в здание. Точный адрес и окружение отправляем по запросу.",
     ),
+    /**
+     * The settlement badge, beside the starting price.
+     *
+     * The label is translated and the tickers are not: USDT and BTC read the
+     * same in every market, and an investor scanning the page for them is
+     * looking for the letters rather than for a sentence.
+     */
+    crypto: t(
+      "Kriptovalyuta ilə ödəniş",
+      "Kripto ile ödeme",
+      "Crypto Friendly",
+      "ანგარიშსწორება კრიპტოთი",
+      "Оплата криптовалютой",
+    ),
+    cryptoTickers: t(
+      "USDT / BTC",
+      "USDT / BTC",
+      "USDT / BTC",
+      "USDT / BTC",
+      "USDT / BTC",
+    ),
     plansHeading: t(
       "Mənzil tipologiyası və planlar",
       "Daire tipolojisi ve planlar",
@@ -830,6 +851,149 @@ export const dict = {
       "We keep your number only to answer this enquiry.",
       "ნომერს მხოლოდ ამ მოთხოვნაზე პასუხისთვის ვინახავთ.",
       "Мы храним номер только чтобы ответить на этот запрос.",
+    ),
+  },
+
+  /**
+   * The investment tour.
+   *
+   * A second thing the agency sells, and it is not a property: a foreign
+   * investor is flown in, met, driven round a shortlist and walked through the
+   * closing. It sits directly before the contact section because it is the
+   * highest-intent thing on the page — a visitor willing to book a flight is
+   * further along than one willing to send a message — and because its form
+   * asks for more than the call-back form below it does.
+   *
+   * The `when` options are a fixed set rather than a list of month names.
+   * Months would have to be generated from a clock, and the clock that
+   * prerenders this page is not the one that hydrates it; an investor choosing
+   * between "soon" and "still thinking" is also answering the question the
+   * office actually needs answered.
+   */
+  tour: {
+    eyebrow: t(
+      "VIP investisiya turu",
+      "VIP yatırım turu",
+      "VIP Investment Tour",
+      "VIP საინვესტიციო ტური",
+      "VIP инвестиционный тур",
+    ),
+    title: t(
+      "Tbilisi və Batumidə investisiya turu",
+      "Tiflis ve Batum'da yatırım turu",
+      "An investment tour of Tbilisi and Batumi",
+      "საინვესტიციო ტური თბილისსა და ბათუმში",
+      "Инвестиционный тур по Тбилиси и Батуми",
+    ),
+    description: t(
+      "Gəlin və obyektləri öz gözünüzlə görün. Qarşılamadan imzaya qədər hər şeyi biz təşkil edirik, siz yalnız qərar verirsiniz.",
+      "Gelin ve birimleri kendi gözünüzle görün. Karşılamadan imzaya kadar her şeyi biz organize ediyoruz, siz yalnızca karar veriyorsunuz.",
+      "Come and see the buildings for yourself. We arrange everything from the airport to the signature; you only decide.",
+      "ჩამოდით და ობიექტები საკუთარი თვალით ნახეთ. დახვედრიდან ხელმოწერამდე ყველაფერს ჩვენ ვაწყობთ, თქვენ მხოლოდ წყვეტთ.",
+      "Приезжайте и посмотрите объекты своими глазами. Всё от встречи в аэропорту до подписи организуем мы, вы только решаете.",
+    ),
+
+    step1Title: t(
+      "Qarşılama və yerləşmə",
+      "Karşılama ve konaklama",
+      "Meet and greet",
+      "დახვედრა და განთავსება",
+      "Встреча и размещение",
+    ),
+    step1Body: t(
+      "Hava limanında qarşılayırıq, transferi və rahat yerləşməni təşkil edirik. Tanımadığınız şəhərdə maşın axtarmayacaqsınız.",
+      "Havalimanında karşılıyoruz, transferi ve konforlu konaklamayı ayarlıyoruz. Tanımadığınız bir şehirde araç aramayacaksınız.",
+      "We meet you at the airport and arrange the transfer and a comfortable place to stay. You will not be looking for a car in a city you do not know.",
+      "ხვდებით აეროპორტში, ვაწყობთ ტრანსფერს და კომფორტულ განთავსებას. უცნობ ქალაქში მანქანის ძებნა არ მოგიწევთ.",
+      "Встречаем в аэропорту, организуем трансфер и комфортное размещение. Искать машину в незнакомом городе не придётся.",
+    ),
+    step2Title: t(
+      "Seçilmiş obyektlərə şəxsi tur",
+      "Seçkin birimlere özel tur",
+      "A private tour of the shortlist",
+      "რჩეული ობიექტების ექსკურსია",
+      "Частный тур по отобранным объектам",
+    ),
+    step2Body: t(
+      "Büdcənizə uyğun layihələri siz gəlməmişdən seçirik və yalnız onları gəzirik. Tikinti meydançası, hazır mənzil, ətraf, qonşuluq: hamısı yerində.",
+      "Bütçenize uygun projeleri siz gelmeden seçiyoruz ve yalnızca onları geziyoruz. Şantiye, hazır daire, çevre, komşuluk: hepsi yerinde.",
+      "We shortlist the projects that fit your budget before you land, and visit only those. The site, a finished apartment, the street, the neighbours: all of it in person.",
+      "თქვენს ბიუჯეტზე მორგებულ პროექტებს ჩამოსვლამდე ვარჩევთ და მხოლოდ მათ ვათვალიერებთ. სამშენებლო მოედანი, მზა ბინა, გარემო, სამეზობლო: ყველაფერი ადგილზე.",
+      "Проекты под ваш бюджет отбираем до вашего приезда и смотрим только их. Стройка, готовая квартира, окружение, соседство: всё на месте.",
+    ),
+    step3Title: t(
+      "Hüquqi müşayiət və sənədləşmə",
+      "Hukuki destek ve tapu",
+      "Legal and closing support",
+      "იურიდიული თანხლება და გარიგება",
+      "Юридическое сопровождение и сделка",
+    ),
+    step3Body: t(
+      "Müqaviləni yoxlayırıq, notariusa və Ədliyyə Evinə sizinlə gedirik, ödənişi bank köçürməsi ya da kriptovalyuta ilə birlikdə aparırıq.",
+      "Sözleşmeyi inceliyoruz, notere ve Adalet Evi'ne sizinle gidiyoruz, ödemeyi banka transferi ya da kripto ile birlikte yürütüyoruz.",
+      "We check the contract, come with you to the notary and the Public Service Hall, and carry the payment with you, by bank transfer or in crypto.",
+      "ვამოწმებთ ხელშეკრულებას, ერთად მივდივართ ნოტარიუსთან და იუსტიციის სახლში, გადახდას საბანკო გადარიცხვით ან კრიპტოთი თქვენთან ერთად ვატარებთ.",
+      "Проверяем договор, идём вместе к нотариусу и в Дом юстиции, платёж банковским переводом или криптой проводим вместе с вами.",
+    ),
+
+    /** The booking form. Name, phone and the buttons reuse `dict.form`. */
+    formTitle: t(
+      "Tur üçün yer ayırın",
+      "Tur için yer ayırın",
+      "Reserve a place on a tour",
+      "დაჯავშნეთ ტური",
+      "Забронируйте тур",
+    ),
+    formDescription: t(
+      "Nə vaxt gəlmək istədiyinizi və büdcənizi yazın - proqramı sizin üçün hazırlayıb göndərək.",
+      "Ne zaman gelmek istediğinizi ve bütçenizi yazın - programı size göre hazırlayıp gönderelim.",
+      "Tell us when you would like to come and what your budget is, and we will put a programme together for you.",
+      "მიუთითეთ, როდის გინდათ ჩამოსვლა და რა ბიუჯეტით - პროგრამას თქვენზე მოვარგებთ და გამოგიგზავნით.",
+      "Укажите, когда хотели бы приехать и с каким бюджетом - программу подготовим под вас и пришлём.",
+    ),
+    whenLabel: t("Nə vaxt", "Ne zaman", "When", "როდის", "Когда"),
+    whenSoon: t(
+      "Yaxın iki həftədə",
+      "Önümüzdeki iki hafta",
+      "Within two weeks",
+      "უახლოეს ორ კვირაში",
+      "В ближайшие две недели",
+    ),
+    whenMonth: t(
+      "Bir ay ərzində",
+      "Bir ay içinde",
+      "Within a month",
+      "ერთი თვის განმავლობაში",
+      "В течение месяца",
+    ),
+    whenQuarter: t(
+      "2-3 ay ərzində",
+      "2-3 ay içinde",
+      "In two or three months",
+      "2-3 თვეში",
+      "Через 2-3 месяца",
+    ),
+    whenPlanning: t(
+      "Hələ planlaşdırıram",
+      "Henüz planlıyorum",
+      "Still planning",
+      "ჯერ ვგეგმავ",
+      "Пока планирую",
+    ),
+    budgetLabel: t("Büdcə", "Bütçe", "Budget", "ბიუჯეტი", "Бюджет"),
+    submit: t(
+      "Tur sorğusu göndər",
+      "Tur talebi gönder",
+      "Request a tour",
+      "ტურის მოთხოვნა",
+      "Запросить тур",
+    ),
+    successBody: t(
+      "Tur proqramını və tarixləri bir iş günü ərzində göndərəcəyik. Tələsirsinizsə, WhatsApp-a yazın.",
+      "Tur programını ve tarihleri bir iş günü içinde göndereceğiz. Acele ediyorsanız WhatsApp'tan yazın.",
+      "We will send the programme and the dates within one working day. If it is urgent, write on WhatsApp.",
+      "ტურის პროგრამას და თარიღებს ერთ სამუშაო დღეში გამოგიგზავნით. თუ სასწრაფოა, მოგვწერეთ WhatsApp-ზე.",
+      "Программу тура и даты пришлём в течение рабочего дня. Если срочно, напишите в WhatsApp.",
     ),
   },
 

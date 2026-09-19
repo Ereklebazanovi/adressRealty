@@ -7,6 +7,11 @@ rules_version = '2';
  * Re-publish after editing this file, from the console (Firestore -> Rules ->
  * paste -> Publish) or with `firebase deploy --only firestore:rules`.
  *
+ * PENDING PUBLISH: the `tour_booking` placement was added here with the
+ * investment-tour form. Until these rules are published, that form's write is
+ * rejected with PERMISSION_DENIED and a tour booking is lost. Nothing else in
+ * this file changed, so publishing it is safe for the leads already flowing.
+ *
  * The shape of the problem: the site writes leads from a Route Handler using
  * the *web* credentials, because there is no service account in the project
  * yet. So `leads` has to accept an unauthenticated create — and the rules,
@@ -96,7 +101,7 @@ service cloud.firestore {
              // there and not here is silently rejected on write.
              && lead.placement in ['header', 'project_card', 'floor_plans',
                                    'enquiry_bar', 'contact_section', 'footer',
-                                   'fab', 'not_found']
+                                   'fab', 'not_found', 'tour_booking']
              && lead.locale in ['az', 'tr', 'en', 'ka', 'ru']
              && isShortString(lead.path, 512)
              && (lead.message == null || isShortString(lead.message, 2000))

@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Armchair,
+  Bitcoin,
   Building2,
   CarFront,
   ConciergeBell,
@@ -151,6 +152,22 @@ export function ProjectDetail({ project }: { project: Project }) {
               icon={<Building2 className="size-3.5" />}
             />
           </dl>{" "}
+          {/*
+           * Settlement, under the figures it qualifies.
+           *
+           * A hairline pill rather than a coloured banner: it answers a
+           * question a minority of visitors have, and the ones who do will
+           * find "USDT" by scanning for the letters. One rule, one tint, no
+           * fill — the same weight as the facts above it, not more.
+           */}
+          <p className="mt-7 inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-full border border-brand-600/25 px-4 py-2 text-[0.76rem] tracking-[0.02em] text-petrol/80">
+            <Bitcoin className="size-3.5 shrink-0 text-brand-600" />
+            {t(dict.detail.crypto)}
+            <span className="text-petrol/30">·</span>
+            <span className="tabular-nums text-petrol/65">
+              {t(dict.detail.cryptoTickers)}
+            </span>
+          </p>
         </div>
       </section>
 

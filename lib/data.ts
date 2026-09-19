@@ -616,7 +616,7 @@ export const priceOptions: (FilterOption<PriceValue> & {
 
 /* ------------------------------- Content -------------------------------- */
 
-export type AdvantageIcon = "percent" | "tag" | "scale" | "chart";
+export type AdvantageIcon = "percent" | "tag" | "scale" | "chart" | "crypto";
 
 export const advantages: {
   icon: AdvantageIcon;
@@ -689,6 +689,31 @@ export const advantages: {
       "For every unit we show the rental potential, occupancy scenarios and payback period - not marketing promises.",
       "თითოეულ ბინაზე გიჩვენებთ საიჯარო პოტენციალს, დატვირთვის სცენარებს და უკუგების ვადას - არა სარეკლამო დაპირებებს.",
       "По каждой квартире показываем арендный потенциал, сценарии загрузки и срок окупаемости - а не рекламные обещания.",
+    ),
+  },
+  {
+    /*
+     * Last rather than first, and deliberately.
+     *
+     * It is the newest thing the agency offers and the one fewest visitors
+     * will be looking for, but for the ones who are it is the reason they
+     * read this far — an investor holding USDT has usually been told no
+     * somewhere else already.
+     */
+    icon: "crypto",
+    title: l(
+      "Kriptovalyuta ilə ödəniş qəbul edilir",
+      "Kripto ile ödeme kabul ediyoruz",
+      "Crypto payments accepted",
+      "ანგარიშსწორება კრიპტოვალუტით",
+      "Принимаем оплату криптовалютой",
+    ),
+    body: l(
+      "Beynəlxalq investorlar üçün kriptovalyuta ilə ödənişə tam dəstək: USDT və BTC.",
+      "Uluslararası yatırımcılar için kripto ödemeye tam destek: USDT ve BTC.",
+      "Full support for settling in cryptocurrency for international investors: USDT and BTC.",
+      "სრული მხარდაჭერა კრიპტოვალუტით ანგარიშსწორებაზე საერთაშორისო ინვესტორებისთვის: USDT და BTC.",
+      "Полная поддержка расчётов в криптовалюте для международных инвесторов: USDT и BTC.",
     ),
   },
 ];

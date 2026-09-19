@@ -46,6 +46,20 @@ export const LEAD_PLACEMENTS = [
    * same closed set on the public create.
    */
   "not_found",
+  /**
+   * The investment-tour booking form.
+   *
+   * Its own placement rather than `contact_section`, because it is a different
+   * ask answered by a different person: this visitor is proposing to fly to
+   * Georgia, and the office has to reserve dates and a car before it can
+   * reply. A broker working the pipeline needs to see that in the row, not
+   * discover it inside the message.
+   *
+   * This value must also be listed in `firestore.rules`, and those rules must
+   * be *published* — the copy in this repository is not what evaluates. Until
+   * it is, a tour booking is rejected with PERMISSION_DENIED.
+   */
+  "tour_booking",
 ] as const;
 export type LeadPlacement = (typeof LEAD_PLACEMENTS)[number];
 

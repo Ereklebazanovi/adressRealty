@@ -8,6 +8,7 @@ import { FeaturedProjects } from "@/components/site/featured-projects";
 import { WhyUs } from "@/components/site/why-us";
 import { DevelopersStrip } from "@/components/site/developers-strip";
 import { Faq } from "@/components/site/faq";
+import { InvestmentTour } from "@/components/site/investment-tour";
 import { ContactCta } from "@/components/site/contact-cta";
 import { SiteFooter } from "@/components/site/footer";
 import { WhatsAppFab } from "@/components/site/whatsapp-fab";
@@ -73,6 +74,11 @@ export default async function Home() {
               questions are the objections that stop an enquiry being sent,
               so they are answered in the last screen before it is asked for. */}
           <Faq />
+          {/* Descending intent, and this is the top of it: the tour asks the
+              visitor for a flight, the plate below asks for a message, the
+              form under that asks for a number. Someone who will not book
+              falls through to a smaller commitment rather than to nothing. */}
+          <InvestmentTour />
           <ContactCta />
         </main>
       </ViewTransition>

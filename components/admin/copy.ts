@@ -266,6 +266,9 @@ export const PLACEMENT_LABELS: Record<LeadPlacement, string> = {
   // Worth reading as a warning in the table, not just as a source: it means
   // a link the office is still sending out no longer resolves.
   not_found: "გატეხილი ბმული (404)",
+  // The one placement that asks the office for dates rather than for a price:
+  // the visitor is proposing to fly in. Read it as the hottest row in the table.
+  tour_booking: "ტურის ჯავშანი",
 };
 
 /** `channel` is validated at the endpoint, but an old row could predate it. */
