@@ -5,6 +5,7 @@ import {
   DEFAULT_SETTINGS,
   gelFromUsd,
   mailtoHref,
+  telAltHref,
   telHref,
   whatsappHref,
   type SiteSettings,
@@ -23,6 +24,8 @@ type SettingsContextValue = {
   settings: SiteSettings;
   /** `tel:` for the office line. */
   tel: string;
+  /** `tel:` for the second sales line, or null when there is not one. */
+  telAlt: string | null;
   /** `mailto:` for the office address. */
   mailto: string;
   /** wa.me, optionally carrying a prefilled message. */
@@ -46,6 +49,7 @@ function derive(settings: SiteSettings): SettingsContextValue {
   return {
     settings,
     tel: telHref(settings),
+    telAlt: telAltHref(settings),
     mailto: mailtoHref(settings),
     wa: (message?: string) => whatsappHref(settings, message),
     gel: (usd: number) => gelFromUsd(usd, settings.usdToGel),

@@ -47,11 +47,11 @@ export const siteMeta: { title: Localized; description: Localized } = {
     ru: "Address Realty - эксклюзивная недвижимость и инвестиции в Грузии",
   },
   description: {
-    az: "Butik investisiya agentliyi. Tbilisi və Batumidə seçilmiş elit layihələr, alıcı üçün 0% komissiya, developerlərdən birbaşa qiymətlər və tam hüquqi dəstək.",
-    tr: "Butik yatırım ajansı. Tiflis ve Batum'da seçilmiş elit projeler, alıcı için %0 komisyon, geliştiricilerden doğrudan fiyatlar ve eksiksiz hukuki destek.",
-    en: "A boutique investment agency. Curated elite projects in Tbilisi and Batumi, 0% buyer commission, direct developer pricing and full legal support.",
-    ka: "ბუტიკური საინვესტიციო სააგენტო. შერჩეული ელიტური პროექტები თბილისსა და ბათუმში, 0% საკომისიო მყიდველისთვის, პირდაპირი ფასები დეველოპერებისგან და სრული იურიდიული მხარდაჭერა.",
-    ru: "Бутиковое инвестиционное агентство. Отобранные элитные проекты в Тбилиси и Батуми, 0% комиссии для покупателя, прямые цены от застройщиков и полная юридическая поддержка.",
+    az: "Premium investisiya agentliyi. Tbilisi və Batumidə seçilmiş elit layihələr, alıcı üçün 0% komissiya, developerlərdən birbaşa qiymətlər və tam hüquqi dəstək.",
+    tr: "Premium yatırım ajansı. Tiflis ve Batum'da seçilmiş elit projeler, alıcı için %0 komisyon, geliştiricilerden doğrudan fiyatlar ve eksiksiz hukuki destek.",
+    en: "A premium real estate and investment agency. Curated elite projects in Tbilisi and Batumi, 0% buyer commission, direct developer pricing and full legal support.",
+    ka: "პრემიუმ უძრავი ქონების სააგენტო. შერჩეული ელიტური პროექტები თბილისსა და ბათუმში, 0% საკომისიო მყიდველისთვის, პირდაპირი ფასები დეველოპერებისგან და სრული იურიდიული მხარდაჭერა.",
+    ru: "Премиальное инвестиционное агентство. Отобранные элитные проекты в Тбилиси и Батуми, 0% комиссии для покупателя, прямые цены от застройщиков и полная юридическая поддержка.",
   },
 };
 

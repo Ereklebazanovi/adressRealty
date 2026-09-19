@@ -75,6 +75,9 @@ export const ui = {
   settingsPhoneDisplayHint: "რაც ღილაკებზე იწერება.",
   settingsPhoneIntl: "ტელეფონი (საერთაშორისო)",
   settingsPhoneIntlHint: "სრული ფორმა, ფუტერისთვის.",
+  settingsPhoneAlt: "მეორე ნომერი",
+  settingsPhoneAltHint:
+    "არასავალდებულო. ფუტერში ჩნდება მთავარის ქვემოთ; ცარიელი = ხაზი ქრება.",
   settingsWhatsapp: "WhatsApp ნომერი",
   settingsWhatsappHint:
     "მხოლოდ ციფრები. ოფისის ნომრისგან განსხვავებული შეიძლება იყოს.",

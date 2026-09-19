@@ -18,10 +18,18 @@ export type SiteSettings = {
   usdToGel: number;
   /** Digits only, no `+`. Used for `tel:` and `wa.me`. */
   phoneE164: string;
-  /** The short form printed on buttons, e.g. "595 05 86 86". */
+  /** The short form printed on buttons, e.g. "501 000 466". */
   phoneDisplay: string;
   /** The full international form, for the footer. */
   phoneIntl: string;
+  /**
+   * A second sales line, printed in the footer under the first. Optional: an
+   * office back to one number clears it and the row disappears.
+   *
+   * One field rather than the three the main number needs, because it is only
+   * ever printed in full — the `tel:` href comes from the same digits.
+   */
+  phoneAltIntl: string;
   /** Separate from the phone: the WhatsApp line is not always the office line. */
   whatsappE164: string;
   email: string;
@@ -36,10 +44,11 @@ export type SiteSettings = {
  */
 export const DEFAULT_SETTINGS: SiteSettings = {
   usdToGel: 2.7,
-  phoneE164: "995595058686",
-  phoneDisplay: "595 05 86 86",
-  phoneIntl: "+995 595 05 86 86",
-  whatsappE164: "995595058686",
+  phoneE164: "995501000466",
+  phoneDisplay: "501 000 466",
+  phoneIntl: "+995 501 00 04 66",
+  phoneAltIntl: "+995 592 00 04 66",
+  whatsappE164: "995501000466",
   email: "info@adressrealty.com",
 };
 
@@ -63,9 +72,21 @@ function text(value: unknown, fallback: string, max = 120): string {
 
 function e164(value: unknown, fallback: string): string {
   if (typeof value !== "string") return fallback;
-  // Tolerate what a person actually types: +995 595 05 86 86, dashes, spaces.
+  // Tolerate what a person actually types: +995 501 00 04 66, dashes, spaces.
   const digits = value.replace(/\D/g, "");
   return E164.test(digits) ? digits : fallback;
+}
+
+/**
+ * Like `text`, but an empty string is an answer rather than a gap.
+ *
+ * The second phone line is allowed not to exist, so clearing it in the panel
+ * has to persist — `text` would read the blank as "nothing saved" and hand
+ * back the default on the next read.
+ */
+function optionalText(value: unknown, fallback: string, max = 120): string {
+  if (typeof value !== "string") return fallback;
+  return value.trim().slice(0, max);
 }
 
 function rate(value: unknown, fallback: number): number {
@@ -97,6 +118,7 @@ export function parseSettings(raw: unknown): SiteSettings {
     phoneE164: e164(d.phoneE164, DEFAULT_SETTINGS.phoneE164),
     phoneDisplay: text(d.phoneDisplay, DEFAULT_SETTINGS.phoneDisplay, 40),
     phoneIntl: text(d.phoneIntl, DEFAULT_SETTINGS.phoneIntl, 40),
+    phoneAltIntl: optionalText(d.phoneAltIntl, DEFAULT_SETTINGS.phoneAltIntl, 40),
     whatsappE164: e164(d.whatsappE164, DEFAULT_SETTINGS.whatsappE164),
     email: email(d.email, DEFAULT_SETTINGS.email),
   };
@@ -109,6 +131,7 @@ export function sameSettings(a: SiteSettings, b: SiteSettings) {
     a.phoneE164 === b.phoneE164 &&
     a.phoneDisplay === b.phoneDisplay &&
     a.phoneIntl === b.phoneIntl &&
+    a.phoneAltIntl === b.phoneAltIntl &&
     a.whatsappE164 === b.whatsappE164 &&
     a.email === b.email
   );
@@ -118,6 +141,16 @@ export function sameSettings(a: SiteSettings, b: SiteSettings) {
 
 export function telHref(settings: SiteSettings) {
   return `tel:+${settings.phoneE164}`;
+}
+
+/**
+ * The second line's `tel:`, or null when there is no second line.
+ *
+ * Taken from the digits of the printed form so the two can never disagree.
+ */
+export function telAltHref(settings: SiteSettings) {
+  const digits = settings.phoneAltIntl.replace(/\D/g, "");
+  return digits ? `tel:+${digits}` : null;
 }
 
 export function mailtoHref(settings: SiteSettings) {

@@ -86,11 +86,11 @@ export const dict = {
 
   hero: {
     eyebrow: t(
-      "Butik investisiya agentliyi",
-      "Butik yatırım ajansı",
-      "Boutique investment agency",
-      "ბუტიკური საინვესტიციო სააგენტო",
-      "Инвестиционное агентство",
+      "Premium İnvestisiya Agentliyi",
+      "Premium Yatırım Ajansı",
+      "Premium Real Estate & Investment Agency",
+      "პრემიუმ უძრავი ქონების სააგენტო",
+      "Премиальное инвестиционное агентство",
     ),
     /** Appended to the eyebrow from sm upwards; dropped on phones. */
     eyebrowPlaces: t(
@@ -441,11 +441,11 @@ export const dict = {
 
   footer: {
     about: t(
-      "Butik investisiya agentliyi. Tbilisi və Batumidə seçilmiş elit layihələr - birbaşa qiymətlərlə və tam hüquqi müşayiətlə.",
-      "Butik yatırım ajansı. Tiflis ve Batum'da seçilmiş elit projeler - doğrudan fiyatlarla ve eksiksiz hukuki destekle.",
-      "A boutique investment agency. Curated elite projects in Tbilisi and Batumi - at direct prices and with full legal support.",
-      "ბუტიკური საინვესტიციო სააგენტო. შერჩეული ელიტური პროექტები თბილისსა და ბათუმში - პირდაპირი ფასებით და სრული იურიდიული თანხლებით.",
-      "Бутиковое инвестиционное агентство. Отобранные элитные проекты в Тбилиси и Батуми - по прямым ценам и с полным юридическим сопровождением.",
+      "Premium investisiya agentliyi. Tbilisi və Batumidə seçilmiş elit layihələr - birbaşa qiymətlərlə və tam hüquqi müşayiətlə.",
+      "Premium yatırım ajansı. Tiflis ve Batum'da seçilmiş elit projeler - doğrudan fiyatlarla ve eksiksiz hukuki destekle.",
+      "A premium real estate and investment agency. Curated elite projects in Tbilisi and Batumi - at direct prices and with full legal support.",
+      "პრემიუმ უძრავი ქონების სააგენტო. შერჩეული ელიტური პროექტები თბილისსა და ბათუმში - პირდაპირი ფასებით და სრული იურიდიული თანხლებით.",
+      "Премиальное инвестиционное агентство. Отобранные элитные проекты в Тбилиси и Батуми - по прямым ценам и с полным юридическим сопровождением.",
     ),
     navHeading: t(
       "Naviqasiya",

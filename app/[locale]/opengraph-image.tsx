@@ -37,7 +37,7 @@ import { shareHeadline, site } from "@/lib/site";
  * generated per locale. So it describes the card rather than repeating its
  * headline — which is what an alt is for.
  */
-export const alt = `${site.name} - boutique investment agency in Tbilisi and Batumi, 0% buyer commission`;
+export const alt = `${site.name} - premium real estate and investment agency in Tbilisi and Batumi, 0% buyer commission`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

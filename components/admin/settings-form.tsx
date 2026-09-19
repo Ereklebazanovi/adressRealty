@@ -46,6 +46,7 @@ type Draft = {
   phoneE164: string;
   phoneDisplay: string;
   phoneIntl: string;
+  phoneAltIntl: string;
   whatsappE164: string;
   email: string;
 };
@@ -56,6 +57,7 @@ function toDraft(settings: SiteSettings): Draft {
     phoneE164: settings.phoneE164,
     phoneDisplay: settings.phoneDisplay,
     phoneIntl: settings.phoneIntl,
+    phoneAltIntl: settings.phoneAltIntl,
     whatsappE164: settings.whatsappE164,
     email: settings.email,
   };
@@ -200,7 +202,7 @@ export function SettingsForm() {
             value={draft.phoneE164}
             onChange={(value) => set("phoneE164", value)}
             inputMode="tel"
-            placeholder="995595058686"
+            placeholder="995501000466"
             disabled={busy}
             required
           />
@@ -209,7 +211,7 @@ export function SettingsForm() {
             hint={ui.settingsPhoneDisplayHint}
             value={draft.phoneDisplay}
             onChange={(value) => set("phoneDisplay", value)}
-            placeholder="595 05 86 86"
+            placeholder="501 000 466"
             disabled={busy}
             required
           />
@@ -218,9 +220,19 @@ export function SettingsForm() {
             hint={ui.settingsPhoneIntlHint}
             value={draft.phoneIntl}
             onChange={(value) => set("phoneIntl", value)}
-            placeholder="+995 595 05 86 86"
+            placeholder="+995 501 00 04 66"
             disabled={busy}
             required
+          />
+          <Field
+            label={ui.settingsPhoneAlt}
+            hint={ui.settingsPhoneAltHint}
+            icon={<Phone className="size-3.5" />}
+            value={draft.phoneAltIntl}
+            onChange={(value) => set("phoneAltIntl", value)}
+            inputMode="tel"
+            placeholder="+995 592 00 04 66"
+            disabled={busy}
           />
           <Field
             label={ui.settingsWhatsapp}
@@ -229,7 +241,7 @@ export function SettingsForm() {
             value={draft.whatsappE164}
             onChange={(value) => set("whatsappE164", value)}
             inputMode="tel"
-            placeholder="995595058686"
+            placeholder="995501000466"
             disabled={busy}
             required
           />

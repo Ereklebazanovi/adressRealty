@@ -13,7 +13,7 @@ import { useLeadCapture } from "./use-lead-capture";
 export function SiteFooter() {
   const { t, locale } = useLocale();
   const captureLead = useLeadCapture();
-  const { settings, tel, mailto, wa } = useSettings();
+  const { settings, tel, telAlt, mailto, wa } = useSettings();
 
   // Unencoded, so the stored lead reads as the sentence the broker receives.
   const enquiryText = t(dict.contact.enquiry);
@@ -59,6 +59,20 @@ export function SiteFooter() {
               <Phone className="size-3.5 shrink-0" />
               {settings.phoneIntl}
             </a>
+
+            {/* The second sales line, and only when there is one. */}
+            {telAlt && (
+              <a
+                href={telAlt}
+                onClick={() =>
+                  captureLead({ channel: "call", placement: "footer" })
+                }
+                className="inline-flex w-fit items-center gap-2.5 text-[0.85rem] text-petrol/75 transition-colors hover:text-brand-600"
+              >
+                <Phone className="size-3.5 shrink-0" />
+                {settings.phoneAltIntl}
+              </a>
+            )}
 
             <a
               href={wa(enquiryText)}
