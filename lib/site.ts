@@ -40,11 +40,11 @@ export const nav: { href: string; label: Localized }[] = [
  */
 export const siteMeta: { title: Localized; description: Localized } = {
   title: {
-    az: "Address Realty — Gürcüstanda eksklüziv daşınmaz əmlak və investisiya",
-    tr: "Address Realty — Gürcistan'da ayrıcalıklı gayrimenkul ve yatırım",
-    en: "Address Realty — Exclusive Real Estate & Investment in Georgia",
-    ka: "Address Realty — ელიტური უძრავი ქონება და ინვესტიცია საქართველოში",
-    ru: "Address Realty — эксклюзивная недвижимость и инвестиции в Грузии",
+    az: "Address Realty - Gürcüstanda eksklüziv daşınmaz əmlak və investisiya",
+    tr: "Address Realty - Gürcistan'da ayrıcalıklı gayrimenkul ve yatırım",
+    en: "Address Realty - Exclusive Real Estate & Investment in Georgia",
+    ka: "Address Realty - ელიტური უძრავი ქონება და ინვესტიცია საქართველოში",
+    ru: "Address Realty - эксклюзивная недвижимость и инвестиции в Грузии",
   },
   description: {
     az: "Butik investisiya agentliyi. Tbilisi və Batumidə seçilmiş elit layihələr, alıcı üçün 0% komissiya, developerlərdən birbaşa qiymətlər və tam hüquqi dəstək.",

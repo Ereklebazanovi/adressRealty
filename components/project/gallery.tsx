@@ -20,7 +20,7 @@ export function Gallery({
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   const altFor = (image: GalleryImage) =>
-    `${projectName} — ${t(imageKindLabels[image.kind])}`;
+    `${projectName} - ${t(imageKindLabels[image.kind])}`;
 
   const close = useCallback(() => setOpenIndex(null), []);
   const step = useCallback(

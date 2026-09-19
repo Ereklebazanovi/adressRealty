@@ -41,7 +41,7 @@ export async function generateMetadata({
   if (!project) notFound();
 
   const path = `projects/${project.slug}`;
-  const title = `${project.name} — ${pick(project.district, locale)}`;
+  const title = `${project.name} - ${pick(project.district, locale)}`;
   const description = pick(project.about, locale);
 
   return {

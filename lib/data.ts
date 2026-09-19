@@ -143,11 +143,11 @@ export const projects: Project[] = [
     ],
     amenities: ["pool", "spa", "fitness", "parking", "concierge", "security"],
     about: l(
-      "Sahil zolağında 34 mərtəbəli qüllə: mənzillərin böyük hissəsi dənizə baxır, aşağı mərtəbələrdə hovuz, SPA və fitnes yerləşir. Layihə idarəetmə şirkəti ilə birlikdə satılır — mənzili qısamüddətli icarəyə vermək üçün ayrıca operator axtarmağa ehtiyac yoxdur.",
-      "Sahil şeridinde 34 katlı kule: dairelerin büyük bölümü denize bakıyor, alt katlarda havuz, SPA ve fitness yer alıyor. Proje bir yönetim şirketiyle birlikte satılıyor — daireyi kısa dönem kiralamak için ayrıca operatör aramanıza gerek yok.",
+      "Sahil zolağında 34 mərtəbəli qüllə: mənzillərin böyük hissəsi dənizə baxır, aşağı mərtəbələrdə hovuz, SPA və fitnes yerləşir. Layihə idarəetmə şirkəti ilə birlikdə satılır - mənzili qısamüddətli icarəyə vermək üçün ayrıca operator axtarmağa ehtiyac yoxdur.",
+      "Sahil şeridinde 34 katlı kule: dairelerin büyük bölümü denize bakıyor, alt katlarda havuz, SPA ve fitness yer alıyor. Proje bir yönetim şirketiyle birlikte satılıyor - daireyi kısa dönem kiralamak için ayrıca operatör aramanıza gerek yok.",
       "A 34-storey tower on the seafront: most apartments face the water, with a pool, spa and fitness centre on the lower levels. The project is sold together with a management company, so letting the unit short-term needs no separate operator.",
-      "34-სართულიანი კოშკი ზღვისპირა ზოლში: ბინების დიდი ნაწილი ზღვას იყურება, ქვედა სართულებზე აუზი, სპა და ფიტნესია. პროექტი მართვის კომპანიასთან ერთად იყიდება — ბინის მოკლევადიანი გაქირავებისთვის ცალკე ოპერატორის ძებნა საჭირო არ არის.",
-      "34-этажная башня на первой линии: большинство квартир смотрит на море, на нижних уровнях бассейн, спа и фитнес. Проект продаётся вместе с управляющей компанией — искать отдельного оператора для краткосрочной аренды не нужно.",
+      "34-სართულიანი კოშკი ზღვისპირა ზოლში: ბინების დიდი ნაწილი ზღვას იყურება, ქვედა სართულებზე აუზი, სპა და ფიტნესია. პროექტი მართვის კომპანიასთან ერთად იყიდება - ბინის მოკლევადიანი გაქირავებისთვის ცალკე ოპერატორის ძებნა საჭირო არ არის.",
+      "34-этажная башня на первой линии: большинство квартир смотрит на море, на нижних уровнях бассейн, спа и фитнес. Проект продаётся вместе с управляющей компанией - искать отдельного оператора для краткосрочной аренды не нужно.",
     ),
     plans: [
       { type: "studio", areaSqm: 38, priceFromUsd: 89_000 },
@@ -196,7 +196,7 @@ export const projects: Project[] = [
       "Diplomatik bölgede kapalı sitede az katlı kulüp evi. Her blokta az sayıda daire, alt katlarda ise özel bahçeler bulunuyor. Merkeze on beş dakika, ancak sokak gürültüsü olmadan.",
       "A low-rise club house on gated grounds in the diplomatic quarter. Each block holds only a handful of apartments, and the ground floors come with private gardens. Fifteen minutes from the centre, without the street noise.",
       "დაბალსართულიანი კლუბური სახლი დახურულ ტერიტორიაზე, სადიპლომატო უბანში. თითოეულ კორპუსში მცირე რაოდენობის ბინაა, ქვედა სართულებზე კი კერძო ეზოები. ცენტრამდე თხუთმეტი წუთი, ქუჩის ხმაურის გარეშე.",
-      "Малоэтажный клубный дом на закрытой территории в дипломатическом районе. В каждом блоке немного квартир, а на нижних этажах — частные дворы. Пятнадцать минут до центра, но без уличного шума.",
+      "Малоэтажный клубный дом на закрытой территории в дипломатическом районе. В каждом блоке немного квартир, а на нижних этажах - частные дворы. Пятнадцать минут до центра, но без уличного шума.",
     ),
     plans: [
       { type: "twoBed", areaSqm: 92, priceFromUsd: 165_000 },
@@ -247,11 +247,11 @@ export const projects: Project[] = [
     ],
     amenities: ["parking", "concierge", "security", "lobby", "commercial"],
     about: l(
-      "Tbilisinin ən bahalı rayonunun mərkəzində təhvil verilmiş bina. Mənzilləri həm ağ karkas, həm də tam təmirlə götürmək olar, infrastruktur isə artıq işləyir — köçmək üçün gözləmək lazım deyil.",
-      "Tiflis'in en pahalı semtinin merkezinde teslim edilmiş bina. Daireler hem kaba inşaat hem de tam tadilatlı alınabiliyor, altyapı ise hâlihazırda çalışıyor — taşınmak için beklemek gerekmiyor.",
-      "A delivered building in the heart of Tbilisi's most expensive district. Apartments come either as a white box or fully finished, and the infrastructure already works — there is nothing to wait for before moving in.",
-      "ჩაბარებული კორპუსი თბილისის ყველაზე ძვირადღირებული უბნის ცენტრში. ბინების აღება შესაძლებელია როგორც თეთრი კარკასით, ისე სრული რემონტით, ინფრასტრუქტურა კი უკვე მუშაობს — შესვლისთვის ლოდინი არ სჭირდება.",
-      "Сданный дом в сердце самого дорогого района Тбилиси. Квартиры можно взять как в белом каркасе, так и с полным ремонтом, а инфраструктура уже работает — ждать заселения не нужно.",
+      "Tbilisinin ən bahalı rayonunun mərkəzində təhvil verilmiş bina. Mənzilləri həm ağ karkas, həm də tam təmirlə götürmək olar, infrastruktur isə artıq işləyir - köçmək üçün gözləmək lazım deyil.",
+      "Tiflis'in en pahalı semtinin merkezinde teslim edilmiş bina. Daireler hem kaba inşaat hem de tam tadilatlı alınabiliyor, altyapı ise hâlihazırda çalışıyor - taşınmak için beklemek gerekmiyor.",
+      "A delivered building in the heart of Tbilisi's most expensive district. Apartments come either as a white box or fully finished, and the infrastructure already works - there is nothing to wait for before moving in.",
+      "ჩაბარებული კორპუსი თბილისის ყველაზე ძვირადღირებული უბნის ცენტრში. ბინების აღება შესაძლებელია როგორც თეთრი კარკასით, ისე სრული რემონტით, ინფრასტრუქტურა კი უკვე მუშაობს - შესვლისთვის ლოდინი არ სჭირდება.",
+      "Сданный дом в сердце самого дорогого района Тбилиси. Квартиры можно взять как в белом каркасе, так и с полным ремонтом, а инфраструктура уже работает - ждать заселения не нужно.",
     ),
     plans: [
       { type: "oneBed", areaSqm: 68, priceFromUsd: 210_000 },
@@ -633,11 +633,11 @@ export const advantages: {
       "0% комиссии для покупателя",
     ),
     body: l(
-      "Bizim gəlirimiz developer tərəfindən ödənilir. Siz satış ofisində ödəyəcəyiniz məbləğin eynisini ödəyirsiniz — bir manat da artıq deyil.",
-      "Bizim gelirimizi geliştirici öder. Satış ofisinde ödeyeceğinizin aynısını ödersiniz — tek kuruş fazlası değil.",
-      "Our fee is paid by the developer. You pay exactly what you would pay at the sales office — not a cent more.",
-      "ჩვენი ანაზღაურება დეველოპერის მხრიდან მოდის. თქვენ იხდით ზუსტად იმავეს, რასაც გაყიდვების ოფისში გადაიხდიდით — არც ერთი ლარით მეტს.",
-      "Наше вознаграждение платит застройщик. Вы платите ровно столько же, сколько в отделе продаж, — ни на лари больше.",
+      "Bizim gəlirimiz developer tərəfindən ödənilir. Siz satış ofisində ödəyəcəyiniz məbləğin eynisini ödəyirsiniz - bir manat da artıq deyil.",
+      "Bizim gelirimizi geliştirici öder. Satış ofisinde ödeyeceğinizin aynısını ödersiniz - tek kuruş fazlası değil.",
+      "Our fee is paid by the developer. You pay exactly what you would pay at the sales office - not a cent more.",
+      "ჩვენი ანაზღაურება დეველოპერის მხრიდან მოდის. თქვენ იხდით ზუსტად იმავეს, რასაც გაყიდვების ოფისში გადაიხდიდით - არც ერთი ლარით მეტს.",
+      "Наше вознаграждение платит застройщик. Вы платите ровно столько же, сколько в отделе продаж: ни на лари больше.",
     ),
   },
   {
@@ -684,11 +684,11 @@ export const advantages: {
       "Реальный расчёт инвестиции",
     ),
     body: l(
-      "Hər obyekt üzrə icarə potensialını, doluluq ssenarilərini və geri qaytarılma müddətini göstəririk — reklam vədlərini yox.",
-      "Her birim için kira potansiyelini, doluluk senaryolarını ve geri dönüş süresini gösteririz — reklam vaatlerini değil.",
-      "For every unit we show the rental potential, occupancy scenarios and payback period — not marketing promises.",
-      "თითოეულ ლოტზე გიჩვენებთ საიჯარო პოტენციალს, დატვირთვის სცენარებს და უკუგების ვადას — არა სარეკლამო დაპირებებს.",
-      "По каждому лоту показываем арендный потенциал, сценарии загрузки и срок окупаемости — а не рекламные обещания.",
+      "Hər obyekt üzrə icarə potensialını, doluluq ssenarilərini və geri qaytarılma müddətini göstəririk - reklam vədlərini yox.",
+      "Her birim için kira potansiyelini, doluluk senaryolarını ve geri dönüş süresini gösteririz - reklam vaatlerini değil.",
+      "For every unit we show the rental potential, occupancy scenarios and payback period - not marketing promises.",
+      "თითოეულ ლოტზე გიჩვენებთ საიჯარო პოტენციალს, დატვირთვის სცენარებს და უკუგების ვადას - არა სარეკლამო დაპირებებს.",
+      "По каждому лоту показываем арендный потенциал, сценарии загрузки и срок окупаемости - а не рекламные обещания.",
     ),
   },
 ];
@@ -727,11 +727,11 @@ export const metrics: { value: string; label: Localized }[] = [
   {
     value: "2",
     label: l(
-      "şəhər — Tbilisi və Batumi",
-      "şehir — Tiflis ve Batum",
-      "cities — Tbilisi and Batumi",
-      "ქალაქი — თბილისი და ბათუმი",
-      "города — Тбилиси и Батуми",
+      "şəhər: Tbilisi və Batumi",
+      "şehir: Tiflis ve Batum",
+      "cities: Tbilisi and Batumi",
+      "ქალაქი: თბილისი და ბათუმი",
+      "города: Тбилиси и Батуми",
     ),
   },
 ];

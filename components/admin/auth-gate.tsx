@@ -29,7 +29,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   if (status === "unconfigured") {
     return (
-      <Waiting message="Firebase კონფიგურაცია არ არის — გარემოს ცვლადები აკლია." />
+      <Waiting message="Firebase კონფიგურაცია არ არის - გარემოს ცვლადები აკლია." />
     );
   }
 

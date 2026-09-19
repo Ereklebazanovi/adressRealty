@@ -52,8 +52,8 @@ export const ui = {
   colLanguage: "ენა",
   colStatus: "სტატუსი",
 
-  noProject: "—",
-  noUnit: "—",
+  noProject: "-",
+  noUnit: "-",
   statusLabel: "სტატუსის შეცვლა",
   savingStatus: "ინახება…",
 
@@ -69,11 +69,11 @@ export const ui = {
     "მეორადი ფასის ხაზისთვის. ყველა ფასი დოლარშია; ლარი შეფასებაა და „≈“-ით აღინიშნება.",
 
   settingsContact: "კონტაქტი",
-  settingsPhoneE164: "ტელეფონი — ბმულისთვის",
+  settingsPhoneE164: "ტელეფონი (ბმულისთვის)",
   settingsPhoneE164Hint: "მხოლოდ ციფრები. აქედან შენდება tel: ბმული.",
-  settingsPhoneDisplay: "ტელეფონი — მოკლე",
+  settingsPhoneDisplay: "ტელეფონი (მოკლე)",
   settingsPhoneDisplayHint: "რაც ღილაკებზე იწერება.",
-  settingsPhoneIntl: "ტელეფონი — საერთაშორისო",
+  settingsPhoneIntl: "ტელეფონი (საერთაშორისო)",
   settingsPhoneIntlHint: "სრული ფორმა, ფუტერისთვის.",
   settingsWhatsapp: "WhatsApp ნომერი",
   settingsWhatsappHint:
@@ -82,7 +82,7 @@ export const ui = {
 
   settingsPreview: "როგორც ვიზიტორი დაინახავს",
   settingsPropagation:
-    "საიტზე ერთ საათში აისახება — ან მაშინვე, ხელახალი deploy-ის შემდეგ.",
+    "საიტზე ერთ საათში აისახება - ან მაშინვე, ხელახალი deploy-ის შემდეგ.",
   settingsUpdated: "ბოლო ცვლილება",
   settingsLoadError: "პარამეტრების წაკითხვა ვერ მოხერხდა.",
   settingsSaveError: "შენახვა ვერ მოხერხდა. სცადეთ ხელახლა.",
@@ -101,7 +101,7 @@ export const ui = {
   projectsImportError: "იმპორტი ვერ მოხერხდა.",
   projectsBackfilled: "რიგი აღდგა",
   siteRefreshed: "საიტი განახლდა",
-  siteRefreshFailed: "შენახულია, მაგრამ საიტის ქეში ვერ განახლდა — ერთ საათში თვითონ განახლდება.",
+  siteRefreshFailed: "შენახულია, მაგრამ საიტის ქეში ვერ განახლდა - ერთ საათში თვითონ განახლდება.",
 
   projectsParallel:
     "საიტი ახლა ამ კოლექციიდან იკითხება. lib/data.ts დარჩა fallback-ად: თუ წაკითხვა ჩავარდა ან კოლექცია ცარიელია, საიტი repo-ს პროექტებს აჩვენებს.",
@@ -121,14 +121,14 @@ export const ui = {
 
   fieldSlug: "მისამართი (slug)",
   fieldSlugHint: "URL-ის სეგმენტი. შექმნის შემდეგ აღარ იცვლება.",
-  fieldSlugLocked: "slug აღარ იცვლება — URL-ებს და SEO-ს გატეხავდა.",
+  fieldSlugLocked: "slug აღარ იცვლება - URL-ებს და SEO-ს გატეხავდა.",
   fieldSlugTaken: "ეს slug უკვე დაკავებულია.",
   fieldSlugInvalid: "მხოლოდ პატარა ლათინური ასოები, ციფრები და ტირე.",
   fieldOrder: "რიგი",
   fieldOrderHint:
-    "ჩვენების რიგი მთავარ გვერდზე, ზრდადობით. ათეულებით — რომ ორ პროექტს შორის ჩასმა ნუმერაციის გადაკეთებას არ საჭიროებდეს.",
+    "ჩვენების რიგი მთავარ გვერდზე, ზრდადობით. ათეულებით - რომ ორ პროექტს შორის ჩასმა ნუმერაციის გადაკეთებას არ საჭიროებდეს.",
   fieldName: "სახელი",
-  fieldNameHint: "ლათინურად ყველა ენაზე — ბრენდის სახელი არ ითარგმნება.",
+  fieldNameHint: "ლათინურად ყველა ენაზე - ბრენდის სახელი არ ითარგმნება.",
   fieldDeveloper: "დეველოპერი",
   fieldCity: "ქალაქი",
   fieldStatus: "სტატუსი",
@@ -141,10 +141,10 @@ export const ui = {
   fieldPricePerSqmHint:
     "შენობის საბაზრო მაჩვენებელი. არ გამოითვლება ფასი/ფართობიდან.",
   fieldRoi: "ROI",
-  fieldRoiHint: "ტექსტი და არა რიცხვი — მაგ. „8-10%“.",
+  fieldRoiHint: "ტექსტი და არა რიცხვი - მაგ. „8-10%“.",
   fieldMapQuery: "რუკის მისამართი",
   fieldMapQueryHint:
-    "კოორდინატები, მისამართი ან Plus Code — ისე, როგორც Google Maps-ში ჩაწერდით. ცარიელი = რუკა უბანს აჩვენებს და გვერდი ამას ღიად წერს.",
+    "კოორდინატები, მისამართი ან Plus Code - ისე, როგორც Google Maps-ში ჩაწერდით. ცარიელი = რუკა უბანს აჩვენებს და გვერდი ამას ღიად წერს.",
   fieldImage: "მთავარი სურათი (URL)",
 
   planType: "ტიპი",
@@ -158,7 +158,7 @@ export const ui = {
   galleryImage: "სურათი",
   galleryKind: "რა არის სურათზე",
   galleryOrderNote:
-    "პირველი სურათი გალერეაში დიდად ჩნდება, დანარჩენი — ბადეში. რიგი ისეა, როგორც აქ.",
+    "პირველი სურათი გალერეაში დიდად ჩნდება, დანარჩენი - ბადეში. რიგი ისეა, როგორც აქ.",
 
   uploadChoose: "ფაილის არჩევა",
   uploadChooseMany: "ფაილების არჩევა",
@@ -169,7 +169,7 @@ export const ui = {
   uploadNoAccess: "ამ ექაუნთს ატვირთვის უფლება არ აქვს.",
   uploadNoSession: "სესია ამოიწურა. გამოდი და თავიდან შედი.",
   uploadNotConfigured:
-    "Cloudinary არაკონფიგურირებულია — გარემოს ცვლადები აკლია.",
+    "Cloudinary არაკონფიგურირებულია - გარემოს ცვლადები აკლია.",
 
   amenityOrderNote: "გვერდზე ამ რიგით გამოჩნდება:",
   amenityNone: "ჯერ არჩეული არ არის.",
@@ -193,7 +193,7 @@ export const ui = {
   projectNotFound: "ასეთი პროექტი არ არსებობს.",
   projectSaveError: "შენახვა ვერ მოხერხდა. სცადეთ ხელახლა.",
   projectDeleteError: "წაშლა ვერ მოხერხდა.",
-  requiredAz: "სავალდებულოა მხოლოდ აზერბაიჯანული — დანარჩენს fallback ჯაჭვი ფარავს.",
+  requiredAz: "სავალდებულოა მხოლოდ აზერბაიჯანული - დანარჩენს fallback ჯაჭვი ფარავს.",
 } as const;
 
 /* ------------------------------- statuses -------------------------------- */
@@ -325,7 +325,7 @@ export function localeLabel(locale: string) {
 
 /** "17 სექ, 21:42" — short, and the year only when it is not this one. */
 export function formatWhen(date: Date | null) {
-  if (!date) return "—";
+  if (!date) return "-";
   const sameYear = date.getFullYear() === new Date().getFullYear();
   return new Intl.DateTimeFormat("ka-GE", {
     day: "numeric",

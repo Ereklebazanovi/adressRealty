@@ -28,7 +28,7 @@ export function Logo({
   return (
     <Link
       href={`/${locale}`}
-      aria-label={`${site.name} — ${t(dict.header.home)}`}
+      aria-label={`${site.name} - ${t(dict.header.home)}`}
       className={cn("group flex items-center gap-3", className)}
     >
       <Image

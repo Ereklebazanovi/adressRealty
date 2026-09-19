@@ -73,7 +73,7 @@ export function LocationMap({ project }: { project: Project }) {
       <div className="mt-6 overflow-hidden rounded-2xl border border-rule bg-surface-2">
         <iframe
           src={embed}
-          title={`${project.name} — ${city}`}
+          title={`${project.name} - ${city}`}
           loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
           className="block h-[20rem] w-full border-0 sm:h-[26rem] dark:brightness-[0.82] dark:contrast-[1.08] dark:saturate-[0.9]"

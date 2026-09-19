@@ -226,7 +226,7 @@ export function DerivedFromPlans({ rows }: { rows: PlanDraft[] }) {
     .map((row) => Number(row.areaSqm))
     .filter((value) => Number.isFinite(value) && value > 0);
 
-  const dash = "—";
+  const dash = "-";
 
   return (
     <dl className="mt-6 grid gap-px overflow-hidden rounded-xl border border-rule bg-rule sm:grid-cols-3">

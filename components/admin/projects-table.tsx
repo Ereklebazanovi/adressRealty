@@ -177,7 +177,7 @@ export function ProjectsTable() {
                             {row.name || row.slug}
                           </span>
                           <span className="mt-1 block text-[0.72rem] text-petrol/55">
-                            {row.developer || "—"} · {statusLabel(row.status)}
+                            {row.developer || "-"} · {statusLabel(row.status)}
                           </span>
                         </span>
                       </Link>
@@ -189,7 +189,7 @@ export function ProjectsTable() {
 
                     <Td className="align-top">
                       {row.plans.length === 0 ? (
-                        <span className="text-[0.8rem] text-petrol/45">—</span>
+                        <span className="text-[0.8rem] text-petrol/45">-</span>
                       ) : (
                         <>
                           <span className="block text-[0.8rem] whitespace-nowrap text-petrol/85">

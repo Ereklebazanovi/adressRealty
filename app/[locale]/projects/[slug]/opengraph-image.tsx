@@ -26,7 +26,7 @@ import { site } from "@/lib/site";
  */
 
 /** Static, like the home card's: it describes the card, not the project. */
-export const alt = `${site.name} — project card: photograph, location and starting price`;
+export const alt = `${site.name} - project card: photograph, location and starting price`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
