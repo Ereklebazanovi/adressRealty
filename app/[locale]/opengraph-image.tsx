@@ -2,7 +2,6 @@ import { ImageResponse } from "next/og";
 import { notFound } from "next/navigation";
 import { INK, Rule, Wordmark } from "@/components/og/brand";
 import { dict } from "@/lib/dictionary";
-import { cityLabels } from "@/lib/data";
 import { isLocale, locales, pick } from "@/lib/i18n";
 import { OG_DISPLAY, OG_SANS, ogFonts } from "@/lib/og-fonts";
 import { shareHeadline, site } from "@/lib/site";
@@ -20,14 +19,14 @@ import { shareHeadline, site } from "@/lib/site";
  *
  * Five languages. A static file would be one language for everyone, or five
  * files that drift from the copy they quote. This one is assembled from the
- * same `shareHeadline`, `cityLabels` and `dict.hero.statCommission` the page
+ * same `shareHeadline`, `dict.hero.eyebrowPlaces` and `statCommission` the page
  * itself renders, so the card cannot say something the site does not.
  *
  * ## Composition
  *
  * A title page, not a banner: the mark and wordmark small at the top, the
  * claim set large in the display face, and the two figures that matter — the
- * cities and the 0% — stated on the baseline under a hairline. It is the
+ * country and the 0% — stated on the baseline under a hairline. It is the
  * `StatsBand` idiom lifted onto paper, which is why it looks like this site
  * and not like a template.
  */
@@ -37,7 +36,7 @@ import { shareHeadline, site } from "@/lib/site";
  * generated per locale. So it describes the card rather than repeating its
  * headline — which is what an alt is for.
  */
-export const alt = `${site.name} - premium real estate and investment agency in Tbilisi and Batumi, 0% buyer commission`;
+export const alt = `${site.name} - premium real estate and investment agency in Georgia, 0% buyer commission`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -59,12 +58,17 @@ export default async function Image({
   if (!isLocale(locale)) notFound();
 
   const headline = pick(shareHeadline, locale);
-  const cities = [
-    pick(cityLabels.tbilisi, locale),
-    pick(cityLabels.batumi, locale),
-  ]
-    .join(" · ")
-    .toLocaleUpperCase(locale);
+  /*
+   * The country, not a list of cities.
+   *
+   * The card used to draw "TBILISI · BATUMI", which dated the moment the
+   * portfolio reached a resort. It is also the line most often seen out of
+   * context — pasted into WhatsApp — where naming two cities reads as the
+   * whole of what the agency sells.
+   */
+  const places = pick(dict.hero.eyebrowPlaces, locale).toLocaleUpperCase(
+    locale,
+  );
 
   /*
    * Uppercased here rather than with `textTransform`.
@@ -82,7 +86,7 @@ export default async function Image({
 
   const fonts = await ogFonts(
     locale,
-    headline + cities + commission + "0%",
+    headline + places + commission + "0%",
   );
 
   return new ImageResponse(
@@ -149,7 +153,7 @@ export default async function Image({
                 paddingBottom: 8,
               }}
             >
-              {cities}
+              {places}
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: 20 }}>

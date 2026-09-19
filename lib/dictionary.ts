@@ -49,18 +49,18 @@ export const dict = {
    */
   meta: {
     projectsTitle: t(
-      "Tbilisi və Batumidə layihələr",
-      "Tiflis ve Batum'da projeler",
-      "Projects in Tbilisi and Batumi",
-      "პროექტები თბილისსა და ბათუმში",
-      "Проекты в Тбилиси и Батуми",
+      "Gürcüstanda investisiya layihələri",
+      "Gürcistan'da yatırım projeleri",
+      "Investment Projects in Georgia",
+      "საინვესტიციო პროექტები საქართველოში",
+      "Инвестиционные проекты в Грузии",
     ),
     projectsDescription: t(
-      "Tbilisi və Batumidə seçilmiş elit layihələrin tam kataloqu: birbaşa qiymətlər, mənzil planları və gəlirliliyin real hesablaması. Alıcı üçün 0% komissiya.",
-      "Tiflis ve Batum'da seçilmiş elit projelerin tam kataloğu: doğrudan fiyatlar, daire planları ve getirinin gerçek hesabı. Alıcı için %0 komisyon.",
-      "The full catalogue of curated elite projects in Tbilisi and Batumi: direct prices, floor plans and a realistic return calculation. 0% commission for the buyer.",
-      "შერჩეული პრემიუმ პროექტების სრული კატალოგი თბილისსა და ბათუმში: პირდაპირი ფასები, ბინების გეგმები და უკუგების რეალური გათვლა. 0% საკომისიო მყიდველისთვის.",
-      "Полный каталог отобранных элитных проектов в Тбилиси и Батуми: прямые цены, планировки и реальный расчёт доходности. 0% комиссии для покупателя.",
+      "Gürcüstanın premium yerləşmələrində seçilmiş layihələrin tam kataloqu: birbaşa qiymətlər, mənzil planları və gəlirliliyin real hesablaması. Alıcı üçün 0% komissiya.",
+      "Gürcistan'ın premium konumlarında seçkin projelerin tam kataloğu: doğrudan fiyatlar, daire planları ve getirinin gerçek hesabı. Alıcı için %0 komisyon.",
+      "The full catalogue of curated projects across Georgia's premium locations: direct prices, floor plans and a realistic return calculation. 0% commission for the buyer.",
+      "შერჩეული პროექტების სრული კატალოგი საქართველოს პრემიუმ ლოკაციებზე: პირდაპირი ფასები, ბინების გეგმები და უკუგების რეალური გათვლა. 0% საკომისიო მყიდველისთვის.",
+      "Полный каталог отобранных проектов в премиальных локациях Грузии: прямые цены, планировки и реальный расчёт доходности. 0% комиссии для покупателя.",
     ),
     tourTitle: t(
       "Gürcüstanda VIP investisiya turu",
@@ -147,27 +147,43 @@ export const dict = {
       "პრემიუმ უძრავი ქონების სააგენტო",
       "Премиальное инвестиционное агентство",
     ),
-    /** Appended to the eyebrow from sm upwards; dropped on phones. */
+    /**
+     * Appended to the eyebrow from sm upwards; dropped on phones.
+     *
+     * The country, not two cities. The agency works every premium location in
+     * Georgia — Gudauri, Bakuriani, Kakheti, Shekvetili — and naming the two
+     * it happens to hold stock in today told an investor looking at a ski
+     * chalet that they were on the wrong site.
+     */
     eyebrowPlaces: t(
-      "Tbilisi & Batumi",
-      "Tiflis & Batum",
-      "Tbilisi & Batumi",
-      "თბილისი & ბათუმი",
-      "Тбилиси и Батуми",
+      "Gürcüstan",
+      "Gürcistan",
+      "Georgia",
+      "საქართველო",
+      "Грузия",
     ),
+    /**
+     * The headline leads on yield now, not on exclusivity.
+     *
+     * "Exclusive portfolio" describes the agency; "high-yield" describes what
+     * the reader gets, and this audience is buying a return rather than an
+     * address. The subtitle carries the three things that close the sale and
+     * were previously scattered down the page: direct developer pricing, 0%
+     * buyer commission, and a payment plan.
+     */
     title: t(
-      "Gürcüstanda eksklüziv daşınmaz əmlak və investisiya portfeli",
-      "Gürcistan'da ayrıcalıklı gayrimenkul ve yatırım portföyü",
-      "Exclusive Real Estate & Investment Portfolio in Georgia",
-      "ექსკლუზიური უძრავი ქონება და საინვესტიციო პორტფელი საქართველოში",
-      "Эксклюзивная недвижимость и инвестиционный портфель в Грузии",
+      "Gürcüstanda yüksək gəlirli daşınmaz əmlak və investisiya portfeli",
+      "Gürcistan'da yüksek getirili gayrimenkul ve yatırım portföyü",
+      "High-Yield Real Estate & Investment Portfolio in Georgia",
+      "შემოსავლიანი ინვესტიცია საქართველოს პრემიუმ უძრავ ქონებაში",
+      "Высокодоходная недвижимость и инвестиционный портфель в Грузии",
     ),
     subtitle: t(
-      "Ən yaxşı tərəfdaş developerlərdən seçilmiş elit layihələr - birbaşa qiymətlərlə, tam hüquqi müşayiətlə və investisiyanın real hesablaması ilə.",
-      "En iyi iş ortağı geliştiricilerden seçilmiş elit projeler - doğrudan fiyatlarla, eksiksiz hukuki destekle ve yatırımın gerçek hesabıyla.",
-      "A curated selection of elite projects from our partner developers - at direct prices, with full legal support and a realistic return calculation.",
-      "შერჩეული პრემიუმ პროექტები საუკეთესო პარტნიორი დეველოპერებისგან - პირდაპირი ფასებით, სრული იურიდიული თანხლებით და ინვესტიციის რეალური გათვლით.",
-      "Отобранные элитные проекты от лучших партнёров-застройщиков - по прямым ценам, с полным юридическим сопровождением и реальным расчётом доходности.",
+      "Aparıcı tərtibatçılardan birbaşa qiymətlərlə seçilmiş investisiya layihələri və premium iqamətgahlar. Alıcı üçün 0% komissiya, çevik daxili hissə-hissə ödəniş və tam hüquqi dəstək.",
+      "Geliştiricilerden doğrudan fiyatlarla seçkin yatırım projeleri ve birinci sınıf rezidanslar. Alıcı için %0 komisyon, esnek taksit planları ve tam yasal destek.",
+      "Curated investment developments and prime residences at direct developer prices. 0% buyer commission, flexible payment plans, and full legal support.",
+      "რჩეული საინვესტიციო პროექტები და პრემიუმ რეზიდენციები პირდაპირი დეველოპერული ფასებით. 0% საკომისიო მყიდველისთვის, მოქნილი შიდა განვადება და სრული იურიდიული მხარდაჭერა.",
+      "Избранные инвестиционные проекты и премиальные резиденции по прямым ценам от застройщиков. 0% комиссии для покупателя, гибкая рассрочка и полное юридическое сопровождение.",
     ),
     statCommission: t(
       "alıcı üçün komissiya",
@@ -200,7 +216,15 @@ export const dict = {
   },
 
   search: {
-    city: t("Şəhər", "Şehir", "City", "ქალაქი", "Город"),
+    /**
+     * "Location", not "City".
+     *
+     * The options are two cities today because that is where the stock is,
+     * but Gudauri and Shekvetili are not cities and a resort listed under a
+     * control labelled City reads as a mistake. Renaming the label now means
+     * adding a region later is a data change rather than a copy change.
+     */
+    city: t("Yerləşmə", "Konum", "Location", "ლოკაცია", "Локация"),
     status: t("Status", "Durum", "Status", "სტატუსი", "Статус"),
     budget: t("Büdcə", "Bütçe", "Budget", "ბიუჯეტი", "Бюджет"),
     submit: t("Axtar", "Ara", "Search", "ძიება", "Найти"),
@@ -208,11 +232,11 @@ export const dict = {
 
   filters: {
     anyCity: t(
-      "Bütün şəhərlər",
-      "Tüm şehirler",
-      "All cities",
-      "ყველა ქალაქი",
-      "Все города",
+      "Bütün yerləşmələr",
+      "Tüm konumlar",
+      "All locations",
+      "ყველა ლოკაცია",
+      "Все локации",
     ),
     anyStatus: t(
       "İstənilən status",
@@ -563,11 +587,11 @@ export const dict = {
 
   footer: {
     about: t(
-      "Premium investisiya agentliyi. Tbilisi və Batumidə seçilmiş elit layihələr - birbaşa qiymətlərlə və tam hüquqi müşayiətlə.",
-      "Premium yatırım ajansı. Tiflis ve Batum'da seçilmiş elit projeler - doğrudan fiyatlarla ve eksiksiz hukuki destekle.",
-      "A premium real estate and investment agency. Curated elite projects in Tbilisi and Batumi - at direct prices and with full legal support.",
-      "პრემიუმ უძრავი ქონების სააგენტო. შერჩეული პრემიუმ პროექტები თბილისსა და ბათუმში - პირდაპირი ფასებით და სრული იურიდიული თანხლებით.",
-      "Премиальное инвестиционное агентство. Отобранные элитные проекты в Тбилиси и Батуми - по прямым ценам и с полным юридическим сопровождением.",
+      "Premium investisiya agentliyi. Gürcüstanın premium yerləşmələrində seçilmiş layihələr - birbaşa qiymətlərlə və tam hüquqi müşayiətlə.",
+      "Premium yatırım ajansı. Gürcistan'ın premium konumlarında seçkin projeler - doğrudan fiyatlarla ve eksiksiz hukuki destekle.",
+      "A premium real estate and investment agency. Curated projects across Georgia's premium locations - at direct prices and with full legal support.",
+      "პრემიუმ უძრავი ქონების სააგენტო. შერჩეული პროექტები საქართველოს პრემიუმ ლოკაციებზე - პირდაპირი ფასებით და სრული იურიდიული თანხლებით.",
+      "Премиальное инвестиционное агентство. Отобранные проекты в премиальных локациях Грузии - по прямым ценам и с полным юридическим сопровождением.",
     ),
     navHeading: t(
       "Naviqasiya",
@@ -1001,11 +1025,11 @@ export const dict = {
       "VIP инвестиционный тур",
     ),
     title: t(
-      "Tbilisi və Batumidə investisiya turu",
-      "Tiflis ve Batum'da yatırım turu",
-      "An investment tour of Tbilisi and Batumi",
-      "საინვესტიციო ტური თბილისსა და ბათუმში",
-      "Инвестиционный тур по Тбилиси и Батуми",
+      "Gürcüstan üzrə investisiya turu",
+      "Gürcistan yatırım turu",
+      "An investment tour of Georgia",
+      "საინვესტიციო ტური საქართველოში",
+      "Инвестиционный тур по Грузии",
     ),
     description: t(
       "Gəlin və obyektləri öz gözünüzlə görün. Qarşılamadan imzaya qədər hər şeyi biz təşkil edirik, siz yalnız qərar verirsiniz.",

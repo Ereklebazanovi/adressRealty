@@ -59,18 +59,18 @@ export const nav: { href: string; label: Localized; accent?: boolean }[] = [
  */
 export const siteMeta: { title: Localized; description: Localized } = {
   title: {
-    az: "Address Realty - Gürcüstanda eksklüziv daşınmaz əmlak və investisiya",
-    tr: "Address Realty - Gürcistan'da ayrıcalıklı gayrimenkul ve yatırım",
-    en: "Address Realty - Exclusive Real Estate & Investment in Georgia",
-    ka: "Address Realty - ელიტური უძრავი ქონება და ინვესტიცია საქართველოში",
-    ru: "Address Realty - эксклюзивная недвижимость и инвестиции в Грузии",
+    az: "Address Realty - Gürcüstanda yüksək gəlirli əmlak və investisiya",
+    tr: "Address Realty - Gürcistan'da yüksek getirili gayrimenkul ve yatırım",
+    en: "Address Realty - High-Yield Real Estate & Investment in Georgia",
+    ka: "Address Realty - შემოსავლიანი უძრავი ქონება და ინვესტიცია საქართველოში",
+    ru: "Address Realty - высокодоходная недвижимость и инвестиции в Грузии",
   },
   description: {
-    az: "Premium investisiya agentliyi. Tbilisi və Batumidə seçilmiş elit layihələr, alıcı üçün 0% komissiya, developerlərdən birbaşa qiymətlər və tam hüquqi dəstək.",
-    tr: "Premium yatırım ajansı. Tiflis ve Batum'da seçilmiş elit projeler, alıcı için %0 komisyon, geliştiricilerden doğrudan fiyatlar ve eksiksiz hukuki destek.",
-    en: "A premium real estate and investment agency. Curated elite projects in Tbilisi and Batumi, 0% buyer commission, direct developer pricing and full legal support.",
-    ka: "პრემიუმ უძრავი ქონების სააგენტო. შერჩეული პრემიუმ პროექტები თბილისსა და ბათუმში, 0% საკომისიო მყიდველისთვის, პირდაპირი ფასები დეველოპერებისგან და სრული იურიდიული მხარდაჭერა.",
-    ru: "Премиальное инвестиционное агентство. Отобранные элитные проекты в Тбилиси и Батуми, 0% комиссии для покупателя, прямые цены от застройщиков и полная юридическая поддержка.",
+    az: "Premium investisiya agentliyi. Gürcüstanın premium yerləşmələrində seçilmiş layihələr, alıcı üçün 0% komissiya, developerlərdən birbaşa qiymətlər, çevik hissə-hissə ödəniş və tam hüquqi dəstək.",
+    tr: "Premium yatırım ajansı. Gürcistan'ın premium konumlarında seçkin projeler, alıcı için %0 komisyon, geliştiricilerden doğrudan fiyatlar, esnek taksit ve eksiksiz hukuki destek.",
+    en: "A premium real estate and investment agency. Curated projects across Georgia's premium locations, 0% buyer commission, direct developer pricing, flexible payment plans and full legal support.",
+    ka: "პრემიუმ უძრავი ქონების სააგენტო. შერჩეული პროექტები საქართველოს პრემიუმ ლოკაციებზე, 0% საკომისიო მყიდველისთვის, პირდაპირი ფასები დეველოპერებისგან, მოქნილი განვადება და სრული იურიდიული მხარდაჭერა.",
+    ru: "Премиальное инвестиционное агентство. Отобранные проекты в премиальных локациях Грузии, 0% комиссии для покупателя, прямые цены от застройщиков, гибкая рассрочка и полное юридическое сопровождение.",
   },
 };
 
@@ -85,9 +85,9 @@ export const siteMeta: { title: Localized; description: Localized } = {
  * Deriving one from the other would tie a typographic limit to an SEO limit.
  */
 export const shareHeadline: Localized = {
-  az: "Gürcüstanda eksklüziv əmlak və investisiya",
-  tr: "Gürcistan'da ayrıcalıklı gayrimenkul ve yatırım",
-  en: "Exclusive real estate and investment in Georgia",
-  ka: "ელიტური უძრავი ქონება და ინვესტიცია საქართველოში",
-  ru: "Эксклюзивная недвижимость и инвестиции в Грузии",
+  az: "Gürcüstanda yüksək gəlirli əmlak və investisiya",
+  tr: "Gürcistan'da yüksek getirili gayrimenkul ve yatırım",
+  en: "High-yield real estate and investment in Georgia",
+  ka: "შემოსავლიანი უძრავი ქონება და ინვესტიცია საქართველოში",
+  ru: "Высокодоходная недвижимость и инвестиции в Грузии",
 };

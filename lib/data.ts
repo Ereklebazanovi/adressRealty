@@ -750,13 +750,23 @@ export const metrics: { value: string; label: Localized }[] = [
     ),
   },
   {
-    value: "2",
+    /*
+     * This slot used to read "2 · cities: Tbilisi and Batumi", which was the
+     * one figure on the page that made the agency smaller than it is. It also
+     * aged badly: the moment a chalet in Gudauri or a plot in Kakheti joins
+     * the portfolio, the number is wrong.
+     *
+     * Legal cover is the better claim for the slot. It is the thing a foreign
+     * buyer is actually nervous about, it is what the agency is paid for, and
+     * it does not change when the map does.
+     */
+    value: "100%",
     label: l(
-      "şəhər: Tbilisi və Batumi",
-      "şehir: Tiflis ve Batum",
-      "cities: Tbilisi and Batumi",
-      "ქალაქი: თბილისი და ბათუმი",
-      "города: Тбилиси и Батуми",
+      "hüquqi müdafiə və təmiz sənəd",
+      "hukuki koruma ve temiz tapu",
+      "legal protection and clean title",
+      "იურიდიული დაცვა და სისუფთავე",
+      "юридическая защита и чистота сделки",
     ),
   },
 ];
