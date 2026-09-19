@@ -7,6 +7,7 @@ import { ArrowUpRight, Check, Handshake, MapPinned, Scale } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Reveal } from "@/components/ui/reveal";
+import { Section, SectionInner } from "@/components/ui/section";
 import { Select, type SelectOption } from "@/components/ui/select";
 import { dict } from "@/lib/dictionary";
 import type { LeadInput } from "@/lib/leads";
@@ -65,15 +66,15 @@ export function InvestmentTour({
   ];
 
   return (
-    <section id="tour" className="border-t border-rule">
-      <div className="mx-auto w-full max-w-7xl px-5 py-24 sm:px-6 lg:py-32">
+    <Section id="tour" bleed className="border-t border-rule">
+      <SectionInner>
         <SectionHeading
           eyebrow={t(dict.tour.eyebrow)}
           title={t(dict.tour.title)}
           description={t(dict.tour.description)}
         />
 
-        <div className="mt-16 grid gap-12 lg:grid-cols-[1fr_1fr] lg:gap-16">
+        <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_1fr] lg:gap-14">
           {/*
            * The three steps as a numbered spine.
            *
@@ -149,8 +150,8 @@ export function InvestmentTour({
             </Reveal>
           )}
         </div>
-      </div>
-    </section>
+      </SectionInner>
+    </Section>
   );
 }
 

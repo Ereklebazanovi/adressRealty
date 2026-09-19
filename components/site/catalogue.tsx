@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Reveal } from "@/components/ui/reveal";
+import { Section } from "@/components/ui/section";
 import { dict } from "@/lib/dictionary";
 import type { Project } from "@/lib/data";
 import {
@@ -36,22 +37,19 @@ export function Catalogue({
 
   return (
     <FilterProvider initial={initial}>
-      <section
-        id="catalogue"
-        className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-6 lg:py-20"
-      >
+      <Section id="catalogue">
         <SectionHeading
           eyebrow={t(dict.projects.eyebrow)}
           title={t(dict.projects.catalogueTitle)}
           description={t(dict.projects.catalogueDescription)}
         />
 
-        <Reveal className="mt-12">
+        <Reveal className="mt-10">
           <SearchBar />
         </Reveal>
 
         <ProjectGrid projects={projects} />
-      </section>
+      </Section>
     </FilterProvider>
   );
 }

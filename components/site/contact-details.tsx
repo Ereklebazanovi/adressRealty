@@ -32,14 +32,14 @@ export function ContactDetails() {
   const enquiryText = t(dict.contact.enquiry);
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-6 lg:py-20">
+    <div className="mx-auto w-full max-w-7xl px-5 py-12 sm:px-6 lg:py-16">
       <SectionHeading
         eyebrow={t(dict.contact.eyebrow)}
         title={t(dict.contact.pageTitle)}
         description={t(dict.contact.pageDescription)}
       />
 
-      <div className="mt-16 grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
+      <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
         <div className="flex flex-col gap-10">
           <Reveal>
             <p className="eyebrow text-petrol/70">

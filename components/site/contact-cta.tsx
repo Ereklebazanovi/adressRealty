@@ -21,11 +21,11 @@ export function ContactCta() {
   return (
     <section
       id="contact"
-      className="mx-auto w-full max-w-7xl px-5 pb-24 sm:px-6 lg:pb-32"
+      className="mx-auto w-full max-w-7xl px-5 pb-16 sm:px-6 lg:pb-24"
     >
       {/* No bloom, no gradient wash — plain paper, one hairline and a lot of
           air. The type is meant to be the only thing carrying it. */}
-      <Reveal className="grain relative isolate overflow-hidden rounded-3xl border border-rule bg-surface px-6 py-20 sm:px-14 sm:py-24 lg:px-20 lg:py-28">
+      <Reveal className="grain relative isolate overflow-hidden rounded-3xl border border-rule bg-surface px-6 py-14 sm:px-14 sm:py-16 lg:px-20 lg:py-20">
         <div className="mx-auto max-w-2xl text-center">
           <span className="eyebrow text-brand-600">
             {t(dict.contact.eyebrow)}

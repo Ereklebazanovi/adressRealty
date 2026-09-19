@@ -45,7 +45,7 @@ export function Faq() {
 
   return (
     <section className="border-t border-rule">
-      <div className="mx-auto w-full max-w-7xl px-5 py-20 sm:px-6 lg:py-28">
+      <div className="mx-auto w-full max-w-7xl px-5 py-14 sm:px-6 sm:py-16 lg:py-20">
         <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
           {/* Heading in its own column so the answers keep a readable measure
               instead of running the full width of the page. */}

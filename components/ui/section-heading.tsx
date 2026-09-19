@@ -50,7 +50,7 @@ export function SectionHeading({
         </motion.span>
       </div>
 
-      <h2 className="mt-7 font-display text-[1.9rem] leading-[1.18] font-medium tracking-[-0.01em] text-balance text-petrol sm:text-4xl lg:text-[2.75rem]">
+      <h2 className="mt-5 font-display text-[1.9rem] leading-[1.18] font-medium tracking-[-0.01em] text-balance text-petrol sm:text-4xl lg:text-[2.75rem]">
         <WordReveal text={title} delay={0.18} />
       </h2>
 
@@ -60,7 +60,7 @@ export function SectionHeading({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={viewport}
           transition={{ duration: 0.75, delay: 0.42, ease: EASE }}
-          className="mt-6 text-[0.95rem] leading-[1.8] text-petrol/75"
+          className="mt-5 text-[0.95rem] leading-[1.75] text-petrol/75"
         >
           {description}
         </motion.p>

@@ -444,11 +444,11 @@ export const dict = {
       "Почему Address Realty",
     ),
     title: t(
-      "Biz brokerik, developer deyilik - və bu sizin xeyrinizə işləyir",
-      "Biz aracıyız, geliştirici değiliz - ve bu sizin lehinize çalışır",
-      "We are brokers, not developers - and that works in your favour",
-      "ჩვენ ბროკერი ვართ, დეველოპერი არა - და ეს თქვენს სასარგებლოდ მუშაობს",
-      "Мы брокеры, а не застройщики - и это работает в вашу пользу",
+      "Biz brokerik, developer deyilik - və bu sizin xeyrinizə işləyir",
+      "Biz aracıyız, geliştirici değiliz - ve bu sizin lehinize çalışır",
+      "We are brokers, not developers - and that works in your favour",
+      "ჩვენ ბროკერი ვართ, დეველოპერი არა - და ეს თქვენს სასარგებლოდ მუშაობს",
+      "Мы брокеры, а не застройщики - и это работает в вашу пользу",
     ),
     description: t(
       "Satmalı olduğumuz öz binamız yoxdur. Ona görə də anbarımızda olanı yox, investor üçün ən sağlam olanı seçirik.",

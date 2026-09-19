@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { Section } from "@/components/ui/section";
 import { dict } from "@/lib/dictionary";
 import type { Project } from "@/lib/data";
 import { useLocale } from "./locale-context";
@@ -34,17 +35,14 @@ export function FeaturedProjects({ projects }: { projects: Project[] }) {
   const more = projects.length > shown.length;
 
   return (
-    <section
-      id="showcase"
-      className="relative mx-auto w-full max-w-7xl px-5 py-24 sm:px-6 lg:py-32"
-    >
+    <Section id="showcase" className="relative">
       <SectionHeading
         eyebrow={t(dict.projects.eyebrow)}
         title={t(dict.projects.title)}
         description={t(dict.projects.description)}
       />
 
-      <div className="mt-14 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-12 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((project, index) => (
           <motion.div
             key={project.slug}
@@ -75,7 +73,7 @@ export function FeaturedProjects({ projects }: { projects: Project[] }) {
        * The count is the part that would look silly when the two coincide, so
        * that is what the guard is for now.
        */}
-      <div className="mt-16 flex justify-center">
+      <div className="mt-12 flex justify-center">
         <Link
           href={`/${locale}/projects`}
           className="group inline-flex items-center gap-3 rounded-xl border border-rule px-7 py-4 text-[0.85rem] tracking-[0.03em] text-petrol transition-colors duration-300 hover:border-petrol/35 hover:bg-petrol/[0.04]"
@@ -92,6 +90,6 @@ export function FeaturedProjects({ projects }: { projects: Project[] }) {
           <ArrowUpRight className="size-4 shrink-0 text-brand-600 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
         </Link>
       </div>
-    </section>
+    </Section>
   );
 }
