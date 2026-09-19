@@ -17,9 +17,9 @@ import { site } from "@/lib/site";
  *
  * Google's specification is explicit that every language version appears as
  * its own `<url>`, each carrying the *complete* alternate set including
- * itself. Seven pages across five languages is therefore thirty-five
- * entries, not seven — and `hreflangAlternates` is the same helper the pages
- * use for their `<head>`, so the two can never disagree.
+ * itself. Every page across five languages is therefore five entries, not one
+ * — and `hreflangAlternates` is the same helper the pages use for their
+ * `<head>`, so the two can never disagree.
  *
  * ## Why the portfolio is read rather than listed
  *
@@ -47,6 +47,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const paths = [
     { path: "", changeFrequency: "weekly" as const, priority: 1 },
+    /*
+     * The three standalone routes, above the individual projects.
+     *
+     * The catalogue ranks with the home page rather than below it: it is the
+     * page the advertising points at and the one that changes whenever the
+     * portfolio does. The tour and contact routes are stable pages that earn
+     * their place by being linkable at all — as anchors they had none.
+     */
+    { path: "projects", changeFrequency: "weekly" as const, priority: 0.9 },
+    { path: "tour", changeFrequency: "monthly" as const, priority: 0.9 },
+    { path: "contact", changeFrequency: "yearly" as const, priority: 0.6 },
     ...projects.map((project) => ({
       path: `projects/${project.slug}`,
       changeFrequency: "monthly" as const,

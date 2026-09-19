@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ArrowUpRight, Clock, Phone } from "lucide-react";
 import { Reveal } from "@/components/ui/reveal";
 import { LeadForm } from "./lead-form";
@@ -10,7 +11,7 @@ import { useSettings } from "./settings-context";
 import { useLeadCapture } from "./use-lead-capture";
 
 export function ContactCta() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const captureLead = useLeadCapture();
   const { settings, tel, wa } = useSettings();
 
@@ -74,6 +75,19 @@ export function ContactCta() {
           <p className="mt-10 inline-flex items-center gap-2 text-[0.78rem] text-petrol/70">
             <Clock className="size-3.5" />
             {t(dict.contact.hours)}
+          </p>
+
+          {/* The plate offers the two channels this audience uses; the route
+              behind this link has the rest — the second sales line, email,
+              the office map — for the visitor who wants to see all of it. */}
+          <p className="mt-7">
+            <Link
+              href={`/${locale}/contact`}
+              className="group inline-flex items-center gap-2 text-[0.8rem] text-brand-700 transition-colors hover:text-brand-600"
+            >
+              {t(dict.contact.readMore)}
+              <ArrowUpRight className="size-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </Link>
           </p>
         </div>
       </Reveal>

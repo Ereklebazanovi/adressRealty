@@ -79,7 +79,7 @@ export function ProjectDetail({ project }: { project: Project }) {
       <section className="grain relative isolate pt-24 sm:pt-28">
         <div className="mx-auto w-full max-w-7xl px-5 sm:px-6">
           <Link
-            href={`/${locale}#projects`}
+            href={`/${locale}/projects`}
             transitionTypes={["nav-back"]}
             className="inline-flex items-center gap-2.5 text-[0.78rem] tracking-[0.06em] text-petrol/70 transition-colors hover:text-brand-700"
           >

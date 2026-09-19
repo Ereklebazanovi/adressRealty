@@ -177,11 +177,11 @@ export function Hero() {
           transition={{ duration: 0.9, delay: 0.95, ease: [0.22, 1, 0.36, 1] }}
           className="mt-12 lg:mt-16"
         >
-          <SearchBar onDark />
+          <SearchBar onDark submit="navigate" />
         </motion.div>
 
         <a
-          href="#projects"
+          href="#showcase"
           className="mt-10 hidden items-center gap-3 text-[0.72rem] tracking-[0.2em] text-white/60 uppercase transition-colors hover:text-white lg:inline-flex"
         >
           <ArrowDown className="size-3.5 animate-bounce" />

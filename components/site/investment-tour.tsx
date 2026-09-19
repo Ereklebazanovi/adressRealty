@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, Check, Handshake, MapPinned, Scale } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
@@ -15,23 +16,35 @@ import { useSettings } from "./settings-context";
 /**
  * The investment tour: what it is, and a form to book one.
  *
- * ## Why it is a section rather than a page
+ * ## Where it appears
  *
- * The tour is sold to someone who is already reading. A visitor who has come
- * down past the portfolio, the advantages and the FAQ has answered every
- * objection the site knows how to answer, and the next honest ask is not
- * another message — it is a flight. Putting that behind a link would lose the
- * ones who would have said yes in the moment.
+ * Twice. `/[locale]/tour` is the page an advertisement lands on, and it
+ * carries the form. The home page carries the same three steps above the
+ * contact plate, ending in a link here instead — a visitor who has read past
+ * the portfolio and the FAQ has answered every objection the site knows how to
+ * answer, and the next honest ask is a flight rather than another message.
  *
- * ## Why it sits directly above the contact section
+ * ## Why it sits above the contact section on the home page
  *
- * Descending intent. The tour asks the most and is offered first; the contact
- * plate below asks for a WhatsApp message and the call-back form under it asks
- * for a phone number. A visitor who will not book a tour falls through to a
- * smaller commitment rather than to nothing.
+ * Descending intent. The tour asks the most and is offered first; the plate
+ * below asks for a WhatsApp message and the form under that asks for a phone
+ * number. A visitor who will not book a tour falls through to a smaller
+ * commitment rather than to nothing.
  */
-export function InvestmentTour() {
-  const { t } = useLocale();
+export function InvestmentTour({
+  /**
+   * The home page shows the steps and a way through to the route; the route
+   * shows the steps and the form.
+   *
+   * Two places, one component, because the steps are the same argument in
+   * both and a second copy of them would drift. What changes is only what
+   * closes the section — a booking form, or a link to the page that has one.
+   */
+  withForm = true,
+}: {
+  withForm?: boolean;
+}) {
+  const { t, locale } = useLocale();
 
   const steps = [
     {
@@ -105,9 +118,36 @@ export function InvestmentTour() {
             })}
           </ol>
 
-          <Reveal delay={1}>
-            <TourForm />
-          </Reveal>
+          {withForm ? (
+            <Reveal delay={1}>
+              <TourForm />
+            </Reveal>
+          ) : (
+            /*
+             * On the home page the section ends on a link rather than a form.
+             * Four fields in the middle of a scroll is the wrong ask; the page
+             * behind this link is where somebody has decided to read about a
+             * tour, and the form belongs where the decision is.
+             */
+            <Reveal
+              delay={1}
+              className="flex flex-col justify-center rounded-2xl border border-rule bg-surface p-8 sm:p-10"
+            >
+              <h3 className="font-display text-[1.5rem] leading-tight font-medium text-petrol sm:text-[1.8rem]">
+                {t(dict.tour.formTitle)}
+              </h3>
+              <p className="mt-4 max-w-md text-[0.9rem] leading-[1.7] text-petrol/75">
+                {t(dict.tour.formDescription)}
+              </p>
+              <Link
+                href={`/${locale}/tour`}
+                className="group mt-8 inline-flex w-full items-center justify-center gap-3 rounded-xl bg-brand-600 px-8 py-4 text-[0.88rem] font-medium tracking-[0.02em] text-on-brand transition-colors duration-300 hover:bg-brand-700 sm:w-auto sm:self-start"
+              >
+                {t(dict.tour.readMore)}
+                <ArrowUpRight className="size-4 shrink-0 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </Link>
+            </Reveal>
+          )}
         </div>
       </div>
     </section>

@@ -28,11 +28,30 @@ export const site = {
   url: "https://adressrealty.com",
 } as const;
 
-export const nav: { href: string; label: Localized }[] = [
-  { href: "#projects", label: dict.nav.projects },
-  { href: "#developers", label: dict.nav.developers },
-  { href: "#investment", label: dict.nav.investment },
-  { href: "#contact", label: dict.nav.contact },
+/**
+ * Site navigation: routes, not fragments.
+ *
+ * These were `#projects`, `#developers`, `#investment` and `#contact` — four
+ * anchors down one page. Three things were wrong with that once the site
+ * started carrying advertising. A Meta campaign cannot land on a fragment:
+ * every ad pointed at the same URL, so every click was one pageview of the
+ * home page and the reports could not tell a tour enquiry from a price
+ * enquiry. A fragment is not indexable either, so five languages' worth of
+ * catalogue and tour copy had one canonical URL between them. And a visitor
+ * who wanted to send the projects page to somebody had no link to send.
+ *
+ * `href` is locale-relative; the header and footer prefix the active locale.
+ *
+ * `dict.nav.developers` and `dict.nav.investment` stay in the dictionary
+ * though nothing links to them now. Both sections are still on the home page,
+ * and the translations should be there if either earns a route of its own.
+ */
+export const nav: { href: string; label: Localized; accent?: boolean }[] = [
+  { href: "/projects", label: dict.nav.projects },
+  // Accented because it is the offer with the highest value and the least
+  // recognition: nobody arrives knowing the agency runs tours.
+  { href: "/tour", label: dict.nav.tour, accent: true },
+  { href: "/contact", label: dict.nav.contact },
 ];
 
 /**
@@ -50,7 +69,7 @@ export const siteMeta: { title: Localized; description: Localized } = {
     az: "Premium investisiya agentliyi. Tbilisi və Batumidə seçilmiş elit layihələr, alıcı üçün 0% komissiya, developerlərdən birbaşa qiymətlər və tam hüquqi dəstək.",
     tr: "Premium yatırım ajansı. Tiflis ve Batum'da seçilmiş elit projeler, alıcı için %0 komisyon, geliştiricilerden doğrudan fiyatlar ve eksiksiz hukuki destek.",
     en: "A premium real estate and investment agency. Curated elite projects in Tbilisi and Batumi, 0% buyer commission, direct developer pricing and full legal support.",
-    ka: "პრემიუმ უძრავი ქონების სააგენტო. შერჩეული ელიტური პროექტები თბილისსა და ბათუმში, 0% საკომისიო მყიდველისთვის, პირდაპირი ფასები დეველოპერებისგან და სრული იურიდიული მხარდაჭერა.",
+    ka: "პრემიუმ უძრავი ქონების სააგენტო. შერჩეული პრემიუმ პროექტები თბილისსა და ბათუმში, 0% საკომისიო მყიდველისთვის, პირდაპირი ფასები დეველოპერებისგან და სრული იურიდიული მხარდაჭერა.",
     ru: "Премиальное инвестиционное агентство. Отобранные элитные проекты в Тбилиси и Батуми, 0% комиссии для покупателя, прямые цены от застройщиков и полная юридическая поддержка.",
   },
 };

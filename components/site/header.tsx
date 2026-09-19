@@ -16,10 +16,25 @@ import { locales, localeMeta, localizePath } from "@/lib/i18n";
 import { nav } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
+/**
+ * Whether a nav href is the page being viewed, or an ancestor of it.
+ *
+ * The prefix test is what marks Projects while a visitor is reading
+ * `/ka/projects/vake-signature`: a project page is inside the catalogue, and a
+ * bar that forgets where you are on the third click is worse than one that
+ * never showed it. The boundary check keeps `/ka/projects` from claiming a
+ * hypothetical `/ka/projects-archive`.
+ */
+function isActive(pathname: string | null, href: string) {
+  if (!pathname) return false;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function SiteHeader() {
   const { t, locale } = useLocale();
   const captureLead = useLeadCapture();
   const { settings, tel, wa } = useSettings();
+  const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -63,17 +78,57 @@ export function SiteHeader() {
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-3.5 sm:gap-6 sm:px-6">
           <Logo markSize={38} />
 
-          <nav className="hidden items-center gap-9 lg:flex">
-            {nav.map((item) => (
-              <Link
-                key={item.href}
-                href={`/${locale}${item.href}`}
-                className="group relative text-[0.82rem] tracking-[0.06em] text-petrol/80 transition-colors duration-300 hover:text-petrol"
-              >
-                {t(item.label)}
-                <span className="absolute -bottom-1.5 left-0 h-px w-0 bg-brand-600 transition-all duration-400 group-hover:w-full" />
-              </Link>
-            ))}
+          <nav className="hidden items-center gap-7 lg:flex">
+            {nav.map((item) => {
+              const href = `/${locale}${item.href}`;
+              const active = isActive(pathname, href);
+
+              /*
+               * The accented item is a bordered pill rather than a filled
+               * button: the WhatsApp button two slots to its right is already
+               * the one solid brand block in the bar, and a second would make
+               * the header argue with itself about where to click.
+               */
+              if (item.accent) {
+                return (
+                  <Link
+                    key={item.href}
+                    href={href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "rounded-xl border px-4 py-2 text-[0.82rem] tracking-[0.06em] transition-colors duration-300",
+                      active
+                        ? "border-brand-600 bg-brand-600/10 text-brand-700"
+                        : "border-brand-600/35 text-brand-700 hover:border-brand-600 hover:bg-brand-600/[0.07]",
+                    )}
+                  >
+                    {t(item.label)}
+                  </Link>
+                );
+              }
+
+              return (
+                <Link
+                  key={item.href}
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "group relative text-[0.82rem] tracking-[0.06em] transition-colors duration-300",
+                    active ? "text-petrol" : "text-petrol/80 hover:text-petrol",
+                  )}
+                >
+                  {t(item.label)}
+                  {/* The rule is drawn for the page you are on and animated in
+                      on hover for the ones you are not. */}
+                  <span
+                    className={cn(
+                      "absolute -bottom-1.5 left-0 h-px bg-brand-600 transition-all duration-400",
+                      active ? "w-full" : "w-0 group-hover:w-full",
+                    )}
+                  />
+                </Link>
+              );
+            })}
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-3">
@@ -128,20 +183,38 @@ export function SiteHeader() {
                 </button>
               </div>
 
+              {/* `Link` rather than a bare anchor now that these are routes:
+                  the overlay closes and the page transitions, instead of the
+                  browser reloading the document from the network. */}
               <nav className="mt-12 flex flex-col gap-1">
-                {nav.map((item, i) => (
-                  <motion.a
-                    key={item.href}
-                    href={`/${locale}${item.href}`}
-                    onClick={() => setMenuOpen(false)}
-                    initial={{ opacity: 0, x: -16 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.06 * i + 0.1, duration: 0.45 }}
-                    className="border-b border-rule py-5 font-display text-[1.75rem] text-petrol transition-colors hover:text-brand-600 sm:text-3xl"
-                  >
-                    {t(item.label)}
-                  </motion.a>
-                ))}
+                {nav.map((item, i) => {
+                  const href = `/${locale}${item.href}`;
+                  const active = isActive(pathname, href);
+
+                  return (
+                    <motion.div
+                      key={item.href}
+                      initial={{ opacity: 0, x: -16 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.06 * i + 0.1, duration: 0.45 }}
+                    >
+                      <Link
+                        href={href}
+                        onClick={() => setMenuOpen(false)}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "flex items-center justify-between gap-4 border-b border-rule py-5 font-display text-[1.75rem] transition-colors hover:text-brand-600 sm:text-3xl",
+                          item.accent || active ? "text-brand-700" : "text-petrol",
+                        )}
+                      >
+                        {t(item.label)}
+                        {active && (
+                          <span className="size-1.5 shrink-0 rounded-full bg-brand-600" />
+                        )}
+                      </Link>
+                    </motion.div>
+                  );
+                })}
               </nav>
 
               <div className="mt-auto space-y-4 pt-10">

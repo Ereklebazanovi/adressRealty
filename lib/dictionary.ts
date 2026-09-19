@@ -35,6 +35,61 @@ export const dict = {
       "Инвестиции",
     ),
     contact: t("Əlaqə", "İletişim", "Contact", "კონტაქტი", "Контакты"),
+    tour: t("VIP tur", "VIP tur", "VIP Tour", "VIP ტური", "VIP тур"),
+  },
+
+  /**
+   * Titles and descriptions for the standalone routes.
+   *
+   * Separate from the on-page headings. A `<title>` is read in a tab, a search
+   * result and a Facebook ad preview, where the brand and the city have to be
+   * present because nothing around them supplies either; an `<h1>` is read
+   * under a logo on a page about one subject, and repeating the brand there
+   * would be noise. `lib/site.ts` carries the home page's pair.
+   */
+  meta: {
+    projectsTitle: t(
+      "Tbilisi və Batumidə layihələr",
+      "Tiflis ve Batum'da projeler",
+      "Projects in Tbilisi and Batumi",
+      "პროექტები თბილისსა და ბათუმში",
+      "Проекты в Тбилиси и Батуми",
+    ),
+    projectsDescription: t(
+      "Tbilisi və Batumidə seçilmiş elit layihələrin tam kataloqu: birbaşa qiymətlər, mənzil planları və gəlirliliyin real hesablaması. Alıcı üçün 0% komissiya.",
+      "Tiflis ve Batum'da seçilmiş elit projelerin tam kataloğu: doğrudan fiyatlar, daire planları ve getirinin gerçek hesabı. Alıcı için %0 komisyon.",
+      "The full catalogue of curated elite projects in Tbilisi and Batumi: direct prices, floor plans and a realistic return calculation. 0% commission for the buyer.",
+      "შერჩეული პრემიუმ პროექტების სრული კატალოგი თბილისსა და ბათუმში: პირდაპირი ფასები, ბინების გეგმები და უკუგების რეალური გათვლა. 0% საკომისიო მყიდველისთვის.",
+      "Полный каталог отобранных элитных проектов в Тбилиси и Батуми: прямые цены, планировки и реальный расчёт доходности. 0% комиссии для покупателя.",
+    ),
+    tourTitle: t(
+      "Gürcüstanda VIP investisiya turu",
+      "Gürcistan'da VIP yatırım turu",
+      "VIP investment tour of Georgia",
+      "VIP საინვესტიციო ტური საქართველოში",
+      "VIP инвестиционный тур по Грузии",
+    ),
+    tourDescription: t(
+      "Hava limanında qarşılama, seçilmiş obyektlərə şəxsi tur və hüquqi müşayiət - sənədlərin imzalanmasına qədər. Kriptovalyuta ilə ödəniş qəbul edilir.",
+      "Havalimanında karşılama, seçkin birimlere özel tur ve hukuki destek - imzaya kadar. Kripto ile ödeme kabul edilir.",
+      "Met at the airport, a private tour of the shortlist, and legal support all the way to the signature. Crypto payments accepted.",
+      "დახვედრა აეროპორტში, რჩეული ობიექტების ექსკურსია და იურიდიული თანხლება ხელმოწერამდე. ანგარიშსწორება კრიპტოვალუტითაც.",
+      "Встреча в аэропорту, частный тур по отобранным объектам и юридическое сопровождение до подписи. Принимаем оплату криптовалютой.",
+    ),
+    contactTitle: t(
+      "Əlaqə",
+      "İletişim",
+      "Contact us",
+      "კონტაქტი",
+      "Контакты",
+    ),
+    contactDescription: t(
+      "Tbilisi ofisi, telefonlar, WhatsApp və geri zəng forması. Bir iş günü ərzində cavab veririk, konsultasiya pulsuzdur.",
+      "Tiflis ofisi, telefonlar, WhatsApp ve geri arama formu. Bir iş günü içinde dönüş yapıyoruz, danışmanlık ücretsizdir.",
+      "The Tbilisi office, our phone lines, WhatsApp and a call-back form. We answer within one working day and the consultation is free.",
+      "თბილისის ოფისი, ტელეფონები, WhatsApp და დარეკვის ფორმა. ვპასუხობთ ერთ სამუშაო დღეში, კონსულტაცია უფასოა.",
+      "Офис в Тбилиси, телефоны, WhatsApp и форма обратного звонка. Отвечаем в течение рабочего дня, консультация бесплатна.",
+    ),
   },
 
   header: {
@@ -111,7 +166,7 @@ export const dict = {
       "Ən yaxşı tərəfdaş developerlərdən seçilmiş elit layihələr - birbaşa qiymətlərlə, tam hüquqi müşayiətlə və investisiyanın real hesablaması ilə.",
       "En iyi iş ortağı geliştiricilerden seçilmiş elit projeler - doğrudan fiyatlarla, eksiksiz hukuki destekle ve yatırımın gerçek hesabıyla.",
       "A curated selection of elite projects from our partner developers - at direct prices, with full legal support and a realistic return calculation.",
-      "შერჩეული ელიტური პროექტები საუკეთესო პარტნიორი დეველოპერებისგან - პირდაპირი ფასებით, სრული იურიდიული თანხლებით და ინვესტიციის რეალური გათვლით.",
+      "შერჩეული პრემიუმ პროექტები საუკეთესო პარტნიორი დეველოპერებისგან - პირდაპირი ფასებით, სრული იურიდიული თანხლებით და ინვესტიციის რეალური გათვლით.",
       "Отобранные элитные проекты от лучших партнёров-застройщиков - по прямым ценам, с полным юридическим сопровождением и реальным расчётом доходности.",
     ),
     statCommission: t(
@@ -284,6 +339,27 @@ export const dict = {
       "ყველა პროექტის ჩვენება",
       "Показать все проекты",
     ),
+    /**
+     * The catalogue heading, on `/[locale]/projects`.
+     *
+     * Its own wording rather than the home page's: that one is introducing a
+     * selection to somebody who arrived to look at a brand, this one is the
+     * top of a list somebody arrived at from an advertisement for the list.
+     */
+    catalogueTitle: t(
+      "Bütün portfel",
+      "Tüm portföy",
+      "The whole portfolio",
+      "სრული პორტფელი",
+      "Весь портфель",
+    ),
+    catalogueDescription: t(
+      "Şəhərə, təhvil mərhələsinə və büdcəyə görə süzgəcdən keçirin. Hər kartda başlanğıc qiymət, gəlirlilik və mənzil planları var.",
+      "Şehre, teslim aşamasına ve bütçeye göre filtreleyin. Her kartta başlangıç fiyatı, getiri ve daire planları var.",
+      "Filter by city, by stage of delivery and by budget. Every card carries the starting price, the yield and the layouts.",
+      "გაფილტრეთ ქალაქის, ჩაბარების ეტაპისა და ბიუჯეტის მიხედვით. ყველა ბარათზეა საწყისი ფასი, უკუგება და ბინების გეგმები.",
+      "Фильтруйте по городу, стадии сдачи и бюджету. На каждой карточке стартовая цена, доходность и планировки.",
+    ),
   },
 
   card: {
@@ -437,6 +513,52 @@ export const dict = {
       "გამარჯობა! დამაინტერესა Address Realty-ის საინვესტიციო პროექტები.",
       "Здравствуйте! Интересуют инвестиционные проекты Address Realty.",
     ),
+    /** On the home page's plate, pointing at the contact route. */
+    readMore: t(
+      "Bütün əlaqə məlumatları",
+      "Tüm iletişim bilgileri",
+      "All contact details",
+      "ყველა საკონტაქტო მონაცემი",
+      "Все контакты",
+    ),
+
+    /* ---- the contact route's own copy ---- */
+
+    pageTitle: t(
+      "Bizimlə əlaqə",
+      "Bizimle iletişim",
+      "Get in touch",
+      "დაგვიკავშირდით",
+      "Свяжитесь с нами",
+    ),
+    pageDescription: t(
+      "İki satış xətti, WhatsApp, e-poçt və geri zəng forması. Hansı yolu seçsəniz, bir iş günü ərzində cavab verəcəyik.",
+      "İki satış hattı, WhatsApp, e-posta ve geri arama formu. Hangisini seçerseniz, bir iş günü içinde dönüş yapacağız.",
+      "Two sales lines, WhatsApp, email and a call-back form. Whichever you pick, you will hear back within one working day.",
+      "ორი გაყიდვების ხაზი, WhatsApp, ელფოსტა და დარეკვის ფორმა. რომელსაც აირჩევთ, ერთ სამუშაო დღეში გიპასუხებთ.",
+      "Две линии продаж, WhatsApp, почта и форма обратного звонка. Что бы вы ни выбрали, ответим в течение рабочего дня.",
+    ),
+    linesHeading: t(
+      "Telefon xətləri",
+      "Telefon hatları",
+      "Phone lines",
+      "სატელეფონო ხაზები",
+      "Телефонные линии",
+    ),
+    officeHeading: t("Ofis", "Ofis", "The office", "ოფისი", "Офис"),
+    /**
+     * Honest about what the map shows, in the same way the project page's
+     * caption is: the agency has no published street address, so the embed is
+     * a city and saying otherwise would send an investor to a door that is
+     * not there.
+     */
+    officeNote: t(
+      "Tbilisidə görüşlər əvvəlcədən razılaşdırılır - dəqiq ünvanı və vaxtı təsdiqləyəndə göndəririk.",
+      "Tiflis'te görüşmeler önceden ayarlanır - tam adresi ve saati teyit ederken gönderiyoruz.",
+      "Meetings in Tbilisi are arranged in advance; we send the exact address and the time when we confirm.",
+      "თბილისში შეხვედრები წინასწარ ეწყობა - ზუსტ მისამართს და დროს დადასტურებისას გამოგიგზავნით.",
+      "Встречи в Тбилиси назначаются заранее - точный адрес и время присылаем при подтверждении.",
+    ),
   },
 
   footer: {
@@ -444,7 +566,7 @@ export const dict = {
       "Premium investisiya agentliyi. Tbilisi və Batumidə seçilmiş elit layihələr - birbaşa qiymətlərlə və tam hüquqi müşayiətlə.",
       "Premium yatırım ajansı. Tiflis ve Batum'da seçilmiş elit projeler - doğrudan fiyatlarla ve eksiksiz hukuki destekle.",
       "A premium real estate and investment agency. Curated elite projects in Tbilisi and Batumi - at direct prices and with full legal support.",
-      "პრემიუმ უძრავი ქონების სააგენტო. შერჩეული ელიტური პროექტები თბილისსა და ბათუმში - პირდაპირი ფასებით და სრული იურიდიული თანხლებით.",
+      "პრემიუმ უძრავი ქონების სააგენტო. შერჩეული პრემიუმ პროექტები თბილისსა და ბათუმში - პირდაპირი ფასებით და სრული იურიდიული თანხლებით.",
       "Премиальное инвестиционное агентство. Отобранные элитные проекты в Тбилиси и Батуми - по прямым ценам и с полным юридическим сопровождением.",
     ),
     navHeading: t(
@@ -994,6 +1116,14 @@ export const dict = {
       "We will send the programme and the dates within one working day. If it is urgent, write on WhatsApp.",
       "ტურის პროგრამას და თარიღებს ერთ სამუშაო დღეში გამოგიგზავნით. თუ სასწრაფოა, მოგვწერეთ WhatsApp-ზე.",
       "Программу тура и даты пришлём в течение рабочего дня. Если срочно, напишите в WhatsApp.",
+    ),
+    /** On the home page, where the section shows the steps and not the form. */
+    readMore: t(
+      "Tur haqqında ətraflı",
+      "Tur hakkında detaylı",
+      "More about the tour",
+      "ტურის შესახებ ვრცლად",
+      "Подробнее о туре",
     ),
   },
 

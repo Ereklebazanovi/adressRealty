@@ -102,7 +102,7 @@ function NotFoundBody({ pathname }: { pathname: string }) {
 
         <div className="mt-10 flex flex-col items-stretch gap-3 sm:flex-row">
           <Link
-            href={`/${locale}#projects`}
+            href={`/${locale}/projects`}
             className="group inline-flex items-center justify-center gap-3 rounded-xl bg-brand-600 px-7 py-4 text-[0.88rem] font-medium tracking-[0.02em] text-on-brand transition-colors duration-300 hover:bg-brand-700 sm:px-9"
           >
             {t(dict.notFound.cta)}

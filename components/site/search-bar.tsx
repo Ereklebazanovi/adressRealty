@@ -1,9 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { Building2, MapPin, Search, Wallet } from "lucide-react";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { useFilters } from "./filter-context";
+import { queryFromFilters, useFilters } from "./filter-context";
 import { useLocale } from "./locale-context";
 import { dict } from "@/lib/dictionary";
 import type { Localized } from "@/lib/i18n";
@@ -16,13 +17,35 @@ import {
   type StatusValue,
 } from "@/lib/data";
 
-export function SearchBar({ onDark = false }: { onDark?: boolean }) {
+/**
+ * The three-field search, on the hero and at the top of the catalogue.
+ *
+ * `submit` is what differs between the two places it appears, and it is the
+ * whole reason this prop exists. On the hero the results live on another route
+ * now, so the button is a navigation: it carries the three selections into
+ * `/[locale]/projects?…`, which means the filtered catalogue has a URL a
+ * visitor can share and a campaign can target. On the catalogue itself the
+ * dropdowns have already filtered the grid below, so the button only has to
+ * take the reader to it.
+ */
+export function SearchBar({
+  onDark = false,
+  submit = "filter",
+}: {
+  onDark?: boolean;
+  submit?: "navigate" | "filter";
+}) {
   const { filters, setFilter } = useFilters();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
+  const router = useRouter();
 
-  const goToResults = () => {
+  const onSubmit = () => {
+    if (submit === "navigate") {
+      router.push(`/${locale}/projects${queryFromFilters(filters)}`);
+      return;
+    }
     document
-      .getElementById("projects")
+      .getElementById("catalogue")
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -79,7 +102,7 @@ export function SearchBar({ onDark = false }: { onDark?: boolean }) {
 
         <button
           type="button"
-          onClick={goToResults}
+          onClick={onSubmit}
           className={cn(
             "mt-1 inline-flex items-center justify-center gap-2.5 rounded-xl px-7 py-3.5 text-[0.82rem] font-medium tracking-[0.05em] transition-colors duration-300 sm:col-span-2 lg:col-span-1 lg:mt-0 lg:ml-1.5",
             onDark

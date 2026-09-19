@@ -61,12 +61,18 @@ export default async function Home() {
         default="none"
       >
         <main className="flex-1">
-          {/* The hero search bar and the showcase grid share one filter state. */}
+          {/*
+           * The hero's search bar holds the three selections and its button
+           * carries them to `/[locale]/projects`. The provider is here for
+           * that state alone now — the showcase below no longer filters,
+           * because the filtered list has its own route.
+           */}
           <FilterProvider>
             <Hero />
-            <StatsBand />
-            <FeaturedProjects projects={projects} />
           </FilterProvider>
+
+          <StatsBand />
+          <FeaturedProjects projects={projects} />
 
           <WhyUs />
           <DevelopersStrip />
@@ -77,8 +83,10 @@ export default async function Home() {
           {/* Descending intent, and this is the top of it: the tour asks the
               visitor for a flight, the plate below asks for a message, the
               form under that asks for a number. Someone who will not book
-              falls through to a smaller commitment rather than to nothing. */}
-          <InvestmentTour />
+              falls through to a smaller commitment rather than to nothing.
+              The form itself lives on `/tour`; here the section ends in a
+              link to it. */}
+          <InvestmentTour withForm={false} />
           <ContactCta />
         </main>
       </ViewTransition>
