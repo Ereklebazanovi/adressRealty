@@ -54,6 +54,17 @@
   --color-brand-700: #843b20;
   --color-on-brand: #f7f4ef;
   --color-cream: #f7f4ef;
+
+  /* ---------------------------------------------------------------
+     Danger — destructive only, and deliberately NOT terracotta.
+
+     The brand accent is the panel's primary action, so a delete button
+     painted in it reads as the thing to press. Red is the one hue on
+     this site that means stop, and it exists for exactly two controls:
+     "delete project" and its confirmation.
+     --------------------------------------------------------------- */
+  --color-danger: #b42318;
+  --color-on-danger: #ffffff;
 }
 
 /* -----------------------------------------------------------------
@@ -70,6 +81,61 @@
   --color-brand-600: #d9825c;
   --color-brand-700: #e8a98c;
   --color-on-brand: #0a1f22;
+
+  /* Lifted the same way the brand is: #b42318 on graphite is unreadable. */
+  --color-danger: #f87171;
+  --color-on-danger: #2b0b0b;
+}
+
+/* ===================================================================
+   THE PANEL — a work surface, not a showroom.
+
+   /admin is the same application and the same brand, and it is not the
+   same room. The site is a showcase: generous air, warm cream ground,
+   a Didone at display sizes, half-second cross-fades. A broker moving
+   forty leads through a pipeline needs the opposite of all four.
+
+   Nothing here is a new design language. These are the SAME role tokens
+   the site themes from, re-pointed on the panel's root element: a cooler
+   and flatter ground so photographs and status colours are read against
+   neutral rather than against cream, near-black ink, and a hairline with
+   real contrast so a field's edge is where the field actually ends.
+   Every admin component keeps using `bg-surface`, `border-rule`,
+   `text-petrol` — and changes appearance without being touched.
+
+   The brand terracotta is deliberately NOT re-pointed. It stays what it
+   is on the site: the one colour that means "this is the action".
+
+   Set on <html> rather than on <body> so the overscroll gutter and the
+   scrollbar track follow the panel too. `.dark` lands on the same element,
+   hence the compound selector rather than a descendant one.
+   =================================================================== */
+html.admin-ui {
+  --color-ivory: #f5f7f9;
+  --color-surface: #ffffff;
+  --color-surface-2: #eceff3;
+  --color-petrol: #0f1b21;
+  --color-rule: #ccd4dd;
+
+  /* 120ms is the threshold where a hover still reads as a response rather
+     than as an animation. On the site the slow fade is the point; here it
+     is lag. */
+  --ui-transition: 120ms;
+}
+
+html.admin-ui.dark {
+  --color-ivory: #0b0f14;
+  --color-surface: #141b23;
+  --color-surface-2: #1b242e;
+  --color-petrol: #e9eef3;
+  --color-rule: #32404e;
+}
+
+/* The site sets the focus ring 3px off the control, which suits type set
+   in air. In a dense form that clears the neighbouring field's border and
+   reads as a stray box, so the panel pulls it in. */
+html.admin-ui :focus-visible {
+  outline-offset: 1px;
 }
 
 @theme inline {
@@ -127,7 +193,9 @@
       svg
     ) {
     transition-property: background-color, border-color, color, fill, stroke;
-    transition-duration: 500ms;
+    /* A variable rather than a constant, so the admin panel can be quick
+       without raising this rule above a Tailwind utility. See .admin-ui. */
+    transition-duration: var(--ui-transition, 500ms);
     transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
 

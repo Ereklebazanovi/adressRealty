@@ -1,10 +1,17 @@
 "use client";
 
-import { motion } from "motion/react";
 import { Info } from "lucide-react";
-import { locales, localeMeta, type Locale, type Localized } from "@/lib/i18n";
+import {
+  defaultLocale,
+  locales,
+  localeMeta,
+  type Locale,
+  type Localized,
+} from "@/lib/i18n";
 import { LOCALIZED_FIELDS, type ProjectDoc } from "@/lib/projects";
 import { cn } from "@/lib/utils";
+import { FieldHint, FieldLabel } from "./field";
+import { Callout } from "./ui";
 import { localeEndonym, ui } from "./copy";
 
 /**
@@ -17,10 +24,13 @@ import { localeEndonym, ui } from "./copy";
  * person actually does it — one language at a time, top to bottom. The
  * apartments panel above shares this same active language.
  *
- * Only Azerbaijani is required. The locale fallback chain (az -> tr -> en)
- * means a missing Russian district renders the Azerbaijani rather than an
- * empty node, so a project can go live before anyone has written the other
- * four — which is the difference between shipping this week and next month.
+ * Only Azerbaijani is required, and the strip says so twice: with the marker
+ * on the AZ tab, and with the word "სავალდებულო" under it. The other four
+ * carry "არასავალდებულო" for the same reason — a broker looking at five
+ * identical tabs has no way to know that four of them are optional, and the
+ * cost of not knowing is a project that waits a month for translations it
+ * never needed. The fallback chain (az -> tr -> en) renders the Azerbaijani
+ * wherever a language is empty, so a project can go live written once.
  */
 
 type FieldSpec = {
@@ -63,7 +73,7 @@ const FIELDS: FieldSpec[] = [
     key: "about",
     label: "პროექტის შესახებ",
     hint: "შიდა გვერდის მთავარი აბზაცი.",
-    rows: 6,
+    rows: 5,
   },
   {
     key: "imageAlt",
@@ -89,14 +99,19 @@ export function LocalizedEditor({
   return (
     <div>
       {/* Per-language progress, so an unfinished translation is visible from
-          the switcher instead of only after clicking into it. */}
-      <div role="tablist" aria-label={ui.colLanguages} className="flex flex-wrap gap-2">
+          the strip instead of only after clicking into it. */}
+      <div
+        role="tablist"
+        aria-label={ui.languages}
+        className="flex flex-wrap gap-1.5"
+      >
         {locales.map((locale) => {
           const filled = LOCALIZED_FIELDS.filter(
             (field) => doc[field][locale],
           ).length;
           const complete = filled === LOCALIZED_FIELDS.length;
           const isActive = locale === active;
+          const isRequired = locale === defaultLocale;
 
           return (
             <button
@@ -107,60 +122,67 @@ export function LocalizedEditor({
               onClick={() => onActiveChange(locale)}
               title={localeEndonym(locale)}
               className={cn(
-                "relative rounded-xl border px-3.5 py-2 text-[0.78rem] transition-colors duration-300",
+                "flex min-w-18 flex-col items-start gap-1 rounded-md border px-2 py-1.5 text-left transition-colors",
                 isActive
-                  ? "border-brand-600/45 text-brand-700"
-                  : "border-rule text-petrol/70 hover:border-petrol/30 hover:text-petrol/90",
+                  ? "border-brand-600/50 bg-brand-600/10"
+                  : "border-rule bg-surface hover:border-petrol/30",
               )}
             >
-              {isActive && (
-                <motion.span
-                  layoutId="locale-tab"
-                  transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                  className="absolute inset-0 rounded-xl bg-brand-600/12"
-                />
-              )}
-              <span className="relative flex items-center gap-2">
-                <span className="tracking-[0.08em]">
+              <span className="flex w-full items-baseline justify-between gap-2">
+                <span
+                  className={cn(
+                    "text-[0.74rem] font-semibold tracking-[0.06em]",
+                    isActive ? "text-brand-700" : "text-petrol/80",
+                  )}
+                >
                   {localeMeta[locale].label}
+                  {isRequired && <span className="text-danger">*</span>}
                 </span>
                 <span
                   className={cn(
                     "text-[0.7rem] tabular-nums",
-                    complete ? "text-[#1a6b43] dark:text-[#7fe0b0]" : "text-petrol/45",
+                    complete
+                      ? "text-[#15803d] dark:text-[#6ee7a0]"
+                      : "text-petrol/45",
                   )}
                 >
                   {filled}/{LOCALIZED_FIELDS.length}
                 </span>
+              </span>
+              {/* The whole point of the strip: which of these five the broker
+                  is allowed to leave alone. */}
+              <span className="text-[0.62rem] leading-none text-petrol/50">
+                {isRequired ? ui.localeRequired : ui.localeOptional}
               </span>
             </button>
           );
         })}
       </div>
 
-      <p className="mt-4 flex items-start gap-2.5 text-[0.74rem] leading-relaxed text-petrol/55">
-        <Info className="mt-0.5 size-3.5 shrink-0 text-brand-600" />
-        {ui.requiredAz}
-      </p>
+      <Callout
+        className="mt-2"
+        icon={<Info className="size-3.5 text-brand-600" />}
+      >
+        {ui.localeFallbackNote}
+      </Callout>
 
-      <div className="mt-6 flex flex-col gap-6">
+      <div className="mt-4 flex flex-col gap-3">
         {FIELDS.map((field) => {
           const value = (doc[field.key] as Localized)[active];
-          const missingRequired = active === "az" && !value;
+          const missingRequired = active === defaultLocale && !value;
 
           return (
             <label key={field.key} className="block">
-              <span className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="eyebrow text-[0.625rem] text-petrol/70">
-                  {field.label}
-                  {active === "az" && (
-                    <span className="ml-1.5 text-brand-600">*</span>
-                  )}
-                </span>
-                <span className="text-[0.68rem] tracking-[0.08em] text-petrol/45">
-                  {localeMeta[active].label}
-                </span>
-              </span>
+              <FieldLabel
+                required={active === defaultLocale}
+                aside={
+                  <span className="text-[0.68rem] tracking-[0.06em] text-petrol/45">
+                    {localeMeta[active].label}
+                  </span>
+                }
+              >
+                {field.label}
+              </FieldLabel>
 
               <textarea
                 value={value}
@@ -170,18 +192,14 @@ export function LocalizedEditor({
                 rows={field.rows}
                 disabled={disabled}
                 // Resize is left on: an `about` paragraph is sometimes long
-                // and there is no reason to make the broker scroll a 6-row box.
+                // and there is no reason to make the broker scroll a 5-row box.
                 className={cn(
-                  "mt-2 w-full resize-y rounded-xl border bg-ivory px-3.5 py-3 text-[0.88rem] leading-relaxed text-petrol outline-none transition-colors duration-300 focus-within:border-brand-600/45 disabled:opacity-50",
-                  missingRequired ? "border-brand-600/40" : "border-rule",
+                  "mt-1 w-full resize-y rounded-md border bg-surface px-2.5 py-2 text-[0.83rem] leading-relaxed text-petrol outline-none transition-colors focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 disabled:cursor-not-allowed disabled:opacity-55",
+                  missingRequired ? "border-danger/50" : "border-rule",
                 )}
               />
 
-              {field.hint && (
-                <span className="mt-1.5 block text-[0.72rem] leading-relaxed text-petrol/55">
-                  {field.hint}
-                </span>
-              )}
+              {field.hint && <FieldHint>{field.hint}</FieldHint>}
             </label>
           );
         })}

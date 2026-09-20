@@ -1,8 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { AlertTriangle, ImagePlus, Loader2, Upload } from "lucide-react";
+import { AlertTriangle, ImagePlus, Upload } from "lucide-react";
 import {
   ACCEPT_ATTRIBUTE,
   describeUploadProblem,
@@ -14,6 +13,8 @@ import {
   type UploadedImage,
 } from "@/lib/cloudinary";
 import { cn } from "@/lib/utils";
+import { Button } from "./ui";
+import { FieldLabel } from "./field";
 import { ui } from "./copy";
 import { useAuth } from "./auth-provider";
 
@@ -201,7 +202,7 @@ export function ImageUpload({
 
   return (
     <div>
-      <p className="eyebrow text-[0.625rem] text-petrol/70">{label}</p>
+      <FieldLabel>{label}</FieldLabel>
 
       <div
         onDragOver={(event) => {
@@ -215,10 +216,10 @@ export function ImageUpload({
           void handleFiles(event.dataTransfer.files);
         }}
         className={cn(
-          "mt-2.5 flex flex-wrap items-center gap-4 rounded-xl border px-4 py-4 transition-colors duration-300",
+          "mt-1 flex flex-wrap items-center gap-3 rounded-md border p-2 transition-colors",
           dragging
-            ? "border-brand-600/50 bg-brand-600/[0.06]"
-            : "border-rule bg-ivory/60",
+            ? "border-brand-600/60 bg-brand-600/6"
+            : "border-rule bg-surface",
         )}
       >
         {/* The preview is the point of the slot: a URL says nothing, a
@@ -226,8 +227,8 @@ export function ImageUpload({
         {value ? (
           <span
             className={cn(
-              "relative shrink-0 overflow-hidden rounded-lg border border-rule bg-surface-2",
-              aspect === "wide" ? "h-20 w-32" : "size-20",
+              "relative shrink-0 overflow-hidden rounded border border-rule bg-surface-2",
+              aspect === "wide" ? "h-14 w-24" : "size-14",
             )}
           >
             {/* A plain <img>, deliberately: next/image would optimise a
@@ -244,27 +245,23 @@ export function ImageUpload({
         ) : (
           <span
             className={cn(
-              "flex shrink-0 items-center justify-center rounded-lg border border-dashed border-rule text-petrol/35",
-              aspect === "wide" ? "h-20 w-32" : "size-20",
+              "flex shrink-0 items-center justify-center rounded border border-dashed border-rule text-petrol/30",
+              aspect === "wide" ? "h-14 w-24" : "size-14",
             )}
           >
-            <ImagePlus className="size-5" />
+            <ImagePlus className="size-4" />
           </span>
         )}
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
+            <Button
+              size="sm"
               onClick={() => inputRef.current?.click()}
               disabled={busy}
-              className="inline-flex items-center gap-2 rounded-lg border border-rule bg-surface px-3.5 py-2 text-[0.78rem] text-petrol/85 transition-colors duration-300 hover:border-brand-600/40 hover:text-brand-700 disabled:opacity-50"
+              busy={state.phase === "busy"}
+              icon={<Upload className="size-3.5" />}
             >
-              {state.phase === "busy" ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Upload className="size-3.5" />
-              )}
               {state.phase === "busy"
                 ? `${state.percent}%`
                 : value
@@ -272,17 +269,12 @@ export function ImageUpload({
                   : multiple
                     ? ui.uploadChooseMany
                     : ui.uploadChoose}
-            </button>
+            </Button>
 
             {value && onClear && (
-              <button
-                type="button"
-                onClick={onClear}
-                disabled={busy}
-                className="rounded-lg border border-rule px-3 py-2 text-[0.78rem] text-petrol/60 transition-colors duration-300 hover:border-brand-600/40 hover:text-brand-700 disabled:opacity-50"
-              >
+              <Button size="sm" variant="ghost" onClick={onClear} disabled={busy}>
                 {ui.remove}
-              </button>
+              </Button>
             )}
 
             {children}
@@ -290,17 +282,15 @@ export function ImageUpload({
 
           {/* One line under the button: where this image comes from, or the
               hint that a drop works here. */}
-          <p className="mt-2 truncate text-[0.72rem] text-petrol/50">
+          <p className="mt-1.5 truncate text-[0.7rem] text-petrol/45">
             {value ? imageHostLabel(value) : ui.uploadHint}
           </p>
 
           {state.phase === "busy" && (
-            <span className="mt-2 block h-0.5 w-full overflow-hidden rounded-full bg-rule">
-              <motion.span
-                className="block h-full bg-brand-600"
-                initial={{ width: 0 }}
-                animate={{ width: `${state.percent}%` }}
-                transition={{ duration: 0.2 }}
+            <span className="mt-1.5 block h-0.5 w-full overflow-hidden rounded-full bg-rule">
+              <span
+                className="block h-full bg-brand-600 transition-[width] duration-200"
+                style={{ width: `${state.percent}%` }}
               />
             </span>
           )}
@@ -316,19 +306,12 @@ export function ImageUpload({
         />
       </div>
 
-      <AnimatePresence>
-        {state.phase === "error" && (
-          <motion.p
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="flex items-center gap-2 overflow-hidden pt-2 text-[0.74rem] text-brand-700"
-          >
-            <AlertTriangle className="size-3.5 shrink-0" />
-            {state.message}
-          </motion.p>
-        )}
-      </AnimatePresence>
+      {state.phase === "error" && (
+        <p className="mt-1 flex items-center gap-1.5 text-[0.72rem] text-danger">
+          <AlertTriangle className="size-3.5 shrink-0" />
+          {state.message}
+        </p>
+      )}
     </div>
   );
 }

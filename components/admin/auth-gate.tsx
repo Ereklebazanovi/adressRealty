@@ -41,11 +41,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
 /** The held frame: the mark, undrawn, and one line of type. */
 function Waiting({ message }: { message: string }) {
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-6 px-6">
-      <BrandMark className="size-10 text-petrol/30" />
-      <p className="text-[0.8rem] tracking-[0.04em] text-petrol/60">
-        {message}
-      </p>
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6">
+      <BrandMark className="size-8 text-petrol/25" />
+      <p className="text-[0.8rem] text-petrol/55">{message}</p>
     </div>
   );
 }

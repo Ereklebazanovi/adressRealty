@@ -2,23 +2,49 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "motion/react";
-import { AlertTriangle, Check, DownloadCloud, Info, Plus } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  DownloadCloud,
+  ExternalLink,
+  Info,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import {
   REPO_PROJECT_COUNT,
+  deleteProject,
   seedProjectsFromRepo,
   watchProjects,
   type ProjectRow,
 } from "@/lib/firebase/projects-admin";
+import { readSettingsOnce } from "@/lib/firebase/settings-admin";
 import { locales, localeMeta, pick } from "@/lib/i18n";
 import {
   LOCALIZED_FIELDS,
   projectProblems,
   type ProjectDoc,
 } from "@/lib/projects";
-import { formatAmount } from "@/lib/utils";
-import { cn } from "@/lib/utils";
-import { formatWhen, statusLabel, ui } from "./copy";
+import { DEFAULT_SETTINGS, gelFromUsd } from "@/lib/settings";
+import { cn, formatAmount } from "@/lib/utils";
+import {
+  Badge,
+  Button,
+  ButtonLink,
+  Callout,
+  DOTS,
+  EmptyState,
+  IconButton,
+  IconLink,
+  IconNavLink,
+  ROW,
+  Table,
+  TableFrame,
+  Td,
+  Th,
+} from "./ui";
+import { PROJECT_STATUS_TONE, formatWhen, statusLabel, ui } from "./copy";
 import { useAuth } from "./auth-provider";
 import { refreshSite } from "./refresh-site";
 
@@ -29,7 +55,12 @@ import { refreshSite } from "./refresh-site";
  * brokers editing the portfolio should see each other's work without
  * refreshing. Unlike leads, this one is also the way in to the editor, so the
  * row's job is to say at a glance whether a project is finished — hence the
- * per-language completeness dots rather than more figures.
+ * publishable dot and the per-language completeness dots rather than more
+ * figures.
+ *
+ * The lari column is read-only and derived: it is the same conversion the
+ * site does, shown here so the effect of changing the rate in
+ * /admin/settings is visible on the portfolio it actually changes.
  */
 export function ProjectsTable() {
   const { user } = useAuth();
@@ -40,6 +71,19 @@ export function ProjectsTable() {
 
   const [seeding, setSeeding] = useState(false);
   const [seedResult, setSeedResult] = useState<string | null>(null);
+
+  /** Which row is asking "are you sure", by slug. */
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+
+  /**
+   * The rate, for the second price line only.
+   *
+   * Read once and never subscribed: it changes about as often as the office
+   * changes banks, and a snapshot listener here would be a second live query
+   * on every projects page view for a number in a caption.
+   */
+  const [usdToGel, setUsdToGel] = useState(DEFAULT_SETTINGS.usdToGel);
 
   useEffect(() => {
     return watchProjects(
@@ -60,6 +104,18 @@ export function ProjectsTable() {
     );
   }, []);
 
+  useEffect(() => {
+    let alive = true;
+    readSettingsOnce()
+      // A failed read is not worth a message here: the column falls back to
+      // the repo default, which is the same number the site would use.
+      .then((record) => alive && setUsdToGel(record.settings.usdToGel))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   async function onSeed() {
     if (!user || seeding) return;
     setSeeding(true);
@@ -78,163 +134,271 @@ export function ProjectsTable() {
     }
   }
 
-  if (error) return <Notice text={error} />;
+  async function onDelete(slug: string) {
+    if (deleting) return;
+    setDeleting(slug);
+    setError(null);
+    try {
+      await deleteProject(slug);
+      // The row leaves on the snapshot, not on this call — but the site is
+      // prerendered, so the page it was on has to be purged too.
+      await refreshSite(user);
+      setConfirming(null);
+    } catch {
+      setError(ui.projectDeleteError);
+    } finally {
+      setDeleting(null);
+    }
+  }
+
+  if (error && rows.length === 0) return <EmptyState text={error} />;
 
   return (
-    <div>
-      {/* The collection runs beside lib/data.ts until the switch is made, and
-          a broker editing here would otherwise reasonably expect the site to
-          change. Saying so is cheaper than the support conversation. */}
-      <p className="flex items-start gap-2.5 rounded-xl border border-rule bg-surface-2 px-4 py-3.5 text-[0.76rem] leading-relaxed text-petrol/65">
-        <Info className="mt-0.5 size-3.5 shrink-0 text-brand-600" />
+    <div className="flex flex-col gap-3">
+      {/* The collection runs beside lib/data.ts as a fallback, and a broker
+          editing here would otherwise reasonably expect one source of truth.
+          Saying so is cheaper than the support conversation. */}
+      <Callout icon={<Info className="size-3.5 text-brand-600" />}>
         {ui.projectsParallel}
-      </p>
+      </Callout>
 
-      <div className="mt-7 flex flex-wrap items-center gap-3">
-        <Link
+      <div className="flex flex-wrap items-center gap-2">
+        <ButtonLink
           href="/admin/projects/new"
-          className="inline-flex items-center gap-2.5 rounded-xl bg-brand-600 px-5 py-3 text-[0.82rem] font-medium tracking-[0.02em] text-on-brand transition-colors duration-300 hover:bg-brand-700"
+          variant="primary"
+          icon={<Plus className="size-4" />}
         >
-          <Plus className="size-4" />
-          {ui.projectNew}
-        </Link>
+          {ui.projectNewAction}
+        </ButtonLink>
 
-        <button
-          type="button"
+        <Button
           onClick={() => void onSeed()}
           disabled={seeding}
+          busy={seeding}
           title={ui.projectsImportHint}
-          className="inline-flex items-center gap-2 rounded-xl border border-rule px-4 py-3 text-[0.8rem] text-petrol/75 transition-colors duration-300 hover:border-petrol/30 hover:text-petrol disabled:opacity-50"
+          icon={<DownloadCloud className="size-3.5" />}
         >
-          <DownloadCloud className="size-3.5" />
-          {seeding ? ui.saving : `${ui.projectsImport} (${REPO_PROJECT_COUNT})`}
-        </button>
+          {`${ui.projectsImport} (${REPO_PROJECT_COUNT})`}
+        </Button>
 
-        <AnimatePresence>
-          {seedResult && (
-            <motion.span
-              initial={{ opacity: 0, x: -6 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0 }}
-              className={cn(
-                "inline-flex items-center gap-2 text-[0.8rem]",
-                seedResult === ui.projectsImportError
-                  ? "text-brand-700"
-                  : "text-[#1a6b43] dark:text-[#7fe0b0]",
-              )}
-            >
-              {seedResult === ui.projectsImportError ? (
-                <AlertTriangle className="size-4" />
-              ) : (
-                <Check className="size-4" />
-              )}
-              {seedResult}
-            </motion.span>
-          )}
-        </AnimatePresence>
+        {seedResult && (
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 text-[0.78rem]",
+              seedResult === ui.projectsImportError
+                ? "text-danger"
+                : "text-[#15803d] dark:text-[#6ee7a0]",
+            )}
+          >
+            {seedResult === ui.projectsImportError ? (
+              <AlertTriangle className="size-3.5" />
+            ) : (
+              <Check className="size-3.5" />
+            )}
+            {seedResult}
+          </span>
+        )}
       </div>
 
+      {error && (
+        <Callout tone="danger" icon={<AlertTriangle className="size-3.5" />}>
+          {error}
+        </Callout>
+      )}
+
       {loading ? (
-        <Notice text={ui.loading} />
+        <EmptyState text={ui.loading} />
       ) : rows.length === 0 ? (
-        <Notice text={ui.projectsEmpty} />
+        <EmptyState text={ui.projectsEmpty} />
       ) : (
-        <div className="mt-7 overflow-x-auto rounded-2xl border border-rule">
-          <table className="w-full min-w-[48rem] border-collapse text-left">
+        <TableFrame>
+          <Table minWidth="58rem">
             <thead>
-              <tr className="border-b border-rule bg-surface-2">
+              <tr>
                 <Th>{ui.colName}</Th>
-                <Th className="w-[9rem]">{ui.colLocation}</Th>
-                <Th className="w-[11rem]">{ui.colPlans}</Th>
-                <Th className="w-[12rem]">{ui.colLanguages}</Th>
-                <Th className="w-[9rem]">{ui.colUpdated}</Th>
+                <Th className="w-28">{ui.colStatus}</Th>
+                <Th className="w-32">{ui.colLocation}</Th>
+                <Th className="w-34">{ui.colPrice}</Th>
+                <Th className="hidden w-36 lg:table-cell">{ui.colPlans}</Th>
+                <Th className="hidden w-36 md:table-cell">
+                  {ui.colLanguages}
+                </Th>
+                <Th className="hidden w-32 sm:table-cell">
+                  {ui.colUpdated}
+                </Th>
+                <Th className="w-30 text-right">{ui.colActions}</Th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => {
                 const ready = projectProblems(row).length === 0;
+                const cheapest = row.plans.length
+                  ? Math.min(...row.plans.map((plan) => plan.priceFromUsd))
+                  : 0;
+
                 return (
-                  <tr
-                    key={row.slug}
-                    className="border-b border-rule/70 bg-surface transition-colors duration-300 last:border-b-0 hover:bg-surface-2/60"
-                  >
-                    <Td className="align-top">
-                      <Link
-                        href={`/admin/projects/${row.slug}`}
-                        className="group inline-flex items-start gap-2.5"
-                      >
+                  <tr key={row.slug} className={ROW}>
+                    <Td>
+                      <span className="flex items-start gap-2">
                         <span
                           className={cn(
                             "mt-1.5 size-1.5 shrink-0 rounded-full",
-                            ready
-                              ? "bg-[#0f6b52] dark:bg-[#4fd6ab]"
-                              : "bg-petrol/30",
+                            ready ? DOTS.positive : DOTS.neutral,
                           )}
                           title={ready ? ui.publishable : ui.notPublishable}
                         />
                         <span className="min-w-0">
-                          <span className="block text-[0.88rem] text-petrol transition-colors group-hover:text-brand-700">
+                          {/* The name is still the main way in: the pencil
+                              exists for reach, not instead of this. */}
+                          <Link
+                            href={`/admin/projects/${row.slug}`}
+                            className="block font-medium text-petrol hover:text-brand-700"
+                          >
                             {row.name || row.slug}
-                          </span>
-                          <span className="mt-1 block text-[0.72rem] text-petrol/55">
-                            {row.developer || "-"} · {statusLabel(row.status)}
+                          </Link>
+                          <span className="mt-0.5 block truncate text-[0.72rem] text-petrol/55">
+                            {row.developer || "-"} · /{row.slug}
                           </span>
                         </span>
-                      </Link>
+                      </span>
+                    </Td>
+
+                    <Td>
+                      <Badge tone={PROJECT_STATUS_TONE[row.status]} dot>
+                        {statusLabel(row.status)}
+                      </Badge>
                     </Td>
 
                     {/* The panel speaks Georgian, so the location reads in
                         Georgian — and falls back through the chain when
                         nobody has written it yet. */}
-                    <Td className="align-top text-[0.8rem] text-petrol/80">
+                    <Td className="text-petrol/80">
                       {pick(row.location, "ka") || "-"}
                     </Td>
 
-                    <Td className="align-top">
-                      {row.plans.length === 0 ? (
-                        <span className="text-[0.8rem] text-petrol/45">-</span>
-                      ) : (
+                    <Td className="whitespace-nowrap tabular-nums">
+                      {cheapest > 0 ? (
                         <>
-                          <span className="block text-[0.8rem] text-petrol/85">
-                            {row.plans.map((p) => pick(p.name, "ka") || "-").join(" · ")}
+                          <span className="block text-petrol">
+                            ${formatAmount(cheapest)}
                           </span>
-                          <span className="mt-1 block text-[0.72rem] whitespace-nowrap text-petrol/55 tabular-nums">
-                            ${formatAmount(
-                              Math.min(...row.plans.map((p) => p.priceFromUsd)),
-                            )}
-                            {"-დან"}
+                          {/* The same estimate the site prints, from the rate
+                              in /admin/settings. */}
+                          <span className="mt-0.5 block text-[0.72rem] text-petrol/55">
+                            ≈ ₾{formatAmount(gelFromUsd(cheapest, usdToGel))}
                           </span>
                         </>
+                      ) : (
+                        <span className="text-petrol/40">-</span>
                       )}
                     </Td>
 
-                    <Td className="align-top">
+                    <Td className="hidden lg:table-cell">
+                      {row.plans.length === 0 ? (
+                        <span className="text-petrol/40">-</span>
+                      ) : (
+                        <span
+                          title={row.plans
+                            .map((plan) => pick(plan.name, "ka") || "-")
+                            .join(" · ")}
+                          className="block truncate text-petrol/80"
+                        >
+                          {row.plans.length} ·{" "}
+                          {row.plans
+                            .map((plan) => pick(plan.name, "ka") || "-")
+                            .join(", ")}
+                        </span>
+                      )}
+                    </Td>
+
+                    <Td className="hidden md:table-cell">
                       <LocaleDots doc={row} />
                     </Td>
 
-                    <Td className="align-top text-[0.76rem] whitespace-nowrap text-petrol/60 tabular-nums">
+                    <Td className="hidden text-[0.74rem] whitespace-nowrap text-petrol/55 tabular-nums sm:table-cell">
                       {formatWhen(row.updatedAt)}
+                    </Td>
+
+                    <Td>
+                      {confirming === row.slug ? (
+                        <span className="flex items-center justify-end gap-1">
+                          <Button
+                            size="sm"
+                            variant="dangerSolid"
+                            busy={deleting === row.slug}
+                            disabled={deleting === row.slug}
+                            onClick={() => void onDelete(row.slug)}
+                          >
+                            {ui.deleteYes}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setConfirming(null)}
+                          >
+                            {ui.cancel}
+                          </Button>
+                        </span>
+                      ) : (
+                        <span className="flex items-center justify-end gap-1">
+                          <IconNavLink
+                            href={`/admin/projects/${row.slug}`}
+                            label={ui.actionEdit}
+                            icon={<Pencil className="size-3.5" />}
+                          />
+                          {/*
+                           * A full page load, not a client navigation: the
+                           * public site is behind the other root layout, and
+                           * it opens in its own tab so the broker does not
+                           * lose the list. Only offered when the project
+                           * would actually render - the site holds back an
+                           * unpublishable one, so the link would 404.
+                           */}
+                          {ready ? (
+                            <IconLink
+                              href={`/ka/projects/${row.slug}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              label={ui.actionPreview}
+                              icon={<ExternalLink className="size-3.5" />}
+                            />
+                          ) : (
+                            <IconButton
+                              disabled
+                              label={ui.notPublishable}
+                              icon={<ExternalLink className="size-3.5" />}
+                            />
+                          )}
+                          <IconButton
+                            variant="danger"
+                            label={ui.actionDelete}
+                            icon={<Trash2 className="size-3.5" />}
+                            onClick={() => setConfirming(row.slug)}
+                          />
+                        </span>
+                      )}
                     </Td>
                   </tr>
                 );
               })}
             </tbody>
-          </table>
-        </div>
+          </Table>
+        </TableFrame>
       )}
     </div>
   );
 }
 
 /**
- * Five dots, one per language, filled when all four texts are written.
+ * Five dots, one per language, filled when all five texts are written.
  *
  * A count would be five numbers to read; the shape of the row is enough to
- * spot the project that only exists in Azerbaijani.
+ * spot the project that only exists in Azerbaijani. Amber is partial, grey is
+ * untouched, and neither is an error: only AZ is required.
  */
 function LocaleDots({ doc }: { doc: ProjectDoc }) {
   return (
-    <span className="flex items-center gap-2.5">
+    <span className="flex items-center gap-2">
       {locales.map((locale) => {
         const filled = LOCALIZED_FIELDS.filter(
           (field) => doc[field][locale],
@@ -248,16 +412,16 @@ function LocaleDots({ doc }: { doc: ProjectDoc }) {
             title={`${localeMeta[locale].endonym}: ${filled}/${LOCALIZED_FIELDS.length}`}
             className="flex flex-col items-center gap-1"
           >
-            <span className="text-[0.6rem] tracking-[0.06em] text-petrol/50">
+            <span className="text-[0.6rem] leading-none text-petrol/45">
               {localeMeta[locale].label}
             </span>
             <span
               className={cn(
                 "size-1.5 rounded-full",
                 complete
-                  ? "bg-[#0f6b52] dark:bg-[#4fd6ab]"
+                  ? DOTS.positive
                   : partial
-                    ? "bg-[#8a6414] dark:bg-[#e5b64a]"
+                    ? DOTS.amber
                     : "bg-petrol/20",
               )}
             />
@@ -266,42 +430,4 @@ function LocaleDots({ doc }: { doc: ProjectDoc }) {
       })}
     </span>
   );
-}
-
-function Notice({ text }: { text: string }) {
-  return (
-    <p className="mt-7 rounded-2xl border border-rule bg-surface px-6 py-14 text-center text-[0.85rem] text-petrol/60">
-      {text}
-    </p>
-  );
-}
-
-function Th({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <th
-      scope="col"
-      className={cn(
-        "eyebrow px-5 py-3.5 text-[0.625rem] font-semibold text-petrol/60",
-        className,
-      )}
-    >
-      {children}
-    </th>
-  );
-}
-
-function Td({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return <td className={cn("px-5 py-4", className)}>{children}</td>;
 }

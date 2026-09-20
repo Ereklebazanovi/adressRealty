@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
 import { MapPin } from "lucide-react";
 import { locales, localeMeta, type Localized } from "@/lib/i18n";
 import { slugifyLocation, type LocationOption } from "@/lib/locations";
 import { cn } from "@/lib/utils";
+import { FieldHint, FieldLabel, FIELD_INPUT, FIELD_SHELL } from "./field";
 import { ui } from "./copy";
 
 /**
@@ -81,29 +81,29 @@ export function LocationField({
 
   return (
     <div ref={wrapRef}>
-      <label
+      <FieldLabel
         htmlFor={inputId}
-        className="eyebrow flex flex-wrap items-baseline justify-between gap-2 text-[0.625rem] text-petrol/70"
+        required
+        // How many of the five are written, without opening the texts panel
+        // to find out. A pick from the list makes this 5/5 in one action.
+        aside={
+          <span className="text-[0.7rem] text-petrol/45 tabular-nums">
+            {filled}/{locales.length}
+          </span>
+        }
       >
-        <span>
-          {ui.fieldLocation}
-          <span className="ml-1.5 text-brand-600">*</span>
-        </span>
-        {/* How many of the five are written, without opening the texts panel
-            to find out. A pick from the list makes this 5/5 in one action. */}
-        <span className="tabular-nums text-petrol/45">
-          {filled}/{locales.length}
-        </span>
-      </label>
+        {ui.fieldLocation}
+      </FieldLabel>
 
       <div className="relative">
         <span
           className={cn(
-            "mt-2 flex items-center gap-2.5 rounded-xl border bg-ivory px-3.5 py-3 transition-colors duration-300 focus-within:border-brand-600/45",
-            invalid ? "border-brand-600/40" : "border-rule",
+            "mt-1",
+            FIELD_SHELL,
+            invalid ? "border-danger/60" : "border-rule",
           )}
         >
-          <MapPin className="size-3.5 shrink-0 text-brand-600" />
+          <MapPin className="size-3.5 shrink-0 text-petrol/45" />
           <input
             id={inputId}
             type="text"
@@ -120,61 +120,53 @@ export function LocationField({
             aria-controls={listId}
             aria-autocomplete="list"
             autoComplete="off"
-            className="min-w-0 flex-1 bg-transparent text-[0.88rem] text-petrol outline-none placeholder:text-petrol/40"
+            className={FIELD_INPUT}
           />
         </span>
 
-        <AnimatePresence>
-          {open && !disabled && matches.length > 0 && (
-            <motion.ul
-              initial={{ opacity: 0, y: -4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.16 }}
-              id={listId}
-              role="listbox"
-              aria-label={ui.fieldLocationExisting}
-              // Scrollable: a portfolio in twenty places must not push the
-              // status field below it off the screen.
-              className="absolute inset-x-0 top-full z-30 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-rule bg-surface py-1.5 shadow-[0_18px_40px_-22px_rgba(40,28,18,0.45)]"
-            >
-              {matches.map((option) => (
-                <li key={option.value}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onChange({ ...option.label });
-                      setOpen(false);
-                    }}
-                    className="flex w-full flex-col gap-1 px-4 py-2.5 text-left transition-colors duration-200 hover:bg-surface-2"
-                  >
-                    <span className="text-[0.85rem] text-petrol">
-                      {option.label.az || option.label.en || option.value}
-                    </span>
-                    {/* The other spellings, so it is visible that picking this
-                        row fills in the Russian and the Georgian too. */}
-                    <span className="text-[0.7rem] text-petrol/50">
-                      {locales
-                        .filter(
-                          (locale) => locale !== "az" && option.label[locale],
-                        )
-                        .map(
-                          (locale) =>
-                            `${localeMeta[locale].label} ${option.label[locale]}`,
-                        )
-                        .join(" · ") || ui.fieldLocationNew}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </motion.ul>
-          )}
-        </AnimatePresence>
+        {open && !disabled && matches.length > 0 && (
+          <ul
+            id={listId}
+            role="listbox"
+            aria-label={ui.fieldLocationExisting}
+            // Scrollable: a portfolio in twenty places must not push the
+            // status field below it off the screen.
+            className="absolute inset-x-0 top-full z-30 mt-1 max-h-60 overflow-y-auto rounded-md border border-rule bg-surface py-1 shadow-[0_12px_28px_-14px_rgba(12,20,28,0.45)]"
+          >
+            {matches.map((option) => (
+              <li key={option.value}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange({ ...option.label });
+                    setOpen(false);
+                  }}
+                  className="flex w-full flex-col gap-0.5 px-3 py-1.5 text-left transition-colors hover:bg-surface-2"
+                >
+                  <span className="text-[0.82rem] text-petrol">
+                    {option.label.az || option.label.en || option.value}
+                  </span>
+                  {/* The other spellings, so it is visible that picking this
+                      row fills in the Russian and the Georgian too. */}
+                  <span className="text-[0.7rem] text-petrol/50">
+                    {locales
+                      .filter(
+                        (locale) => locale !== "az" && option.label[locale],
+                      )
+                      .map(
+                        (locale) =>
+                          `${localeMeta[locale].label} ${option.label[locale]}`,
+                      )
+                      .join(" · ") || ui.fieldLocationNew}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
-      <p className="mt-1.5 text-[0.72rem] leading-relaxed text-petrol/55">
-        {ui.fieldLocationHint}
-      </p>
+      <FieldHint>{ui.fieldLocationHint}</FieldHint>
     </div>
   );
 }

@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
 import {
   AlertTriangle,
   ArrowLeft,
   Building2,
   Check,
+  ExternalLink,
   Fingerprint,
   Image as ImageIcon,
   Languages,
@@ -41,10 +40,17 @@ import { Field } from "./field";
 import {
   ChipToggles,
   LocaleSwitch,
-  Panel,
   SelectField,
   type Choice,
 } from "./controls";
+import {
+  Badge,
+  Button,
+  ButtonLink,
+  Callout,
+  EmptyState,
+  SectionCard,
+} from "./ui";
 import {
   DerivedFromPlans,
   GalleryEditor,
@@ -331,41 +337,61 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
     }
   }
 
-  if (loading) {
-    return <Notice text={ui.loading} />;
-  }
+  if (loading) return <EmptyState text={ui.loading} />;
 
   if (error === ui.projectNotFound) {
     return (
-      <div>
+      <div className="flex flex-col gap-3">
         <BackLink />
-        <Notice text={ui.projectNotFound} />
+        <EmptyState text={ui.projectNotFound} />
       </div>
     );
   }
 
-  return (
-    <form onSubmit={onSubmit} className="max-w-3xl">
-      <BackLink />
+  const ready = problems.length === 0;
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-[1.6rem] leading-tight font-medium text-petrol sm:text-[2rem]">
-          {creating ? ui.projectNew : doc.name || doc.slug}
-        </h1>
-        <PublishBadge ready={problems.length === 0} />
+  return (
+    <form onSubmit={onSubmit} className="flex max-w-3xl flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <BackLink />
+          <span className="h-4 w-px bg-rule" />
+          <h1 className="truncate text-[1.05rem] leading-tight font-semibold tracking-tight text-petrol">
+            {creating ? ui.projectNew : doc.name || doc.slug}
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Badge tone={ready ? "positive" : "neutral"} dot>
+            {ready ? ui.publishable : ui.notPublishable}
+          </Badge>
+          {/* Only once the project exists and would actually render: the site
+              holds back an unpublishable one, so the link would 404. */}
+          {!creating && ready && (
+            <ButtonLink
+              size="sm"
+              href={`/ka/projects/${doc.slug}`}
+              target="_blank"
+              rel="noreferrer"
+              icon={<ExternalLink className="size-3.5" />}
+            >
+              {ui.actionPreview}
+            </ButtonLink>
+          )}
+        </div>
       </div>
 
       {problems.length > 0 && (
-        <div className="mt-6 rounded-2xl border border-brand-600/30 bg-brand-600/[0.06] px-5 py-4">
-          <p className="flex items-center gap-2 text-[0.8rem] font-medium text-brand-700">
-            <AlertTriangle className="size-4 shrink-0" />
+        <div className="rounded-md border border-rule bg-surface-2 px-3 py-2.5">
+          <p className="flex items-center gap-1.5 text-[0.78rem] font-semibold text-petrol/80">
+            <AlertTriangle className="size-3.5 shrink-0 text-[#92400e] dark:text-[#e5b64a]" />
             {ui.notPublishable}
           </p>
-          <ul className="mt-2.5 flex flex-col gap-1">
+          <ul className="mt-1.5 flex flex-col gap-0.5">
             {problems.map((problem) => (
               <li
                 key={`${problem.field}-${problem.message}`}
-                className="text-[0.78rem] leading-relaxed text-petrol/70"
+                className="text-[0.76rem] leading-relaxed text-petrol/65"
               >
                 · {problem.message}
               </li>
@@ -375,65 +401,72 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
       )}
 
       {/* ---------------------------- identity ---------------------------- */}
-      <Panel
+      <SectionCard
         icon={<Fingerprint className="size-3.5" />}
         title={ui.projectIdentity}
-        className="mt-9"
       >
-        <div className="flex flex-col gap-5">
-          <Field
-            label={ui.fieldName}
-            hint={ui.fieldNameHint}
-            value={doc.name}
-            onChange={(value) =>
-              // The slug follows the name until it is touched, and only while
-              // creating — an existing project's URL must not move underneath it.
-              patch(
-                creating
-                  ? { name: value, slug: slugify(value) }
-                  : { name: value },
-              )
-            }
-            placeholder="Next Address Batumi"
-            disabled={busy}
-          />
+        <div className="flex flex-col gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field
+              label={ui.fieldName}
+              hint={ui.fieldNameHint}
+              value={doc.name}
+              onChange={(value) =>
+                // The slug follows the name until it is touched, and only
+                // while creating — an existing project's URL must not move
+                // underneath it.
+                patch(
+                  creating
+                    ? { name: value, slug: slugify(value) }
+                    : { name: value },
+                )
+              }
+              placeholder="Next Address Batumi"
+              disabled={busy}
+            />
 
-          <Field
-            label={ui.fieldSlug}
-            hint={creating ? ui.fieldSlugHint : ui.fieldSlugLocked}
-            value={doc.slug}
-            onChange={(value) => {
-              patch({ slug: slugify(value) });
-              setSlugTaken(false);
-            }}
-            placeholder="next-address-batumi"
-            disabled={busy || !creating}
-          />
-          {(slugTaken || problemFields.has("slug")) && (
-            <p className="-mt-3 text-[0.75rem] text-brand-700">
-              {slugTaken ? ui.fieldSlugTaken : ui.fieldSlugInvalid}
-            </p>
-          )}
+            <Field
+              label={ui.fieldDeveloper}
+              value={doc.developer}
+              onChange={(value) => patch({ developer: value })}
+              placeholder="Orbi Group"
+              disabled={busy}
+            />
+          </div>
 
-          <Field
-            label={ui.fieldOrder}
-            hint={ui.fieldOrderHint}
-            value={numbers.order}
-            onChange={(value) => patchNumbers({ order: value })}
-            inputMode="numeric"
-            placeholder="10"
-            disabled={busy}
-          />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <Field
+                label={ui.fieldSlug}
+                hint={creating ? ui.fieldSlugHint : ui.fieldSlugLocked}
+                value={doc.slug}
+                onChange={(value) => {
+                  patch({ slug: slugify(value) });
+                  setSlugTaken(false);
+                }}
+                placeholder="next-address-batumi"
+                disabled={busy || !creating}
+                invalid={slugTaken || problemFields.has("slug")}
+              />
+              {(slugTaken || problemFields.has("slug")) && (
+                <p className="mt-1 text-[0.73rem] text-danger">
+                  {slugTaken ? ui.fieldSlugTaken : ui.fieldSlugInvalid}
+                </p>
+              )}
+            </div>
 
-          <Field
-            label={ui.fieldDeveloper}
-            value={doc.developer}
-            onChange={(value) => patch({ developer: value })}
-            placeholder="Orbi Group"
-            disabled={busy}
-          />
+            <Field
+              label={ui.fieldOrder}
+              hint={ui.fieldOrderHint}
+              value={numbers.order}
+              onChange={(value) => patchNumbers({ order: value })}
+              inputMode="numeric"
+              placeholder="10"
+              disabled={busy}
+            />
+          </div>
 
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2">
             {/* Free text with suggestions, not a list of cities. See
                 `components/admin/location-field.tsx`. */}
             <LocationField
@@ -454,16 +487,15 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
             />
           </div>
         </div>
-      </Panel>
+      </SectionCard>
 
       {/* ----------------------------- facts ------------------------------ */}
-      <Panel
+      <SectionCard
         icon={<Building2 className="size-3.5" />}
         title={ui.projectFacts}
-        className="mt-10"
       >
-        <div className="flex flex-col gap-5">
-          <div className="grid gap-5 sm:grid-cols-2">
+        <div className="flex flex-col gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Field
               label={ui.fieldFloors}
               value={numbers.floors}
@@ -482,31 +514,29 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
             />
           </div>
 
-          <Field
-            label={ui.fieldMapQuery}
-            hint={ui.fieldMapQueryHint}
-            value={doc.mapQuery}
-            onChange={(value) => patch({ mapQuery: value })}
-            placeholder="41.6459, 41.6403"
-            disabled={busy}
-          />
-
-          <Field
-            label={ui.fieldPricePerSqm}
-            hint={ui.fieldPricePerSqmHint}
-            value={numbers.pricePerSqmUsd}
-            onChange={(value) => patchNumbers({ pricePerSqmUsd: value })}
-            inputMode="numeric"
-            placeholder="1450"
-            disabled={busy}
-          />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field
+              label={ui.fieldPricePerSqm}
+              hint={ui.fieldPricePerSqmHint}
+              value={numbers.pricePerSqmUsd}
+              onChange={(value) => patchNumbers({ pricePerSqmUsd: value })}
+              inputMode="numeric"
+              placeholder="1450"
+              disabled={busy}
+            />
+            <Field
+              label={ui.fieldMapQuery}
+              hint={ui.fieldMapQueryHint}
+              value={doc.mapQuery}
+              onChange={(value) => patch({ mapQuery: value })}
+              placeholder="41.6459, 41.6403"
+              disabled={busy}
+            />
+          </div>
 
           {/* Handover is one field with two shapes — a date, or "delivered". */}
-          <div>
-            <p className="eyebrow text-[0.625rem] text-petrol/70">
-              {ui.fieldHandover}
-            </p>
-            <label className="mt-3 inline-flex cursor-pointer items-center gap-2.5 text-[0.82rem] text-petrol/80">
+          <div className="rounded-md border border-rule bg-surface-2/60 p-3">
+            <label className="flex cursor-pointer items-center gap-2 text-[0.8rem] text-petrol/85">
               <input
                 type="checkbox"
                 checked={delivered}
@@ -517,13 +547,14 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
                   }))
                 }
                 disabled={busy}
-                className="size-4 accent-[#a54c2a]"
+                className="size-3.5 accent-[#a54c2a]"
               />
+              <span className="font-medium">{ui.fieldHandover}:</span>
               {ui.fieldHandoverDelivered}
             </label>
 
             {!delivered && (
-              <div className="mt-4 grid gap-5 sm:grid-cols-2">
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <Field
                   label={ui.fieldHandoverYear}
                   value={numbers.handoverYear}
@@ -559,10 +590,10 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
             onClear={() => patch({ image: "" })}
           />
         </div>
-      </Panel>
+      </SectionCard>
 
       {/* ----------------------------- plans ------------------------------ */}
-      <Panel
+      <SectionCard
         icon={<LayoutGrid className="size-3.5" />}
         title={ui.projectPlansHeading}
         // The apartments carry localized names, so the language switcher has
@@ -575,7 +606,6 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
             disabled={busy}
           />
         }
-        className="mt-10"
       >
         <PlansEditor
           rows={plans}
@@ -586,13 +616,12 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           disabled={busy}
         />
         <DerivedFromPlans rows={plans} locale={activeLocale} />
-      </Panel>
+      </SectionCard>
 
       {/* --------------------------- amenities ---------------------------- */}
-      <Panel
+      <SectionCard
         icon={<Sparkles className="size-3.5" />}
         title={ui.projectAmenities}
-        className="mt-10"
       >
         <ChipToggles
           label={ui.projectAmenities}
@@ -601,7 +630,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           onToggle={toggleAmenity}
           disabled={busy}
         />
-        <p className="mt-5 text-[0.74rem] leading-relaxed text-petrol/55">
+        <p className="mt-3 text-[0.74rem] leading-relaxed text-petrol/55">
           {ui.amenityOrderNote}{" "}
           <span className="text-petrol/80">
             {doc.amenities.length
@@ -609,13 +638,12 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
               : ui.amenityNone}
           </span>
         </p>
-      </Panel>
+      </SectionCard>
 
       {/* ---------------------------- gallery ----------------------------- */}
-      <Panel
+      <SectionCard
         icon={<ImageIcon className="size-3.5" />}
         title={ui.projectGallery}
-        className="mt-10"
       >
         <GalleryEditor
           rows={doc.gallery}
@@ -633,13 +661,12 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           }
           disabled={busy}
         />
-      </Panel>
+      </SectionCard>
 
       {/* ---------------------------- content ----------------------------- */}
-      <Panel
+      <SectionCard
         icon={<Languages className="size-3.5" />}
         title={ui.projectContent}
-        className="mt-10"
       >
         <LocalizedEditor
           doc={doc}
@@ -648,92 +675,85 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           onChange={setLocalized}
           disabled={busy}
         />
-      </Panel>
+      </SectionCard>
 
-      <AnimatePresence>
-        {error && error !== ui.projectNotFound && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden"
-          >
-            <p className="mt-8 flex items-center gap-2.5 rounded-xl border border-brand-600/30 bg-brand-600/8 px-4 py-3 text-[0.8rem] text-brand-700">
-              <AlertTriangle className="size-4 shrink-0" />
-              {error}
-            </p>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {error && error !== ui.projectNotFound && (
+        <Callout tone="danger" icon={<AlertTriangle className="size-3.5" />}>
+          {error}
+        </Callout>
+      )}
 
-      {/* ----------------------------- actions ---------------------------- */}
-      <div className="mt-10 flex flex-wrap items-center gap-3 border-t border-rule pt-7">
-        <button
+      {/*
+       * The action bar sticks to the bottom of the viewport.
+       *
+       * This form is six panels tall. Without this, saving means scrolling
+       * past everything you just wrote to find the button — and the delete
+       * flow is down there with it, which is the wrong pair of things to be
+       * hunting for at speed.
+       */}
+      <div className="sticky bottom-3 flex flex-wrap items-center gap-2 rounded-lg border border-rule bg-surface/95 px-3 py-2.5 backdrop-blur-sm">
+        <Button
           type="submit"
+          variant="primary"
           disabled={busy}
-          className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-brand-600 px-6 py-3 text-[0.84rem] font-medium tracking-[0.02em] text-on-brand transition-colors duration-300 hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40"
+          busy={busy}
+          icon={<Save className="size-4" />}
         >
-          <Save className="size-4" />
-          {busy ? ui.saving : ui.save}
-        </button>
+          {busy ? ui.saving : creating ? ui.projectCreate : ui.projectSave}
+        </Button>
 
-        <AnimatePresence>
-          {savedOnce && (
-            <motion.span
-              initial={{ opacity: 0, x: -6 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0 }}
-              className={cn(
-                "inline-flex items-center gap-2 text-[0.8rem]",
-                refresh === "delayed"
-                  ? "text-petrol/65"
-                  : "text-[#1a6b43] dark:text-[#7fe0b0]",
-              )}
-            >
-              <Check className="size-4 shrink-0" />
-              {/* Whether the site has it yet is a different fact from whether
-                  it saved, and conflating them is how a broker ends up
-                  refreshing the homepage in confusion. */}
-              {refresh === "delayed"
-                ? ui.siteRefreshFailed
-                : `${ui.saved} · ${ui.siteRefreshed}`}
-            </motion.span>
-          )}
-        </AnimatePresence>
+        {savedOnce && (
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 text-[0.76rem]",
+              refresh === "delayed"
+                ? "text-petrol/65"
+                : "text-[#15803d] dark:text-[#6ee7a0]",
+            )}
+          >
+            <Check className="size-3.5 shrink-0" />
+            {/* Whether the site has it yet is a different fact from whether
+                it saved, and conflating them is how a broker ends up
+                refreshing the homepage in confusion. */}
+            {refresh === "delayed"
+              ? ui.siteRefreshFailed
+              : `${ui.saved} · ${ui.siteRefreshed}`}
+          </span>
+        )}
 
         {!creating && (
           <div className="ml-auto">
             {confirmDelete ? (
-              <div className="flex items-center gap-2">
-                <span className="text-[0.76rem] text-petrol/70">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[0.74rem] text-petrol/70">
                   {ui.deleteConfirm}
                 </span>
-                <button
-                  type="button"
+                <Button
+                  size="sm"
+                  variant="dangerSolid"
                   onClick={() => void onDelete()}
                   disabled={busy}
-                  className="rounded-lg border border-brand-600/45 bg-brand-600/10 px-3 py-2 text-[0.78rem] text-brand-700 transition-colors hover:bg-brand-600/20 disabled:opacity-50"
+                  busy={busy}
                 >
                   {ui.deleteYes}
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
                   onClick={() => setConfirmDelete(false)}
-                  className="rounded-lg border border-rule px-3 py-2 text-[0.78rem] text-petrol/70 transition-colors hover:text-petrol"
                 >
                   {ui.cancel}
-                </button>
+                </Button>
               </div>
             ) : (
-              <button
-                type="button"
+              <Button
+                variant="danger"
                 onClick={() => setConfirmDelete(true)}
                 disabled={busy}
-                className="inline-flex items-center gap-2 rounded-xl border border-rule px-4 py-3 text-[0.8rem] text-petrol/65 transition-colors duration-300 hover:border-brand-600/40 hover:text-brand-700 disabled:opacity-50"
+                icon={<Trash2 className="size-3.5" />}
               >
-                <Trash2 className="size-3.5" />
                 {ui.deleteProject}
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -744,41 +764,13 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
 
 function BackLink() {
   return (
-    <Link
+    <ButtonLink
+      size="sm"
+      variant="ghost"
       href="/admin/projects"
-      className="inline-flex items-center gap-2 text-[0.78rem] tracking-[0.04em] text-petrol/65 transition-colors hover:text-brand-700"
+      icon={<ArrowLeft className="size-3.5" />}
     >
-      <ArrowLeft className="size-3.5" />
       {ui.back}
-    </Link>
-  );
-}
-
-function PublishBadge({ ready }: { ready: boolean }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[0.75rem] whitespace-nowrap",
-        ready
-          ? "border-[#0f6b52]/45 bg-[#0f6b52]/12 text-[#0b5641] dark:border-[#4fd6ab]/45 dark:bg-[#4fd6ab]/12 dark:text-[#75e3c2]"
-          : "border-rule bg-petrol/[0.04] text-petrol/65",
-      )}
-    >
-      <span
-        className={cn(
-          "size-1.5 rounded-full",
-          ready ? "bg-[#0f6b52] dark:bg-[#4fd6ab]" : "bg-petrol/35",
-        )}
-      />
-      {ready ? ui.publishable : ui.notPublishable}
-    </span>
-  );
-}
-
-function Notice({ text }: { text: string }) {
-  return (
-    <p className="mt-7 rounded-2xl border border-rule bg-surface px-6 py-14 text-center text-[0.85rem] text-petrol/60">
-      {text}
-    </p>
+    </ButtonLink>
   );
 }

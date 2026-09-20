@@ -12,6 +12,10 @@ import {
 } from "@/lib/data";
 import { localeMeta, pick, type Locale } from "@/lib/i18n";
 import type { LeadChannel, LeadPlacement, LeadStatus } from "@/lib/leads";
+// Type-only, and deliberately: this module is imported by the admin *pages*,
+// which are server components. A value import from `./ui` would pull that
+// client boundary into their module graph for the sake of a string union.
+import type { Tone } from "./ui";
 
 /**
  * Admin panel copy — Georgian only, on purpose.
@@ -20,13 +24,16 @@ import type { LeadChannel, LeadPlacement, LeadStatus } from "@/lib/leads";
  * The panel has one: the brokers in the office. Keeping its strings out of
  * `lib/dictionary.ts` means adding a column to the leads table does not mean
  * commissioning five translations first.
+ *
+ * Every label on a control says what that control does to *this* system, not
+ * what kind of control it is. "შენახვა" is true of nine buttons in the panel
+ * and tells a broker nothing; "პროექტის შენახვა" is true of one.
  */
 
 /** The panel speaks Georgian, so localized site values resolve against it. */
 const ADMIN_LOCALE: Locale = "ka";
 
 export const ui = {
-  brand: "Address Realty",
   panel: "ადმინ-პანელი",
 
   signIn: "შესვლა",
@@ -39,6 +46,7 @@ export const ui = {
   checking: "მოწმდება…",
 
   leads: "ლიდები",
+  leadsLead: "ყველა შემოსული მოთხოვნა, ახლიდან ძველისკენ. ახალი ლიდი თავად ჩნდება - გვერდის განახლება არ სჭირდება.",
   leadsEmpty: "ლიდები ჯერ არ არის.",
   leadsEmptyFiltered: "ამ სტატუსით ლიდი არ არის.",
   filterAll: "ყველა",
@@ -46,7 +54,7 @@ export const ui = {
   live: "რეალურ დროში",
 
   colDate: "თარიღი",
-  colProject: "პროექტი",
+  colProject: "პროექტი / კონტაქტი",
   colUnit: "ბინა",
   colChannel: "არხი",
   colLanguage: "ენა",
@@ -54,14 +62,17 @@ export const ui = {
 
   noProject: "-",
   noUnit: "-",
-  statusLabel: "სტატუსის შეცვლა",
-  savingStatus: "ინახება…",
+  statusLabel: "სტატუსის განახლება",
+
+  /* ------------------------------ settings ------------------------------- */
 
   settings: "პარამეტრები",
-  save: "შენახვა",
+  settingsLead:
+    "ის მნიშვნელობები, რომლებსაც ოფისი დეველოპერის გარეშე ცვლის. ყველა სხვა ტექსტი repo-შია.",
+  saveSettings: "პარამეტრების შენახვა",
   saving: "ინახება…",
   saved: "შენახულია",
-  revert: "ცვლილებების გაუქმება",
+  revert: "ცვლილებების დაბრუნება",
 
   settingsRate: "ლარის კურსი",
   settingsRateLabel: "1 USD = ? GEL",
@@ -91,29 +102,50 @@ export const ui = {
   settingsSaveError: "შენახვა ვერ მოხერხდა. სცადეთ ხელახლა.",
   settingsInvalidRate: "კურსი უნდა იყოს 0.5-დან 20-მდე.",
 
+  /* ------------------------------- cache --------------------------------- */
+
+  refreshSite: "ქეშის გასუფთავება (Revalidate)",
+  refreshSiteShort: "ქეში",
+  refreshSiteHint:
+    "საიტის გვერდები ერთი საათით არის ქეშირებული. ეს ღილაკი ქეშს ახლავე ასუფთავებს, რომ შენახული ცვლილება მაშინვე გამოჩნდეს. შენახვის შემდეგ ავტომატურადაც ეშვება.",
+  /** Short form, for the toolbar button. The long one belongs after a save. */
+  refreshFailed: "ქეში ვერ განახლდა. სცადეთ ხელახლა.",
+
   /* ------------------------------ projects ------------------------------- */
 
   projects: "პროექტები",
+  projectsLead:
+    "პორტფელი, რომელსაც საიტი აჩვენებს. რიგი, ფასი და ბინები აქედან იმართება.",
   projectNew: "ახალი პროექტი",
+  projectNewAction: "ახალი პროექტის დამატება",
+  projectCreate: "პროექტის შექმნა",
+  projectSave: "პროექტის შენახვა",
   projectsEmpty: "პროექტები ჯერ არ არის.",
-  projectsImport: "იმპორტი და რიგის აღდგენა",
+  projectsImport: "repo-დან იმპორტი",
   projectsImportHint:
     "lib/data.ts-ის ნაკლული პროექტები ჩაიწერება და ნაკლული რიგი აღდგება. ტექსტებს არსებულ პროექტებში არ ეხება.",
   projectsImported: "დაიმპორტდა",
   projectsImportedNone: "ყველა პროექტი უკვე ბაზაშია.",
   projectsImportError: "იმპორტი ვერ მოხერხდა.",
   projectsBackfilled: "რიგი აღდგა",
-  siteRefreshed: "საიტი განახლდა",
-  siteRefreshFailed: "შენახულია, მაგრამ საიტის ქეში ვერ განახლდა - ერთ საათში თვითონ განახლდება.",
+  siteRefreshed: "საიტის ქეში განახლდა",
+  siteRefreshFailed:
+    "შენახულია, მაგრამ საიტის ქეში ვერ განახლდა - ერთ საათში თვითონ განახლდება.",
 
   projectsParallel:
     "საიტი ახლა ამ კოლექციიდან იკითხება. lib/data.ts დარჩა fallback-ად: თუ წაკითხვა ჩავარდა ან კოლექცია ცარიელია, საიტი repo-ს პროექტებს აჩვენებს.",
 
   colName: "პროექტი",
   colLocation: "ლოკაცია",
+  colPrice: "ფასიდან",
   colPlans: "ბინები",
   colLanguages: "ენები",
   colUpdated: "განახლდა",
+  colActions: "მოქმედება",
+
+  actionEdit: "რედაქტირება",
+  actionPreview: "საიტზე ნახვა (ახალი ფანჯარა)",
+  actionDelete: "პროექტის წაშლა",
 
   projectIdentity: "იდენტობა",
   projectFacts: "ფაქტები",
@@ -152,7 +184,7 @@ export const ui = {
   fieldMapQuery: "რუკის მისამართი",
   fieldMapQueryHint:
     "კოორდინატები, მისამართი ან Plus Code - ისე, როგორც Google Maps-ში ჩაწერდით. ცარიელი = რუკა უბანს აჩვენებს და გვერდი ამას ღიად წერს.",
-  fieldImage: "მთავარი სურათი (URL)",
+  fieldImage: "მთავარი სურათი",
 
   planName: "ბინის სახელი",
   planNameHint:
@@ -167,7 +199,7 @@ export const ui = {
   planLocaleNote:
     "სახელები ენაზეა მიბმული. აირჩიეთ ენა და შეავსეთ ყველა ბინა, მერე გადადით შემდეგზე - აზერბაიჯანული სავალდებულოა.",
 
-  galleryAdd: "სურათის დამატება",
+  galleryAdd: "სურათების დამატება",
   galleryEmpty: "გალერეა ცარიელია.",
   galleryImage: "სურათი",
   galleryKind: "რა არის სურათზე",
@@ -176,7 +208,7 @@ export const ui = {
 
   uploadChoose: "ფაილის არჩევა",
   uploadChooseMany: "ფაილების არჩევა",
-  uploadReplace: "შეცვლა",
+  uploadReplace: "სურათის შეცვლა",
   uploadHint: "აირჩიე ფაილი ან ჩააგდე აქ · JPG, PNG, WebP, AVIF · მაქს. 10MB",
   uploadFailed: "ატვირთვა ვერ მოხერხდა. სცადეთ ხელახლა.",
   uploadNetwork: "ქსელთან კავშირი გაწყდა ატვირთვის დროს.",
@@ -196,10 +228,10 @@ export const ui = {
 
   remove: "წაშლა",
   deleteProject: "პროექტის წაშლა",
-  deleteConfirm: "ნამდვილად წაიშალოს? ამის დაბრუნება ვერ მოხდება.",
-  deleteYes: "ვშლი",
+  deleteConfirm: "წაიშალოს სამუდამოდ? დაბრუნება ვერ მოხერხდება.",
+  deleteYes: "დიახ, წაიშალოს",
   cancel: "გაუქმება",
-  back: "უკან",
+  back: "პროექტების სიაში",
 
   publishable: "გამოსაქვეყნებლად მზადაა",
   notPublishable: "შესავსებია",
@@ -207,52 +239,44 @@ export const ui = {
   projectNotFound: "ასეთი პროექტი არ არსებობს.",
   projectSaveError: "შენახვა ვერ მოხერხდა. სცადეთ ხელახლა.",
   projectDeleteError: "წაშლა ვერ მოხერხდა.",
-  requiredAz: "სავალდებულოა მხოლოდ აზერბაიჯანული - დანარჩენს fallback ჯაჭვი ფარავს.",
+
+  /* ------------------------------ languages ------------------------------ */
+
+  languages: "ენები",
+  localeRequired: "სავალდებულო",
+  localeOptional: "არასავალდებულო",
+  /** What actually happens to an empty language, said once and plainly. */
+  localeFallbackNote:
+    "სავალდებულოა მხოლოდ აზერბაიჯანული (AZ). დანარჩენი ოთხი არასავალდებულოა: ცარიელი ველი საიტზე AZ-ით შეივსება (AZ → TR → EN).",
 } as const;
 
 /* ------------------------------- statuses -------------------------------- */
 
 /**
- * Label plus the chip that carries it.
+ * The pipeline, with a colour per stage.
  *
- * Class strings are written out in full rather than composed at runtime,
- * because Tailwind v4 finds classes by scanning source text — a template
- * literal like `bg-${hue}/10` produces nothing in the stylesheet.
+ * The hues are the brief's: `new` blue, `contacted` violet, `won` green,
+ * `lost` red, and `meeting` amber between the second and the fourth. What
+ * matters is that no two adjacent stages share a hue - a broker scanning
+ * forty rows reads the colour before the word, so two greens a stage apart
+ * (which is what this used to be) is a column that cannot be skimmed.
  *
- * `new` and `won` are both greens, which is what the brief asked for, so
- * they are separated by weight rather than by hue alone: `won` is terminal
- * and reads heavier, `new` reads fresh and unworked.
+ * Only the tone name lives here. The class strings are in `./ui`, so the
+ * badge in a row, the dot in a filter and the option in the status menu
+ * cannot drift apart.
  */
-export const STATUS_META: Record<
-  LeadStatus,
-  { label: string; chip: string; dot: string }
-> = {
-  new: {
-    label: "ახალი",
-    chip: "border-[#1f7a4d]/30 bg-[#1f7a4d]/10 text-[#1a6b43] dark:border-[#5fd39b]/30 dark:bg-[#5fd39b]/12 dark:text-[#7fe0b0]",
-    dot: "bg-[#1f7a4d] dark:bg-[#5fd39b]",
-  },
-  contacted: {
-    label: "დავუკავშირდით",
-    chip: "border-[#1f5f9e]/30 bg-[#1f5f9e]/10 text-[#1b5389] dark:border-[#6fb4ee]/30 dark:bg-[#6fb4ee]/12 dark:text-[#8cc6f5]",
-    dot: "bg-[#1f5f9e] dark:bg-[#6fb4ee]",
-  },
-  meeting: {
-    label: "შეხვედრა",
-    // Amber rather than a true yellow: #ffd400 on ivory is under 2:1.
-    chip: "border-[#8a6414]/30 bg-[#8a6414]/10 text-[#7a5811] dark:border-[#e5b64a]/30 dark:bg-[#e5b64a]/12 dark:text-[#eec872]",
-    dot: "bg-[#8a6414] dark:bg-[#e5b64a]",
-  },
-  won: {
-    label: "გარიგება",
-    chip: "border-[#0f6b52]/45 bg-[#0f6b52]/18 font-medium text-[#0b5641] dark:border-[#4fd6ab]/45 dark:bg-[#4fd6ab]/18 dark:text-[#75e3c2]",
-    dot: "bg-[#0f6b52] dark:bg-[#4fd6ab]",
-  },
-  lost: {
-    label: "დაიკარგა",
-    chip: "border-rule bg-petrol/[0.05] text-petrol/70",
-    dot: "bg-petrol/40",
-  },
+export const STATUS_META: Record<LeadStatus, { label: string; tone: Tone }> = {
+  new: { label: "ახალი", tone: "info" },
+  contacted: { label: "დავუკავშირდით", tone: "purple" },
+  meeting: { label: "შეხვედრა", tone: "amber" },
+  won: { label: "გარიგება", tone: "positive" },
+  lost: { label: "დაიკარგა", tone: "danger" },
+};
+
+/** A building under construction is amber; a delivered one is settled green. */
+export const PROJECT_STATUS_TONE: Record<ProjectStatus, Tone> = {
+  construction: "amber",
+  completed: "positive",
 };
 
 /* -------------------------------- fields --------------------------------- */

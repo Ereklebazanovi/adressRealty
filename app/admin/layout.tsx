@@ -22,7 +22,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f7f4ef",
+  // The panel's own ground, not the site's cream.
+  themeColor: "#f5f7f9",
   colorScheme: "light dark",
 };
 
@@ -35,9 +36,12 @@ export default function AdminLayout({
       // next-themes writes the class before paint, which the server cannot
       // know about; without this React reports it as a hydration mismatch.
       suppressHydrationWarning
-      className={`${fontVariables} h-full antialiased`}
+      // `admin-ui` re-points the ground, ink and hairline role tokens for the
+      // whole panel — see app/globals.css. It is on <html> so the scrollbar
+      // and the overscroll gutter follow it too.
+      className={`admin-ui ${fontVariables} h-full antialiased`}
     >
-      <body className="min-h-full bg-ivory font-sans">
+      <body className="min-h-full bg-ivory font-sans text-petrol">
         <ThemeProvider>
           {/*
            * The panel speaks Georgian, so the locale is fixed rather than

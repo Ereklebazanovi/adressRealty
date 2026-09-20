@@ -1,15 +1,78 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
 /**
- * One labelled input, shared by the login and settings forms.
+ * One labelled input. Every text field in the panel is this component.
  *
- * The wrapper owns the field's ground and its border, and the input inside is
- * transparent — which is what lets the focus state live on the border rather
- * than on a ring floating over the surface. Same reasoning as the site's
- * `ui/select.tsx`: native chrome cannot match these surfaces.
+ * The wrapper owns the field's ground, its border and its focus state, and
+ * the `<input>` inside is transparent — which is what lets focus live on the
+ * border and a ring outside it rather than on a ring floating over the
+ * surface, and what lets an icon or a reveal button sit inside the well.
+ *
+ * 36px tall, which is the panel's one control height: a field, a select and
+ * a button placed side by side line up without anybody tuning a padding.
  */
+
+/** Shared by `Field`, `SelectField` and the location combobox. */
+export const FIELD_SHELL =
+  "flex h-9 items-center gap-2 rounded-md border bg-surface px-2.5 transition-colors focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-600/15";
+
+export const FIELD_INPUT =
+  "min-w-0 flex-1 bg-transparent text-[0.83rem] text-petrol outline-none placeholder:text-petrol/35 disabled:cursor-not-allowed";
+
+/**
+ * The label line above a control.
+ *
+ * Bold small text rather than a letter-spaced eyebrow: a Georgian word at
+ * 0.18em tracking is both wider and harder to read, and a form holding
+ * fifteen of them becomes fifteen banners with inputs between.
+ *
+ * A `<span>` unless `htmlFor` is given, because the usual caller — `Field`
+ * below — already wraps the whole control in a `<label>`, and a label nested
+ * in a label associates with neither.
+ */
+export function FieldLabel({
+  children,
+  required = false,
+  aside,
+  htmlFor,
+  className,
+}: {
+  children: ReactNode;
+  /** Renders the one marker the panel uses for "this cannot be empty". */
+  required?: boolean;
+  /** Right-aligned counter or note, e.g. "3/5". */
+  aside?: ReactNode;
+  /** Set only when the control is a sibling rather than a child. */
+  htmlFor?: string;
+  className?: string;
+}) {
+  const Tag = htmlFor ? "label" : "span";
+  return (
+    <Tag
+      htmlFor={htmlFor}
+      className={cn(
+        "flex flex-wrap items-baseline justify-between gap-2 text-[0.75rem] leading-none font-medium text-petrol/85",
+        className,
+      )}
+    >
+      <span>
+        {children}
+        {required && <span className="ml-1 text-danger">*</span>}
+      </span>
+      {aside}
+    </Tag>
+  );
+}
+
+export function FieldHint({ children }: { children: ReactNode }) {
+  return (
+    <p className="mt-1 text-[0.72rem] leading-snug text-petrol/55">{children}</p>
+  );
+}
+
 export function Field({
   label,
   hint,
@@ -20,9 +83,11 @@ export function Field({
   autoComplete,
   disabled = false,
   required = false,
+  invalid = false,
   inputMode,
   placeholder,
   trailing,
+  className,
 }: {
   label: string;
   /** A line under the field, for what a value is actually for. */
@@ -34,18 +99,28 @@ export function Field({
   autoComplete?: string;
   disabled?: boolean;
   required?: boolean;
+  /** Paints the border red. The message itself belongs under the field. */
+  invalid?: boolean;
   inputMode?: "text" | "tel" | "email" | "decimal" | "numeric";
   placeholder?: string;
   /** A button inside the field, e.g. the password reveal toggle. */
   trailing?: ReactNode;
+  className?: string;
 }) {
   return (
-    <label className="block">
-      <span className="eyebrow block text-[0.625rem] text-petrol/70">
-        {label}
-      </span>
-      <span className="mt-2 flex items-center gap-2.5 rounded-xl border border-rule bg-ivory px-3.5 py-3 transition-colors duration-300 focus-within:border-brand-600/45">
-        {icon && <span className="shrink-0 text-brand-600">{icon}</span>}
+    // A wrapping `<label>`, so the caption is tied to the input without an id
+    // having to be threaded through every call site.
+    <label className={cn("block", className)}>
+      <FieldLabel required={required}>{label}</FieldLabel>
+      <span
+        className={cn(
+          "mt-1",
+          FIELD_SHELL,
+          invalid ? "border-danger/60" : "border-rule",
+          disabled && "opacity-55",
+        )}
+      >
+        {icon && <span className="shrink-0 text-petrol/45">{icon}</span>}
         <input
           type={type}
           value={value}
@@ -55,15 +130,11 @@ export function Field({
           placeholder={placeholder}
           disabled={disabled}
           required={required}
-          className="min-w-0 flex-1 bg-transparent text-[0.88rem] text-petrol outline-none placeholder:text-petrol/40"
+          className={FIELD_INPUT}
         />
         {trailing}
       </span>
-      {hint && (
-        <span className="mt-1.5 block text-[0.72rem] leading-relaxed text-petrol/55">
-          {hint}
-        </span>
-      )}
+      {hint && <FieldHint>{hint}</FieldHint>}
     </label>
   );
 }

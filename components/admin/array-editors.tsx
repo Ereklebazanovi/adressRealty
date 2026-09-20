@@ -13,6 +13,7 @@ import { formatAmount } from "@/lib/utils";
 import { Field } from "./field";
 import { ImageUpload } from "./image-upload";
 import { ChipToggles, RowRemove, SelectField, type Choice } from "./controls";
+import { Callout } from "./ui";
 import { imageKindLabel, planBadgeLabel, ui } from "./copy";
 
 /**
@@ -112,24 +113,23 @@ export function PlansEditor({
 
   return (
     <div>
-      <p className="flex items-start gap-2.5 text-[0.74rem] leading-relaxed text-petrol/55">
-        <Info className="mt-0.5 size-3.5 shrink-0 text-brand-600" />
+      <Callout icon={<Info className="size-3.5 text-brand-600" />}>
         {ui.planLocaleNote}
-      </p>
+      </Callout>
 
       {rows.length === 0 ? (
-        <p className="mt-5 text-[0.82rem] text-petrol/55">{ui.planEmpty}</p>
+        <p className="mt-3 text-[0.8rem] text-petrol/55">{ui.planEmpty}</p>
       ) : (
-        <div className="mt-5 flex flex-col gap-5">
+        <div className="mt-3 flex flex-col gap-3">
           {rows.map((row, index) => (
             <div
               // Indexed: a fresh row has nothing unique about it yet, and two
               // apartments can legitimately be the same size at the same price.
               key={index}
-              className="rounded-xl border border-rule bg-ivory/60 px-4 py-4 sm:px-5"
+              className="rounded-md border border-rule bg-surface-2/60 p-3"
             >
-              <div className="flex items-start justify-between gap-3">
-                <span className="eyebrow text-[0.6rem] text-petrol/45">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[0.72rem] font-semibold text-petrol/55">
                   {ui.planNumber} {index + 1}
                 </span>
                 <RowRemove
@@ -139,7 +139,7 @@ export function PlansEditor({
                 />
               </div>
 
-              <div className="mt-3 flex flex-col gap-4">
+              <div className="mt-2.5 flex flex-col gap-3">
                 <Field
                   label={`${ui.planName} · ${localeMeta[locale].label}`}
                   hint={ui.planNameHint}
@@ -151,7 +151,7 @@ export function PlansEditor({
                   disabled={disabled}
                 />
 
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <Field
                     label={ui.planArea}
                     value={row.areaSqm}
@@ -244,9 +244,9 @@ export function GalleryEditor({
       </p>
 
       {rows.length === 0 ? (
-        <p className="mt-4 text-[0.82rem] text-petrol/55">{ui.galleryEmpty}</p>
+        <p className="mt-2 text-[0.8rem] text-petrol/55">{ui.galleryEmpty}</p>
       ) : (
-        <div className="mt-5 flex flex-col gap-5">
+        <div className="mt-3 flex flex-col gap-2.5">
           {rows.map((row, index) => (
             <ImageUpload
               // Indexed rather than keyed by src: a fresh row has no src yet,
@@ -261,7 +261,7 @@ export function GalleryEditor({
             >
               {/* The kind lives inside the slot, beside the photograph it
                   describes — it is what the alt text is built from. */}
-              <span className="min-w-40">
+              <span className="min-w-36">
                 <SelectField
                   label={ui.galleryKind}
                   value={row.kind}
@@ -279,15 +279,13 @@ export function GalleryEditor({
 
       {/* Several files in one go: appended in the order the OS hands them
           over, which is the order they were selected. */}
-      <div className="mt-5">
+      <div className="mt-3">
         <ImageUpload
           label={ui.galleryAdd}
           multiple
           aspect="wide"
           disabled={disabled}
-          onUploaded={(image) =>
-            onAppend({ src: image.url, kind: "exterior" })
-          }
+          onUploaded={(image) => onAppend({ src: image.url, kind: "exterior" })}
         />
       </div>
     </div>
@@ -318,35 +316,42 @@ export function DerivedFromPlans({
   const dash = "-";
 
   return (
-    <dl className="mt-6 grid gap-px overflow-hidden rounded-xl border border-rule bg-rule sm:grid-cols-3">
-      <Cell
-        label={ui.derivedPrice}
-        value={prices.length ? `$${formatAmount(Math.min(...prices))}` : dash}
-      />
-      <Cell
-        label={ui.derivedMinArea}
-        value={areas.length ? `${Math.min(...areas)} m²` : dash}
-      />
-      <Cell
-        label={ui.derivedTypes}
-        // Read back in the language being edited, which is also how the
-        // missing name in that language shows up as a gap rather than as a
-        // silent fallback to Azerbaijani.
-        value={
-          rows.length
-            ? rows.map((row) => row.name[locale] || dash).join(" · ")
-            : dash
-        }
-      />
-    </dl>
+    <div className="mt-4">
+      <p className="text-[0.72rem] font-medium text-petrol/55">
+        {ui.derivedHeading} · {ui.derivedFromPlans}
+      </p>
+      <dl className="mt-1.5 grid gap-px overflow-hidden rounded-md border border-rule bg-rule sm:grid-cols-3">
+        <Cell
+          label={ui.derivedPrice}
+          value={prices.length ? `$${formatAmount(Math.min(...prices))}` : dash}
+        />
+        <Cell
+          label={ui.derivedMinArea}
+          value={areas.length ? `${Math.min(...areas)} m²` : dash}
+        />
+        <Cell
+          label={ui.derivedTypes}
+          // Read back in the language being edited, which is also how the
+          // missing name in that language shows up as a gap rather than as a
+          // silent fallback to Azerbaijani.
+          value={
+            rows.length
+              ? rows.map((row) => row.name[locale] || dash).join(" · ")
+              : dash
+          }
+        />
+      </dl>
+    </div>
   );
 }
 
 function Cell({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-surface-2 px-4 py-3.5">
-      <dt className="eyebrow text-[0.6rem] text-petrol/60">{label}</dt>
-      <dd className="mt-2 text-[0.88rem] text-petrol tabular-nums">{value}</dd>
+    <div className="bg-surface-2 px-3 py-2">
+      <dt className="text-[0.68rem] text-petrol/55">{label}</dt>
+      <dd className="mt-0.5 truncate text-[0.82rem] text-petrol tabular-nums">
+        {value}
+      </dd>
     </div>
   );
 }
@@ -365,7 +370,7 @@ function AddRow({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="mt-4 inline-flex items-center gap-2 rounded-xl border border-dashed border-rule px-4 py-2.5 text-[0.8rem] text-petrol/70 transition-colors duration-300 hover:border-brand-600/40 hover:text-brand-700 disabled:opacity-50"
+      className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-md border border-dashed border-rule px-2.5 text-[0.78rem] font-medium text-petrol/70 transition-colors hover:border-brand-600/50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
     >
       <Plus className="size-3.5" />
       {label}

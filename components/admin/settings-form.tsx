@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
 import {
   AlertTriangle,
   Check,
@@ -13,10 +12,7 @@ import {
   TrendingUp,
   Undo2,
 } from "lucide-react";
-import {
-  readSettingsOnce,
-  saveSettings,
-} from "@/lib/firebase/settings-admin";
+import { readSettingsOnce, saveSettings } from "@/lib/firebase/settings-admin";
 import {
   DEFAULT_SETTINGS,
   gelFromUsd,
@@ -25,8 +21,8 @@ import {
   type SiteSettings,
 } from "@/lib/settings";
 import { formatAmount } from "@/lib/utils";
-import { cn } from "@/lib/utils";
 import { Field } from "./field";
+import { Button, Callout, EmptyState, SectionCard } from "./ui";
 import { formatWhen, ui } from "./copy";
 import { useAuth } from "./auth-provider";
 import { refreshSite } from "./refresh-site";
@@ -143,17 +139,14 @@ export function SettingsForm() {
     }
   }
 
-  if (loading) {
-    return (
-      <p className="rounded-2xl border border-rule bg-surface px-6 py-14 text-center text-[0.85rem] text-petrol/60">
-        {ui.loading}
-      </p>
-    );
-  }
+  if (loading) return <EmptyState text={ui.loading} />;
 
   return (
-    <form onSubmit={onSubmit} className="max-w-2xl">
-      <Section icon={<TrendingUp className="size-3.5" />} title={ui.settingsRate}>
+    <form onSubmit={onSubmit} className="flex max-w-2xl flex-col gap-4">
+      <SectionCard
+        icon={<TrendingUp className="size-3.5" />}
+        title={ui.settingsRate}
+      >
         <Field
           label={ui.settingsRateLabel}
           hint={ui.settingsRateHint}
@@ -162,11 +155,12 @@ export function SettingsForm() {
           inputMode="decimal"
           placeholder="2.70"
           disabled={busy}
+          invalid={rateRejected}
           required
         />
 
         {rateRejected && (
-          <p className="mt-2 flex items-center gap-2 text-[0.75rem] text-brand-700">
+          <p className="mt-1.5 flex items-center gap-1.5 text-[0.74rem] text-danger">
             <AlertTriangle className="size-3.5 shrink-0" />
             {ui.settingsInvalidRate}
           </p>
@@ -174,27 +168,23 @@ export function SettingsForm() {
 
         {/* The effect of the field, spelled out. A rate is abstract; the line
             a visitor reads under the price is not. */}
-        <div className="mt-5 rounded-xl border border-rule bg-surface-2 px-4 py-3.5">
-          <p className="eyebrow text-[0.6rem] text-petrol/60">
+        <div className="mt-3 rounded-md border border-rule bg-surface-2 px-3 py-2.5">
+          <p className="text-[0.7rem] font-medium text-petrol/55">
             {ui.settingsPreview}
           </p>
-          <p className="mt-2.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-            <span className="font-display text-[1.35rem] leading-none text-petrol tabular-nums">
+          <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span className="text-[1.1rem] leading-none font-semibold text-petrol tabular-nums">
               ${formatAmount(SAMPLE_USD)}
             </span>
-            <span className="text-[0.85rem] leading-none text-petrol/70 tabular-nums">
+            <span className="text-[0.82rem] leading-none text-petrol/70 tabular-nums">
               ≈ ₾{formatAmount(gelFromUsd(SAMPLE_USD, parsed.usdToGel))}
             </span>
           </p>
         </div>
-      </Section>
+      </SectionCard>
 
-      <Section
-        icon={<Phone className="size-3.5" />}
-        title={ui.settingsContact}
-        className="mt-10"
-      >
-        <div className="flex flex-col gap-5">
+      <SectionCard icon={<Phone className="size-3.5" />} title={ui.settingsContact}>
+        <div className="grid gap-3 sm:grid-cols-2">
           <Field
             label={ui.settingsPhoneE164}
             hint={ui.settingsPhoneE164Hint}
@@ -257,102 +247,67 @@ export function SettingsForm() {
             required
           />
         </div>
-      </Section>
+      </SectionCard>
 
-      <AnimatePresence>
-        {error && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden"
-          >
-            <p className="mt-7 flex items-center gap-2.5 rounded-xl border border-brand-600/30 bg-brand-600/8 px-4 py-3 text-[0.8rem] text-brand-700">
-              <AlertTriangle className="size-4 shrink-0" />
-              {error}
-            </p>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {error && (
+        <Callout tone="danger" icon={<AlertTriangle className="size-3.5" />}>
+          {error}
+        </Callout>
+      )}
 
-      <div className="mt-9 flex flex-wrap items-center gap-3 border-t border-rule pt-7">
-        <button
+      {/*
+       * The action bar sticks to the bottom of the viewport.
+       *
+       * The form is taller than a laptop screen, and the one thing a broker
+       * must always be able to reach is the save button — scrolling back down
+       * to find it is how an edit gets abandoned half-made.
+       */}
+      <div className="sticky bottom-3 flex flex-wrap items-center gap-2 rounded-lg border border-rule bg-surface/95 px-3 py-2.5 backdrop-blur-sm">
+        <Button
           type="submit"
+          variant="primary"
           disabled={busy || !dirty}
-          className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-brand-600 px-6 py-3 text-[0.84rem] font-medium tracking-[0.02em] text-on-brand transition-colors duration-300 hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40"
+          busy={busy}
+          icon={<Save className="size-4" />}
         >
-          <Save className="size-4" />
-          {busy ? ui.saving : ui.save}
-        </button>
+          {busy ? ui.saving : ui.saveSettings}
+        </Button>
 
         {dirty && !busy && (
-          <button
-            type="button"
+          <Button
             onClick={() => {
               if (saved) setDraft(toDraft(saved));
               setJustSaved(false);
             }}
-            className="inline-flex items-center gap-2 rounded-xl border border-rule px-4 py-3 text-[0.8rem] text-petrol/75 transition-colors duration-300 hover:border-petrol/30 hover:text-petrol"
+            icon={<Undo2 className="size-3.5" />}
           >
-            <Undo2 className="size-3.5" />
             {ui.revert}
-          </button>
+          </Button>
         )}
 
-        <AnimatePresence>
-          {justSaved && !dirty && (
-            <motion.span
-              initial={{ opacity: 0, x: -6 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0 }}
-              className="inline-flex items-center gap-2 text-[0.8rem] text-[#1a6b43] dark:text-[#7fe0b0]"
-            >
-              <Check className="size-4" />
-              {ui.saved}
-            </motion.span>
-          )}
-        </AnimatePresence>
-      </div>
+        {justSaved && !dirty && (
+          <span className="inline-flex items-center gap-1.5 text-[0.78rem] text-[#15803d] dark:text-[#6ee7a0]">
+            <Check className="size-4" />
+            {ui.saved}
+          </span>
+        )}
 
-      {/* Expectation-setting, not decoration: the site is prerendered, so a
-          saved value is not on it a second later and the broker should not be
-          refreshing the homepage wondering why. */}
-      <p className="mt-6 flex items-start gap-2.5 text-[0.76rem] leading-relaxed text-petrol/60">
-        <Clock className="mt-0.5 size-3.5 shrink-0 text-brand-600" />
-        <span>
-          {refresh === "refreshed" ? ui.siteRefreshed : ui.settingsPropagation}
-          {updatedAt && (
-            <>
-              {" · "}
-              {ui.settingsUpdated}: {formatWhen(updatedAt)}
-            </>
-          )}
+        {/* Expectation-setting, not decoration: the site is prerendered, so a
+            saved value is not on it a second later and the broker should not
+            be refreshing the homepage wondering why. */}
+        <span className="ml-auto flex items-center gap-1.5 text-[0.72rem] text-petrol/55">
+          <Clock className="size-3.5 shrink-0" />
+          <span>
+            {refresh === "refreshed" ? ui.siteRefreshed : ui.settingsPropagation}
+            {updatedAt && (
+              <>
+                {" · "}
+                {ui.settingsUpdated}: {formatWhen(updatedAt)}
+              </>
+            )}
+          </span>
         </span>
-      </p>
-    </form>
-  );
-}
-
-function Section({
-  icon,
-  title,
-  children,
-  className,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <section className={cn(className)}>
-      <h2 className="eyebrow flex items-center gap-2 text-petrol/70">
-        <span className="text-brand-600">{icon}</span>
-        {title}
-      </h2>
-      <div className="mt-5 rounded-2xl border border-rule bg-surface px-5 py-6 sm:px-7 sm:py-7">
-        {children}
       </div>
-    </section>
+    </form>
   );
 }

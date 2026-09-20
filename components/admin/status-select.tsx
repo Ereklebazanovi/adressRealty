@@ -7,6 +7,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { useHydrated } from "@/lib/use-hydrated";
 import { LEAD_STATUSES, type LeadStatus } from "@/lib/leads";
 import { cn } from "@/lib/utils";
+import { DOTS, TONES } from "./ui";
 import { STATUS_META, ui } from "./copy";
 
 /**
@@ -20,6 +21,10 @@ import { STATUS_META, ui } from "./copy";
  * though: a menu positioned inside the row would be clipped by the table's
  * own `overflow-x-auto`.
  */
+
+/** Matches the option row below; the menu is measured from it. */
+const OPTION_HEIGHT = 30;
+
 export function StatusSelect({
   value,
   onChange,
@@ -48,10 +53,10 @@ export function StatusSelect({
     const el = triggerRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
-    const wanted = LEAD_STATUSES.length * 38 + 12;
+    const wanted = LEAD_STATUSES.length * OPTION_HEIGHT + 10;
     const up = window.innerHeight - r.bottom < wanted && r.top > wanted;
     setAnchor({
-      left: Math.min(r.left, window.innerWidth - 210),
+      left: Math.min(r.left, window.innerWidth - 200),
       top: up ? r.top - 6 - wanted : r.bottom + 6,
     });
   }, []);
@@ -94,9 +99,7 @@ export function StatusSelect({
   };
 
   const move = (delta: number) =>
-    setActive(
-      (active + delta + LEAD_STATUSES.length) % LEAD_STATUSES.length,
-    );
+    setActive((active + delta + LEAD_STATUSES.length) % LEAD_STATUSES.length);
 
   const panel = anchor ? (
     <motion.ul
@@ -104,12 +107,12 @@ export function StatusSelect({
       id={listboxId}
       role="listbox"
       aria-label={ui.statusLabel}
-      initial={{ opacity: 0, y: -4, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -4, scale: 0.98 }}
-      transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+      initial={{ opacity: 0, y: -4 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -4 }}
+      transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
       style={{ position: "fixed", left: anchor.left, top: anchor.top }}
-      className="z-80 w-[13rem] rounded-xl border border-rule bg-surface/97 p-1.5 shadow-[0_22px_48px_-20px_rgba(40,28,18,0.3)] backdrop-blur-xl"
+      className="z-80 w-48 rounded-md border border-rule bg-surface p-1 shadow-[0_12px_28px_-14px_rgba(12,20,28,0.45)]"
     >
       {LEAD_STATUSES.map((status, index) => {
         const option = STATUS_META[status];
@@ -121,12 +124,15 @@ export function StatusSelect({
               onClick={() => commit(index)}
               onMouseEnter={() => setActive(index)}
               className={cn(
-                "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[0.82rem] text-petrol/85 transition-colors duration-200",
-                active === index && "bg-petrol/[0.05]",
+                "flex h-7.5 w-full items-center gap-2 rounded px-2 text-left text-[0.78rem] text-petrol/85 transition-colors",
+                active === index && "bg-petrol/6",
               )}
             >
               <span
-                className={cn("size-1.5 shrink-0 rounded-full", option.dot)}
+                className={cn(
+                  "size-1.5 shrink-0 rounded-full",
+                  DOTS[option.tone],
+                )}
               />
               <span className="flex-1 truncate">{option.label}</span>
               {isSelected && (
@@ -164,16 +170,16 @@ export function StatusSelect({
         aria-label={`${ui.colStatus}: ${meta.label}`}
         title={ui.statusLabel}
         className={cn(
-          "inline-flex w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[0.75rem] whitespace-nowrap transition-opacity duration-300",
-          meta.chip,
+          "inline-flex h-7 w-full items-center gap-1.5 rounded-md border px-2 text-[0.75rem] font-medium whitespace-nowrap transition-opacity",
+          TONES[meta.tone],
           busy && "opacity-45",
         )}
       >
-        <span className={cn("size-1.5 shrink-0 rounded-full", meta.dot)} />
+        <span className={cn("size-1.5 shrink-0 rounded-full", DOTS[meta.tone])} />
         <span className="flex-1 text-left">{meta.label}</span>
         <ChevronDown
           className={cn(
-            "size-3 shrink-0 opacity-60 transition-transform duration-300",
+            "size-3 shrink-0 opacity-60 transition-transform",
             open && "rotate-180",
           )}
         />

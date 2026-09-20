@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { signInWithEmailAndPassword } from "firebase/auth";
-import { motion } from "motion/react";
 import { ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { isFirebaseConfigured } from "@/lib/firebase";
 import { getFirebaseAuth } from "@/lib/firebase/auth";
 import { cn } from "@/lib/utils";
 import { Field } from "./field";
+import { Button } from "./ui";
 import { ui } from "./copy";
 import { useAuth } from "./auth-provider";
 
@@ -41,6 +41,14 @@ function describe(code: string) {
   }
 }
 
+/**
+ * The one screen in the panel that is allowed to be a little ceremonial.
+ *
+ * Everything behind it is a work surface and is built for density; this is
+ * the front door, it holds two fields, and it is where a broker confirms
+ * they are in the right place. So the mark gets its space here and nowhere
+ * else in /admin.
+ */
 export function LoginForm() {
   const router = useRouter();
   const { status } = useAuth();
@@ -86,36 +94,27 @@ export function LoginForm() {
   }
 
   return (
-    <main className="grain relative isolate flex min-h-dvh items-center justify-center px-5 py-16 sm:px-6">
-      <motion.div
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full max-w-sm"
-      >
-        {/* The mark, then the wordmark set in type — the same arrangement the
-            site header uses, minus the link: there is nowhere to go yet. */}
+    <main className="flex min-h-dvh items-center justify-center px-4 py-12">
+      <div className="w-full max-w-sm">
         <div className="flex flex-col items-center text-center">
-          <BrandMark className="size-11 text-brand-600" />
-          <p className="mt-5 font-display text-[0.95rem] font-medium tracking-[0.2em] text-petrol">
+          <BrandMark className="size-9 text-brand-600" />
+          <p className="mt-3 text-[0.85rem] font-semibold tracking-[0.18em] text-petrol">
             ADDRESS
           </p>
-          <p className="mt-1 text-[0.6rem] font-medium tracking-[0.42em] text-brand-600">
+          <p className="mt-1 text-[0.58rem] font-medium tracking-[0.36em] text-brand-600">
             REALTY
           </p>
         </div>
 
-        <div className="mt-11 rounded-2xl border border-rule bg-surface px-6 py-8 shadow-[0_24px_50px_-34px_rgba(40,28,18,0.4)] sm:px-8">
-          <h1 className="font-display text-[1.5rem] leading-tight font-medium text-petrol">
+        <div className="mt-6 rounded-lg border border-rule bg-surface p-5">
+          <h1 className="text-[1rem] leading-tight font-semibold tracking-tight text-petrol">
             {ui.loginTitle}
           </h1>
-          <p className="mt-2.5 text-[0.82rem] leading-relaxed text-petrol/70">
+          <p className="mt-1 text-[0.78rem] leading-relaxed text-petrol/60">
             {ui.loginBody}
           </p>
 
-          <div className="mt-7 h-px w-10 bg-brand-600" />
-
-          <form onSubmit={onSubmit} className="mt-7 flex flex-col gap-4">
+          <form onSubmit={onSubmit} className="mt-5 flex flex-col gap-3">
             <Field
               label={ui.email}
               icon={<Mail className="size-3.5" />}
@@ -142,7 +141,7 @@ export function LoginForm() {
                   type="button"
                   onClick={() => setReveal((v) => !v)}
                   aria-label={reveal ? "პაროლის დამალვა" : "პაროლის ჩვენება"}
-                  className="text-petrol/55 transition-colors hover:text-petrol/85"
+                  className="shrink-0 text-petrol/45 transition-colors hover:text-petrol/80"
                 >
                   {reveal ? (
                     <EyeOff className="size-4" />
@@ -159,26 +158,26 @@ export function LoginForm() {
               role="alert"
               aria-live="polite"
               className={cn(
-                "min-h-[1.05rem] text-[0.78rem] leading-tight text-brand-700 transition-opacity duration-300",
+                "min-h-4 text-[0.76rem] leading-tight text-danger transition-opacity",
                 error ? "opacity-100" : "opacity-0",
               )}
             >
               {error ?? ""}
             </p>
 
-            <button
+            <Button
               type="submit"
+              variant="primary"
+              className="w-full"
               disabled={disabled || !email || !password}
-              className="group mt-1 inline-flex items-center justify-center gap-3 rounded-xl bg-brand-600 px-6 py-3.5 text-[0.85rem] font-medium tracking-[0.03em] text-on-brand transition-colors duration-300 hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-45"
+              busy={busy}
             >
               {busy ? ui.signingIn : ui.signIn}
-              {!busy && (
-                <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-              )}
-            </button>
+              {!busy && <ArrowRight className="size-4" />}
+            </Button>
           </form>
         </div>
-      </motion.div>
+      </div>
     </main>
   );
 }

@@ -1,8 +1,10 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { locales, localeMeta, type Locale } from "@/lib/i18n";
+import { defaultLocale, locales, localeMeta, type Locale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { FieldHint, FieldLabel, FIELD_SHELL } from "./field";
+import { ui } from "./copy";
 
 /**
  * The panel's small form controls.
@@ -36,16 +38,19 @@ export function SelectField({
 }) {
   return (
     <label className={cn("block", className)}>
-      <span className="eyebrow block text-[0.625rem] text-petrol/70">
-        {label}
-      </span>
+      <FieldLabel>{label}</FieldLabel>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
         // `appearance-none` plus an inline chevron, so the control reads as
-        // part of this design rather than as the operating system's.
-        className="mt-2 w-full appearance-none rounded-xl border border-rule bg-ivory bg-[length:1.1rem] bg-[right_0.75rem_center] bg-no-repeat py-3 pr-10 pl-3.5 text-[0.88rem] text-petrol outline-none transition-colors duration-300 focus:border-brand-600/45 disabled:opacity-50"
+        // part of this design rather than as the operating system's. The
+        // shell classes are shared with `Field`, which is what keeps a select
+        // and an input beside it exactly the same height.
+        className={cn(
+          FIELD_SHELL,
+          "mt-1 w-full appearance-none border-rule bg-size-[1rem] bg-position-[right_0.6rem_center] bg-no-repeat pr-8 text-[0.83rem] text-petrol outline-none disabled:cursor-not-allowed disabled:opacity-55",
+        )}
         style={{
           backgroundImage:
             "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23708486' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")",
@@ -57,11 +62,7 @@ export function SelectField({
           </option>
         ))}
       </select>
-      {hint && (
-        <span className="mt-1.5 block text-[0.72rem] leading-relaxed text-petrol/55">
-          {hint}
-        </span>
-      )}
+      {hint && <FieldHint>{hint}</FieldHint>}
     </label>
   );
 }
@@ -92,8 +93,8 @@ export function ChipToggles({
 }) {
   return (
     <div>
-      <p className="eyebrow text-[0.625rem] text-petrol/70">{label}</p>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <FieldLabel>{label}</FieldLabel>
+      <div className="mt-2 flex flex-wrap gap-1.5">
         {options.map((option) => {
           const active = selected.includes(option.value);
           return (
@@ -104,10 +105,10 @@ export function ChipToggles({
               disabled={disabled}
               aria-pressed={active}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[0.78rem] transition-colors duration-300 disabled:opacity-50",
+                "inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[0.75rem] transition-colors disabled:cursor-not-allowed disabled:opacity-50",
                 active
-                  ? "border-brand-600/45 bg-brand-600/10 text-brand-700"
-                  : "border-rule text-petrol/70 hover:border-petrol/30 hover:text-petrol/90",
+                  ? "border-brand-600/50 bg-brand-600/10 text-brand-700"
+                  : "border-rule bg-surface text-petrol/70 hover:border-petrol/30 hover:text-petrol",
               )}
             >
               {active && <Check className="size-3 shrink-0" />}
@@ -116,83 +117,69 @@ export function ChipToggles({
           );
         })}
       </div>
-      {hint && (
-        <p className="mt-3 text-[0.72rem] leading-relaxed text-petrol/55">
-          {hint}
-        </p>
-      )}
+      {hint && <FieldHint>{hint}</FieldHint>}
     </div>
   );
 }
 
 /**
- * A bare five-language switcher, for a panel heading.
+ * The five-language switcher, as a segmented control.
  *
- * The content panel has its own richer strip with a filled/total count per
- * language. This one exists for the apartments panel, which sits above that
- * strip and edits localized names too: sending the broker down the page to
- * change language and back up to type is not a workflow. Both drive the same
- * piece of state, so the two always agree.
+ * Used twice on the project form — above the apartments, where the names are
+ * localized, and above the texts panel. Both drive the same piece of state,
+ * so a project is translated in one pass rather than in two switchers that
+ * disagree.
+ *
+ * Azerbaijani carries the required marker here for the same reason it does on
+ * a field: it is the only one of the five that cannot be left empty, and the
+ * broker is choosing between them at exactly this control.
  */
 export function LocaleSwitch({
   active,
   onChange,
   disabled = false,
+  className,
 }: {
   active: Locale;
   onChange: (locale: Locale) => void;
   disabled?: boolean;
-}) {
-  return (
-    <div className="flex flex-wrap gap-1">
-      {locales.map((locale) => (
-        <button
-          key={locale}
-          type="button"
-          onClick={() => onChange(locale)}
-          disabled={disabled}
-          aria-pressed={locale === active}
-          className={cn(
-            "rounded-lg border px-2.5 py-1 text-[0.7rem] tracking-[0.06em] transition-colors duration-300 disabled:opacity-50",
-            locale === active
-              ? "border-brand-600/45 bg-brand-600/10 text-brand-700"
-              : "border-rule text-petrol/55 hover:border-petrol/30 hover:text-petrol/85",
-          )}
-        >
-          {localeMeta[locale].label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** A framed block with an eyebrow heading — the editor's one layout unit. */
-export function Panel({
-  icon,
-  title,
-  aside,
-  children,
-  className,
-}: {
-  icon?: React.ReactNode;
-  title: string;
-  aside?: React.ReactNode;
-  children: React.ReactNode;
   className?: string;
 }) {
   return (
-    <section className={cn(className)}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="eyebrow flex items-center gap-2 text-petrol/70">
-          {icon && <span className="text-brand-600">{icon}</span>}
-          {title}
-        </h2>
-        {aside}
-      </div>
-      <div className="mt-4 rounded-2xl border border-rule bg-surface px-5 py-6 sm:px-7">
-        {children}
-      </div>
-    </section>
+    <div
+      role="group"
+      aria-label={ui.languages}
+      className={cn(
+        "inline-flex items-center gap-0.5 rounded-md border border-rule bg-surface-2 p-0.5",
+        className,
+      )}
+    >
+      {locales.map((locale) => {
+        const isActive = locale === active;
+        const isRequired = locale === defaultLocale;
+        return (
+          <button
+            key={locale}
+            type="button"
+            onClick={() => onChange(locale)}
+            disabled={disabled}
+            aria-pressed={isActive}
+            title={`${localeMeta[locale].endonym} · ${
+              isRequired ? ui.localeRequired : ui.localeOptional
+            }`}
+            className={cn(
+              "inline-flex h-6 items-center gap-0.5 rounded px-2 text-[0.7rem] font-medium tracking-[0.04em] transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+              isActive
+                ? "bg-surface text-petrol shadow-sm"
+                : "text-petrol/55 hover:text-petrol/85",
+            )}
+          >
+            {localeMeta[locale].label}
+            {isRequired && <span className="text-danger">*</span>}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -213,9 +200,16 @@ export function RowRemove({
       disabled={disabled}
       aria-label={label}
       title={label}
-      className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-rule text-petrol/55 transition-colors duration-300 hover:border-brand-600/40 hover:text-brand-700 disabled:opacity-40"
+      className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-rule bg-surface text-petrol/50 transition-colors hover:border-danger/45 hover:bg-danger/[0.06] hover:text-danger disabled:cursor-not-allowed disabled:opacity-40"
     >
-      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <svg
+        viewBox="0 0 24 24"
+        className="size-3.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      >
         <path d="M18 6L6 18M6 6l12 12" />
       </svg>
     </button>

@@ -7,7 +7,7 @@ rules_version = '2';
  * Re-publish after editing this file, from the console (Firestore -> Rules ->
  * paste -> Publish) or with `firebase deploy --only firestore:rules`.
  *
- * PENDING PUBLISH — AND NOW BLOCKING. Two changes are waiting here.
+ * PENDING PUBLISH — AND NOW BLOCKING. Three changes are waiting here.
  *
  * 1. `location`. Projects no longer carry a `city` key from a two-member
  *    union; they carry a five-language `location` a broker writes. The
@@ -20,7 +20,13 @@ rules_version = '2';
  *    is published that form's write is rejected the same way and a booking
  *    is lost.
  *
- * Leads already flowing are unaffected by either change, so publishing is
+ * 3. `phoneAltIntl` in the settings key list. The panel has been writing the
+ *    second office number since the footer gained it, and `hasOnly` without
+ *    it rejects the whole document - so **every save on /admin/settings is
+ *    PERMISSION_DENIED**, the lari rate included. Fixed below; it needs the
+ *    same publish.
+ *
+ * Leads already flowing are unaffected by any of the three, so publishing is
  * safe: Firestore -> Rules -> paste -> Publish, or
  * `firebase deploy --only firestore:rules`.
  *
@@ -212,6 +218,10 @@ service cloud.firestore {
       allow write: if isAdmin()
                    && request.resource.data.keys().hasOnly([
                         'usdToGel', 'phoneE164', 'phoneDisplay', 'phoneIntl',
+                        // The optional second office line. Written by the panel
+                        // since the footer gained it; missing from this list,
+                        // which made hasOnly reject EVERY settings save.
+                        'phoneAltIntl',
                         'whatsappE164', 'email', 'updatedAt', 'updatedBy'
                       ])
                    && request.resource.data.usdToGel is number
