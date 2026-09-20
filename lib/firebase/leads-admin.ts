@@ -2,12 +2,14 @@ import {
   Timestamp,
   collection,
   doc,
+  getDocs,
   limit,
   onSnapshot,
   orderBy,
   query,
   serverTimestamp,
   updateDoc,
+  writeBatch,
   type DocumentData,
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
@@ -141,11 +143,7 @@ export function watchLeads(
   onRows: (rows: LeadRow[]) => void,
   onError: (error: Error) => void,
 ) {
-  const q = query(
-    collection(getDb(), COLLECTIONS.leads),
-    orderBy("createdAt", "desc"),
-    limit(PAGE),
-  );
+  const q = query(leadsRef(), orderBy("createdAt", "desc"), limit(PAGE));
 
   return onSnapshot(
     q,
@@ -166,4 +164,51 @@ export async function setLeadStatus(id: string, status: LeadStatus) {
     status,
     statusChangedAt: serverTimestamp(),
   });
+}
+
+/* ------------------------------ maintenance ------------------------------ */
+
+/** One under Firestore's 500-operation batch ceiling, with room to spare. */
+const DELETE_CHUNK = 400;
+
+function leadsRef() {
+  return collection(getDb(), COLLECTIONS.leads);
+}
+
+/**
+ * How many leads exist, ignoring the table's own 250-row window.
+ *
+ * Only the reset screen calls this, and it has to state the real figure: "250"
+ * when there are 900 is the difference between an informed decision and a
+ * surprise.
+ */
+export async function countLeads(): Promise<number> {
+  const snapshot = await getDocs(leadsRef());
+  return snapshot.size;
+}
+
+/**
+ * Empty the pipeline.
+ *
+ * The one irreversible action in the panel: a lead is the record of somebody
+ * who asked to be called, and nothing else in this system holds a second copy
+ * of it. Guarded accordingly at the only place it is called from.
+ *
+ * Chunked and looped for the same reason as the projects wipe — a batch takes
+ * at most 500 operations, and a single read would leave a tail behind on a
+ * collection bigger than one page.
+ */
+export async function deleteAllLeads(): Promise<number> {
+  let removed = 0;
+  for (;;) {
+    const snapshot = await getDocs(query(leadsRef(), limit(DELETE_CHUNK)));
+    if (snapshot.empty) return removed;
+
+    const batch = writeBatch(getDb());
+    for (const entry of snapshot.docs) batch.delete(entry.ref);
+    await batch.commit();
+
+    removed += snapshot.size;
+    if (snapshot.size < DELETE_CHUNK) return removed;
+  }
 }

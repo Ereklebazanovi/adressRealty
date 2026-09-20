@@ -148,9 +148,21 @@ export async function readProjects(): Promise<Project[]> {
     if (!response.ok) return repoFallback();
 
     const body = (await response.json()) as { documents?: unknown };
-    if (!Array.isArray(body.documents) || body.documents.length === 0) {
-      return repoFallback();
-    }
+    /*
+     * An empty collection is an answer, not a failure.
+     *
+     * This used to fall back to the repo here too, on the reasoning that an
+     * empty showcase is a broken site. That was right while `lib/data.ts` was
+     * the portfolio and Firestore was the new thing running beside it. It is
+     * wrong now that the panel is the source of truth: a deliberately emptied
+     * collection would put six buildings back on the site that the agency is
+     * not selling, and nothing in the panel would explain why.
+     *
+     * A read that *fails* still falls back — every other return above and
+     * below. Stale beats broken; invented beats neither.
+     */
+    if (!Array.isArray(body.documents)) return repoFallback();
+    if (body.documents.length === 0) return [];
 
     docs = body.documents.map((entry) => {
       const document = entry as { name?: unknown; fields?: unknown };
@@ -175,7 +187,13 @@ export async function readProjects(): Promise<Project[]> {
   const publishable = docs.filter(
     (doc) => doc.plans.length > 0 && doc.name && locationKey(doc.location),
   );
-  if (publishable.length === 0) return repoFallback();
+  /*
+   * Same call as the empty collection above: documents exist, none of them is
+   * finished, and the truthful showcase is the empty one. The panel says
+   * which fields are missing on each; the site is not the place to paper over
+   * it with projects from the repo.
+   */
+  if (publishable.length === 0) return [];
 
   return publishable
     .sort((a, b) => rankOf(a) - rankOf(b) || a.slug.localeCompare(b.slug))

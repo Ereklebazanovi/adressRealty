@@ -88,19 +88,26 @@ export function ProjectGrid({ projects }: { projects: Project[] }) {
         <div className="mt-10 flex flex-col items-center rounded-2xl border border-dashed border-rule px-6 py-20 text-center">
           <SearchX className="size-7 text-petrol/55" />
           <p className="mt-5 font-display text-xl text-petrol/90">
-            {t(dict.projects.emptyTitle)}
+            {/* Nothing published at all is a different sentence from nothing
+                matching the filters — and offering to clear filters that are
+                not set is an offer to do nothing. */}
+            {projects.length === 0
+              ? t(dict.projects.portfolioEmptyTitle)
+              : t(dict.projects.emptyTitle)}
           </p>
           <p className="mt-2.5 max-w-sm text-[0.85rem] leading-relaxed text-petrol/70">
             {t(dict.projects.emptyBody)}
           </p>
-          <button
-            type="button"
-            onClick={reset}
-            className="mt-7 inline-flex items-center gap-2 rounded-xl border border-rule px-5 py-3 text-[0.82rem] text-petrol/85 transition-colors hover:border-petrol/30 hover:text-petrol"
-          >
-            <RotateCcw className="size-3.5" />
-            {t(dict.projects.showAll)}
-          </button>
+          {projects.length > 0 && (
+            <button
+              type="button"
+              onClick={reset}
+              className="mt-7 inline-flex items-center gap-2 rounded-xl border border-rule px-5 py-3 text-[0.82rem] text-petrol/85 transition-colors hover:border-petrol/30 hover:text-petrol"
+            >
+              <RotateCcw className="size-3.5" />
+              {t(dict.projects.showAll)}
+            </button>
+          )}
         </div>
       )}
     </>

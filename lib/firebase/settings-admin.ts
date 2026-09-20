@@ -1,5 +1,6 @@
 import {
   Timestamp,
+  deleteDoc,
   doc,
   getDoc,
   serverTimestamp,
@@ -63,6 +64,24 @@ export async function readSettingsOnce(): Promise<SettingsRecord> {
  * raw form state — the same validation the public site reads through, so the
  * database cannot end up holding a rate the site would refuse to display.
  */
+/**
+ * Put the site back on the values in the repo.
+ *
+ * Deleting the document rather than writing `DEFAULT_SETTINGS` into it, and
+ * the difference is not cosmetic: every read path already falls back to the
+ * defaults when the document is absent, so removing it restores exactly the
+ * state a fresh deployment is in — rather than a document that happens to
+ * hold the same numbers and would then drift the day a default changes in
+ * the repo.
+ *
+ * Needs `allow delete` on `settings/{settingId}`: a delete is a write with no
+ * `request.resource`, so the key-list rule that guards saves cannot evaluate
+ * it. See firestore.rules.
+ */
+export async function deleteSettings() {
+  await deleteDoc(settingsRef());
+}
+
 export async function saveSettings(settings: SiteSettings, uid: string) {
   await setDoc(
     settingsRef(),

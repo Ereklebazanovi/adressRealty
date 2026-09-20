@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   Check,
@@ -308,6 +309,18 @@ export function SettingsForm() {
           </span>
         </span>
       </div>
+
+      {/* The only signpost to /admin/reset, which is otherwise unlisted. A
+          muted line rather than a button: it should be findable by somebody
+          who is looking for it and invisible to somebody who is not. */}
+      <p className="text-[0.72rem] text-petrol/40">
+        <Link
+          href="/admin/reset"
+          className="underline underline-offset-2 transition-colors hover:text-danger"
+        >
+          {ui.resetLink}
+        </Link>
+      </p>
     </form>
   );
 }

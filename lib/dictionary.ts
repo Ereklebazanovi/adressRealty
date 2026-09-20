@@ -386,6 +386,21 @@ export const dict = {
       "Показать все проекты",
     ),
     /**
+     * Nothing published at all, as opposed to nothing matching a filter.
+     *
+     * Two different facts, and `emptyTitle` states the wrong one when there
+     * are no filters to adjust. The body underneath is shared on purpose:
+     * "most of the portfolio is off-market, write to us" is true either way
+     * and turns an empty page into a conversation rather than an apology.
+     */
+    portfolioEmptyTitle: t(
+      "Portfel yenilənir",
+      "Portföy güncelleniyor",
+      "The portfolio is being updated",
+      "პორტფელი ახლდება",
+      "Портфель обновляется",
+    ),
+    /**
      * The catalogue heading, on `/[locale]/projects`.
      *
      * Its own wording rather than the home page's: that one is introducing a

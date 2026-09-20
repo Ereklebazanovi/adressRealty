@@ -7,6 +7,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { Section } from "@/components/ui/section";
 import { dict } from "@/lib/dictionary";
 import type { Project } from "@/lib/data";
+import { cn } from "@/lib/utils";
 import { useLocale } from "./locale-context";
 import { ProjectCard } from "./project-card";
 
@@ -42,7 +43,33 @@ export function FeaturedProjects({ projects }: { projects: Project[] }) {
         description={t(dict.projects.description)}
       />
 
-      <div className="mt-12 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+      {/*
+       * Nothing published yet. Reachable for real: the portfolio is read from
+       * Firestore, and an agency setting the panel up for the first time has
+       * an empty collection until it writes its first project.
+       *
+       * A plate rather than a bare heading over empty space, and it keeps the
+       * offer that the filtered empty state makes — most of the portfolio is
+       * off-market anyway, so "write to us" is the honest next step rather
+       * than a consolation.
+       */}
+      {shown.length === 0 && (
+        <div className="mt-12 flex flex-col items-center rounded-2xl border border-dashed border-rule px-6 py-16 text-center">
+          <p className="font-display text-xl text-petrol/90">
+            {t(dict.projects.portfolioEmptyTitle)}
+          </p>
+          <p className="mt-2.5 max-w-sm text-[0.85rem] leading-relaxed text-petrol/70">
+            {t(dict.projects.emptyBody)}
+          </p>
+        </div>
+      )}
+
+      <div
+        className={cn(
+          "mt-12 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3",
+          shown.length === 0 && "hidden",
+        )}
+      >
         {shown.map((project, index) => (
           <motion.div
             key={project.slug}
@@ -72,8 +99,12 @@ export function FeaturedProjects({ projects }: { projects: Project[] }) {
        *
        * The count is the part that would look silly when the two coincide, so
        * that is what the guard is for now.
+       *
+       * The one case it is not rendered in is an empty portfolio: "show all
+       * projects" leading to a page that says there are none is a worse
+       * answer than the plate above already gave.
        */}
-      <div className="mt-12 flex justify-center">
+      <div className={cn("mt-12 flex justify-center", shown.length === 0 && "hidden")}>
         <Link
           href={`/${locale}/projects`}
           className="group inline-flex items-center gap-3 rounded-xl border border-rule px-7 py-4 text-[0.85rem] tracking-[0.03em] text-petrol transition-colors duration-300 hover:border-petrol/35 hover:bg-petrol/[0.04]"

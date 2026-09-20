@@ -5,6 +5,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
   onSnapshot,
   orderBy,
   query,
@@ -132,6 +133,50 @@ export async function saveProject(document: ProjectDoc, uid: string) {
 
 export async function deleteProject(slug: string) {
   await deleteDoc(projectRef(slug));
+}
+
+/** One under Firestore's 500-operation batch ceiling, with room to spare. */
+const DELETE_CHUNK = 400;
+
+/**
+ * How many projects the collection holds.
+ *
+ * A full read rather than a count aggregation: the collection is a few dozen
+ * documents at most, and the only caller is the reset screen, which has to
+ * show the broker what it is about to destroy before it destroys it.
+ */
+export async function countProjects(): Promise<number> {
+  const snapshot = await getDocs(projectsRef());
+  return snapshot.size;
+}
+
+/**
+ * Empty the collection.
+ *
+ * Deliberately not reachable from the panel's navigation — see
+ * `app/admin/reset/page.tsx`. It exists because the alternative, deleting a
+ * portfolio one document at a time in the Firebase console, is how somebody
+ * ends up deleting the one they meant to keep.
+ *
+ * Chunked because a Firestore batch takes at most 500 operations, and looped
+ * rather than read once so a collection larger than one chunk cannot leave a
+ * tail behind. Returns how many documents actually went.
+ */
+export async function deleteAllProjects(): Promise<number> {
+  let removed = 0;
+  for (;;) {
+    const snapshot = await getDocs(query(projectsRef(), limit(DELETE_CHUNK)));
+    if (snapshot.empty) return removed;
+
+    const batch = writeBatch(getDb());
+    for (const entry of snapshot.docs) batch.delete(entry.ref);
+    await batch.commit();
+
+    removed += snapshot.size;
+    // A short page means the collection is exhausted; no second round trip
+    // just to be told it is empty.
+    if (snapshot.size < DELETE_CHUNK) return removed;
+  }
 }
 
 /** Steps of ten, so a project can be slotted between two without renumbering. */

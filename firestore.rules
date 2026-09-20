@@ -7,7 +7,7 @@ rules_version = '2';
  * Re-publish after editing this file, from the console (Firestore -> Rules ->
  * paste -> Publish) or with `firebase deploy --only firestore:rules`.
  *
- * PENDING PUBLISH — AND NOW BLOCKING. Three changes are waiting here.
+ * PENDING PUBLISH — AND NOW BLOCKING. Four changes are waiting here.
  *
  * 1. `location`. Projects no longer carry a `city` key from a two-member
  *    union; they carry a five-language `location` a broker writes. The
@@ -26,7 +26,11 @@ rules_version = '2';
  *    PERMISSION_DENIED**, the lari rate included. Fixed below; it needs the
  *    same publish.
  *
- * Leads already flowing are unaffected by any of the three, so publishing is
+ * 4. `allow delete` on `settings/{settingId}`, so /admin/reset can put the
+ *    site back on the repo defaults. Without it that one button fails; the
+ *    rest of the reset screen works on the published ruleset.
+ *
+ * Leads already flowing are unaffected by any of the four, so publishing is
  * safe: Firestore -> Rules -> paste -> Publish, or
  * `firebase deploy --only firestore:rules`.
  *
@@ -229,6 +233,17 @@ service cloud.firestore {
                    && request.resource.data.usdToGel < 20
                    && request.resource.data.updatedAt == request.time
                    && request.resource.data.updatedBy == request.auth.uid;
+
+      /*
+       * Deleting the document is how the panel puts the site back on the
+       * values in the repo — every read path falls back to `DEFAULT_SETTINGS`
+       * when it is absent, so an absent document *is* the default state.
+       *
+       * Spelled out separately because `allow write` above cannot cover it:
+       * a delete carries no `request.resource`, so the key-list check that
+       * guards a save would fail to evaluate rather than pass.
+       */
+      allow delete: if isAdmin();
     }
 
     /** Anything not named above does not exist as far as clients go. */
