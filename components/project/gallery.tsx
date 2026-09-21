@@ -24,6 +24,16 @@ export function Gallery({
 
   const [cover, ...rest] = images;
 
+  /*
+   * The caller drops this whole section when the gallery is empty; this is the
+   * belt under that brace.
+   *
+   * Worth having twice because the failure mode is not an empty grid — the
+   * alt text is built from `cover.kind`, so an empty array threw during render
+   * and took the project page with it.
+   */
+  if (!cover) return null;
+
   return (
     <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

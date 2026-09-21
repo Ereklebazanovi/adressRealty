@@ -12,6 +12,7 @@ import { LOCALIZED_FIELDS, type ProjectDoc } from "@/lib/projects";
 import { cn } from "@/lib/utils";
 import { FieldHint, FieldLabel } from "./field";
 import { Callout } from "./ui";
+import { TranslateButton } from "./translate-button";
 import { localeEndonym, ui } from "./copy";
 
 /**
@@ -165,6 +166,30 @@ export function LocalizedEditor({
       >
         {ui.localeFallbackNote}
       </Callout>
+
+      {/*
+       * Translating out of whatever language is open, not out of a fixed one.
+       *
+       * Which is the whole point: a broker writes the project once, in the
+       * language they think in, and presses this. The five fields go together
+       * because they are one piece of writing about one building — doing them
+       * one at a time would be five presses for the same result.
+       */}
+      <div className="mt-3">
+        <TranslateButton
+          source={active}
+          targets={LOCALIZED_FIELDS.map((field) => ({
+            id: field,
+            value: doc[field] as Localized,
+          }))}
+          onApply={(filled) => {
+            for (const entry of filled) {
+              onChange(entry.id as FieldSpec["key"], entry.locale, entry.text);
+            }
+          }}
+          disabled={disabled}
+        />
+      </div>
 
       <div className="mt-4 flex flex-col gap-3">
         {FIELDS.map((field) => {

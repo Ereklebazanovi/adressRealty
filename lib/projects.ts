@@ -92,6 +92,22 @@ export const LOCALIZED_FIELDS = [
 
 export type LocalizedField = (typeof LOCALIZED_FIELDS)[number];
 
+/**
+ * What each translatable field is called where a broker reads about it.
+ *
+ * Here rather than in the panel's copy file because `projectProblems` is what
+ * writes the line they actually see, and five identical "Azerbaijani text is
+ * required" bullets told them nothing about which five fields were meant -
+ * which is exactly how the first real project got stuck on this screen.
+ */
+export const LOCALIZED_FIELD_LABELS: Record<LocalizedField, string> = {
+  location: "ლოკაცია",
+  district: "უბანი",
+  highlight: "მოკლე აღწერა",
+  about: "პროექტის შესახებ",
+  imageAlt: "სურათის alt-ტექსტი",
+};
+
 /* ----------------------------- option lists ------------------------------ */
 
 /**
@@ -392,13 +408,15 @@ export function projectProblems(doc: ProjectDoc): ProjectProblem[] {
   // A nameless apartment renders as an empty card. Azerbaijani only, for the
   // same reason as the fields below: the fallback chain covers the rest.
   if (doc.plans.some((plan) => !plan.name.az)) {
-    need("plans", "თითოეულ ბინას სახელი სჭირდება (აზერბაიჯანულად).");
+    need("plans", "თითოეულ ბინას სახელი სჭირდება (AZ).");
   }
   if (doc.amenities.length === 0) {
     need("amenities", "სულ მცირე ერთი ინფრასტრუქტურის პუნქტი სავალდებულოა.");
   }
   for (const field of LOCALIZED_FIELDS) {
-    if (!doc[field].az) need(field, "აზერბაიჯანული ტექსტი სავალდებულოა.");
+    if (!doc[field].az) {
+      need(field, `${LOCALIZED_FIELD_LABELS[field]} (AZ) შესავსებია.`);
+    }
   }
 
   return problems;

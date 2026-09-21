@@ -1,6 +1,6 @@
 "use client";
 
-import { Info, Plus } from "lucide-react";
+import { AlertTriangle, Info, Plus } from "lucide-react";
 import {
   ALL_IMAGE_KINDS,
   ALL_PLAN_BADGES,
@@ -8,12 +8,13 @@ import {
   type GalleryImage,
   type UnitPlan,
 } from "@/lib/projects";
-import { localeMeta, type Locale, type Localized } from "@/lib/i18n";
-import { formatAmount } from "@/lib/utils";
+import { locales, localeMeta, type Locale, type Localized } from "@/lib/i18n";
+import { cn, formatAmount } from "@/lib/utils";
 import { Field } from "./field";
 import { ImageUpload } from "./image-upload";
 import { ChipToggles, RowRemove, SelectField, type Choice } from "./controls";
 import { Callout } from "./ui";
+import { TranslateButton } from "./translate-button";
 import { imageKindLabel, planBadgeLabel, ui } from "./copy";
 
 /**
@@ -62,6 +63,37 @@ export function planDraftsOf(plans: UnitPlan[]): PlanDraft[] {
     planImage: plan.planImage,
     badges: [...plan.badges],
   }));
+}
+
+/**
+ * A row the broker has started that a save would quietly take away.
+ *
+ * `parsePlans` drops any apartment without both a size and a price, and that
+ * is right - a blank row is not a layout. What was wrong was doing it in
+ * silence: the row sat in the form looking finished, the save dropped it, and
+ * the broker found out on the next reload, if at all. Returns the line to
+ * print under the row, or `null` when there is nothing to say.
+ */
+function planRowProblem(row: PlanDraft): string | null {
+  // An untouched row is the one the "add" button just made. It is not a
+  // mistake yet, so it says nothing.
+  const started =
+    locales.some((locale) => row.name[locale]) ||
+    row.areaSqm.trim() !== "" ||
+    row.priceFromUsd.trim() !== "" ||
+    row.planImage !== "" ||
+    row.badges.length > 0;
+  if (!started) return null;
+
+  // The same test `parsePlans` applies, so the warning and the drop cannot
+  // disagree: a non-positive or unparseable figure is a missing one.
+  const noArea = !(Number(row.areaSqm) > 0);
+  const noPrice = !(Number(row.priceFromUsd) > 0);
+
+  if (noArea && noPrice) return ui.planRowNeedsBoth;
+  if (noArea) return ui.planRowNeedsArea;
+  if (noPrice) return ui.planRowNeedsPrice;
+  return null;
 }
 
 function blankPlanDraft(): PlanDraft {
@@ -117,80 +149,128 @@ export function PlansEditor({
         {ui.planLocaleNote}
       </Callout>
 
+      {/* The names are the only localized thing in this panel, so this fills
+          exactly them — and only once there is a row to fill. */}
+      {rows.length > 0 && (
+        <div className="mt-3">
+          <TranslateButton
+            label={ui.translatePlans}
+            source={locale}
+            targets={rows.map((row, index) => ({
+              id: String(index),
+              value: row.name,
+            }))}
+            onApply={(filled) => {
+              // Applied as one write rather than one per name: `onChange`
+              // replaces the whole array, so a loop of calls would each build
+              // on the `rows` of this render and keep only the last.
+              const next = rows.map((row) => ({
+                ...row,
+                name: { ...row.name },
+              }));
+              for (const entry of filled) {
+                const index = Number(entry.id);
+                if (Number.isInteger(index) && next[index]) {
+                  next[index].name[entry.locale] = entry.text;
+                }
+              }
+              onChange(next);
+            }}
+            disabled={disabled}
+          />
+        </div>
+      )}
+
       {rows.length === 0 ? (
         <p className="mt-3 text-[0.8rem] text-petrol/55">{ui.planEmpty}</p>
       ) : (
         <div className="mt-3 flex flex-col gap-3">
-          {rows.map((row, index) => (
-            <div
-              // Indexed: a fresh row has nothing unique about it yet, and two
-              // apartments can legitimately be the same size at the same price.
-              key={index}
-              className="rounded-md border border-rule bg-surface-2/60 p-3"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[0.72rem] font-semibold text-petrol/55">
-                  {ui.planNumber} {index + 1}
-                </span>
-                <RowRemove
-                  label={ui.remove}
-                  disabled={disabled}
-                  onClick={() => onChange(rows.filter((_, i) => i !== index))}
-                />
-              </div>
+          {rows.map((row, index) => {
+            const problem = planRowProblem(row);
+            return (
+              <div
+                // Indexed: a fresh row has nothing unique about it yet, and two
+                // apartments can legitimately be the same size at the same price.
+                key={index}
+                className={cn(
+                  "rounded-md border bg-surface-2/60 p-3",
+                  problem ? "border-danger/40" : "border-rule",
+                )}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[0.72rem] font-semibold text-petrol/55">
+                    {ui.planNumber} {index + 1}
+                  </span>
+                  <RowRemove
+                    label={ui.remove}
+                    disabled={disabled}
+                    onClick={() => onChange(rows.filter((_, i) => i !== index))}
+                  />
+                </div>
 
-              <div className="mt-2.5 flex flex-col gap-3">
-                <Field
-                  label={`${ui.planName} · ${localeMeta[locale].label}`}
-                  hint={ui.planNameHint}
-                  value={row.name[locale]}
-                  onChange={(value) =>
-                    set(index, { name: { ...row.name, [locale]: value } })
-                  }
-                  placeholder="Studiya"
-                  disabled={disabled}
-                />
-
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="mt-2.5 flex flex-col gap-3">
                   <Field
-                    label={ui.planArea}
-                    value={row.areaSqm}
-                    onChange={(value) => set(index, { areaSqm: value })}
-                    inputMode="numeric"
-                    placeholder="54"
+                    label={`${ui.planName} · ${localeMeta[locale].label}`}
+                    hint={ui.planNameHint}
+                    value={row.name[locale]}
+                    onChange={(value) =>
+                      set(index, { name: { ...row.name, [locale]: value } })
+                    }
+                    placeholder="Studiya"
                     disabled={disabled}
                   />
-                  <Field
-                    label={ui.planPrice}
-                    value={row.priceFromUsd}
-                    onChange={(value) => set(index, { priceFromUsd: value })}
-                    inputMode="numeric"
-                    placeholder="121000"
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field
+                      label={ui.planArea}
+                      value={row.areaSqm}
+                      onChange={(value) => set(index, { areaSqm: value })}
+                      inputMode="numeric"
+                      placeholder="54"
+                      disabled={disabled}
+                    />
+                    <Field
+                      label={ui.planPrice}
+                      value={row.priceFromUsd}
+                      onChange={(value) => set(index, { priceFromUsd: value })}
+                      inputMode="numeric"
+                      placeholder="121000"
+                      disabled={disabled}
+                    />
+                  </div>
+
+                  {/* The same upload slot the gallery uses. A plan arrives as a
+                      PDF export or a JPEG from the developer, never as a URL. */}
+                  <ImageUpload
+                    label={ui.planImage}
+                    value={row.planImage}
+                    aspect="wide"
+                    disabled={disabled}
+                    onUploaded={(image) => set(index, { planImage: image.url })}
+                    onClear={() => set(index, { planImage: "" })}
+                  />
+
+                  <ChipToggles
+                    label={ui.planBadges}
+                    options={badgeChoices}
+                    selected={row.badges}
+                    onToggle={(badge) => toggleBadge(index, badge)}
                     disabled={disabled}
                   />
                 </div>
 
-                {/* The same upload slot the gallery uses. A plan arrives as a
-                    PDF export or a JPEG from the developer, never as a URL. */}
-                <ImageUpload
-                  label={ui.planImage}
-                  value={row.planImage}
-                  aspect="wide"
-                  disabled={disabled}
-                  onUploaded={(image) => set(index, { planImage: image.url })}
-                  onClear={() => set(index, { planImage: "" })}
-                />
-
-                <ChipToggles
-                  label={ui.planBadges}
-                  options={badgeChoices}
-                  selected={row.badges}
-                  onToggle={(badge) => toggleBadge(index, badge)}
-                  disabled={disabled}
-                />
+                {/* Said on the row itself rather than collected into the
+                    checklist at the top: which apartment is meant is the whole
+                    of the information. */}
+                {problem && (
+                  <p className="mt-2.5 flex items-center gap-1.5 text-[0.72rem] text-danger">
+                    <AlertTriangle className="size-3.5 shrink-0" />
+                    {problem}
+                  </p>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -313,7 +393,10 @@ export function DerivedFromPlans({
     .map((row) => Number(row.areaSqm))
     .filter((value) => Number.isFinite(value) && value > 0);
 
-  const dash = "-";
+  // "Not yet" rather than a dash: a row of dashes in a box headed "calculated
+  // automatically" reads as a calculation that failed, not as one waiting for
+  // its first apartment.
+  const dash = ui.derivedEmpty;
 
   return (
     <div className="mt-4">

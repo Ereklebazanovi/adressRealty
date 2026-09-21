@@ -185,46 +185,63 @@ export function ProjectDetail({ project }: { project: Project }) {
         </Reveal>
       </section>
 
-      {/* ---------------------------- Gallery ----------------------------- */}
-      <section className="mx-auto w-full max-w-7xl px-5 pb-20 sm:px-6 lg:pb-24">
-        <Reveal>
-          <SectionLabel text={t(dict.detail.galleryHeading)} />
-          <div className="mt-8">
-            <Gallery images={project.gallery} projectName={project.name} />
-          </div>
-        </Reveal>
-      </section>
-
-      {/* -------------------------- Infrastructure ------------------------ */}
-      <section className="border-y border-rule bg-surface-2">
-        <div className="mx-auto w-full max-w-7xl px-5 py-20 sm:px-6 lg:py-24">
+      {/*
+       * ---------------------------- Gallery -----------------------------
+       *
+       * Dropped entirely when there are no photographs, rather than rendered
+       * empty. A project is listed the week the agency takes it on and the
+       * developer's gallery often arrives later, so this is an ordinary state
+       * and not a fault — it used to throw while rendering, which took the
+       * whole page down over a folder nobody had sent yet.
+       */}
+      {project.gallery.length > 0 && (
+        <section className="mx-auto w-full max-w-7xl px-5 pb-20 sm:px-6 lg:pb-24">
           <Reveal>
-            <SectionLabel text={t(dict.detail.amenitiesHeading)} />
+            <SectionLabel text={t(dict.detail.galleryHeading)} />
+            <div className="mt-8">
+              <Gallery images={project.gallery} projectName={project.name} />
+            </div>
           </Reveal>
+        </section>
+      )}
 
-          <Reveal
-            delay={1}
-            className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-rule bg-rule sm:grid-cols-2 lg:grid-cols-3"
-          >
-            {project.amenities.map((amenity) => {
-              const Icon = amenityIcons[amenity];
-              return (
-                <div
-                  key={amenity}
-                  className="flex items-center gap-4 bg-surface px-6 py-6 transition-colors duration-500 hover:bg-surface-2"
-                >
-                  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-brand-600/30 bg-brand-600/10 text-brand-600">
-                    <Icon className="size-[1.05rem]" />
-                  </span>
-                  <span className="text-[0.9rem] text-petrol/85">
-                    {t(amenityLabels[amenity])}
-                  </span>
-                </div>
-              );
-            })}
-          </Reveal>
-        </div>
-      </section>
+      {/* --------------------------- Infrastructure -----------------------
+       *
+       * Hidden when nothing is selected, like the gallery above: the grid is
+       * drawn from a bordered, hairline-divided container, so an empty one is
+       * a visible empty box rather than nothing at all.
+       */}
+      {project.amenities.length > 0 && (
+        <section className="border-y border-rule bg-surface-2">
+          <div className="mx-auto w-full max-w-7xl px-5 py-20 sm:px-6 lg:py-24">
+            <Reveal>
+              <SectionLabel text={t(dict.detail.amenitiesHeading)} />
+            </Reveal>
+
+            <Reveal
+              delay={1}
+              className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-rule bg-rule sm:grid-cols-2 lg:grid-cols-3"
+            >
+              {project.amenities.map((amenity) => {
+                const Icon = amenityIcons[amenity];
+                return (
+                  <div
+                    key={amenity}
+                    className="flex items-center gap-4 bg-surface px-6 py-6 transition-colors duration-500 hover:bg-surface-2"
+                  >
+                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-brand-600/30 bg-brand-600/10 text-brand-600">
+                      <Icon className="size-[1.05rem]" />
+                    </span>
+                    <span className="text-[0.9rem] text-petrol/85">
+                      {t(amenityLabels[amenity])}
+                    </span>
+                  </div>
+                );
+              })}
+            </Reveal>
+          </div>
+        </section>
+      )}
 
       {/* ---------------------------- Location ---------------------------- */}
       {/* After the building and before the layouts: an investor who has read

@@ -12,6 +12,7 @@ import {
   Image as ImageIcon,
   Languages,
   LayoutGrid,
+  ListChecks,
   Save,
   Sparkles,
   Trash2,
@@ -75,8 +76,15 @@ import { useAuth } from "./auth-provider";
  *
  * `projectProblems` is kept separate from parsing and is *not* a save gate:
  * a half-written project has to be savable, or the broker loses an afternoon's
- * work to a missing ROI string. It gates being publishable, and the banner
- * says which fields are still open.
+ * work to a missing ROI string. It gates being publishable, and the checklist
+ * at the top says which fields are still open - and says out loud that they
+ * are not stopping the save.
+ *
+ * One active language runs the whole form: the location box, the apartment
+ * names and the texts panel all write into the slot it names. The site still
+ * requires Azerbaijani of every translatable field, but requiring it is not
+ * the same as making it the language you have to *start* in, which is what
+ * the form used to do to a Georgian broker with no explanation.
  */
 
 const statusChoices: Choice[] = ALL_STATUSES.map((status) => ({
@@ -167,6 +175,25 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
   const [savedOnce, setSavedOnce] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [slugTaken, setSlugTaken] = useState(false);
+  /**
+   * Whether the broker has written the slug themselves.
+   *
+   * The slug trails the project name while creating, which is the right
+   * default - but it used to do so on *every* keystroke, so fixing a typo in
+   * the name after hand-editing the URL silently threw that edit away. Once
+   * they have touched it, it is theirs.
+   */
+  const [slugTouched, setSlugTouched] = useState(false);
+  /**
+   * Whether the checklist of what is still missing is expanded.
+   *
+   * Closed on a new project and open on an existing one, because those are
+   * two different errands: one is filling a blank form, where thirteen bullets
+   * about fields nobody has reached yet is just noise, and the other is coming
+   * back to finish something, where the list is the reason for the visit. The
+   * count stays on the line either way, so nothing is actually hidden.
+   */
+  const [checklistOpen, setChecklistOpen] = useState(!creating);
   const [refresh, setRefresh] = useState<"refreshed" | "delayed" | null>(null);
 
   /**
@@ -307,6 +334,9 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
 
       await saveProject(parsed, user.uid);
       setSavedOnce(true);
+      // They have just tried to put this live, so what is still open stops
+      // being noise and becomes the answer to "why is it not on the site".
+      if (problems.length > 0) setChecklistOpen(true);
       // The site is prerendered, so a save alone is not visible yet.
       setRefresh(await refreshSite(user));
 
@@ -381,22 +411,53 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
         </div>
       </div>
 
+      {/*
+       * What is still open, as a checklist rather than as an alarm.
+       *
+       * This was a warning triangle over thirteen bullets, shown the instant a
+       * blank form opened - which reads as "you have already done something
+       * wrong" before a single field has been touched. It is neither an error
+       * nor a save gate: `projectProblems` decides when the site will show a
+       * project, and the note at the bottom says so in as many words, because
+       * a broker who believes their afternoon's work will not save is a broker
+       * who stops working.
+       */}
       {problems.length > 0 && (
         <div className="rounded-md border border-rule bg-surface-2 px-3 py-2.5">
-          <p className="flex items-center gap-1.5 text-[0.78rem] font-semibold text-petrol/80">
-            <AlertTriangle className="size-3.5 shrink-0 text-[#92400e] dark:text-[#e5b64a]" />
-            {ui.notPublishable}
-          </p>
-          <ul className="mt-1.5 flex flex-col gap-0.5">
-            {problems.map((problem) => (
-              <li
-                key={`${problem.field}-${problem.message}`}
-                className="text-[0.76rem] leading-relaxed text-petrol/65"
-              >
-                · {problem.message}
-              </li>
-            ))}
-          </ul>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <p className="flex items-center gap-1.5 text-[0.78rem] font-semibold text-petrol/80">
+              <ListChecks className="size-3.5 shrink-0 text-petrol/45" />
+              {checklistOpen
+                ? ui.checklistHeading
+                : ui.checklistCount(problems.length)}
+            </p>
+            <button
+              type="button"
+              onClick={() => setChecklistOpen((open) => !open)}
+              aria-expanded={checklistOpen}
+              className="text-[0.74rem] font-medium text-petrol/55 underline-offset-2 transition-colors hover:text-brand-700 hover:underline"
+            >
+              {checklistOpen ? ui.checklistHide : ui.checklistShow}
+            </button>
+          </div>
+
+          {checklistOpen && (
+            <>
+              <ul className="mt-1.5 flex flex-col gap-0.5">
+                {problems.map((problem) => (
+                  <li
+                    key={`${problem.field}-${problem.message}`}
+                    className="text-[0.76rem] leading-relaxed text-petrol/65"
+                  >
+                    · {problem.message}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 border-t border-rule pt-2 text-[0.72rem] leading-relaxed text-petrol/55">
+                {ui.checklistNote}
+              </p>
+            </>
+          )}
         </div>
       )}
 
@@ -404,6 +465,16 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
       <SectionCard
         icon={<Fingerprint className="size-3.5" />}
         title={ui.projectIdentity}
+        // The location is written one language at a time, so the switcher has
+        // to be reachable from the panel that holds it — the same single piece
+        // of state the apartments and the texts panel read.
+        aside={
+          <LocaleSwitch
+            active={activeLocale}
+            onChange={setActiveLocale}
+            disabled={busy}
+          />
+        }
       >
         <div className="flex flex-col gap-3">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -414,9 +485,12 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
               onChange={(value) =>
                 // The slug follows the name until it is touched, and only
                 // while creating — an existing project's URL must not move
-                // underneath it.
+                // underneath it. `slugTouched` is what makes the first half of
+                // that sentence true: without it, typing in the name went on
+                // overwriting a hand-written URL for as long as the form was
+                // open.
                 patch(
-                  creating
+                  creating && !slugTouched
                     ? { name: value, slug: slugify(value) }
                     : { name: value },
                 )
@@ -443,6 +517,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
                 onChange={(value) => {
                   patch({ slug: slugify(value) });
                   setSlugTaken(false);
+                  setSlugTouched(true);
                 }}
                 placeholder="next-address-batumi"
                 disabled={busy || !creating}
@@ -471,6 +546,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
                 `components/admin/location-field.tsx`. */}
             <LocationField
               value={doc.location}
+              locale={activeLocale}
               onChange={(location: Localized) => patch({ location })}
               options={locations}
               disabled={busy}
@@ -596,6 +672,11 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
       <SectionCard
         icon={<LayoutGrid className="size-3.5" />}
         title={ui.projectPlansHeading}
+        // What this panel is for, said where somebody who has never sold a
+        // building can read it. "Apartments and layouts" is obvious to a
+        // broker and opaque to everyone else, and the first person to open
+        // this screen got as far as here and stopped.
+        hint={ui.planSectionHint}
         // The apartments carry localized names, so the language switcher has
         // to be reachable from here rather than only from the texts panel
         // further down. Same state, two places to reach it.

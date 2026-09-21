@@ -2,7 +2,13 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { MapPin } from "lucide-react";
-import { locales, localeMeta, type Localized } from "@/lib/i18n";
+import {
+  defaultLocale,
+  locales,
+  localeMeta,
+  type Locale,
+  type Localized,
+} from "@/lib/i18n";
 import { slugifyLocation, type LocationOption } from "@/lib/locations";
 import { cn } from "@/lib/utils";
 import { FieldHint, FieldLabel, FIELD_INPUT, FIELD_SHELL } from "./field";
@@ -23,20 +29,29 @@ import { ui } from "./copy";
  * a place is spelled like the first — in Russian and Georgian too, which is
  * where a broker typing from memory would otherwise drift.
  *
- * Only the Azerbaijani name is edited here. It is the one the editor requires
- * of every translatable field, and the panel already has a five-language
- * editor further down the form; a second one in the identity panel would be
- * two places to write the same thing.
+ * One language at a time, and it is the form's language rather than a fixed
+ * one. It used to be hard-wired to Azerbaijani, which is what the site
+ * requires - but a Georgian broker opening a blank form was asked to write
+ * Azerbaijani before anything else on the screen made sense, with no
+ * explanation of why. The requirement has not moved; where you start has.
+ * The counter beside the label says how many of the five are written, and
+ * the texts panel below is where the rest get filled in.
  */
 export function LocationField({
   value,
+  locale,
   onChange,
   options,
   disabled = false,
   invalid = false,
 }: {
   value: Localized;
-  /** Receives the whole map: a typed name changes `az`, a pick changes all five. */
+  /** The form's active language - the one slot this box writes into. */
+  locale: Locale;
+  /**
+   * Receives the whole map: typing changes the active language only, picking
+   * a suggestion replaces all five at once.
+   */
   onChange: (value: Localized) => void;
   /** Locations already in the portfolio, most-stocked first. */
   options: LocationOption[];
@@ -59,10 +74,10 @@ export function LocationField({
     return () => document.removeEventListener("pointerdown", onDown);
   }, [open]);
 
-  const typed = value.az;
+  const typed = value[locale];
   const query = typed.trim().toLowerCase();
   const typedKey = slugifyLocation(typed);
-  const filled = locales.filter((locale) => value[locale]).length;
+  const filled = locales.filter((other) => value[other]).length;
 
   /*
    * Matched on the transliterated key as well as on the visible text, so
@@ -75,7 +90,7 @@ export function LocationField({
     if (!query) return true;
     return (
       (typedKey && option.value.includes(typedKey)) ||
-      locales.some((locale) => option.label[locale].toLowerCase().includes(query))
+      locales.some((other) => option.label[other].toLowerCase().includes(query))
     );
   });
 
@@ -83,12 +98,21 @@ export function LocationField({
     <div ref={wrapRef}>
       <FieldLabel
         htmlFor={inputId}
-        required
-        // How many of the five are written, without opening the texts panel
-        // to find out. A pick from the list makes this 5/5 in one action.
+        // The marker belongs to the language that cannot be left empty, not to
+        // the box: standing in the Georgian slot, a red asterisk would be
+        // claiming something the editor does not actually require.
+        required={locale === defaultLocale}
+        // Which slot is being typed into, and how many of the five are written
+        // - both without opening the texts panel to find out. A pick from the
+        // list below makes this 5/5 in one action.
         aside={
-          <span className="text-[0.7rem] text-petrol/45 tabular-nums">
-            {filled}/{locales.length}
+          <span className="flex items-baseline gap-1.5 text-[0.7rem] text-petrol/45">
+            <span className="font-medium tracking-[0.06em] text-petrol/70">
+              {localeMeta[locale].label}
+            </span>
+            <span className="tabular-nums">
+              {filled}/{locales.length}
+            </span>
           </span>
         }
       >
@@ -109,7 +133,7 @@ export function LocationField({
             type="text"
             value={typed}
             onChange={(event) => {
-              onChange({ ...value, az: event.target.value });
+              onChange({ ...value, [locale]: event.target.value });
               setOpen(true);
             }}
             onFocus={() => setOpen(true)}
@@ -144,18 +168,21 @@ export function LocationField({
                   className="flex w-full flex-col gap-0.5 px-3 py-1.5 text-left transition-colors hover:bg-surface-2"
                 >
                   <span className="text-[0.82rem] text-petrol">
-                    {option.label.az || option.label.en || option.value}
+                    {option.label[locale] ||
+                      option.label.az ||
+                      option.label.en ||
+                      option.value}
                   </span>
                   {/* The other spellings, so it is visible that picking this
                       row fills in the Russian and the Georgian too. */}
                   <span className="text-[0.7rem] text-petrol/50">
                     {locales
                       .filter(
-                        (locale) => locale !== "az" && option.label[locale],
+                        (other) => other !== locale && option.label[other],
                       )
                       .map(
-                        (locale) =>
-                          `${localeMeta[locale].label} ${option.label[locale]}`,
+                        (other) =>
+                          `${localeMeta[other].label} ${option.label[other]}`,
                       )
                       .join(" · ") || ui.fieldLocationNew}
                   </span>

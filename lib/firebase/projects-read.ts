@@ -127,9 +127,9 @@ function rankOf(doc: ProjectDoc) {
  * vanish from the site. Sorting here cannot hide anything. At this volume it
  * also costs nothing and needs no composite index.
  *
- * Falls back to the repo on a failure *or* an empty collection. Empty is the
- * honest case before anyone has imported, and an empty showcase is a broken
- * site — a stale one is not.
+ * Falls back to the repo when the read *fails*, and only then. An empty or
+ * wholly unfinished collection returns an empty showcase, because that is the
+ * truth about the portfolio and the panel is where it gets fixed.
  */
 export async function readProjects(): Promise<Project[]> {
   if (!isFirebaseConfigured) return repoFallback();
@@ -158,11 +158,21 @@ export async function readProjects(): Promise<Project[]> {
      * collection would put six buildings back on the site that the agency is
      * not selling, and nothing in the panel would explain why.
      *
+     * **Firestore omits `documents` entirely on an empty collection** — the
+     * body is `{}`, not `{documents: []}`. So the length check below was
+     * unreachable and the `Array.isArray` guard above it was silently doing
+     * the opposite of what this comment promised: an emptied collection put
+     * the six demo buildings straight back on the live site. Verified against
+     * the project's own REST endpoint before this was changed.
+     *
+     * The response was already checked for `ok`, so a 200 that parses and
+     * carries no `documents` is a collection with nothing in it, full stop.
      * A read that *fails* still falls back — every other return above and
      * below. Stale beats broken; invented beats neither.
      */
-    if (!Array.isArray(body.documents)) return repoFallback();
-    if (body.documents.length === 0) return [];
+    if (!Array.isArray(body.documents) || body.documents.length === 0) {
+      return [];
+    }
 
     docs = body.documents.map((entry) => {
       const document = entry as { name?: unknown; fields?: unknown };
@@ -185,7 +195,16 @@ export async function readProjects(): Promise<Project[]> {
    * project written in Georgian alone still passes.
    */
   const publishable = docs.filter(
-    (doc) => doc.plans.length > 0 && doc.name && locationKey(doc.location),
+    (doc) =>
+      doc.plans.length > 0 &&
+      doc.name &&
+      // The card is a photograph with type under it, and the detail page opens
+      // on the same image full-bleed. Without one, `next/image` is handed an
+      // empty `src` and throws while the page renders — so a project saved
+      // before its photography arrived took the whole catalogue down with it.
+      // Held back until it has a face, like a project with no floor plans.
+      doc.image &&
+      locationKey(doc.location),
   );
   /*
    * Same call as the empty collection above: documents exist, none of them is

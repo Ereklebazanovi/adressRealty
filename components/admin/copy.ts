@@ -188,15 +188,17 @@ export const ui = {
   fieldSlugLocked: "slug აღარ იცვლება - URL-ებს და SEO-ს გატეხავდა.",
   fieldSlugTaken: "ეს slug უკვე დაკავებულია.",
   fieldSlugInvalid: "მხოლოდ პატარა ლათინური ასოები, ციფრები და ტირე.",
-  fieldOrder: "რიგი",
+  fieldOrder: "რიგი ვიტრინაზე",
   fieldOrderHint:
-    "ჩვენების რიგი მთავარ გვერდზე, ზრდადობით. ათეულებით - რომ ორ პროექტს შორის ჩასმა ნუმერაციის გადაკეთებას არ საჭიროებდეს.",
+    "მცირე ციფრი მაღლა აყენებს: 10 გამოჩნდება 20-ზე წინ. წერეთ ათეულებით, რომ მერე ორ პროექტს შორის ჩასმა შეძლოთ. ცარიელი = ყველაზე ბოლოს.",
   fieldName: "სახელი",
   fieldNameHint: "ლათინურად ყველა ენაზე - ბრენდის სახელი არ ითარგმნება.",
   fieldDeveloper: "დეველოპერი",
-  fieldLocation: "ლოკაცია (აზერბაიჯანულად)",
+  fieldLocation: "ლოკაცია / ქალაქი",
   fieldLocationHint:
-    "ქალაქი, დაბა ან კურორტი - თბილისი, ბათუმი, თელავი, ყაზბეგი, რაც გნებავთ. სიაში არჩევა ავსებს ხუთივე ენას; ახალი ლოკაციის დანარჩენი ენები „ტექსტებში“ იწერება.",
+    "ქალაქი, დაბა ან კურორტი - თბილისი, ბათუმი, თელავი, ყაზბეგი, რაც გნებავთ. სიიდან არჩევა ხუთივე ენას ერთად ავსებს. ახალი ლოკაციის დანარჩენი ენები ხელით იწერება - ენა ზემოთ გადართეთ, ან „ტექსტებში“.",
+  /** Which language slot the box is writing into right now. */
+  fieldLocaleAside: "ენა:",
   fieldLocationExisting: "უკვე გამოყენებული ლოკაციები",
   fieldLocationNew: "ახალი ლოკაცია",
   fieldStatus: "სტატუსი",
@@ -226,7 +228,14 @@ export const ui = {
   planEmpty: "ბინები ჯერ არ არის.",
   planNumber: "ბინა",
   planLocaleNote:
-    "სახელები ენაზეა მიბმული. აირჩიეთ ენა და შეავსეთ ყველა ბინა, მერე გადადით შემდეგზე - აზერბაიჯანული სავალდებულოა.",
+    "ენის გადამრთველი მხოლოდ ბინის სახელს ეხება. ფართობი, ფასი, ნახაზი და მახასიათებლები ყველა ენისთვის საერთოა - ერთხელ შეავსეთ და აღარ გაიმეოროთ.",
+  /** What this section is, in one line - see the section hint. */
+  planSectionHint:
+    "ამ შენობაში გასაყიდი ბინის ტიპები: სტუდიო, 2+1, პენტჰაუსი. კლიენტი ფასებს და ფართობებს სწორედ აქედან ხედავს.",
+  planRowNeedsArea: "ფართობი შესავსებია - უამისოდ ეს ბინა არ შეინახება.",
+  planRowNeedsPrice: "ფასი შესავსებია - უამისოდ ეს ბინა არ შეინახება.",
+  planRowNeedsBoth:
+    "ფართობი და ფასი შესავსებია - უამისოდ ეს ბინა არ შეინახება.",
 
   galleryAdd: "სურათების დამატება",
   galleryEmpty: "გალერეა ცარიელია.",
@@ -250,6 +259,8 @@ export const ui = {
   amenityNone: "ჯერ არჩეული არ არის.",
 
   derivedHeading: "გამოითვლება ავტომატურად",
+  /** Shown in a derived cell with nothing to derive from yet. */
+  derivedEmpty: "ჯერ არ არის",
   derivedFromPlans: "ბინებიდან",
   derivedPrice: "საწყისი ფასი",
   derivedMinArea: "მინ. ფართობი",
@@ -264,6 +275,23 @@ export const ui = {
 
   publishable: "გამოსაქვეყნებლად მზადაა",
   notPublishable: "შესავსებია",
+
+  /* ------------------------------ checklist ------------------------------ */
+
+  /**
+   * The list of what is still open.
+   *
+   * It is a checklist, not an error report, and every word here works to say
+   * so - because it greeted the first real project as thirteen red bullets on
+   * an empty form and read as though something had already gone wrong.
+   */
+  checklistHeading: "გამოსაქვეყნებლად შესავსებია",
+  checklistNote:
+    "შენახვა ახლაც შეგიძლიათ - ნახევრად დაწყებული პროექტიც ინახება. ეს სია მხოლოდ იმას ეხება, როდის გამოჩნდება პროექტი საიტზე.",
+  checklistShow: "ნახვა",
+  checklistHide: "დამალვა",
+  /** The collapsed line on a form nobody has typed into yet. */
+  checklistCount: (n: number) => `${n} ველი შესავსებია გამოსაქვეყნებლად`,
   projectLoadError: "პროექტის წაკითხვა ვერ მოხერხდა.",
   projectNotFound: "ასეთი პროექტი არ არსებობს.",
   projectSaveError: "შენახვა ვერ მოხერხდა. სცადეთ ხელახლა.",
@@ -272,6 +300,30 @@ export const ui = {
   /* ------------------------------ languages ------------------------------ */
 
   languages: "ენები",
+
+  /* ----------------------------- translation ----------------------------- */
+
+  translateAction: "დანარჩენ ენებზე თარგმნა",
+  translateBusy: "ითარგმნება...",
+  /**
+   * Said every time, and deliberately not softened.
+   *
+   * The service is good enough to be believed and not good enough to be
+   * trusted: on this project's own copy it merged two sentences and changed
+   * what one of them claimed about the building. A broker who reads this once
+   * and skips it afterwards is the failure mode, so it names the kind of
+   * mistake rather than saying "please check".
+   */
+  translateWarning:
+    "ავტომატური თარგმანია - წაიკითხეთ შენახვამდე. ამ სერვისს სპეციფიკური ტერმინები ხშირად ეშლება და წინადადებებს ერთმანეთში ურევს.",
+  translateDone: (filled: number) => `შეივსო ${filled} ველი`,
+  translateSomeFailed: (failed: number) => `${failed} ვერ ითარგმნა - ხელით შეავსეთ`,
+  translateNothing: "ჯერ არაფერია დასათარგმნი - შეავსეთ მიმდინარე ენა.",
+  translateAlreadyFull: "ყველა ენა უკვე შევსებულია.",
+  translateFailed: "თარგმნა ვერ მოხერხდა. სცადეთ ხელახლა.",
+  /** On the button, so it is known before it is pressed. */
+  translateOnlyEmpty: "მხოლოდ ცარიელ ველებს ავსებს - დაწერილს არ შეეხება.",
+  translatePlans: "ბინების სახელების თარგმნა",
   localeRequired: "სავალდებულო",
   localeOptional: "არასავალდებულო",
   /** What actually happens to an empty language, said once and plainly. */
