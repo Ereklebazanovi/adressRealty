@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
-import { Loader2 } from "lucide-react";
+import { ChevronDown, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -312,6 +312,13 @@ export function Card({
  * The heading is a plain bold line rather than a letter-spaced eyebrow: at
  * 0.18em tracking a Georgian word is hard to read and takes twice the width,
  * and a form with six of them stacked reads as six banners.
+ *
+ * Collapsible when `onToggle` is given, and the project form gives it. Six
+ * panels open at once is around forty controls on one screen, which is not a
+ * form so much as a wall — and the broker who has just filled in the facts
+ * has no reason to keep looking at them while writing the description. The
+ * summary line is what makes a closed panel usable: it says what is inside
+ * without opening it.
  */
 export function SectionCard({
   icon,
@@ -320,6 +327,11 @@ export function SectionCard({
   aside,
   children,
   className,
+  id,
+  open = true,
+  onToggle,
+  summary,
+  status,
 }: {
   icon?: ReactNode;
   title: string;
@@ -327,26 +339,84 @@ export function SectionCard({
   aside?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** Anchor for the form's section nav to scroll to. */
+  id?: string;
+  open?: boolean;
+  /** Omit to render a plain, always-open panel. */
+  onToggle?: () => void;
+  /** One line describing the contents, shown only while closed. */
+  summary?: string;
+  /** A dot beside the title: where this panel stands. */
+  status?: Tone;
 }) {
+  const collapsible = typeof onToggle === "function";
+
+  const heading = (
+    <h2 className="flex items-center gap-2 text-[0.82rem] font-semibold text-petrol">
+      {status && (
+        <span
+          className={cn("size-1.5 shrink-0 rounded-full", DOTS[status])}
+        />
+      )}
+      {icon && <span className="shrink-0 text-brand-600">{icon}</span>}
+      {title}
+    </h2>
+  );
+
   return (
     <section
-      className={cn("rounded-lg border border-rule bg-surface", className)}
+      id={id}
+      className={cn(
+        "rounded-lg border border-rule bg-surface",
+        // The anchor sits under a sticky header and a sticky nav, so a scroll
+        // to it has to stop short of both or the title lands behind them.
+        id && "scroll-mt-28",
+        className,
+      )}
     >
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-4 py-2.5">
-        <div className="min-w-0">
-          <h2 className="flex items-center gap-2 text-[0.82rem] font-semibold text-petrol">
-            {icon && <span className="shrink-0 text-brand-600">{icon}</span>}
-            {title}
-          </h2>
-          {hint && (
+      <header
+        className={cn(
+          "flex flex-wrap items-center justify-between gap-2 px-4 py-2.5",
+          open ? "border-b border-rule" : "",
+        )}
+      >
+        <div className="min-w-0 flex-1">
+          {collapsible ? (
+            <button
+              type="button"
+              onClick={onToggle}
+              aria-expanded={open}
+              className="group flex w-full items-center gap-2 text-left"
+            >
+              <ChevronDown
+                className={cn(
+                  "size-3.5 shrink-0 text-petrol/40 transition-transform group-hover:text-petrol/70",
+                  open ? "" : "-rotate-90",
+                )}
+              />
+              {heading}
+            </button>
+          ) : (
+            heading
+          )}
+
+          {/* The hint belongs to an open panel; the summary replaces it when
+              the panel is shut, so a closed row still says something. */}
+          {open && hint && (
             <p className="mt-0.5 text-[0.72rem] leading-snug text-petrol/60">
               {hint}
             </p>
           )}
+          {!open && summary && (
+            <p className="mt-0.5 truncate text-[0.72rem] leading-snug text-petrol/50">
+              {summary}
+            </p>
+          )}
         </div>
-        {aside}
+        {/* An aside is a control for the contents, so it goes away with them. */}
+        {open && aside}
       </header>
-      <div className="p-4">{children}</div>
+      {open && <div className="p-4">{children}</div>}
     </section>
   );
 }

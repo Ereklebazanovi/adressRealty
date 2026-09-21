@@ -27,6 +27,7 @@ import {
 import {
   ALL_AMENITIES,
   ALL_STATUSES,
+  LOCALIZED_FIELDS,
   blankProjectDoc,
   isValidSlug,
   parseProjectDoc,
@@ -34,7 +35,13 @@ import {
   slugify,
   type ProjectDoc,
 } from "@/lib/projects";
-import { defaultLocale, type Locale, type Localized } from "@/lib/i18n";
+import {
+  locales,
+  localeMeta,
+  sourceLocale,
+  type Locale,
+  type Localized,
+} from "@/lib/i18n";
 import type { LocationOption } from "@/lib/locations";
 import { cn } from "@/lib/utils";
 import { Field } from "./field";
@@ -49,8 +56,10 @@ import {
   Button,
   ButtonLink,
   Callout,
+  DOTS,
   EmptyState,
   SectionCard,
+  type Tone,
 } from "./ui";
 import {
   DerivedFromPlans,
@@ -81,10 +90,9 @@ import { useAuth } from "./auth-provider";
  * are not stopping the save.
  *
  * One active language runs the whole form: the location box, the apartment
- * names and the texts panel all write into the slot it names. The site still
- * requires Azerbaijani of every translatable field, but requiring it is not
- * the same as making it the language you have to *start* in, which is what
- * the form used to do to a Georgian broker with no explanation.
+ * names and the texts panel all write into the slot it names. It opens on
+ * `sourceLocale` — the language the office actually writes in — and the other
+ * four are drafted from it by the translate button rather than typed.
  */
 
 const statusChoices: Choice[] = ALL_STATUSES.map((status) => ({
@@ -101,6 +109,63 @@ const quarterChoices: Choice[] = [1, 2, 3, 4].map((q) => ({
   value: String(q),
   label: `Q${q}`,
 }));
+
+/**
+ * The six panels, and which of `projectProblems`' fields belong to each.
+ *
+ * Written down rather than inferred, because it is what makes the form
+ * navigable: the strip along the top can say which panel still needs work,
+ * and a line in the checklist can take you to the panel that owns it. A field
+ * missing from this table simply never lights anything up, which is why the
+ * mapping is exhaustive rather than convenient.
+ */
+const SECTIONS = [
+  {
+    id: "identity",
+    title: ui.projectIdentity,
+    fields: ["slug", "name", "developer", "location"],
+  },
+  {
+    id: "facts",
+    title: ui.projectFacts,
+    fields: ["image", "pricePerSqmUsd", "roi", "floors"],
+  },
+  { id: "plans", title: ui.projectPlansHeading, fields: ["plans"] },
+  { id: "amenities", title: ui.projectAmenities, fields: ["amenities"] },
+  { id: "gallery", title: ui.projectGallery, fields: [] },
+  {
+    id: "content",
+    title: ui.projectContent,
+    fields: ["district", "highlight", "about", "imageAlt"],
+  },
+] as const;
+
+type SectionId = (typeof SECTIONS)[number]["id"];
+
+/** Which panel a checklist line belongs to, so the line can jump to it. */
+const SECTION_OF_FIELD = new Map<string, SectionId>(
+  SECTIONS.flatMap((section) =>
+    section.fields.map((field) => [field, section.id] as [string, SectionId]),
+  ),
+);
+
+type OpenMap = Record<SectionId, boolean>;
+
+const allSections = (open: boolean) =>
+  Object.fromEntries(SECTIONS.map((s) => [s.id, open])) as OpenMap;
+
+/**
+ * Which panels start open.
+ *
+ * A blank form opens on the first one alone: six panels at once is roughly
+ * forty controls with nothing filled in, which is the state the form was
+ * criticised for. An existing project opens fully, because somebody coming
+ * back to one is looking for a particular thing and should be able to see it.
+ * Either way the strip at the top moves between them in a click, and the
+ * expand control flips the whole lot.
+ */
+const initialOpen = (creating: boolean): OpenMap =>
+  creating ? { ...allSections(false), identity: true } : allSections(true);
 
 /**
  * The whole form as one value.
@@ -161,7 +226,8 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
   const [draft, setDraft] = useState<Draft>(blankDraft);
   const { doc, plans, numbers, delivered } = draft;
 
-  const [activeLocale, setActiveLocale] = useState<Locale>(defaultLocale);
+  // Opens in the language the broker writes in, not the one visitors land on.
+  const [activeLocale, setActiveLocale] = useState<Locale>(sourceLocale);
   /**
    * What the location field suggests. Empty until the read lands, which is
    * the right failure mode: the field is a free-text input either way, so a
@@ -194,6 +260,9 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
    * count stays on the line either way, so nothing is actually hidden.
    */
   const [checklistOpen, setChecklistOpen] = useState(!creating);
+  const [openSections, setOpenSections] = useState<OpenMap>(() =>
+    initialOpen(creating),
+  );
   const [refresh, setRefresh] = useState<"refreshed" | "delayed" | null>(null);
 
   /**
@@ -271,6 +340,98 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
     () => new Set(problems.map((problem) => problem.field)),
     [problems],
   );
+
+  /**
+   * Per-panel state for the strip and the dots.
+   *
+   * `open` counts what is still missing; `summary` is the line a shut panel
+   * shows instead of its contents, so closing one costs the shape of what is
+   * in it and not the knowledge that anything is.
+   */
+  const sectionState = useMemo(() => {
+    const count = (id: SectionId) =>
+      problems.filter((problem) => SECTION_OF_FIELD.get(problem.field) === id)
+        .length;
+
+    const localeName = localeMeta[activeLocale].label;
+    const languagesWritten = locales.filter((locale) =>
+      LOCALIZED_FIELDS.every((field) => parsed[field][locale]),
+    ).length;
+
+    const summaries: Record<SectionId, string> = {
+      identity: [parsed.name, parsed.location[activeLocale]]
+        .filter(Boolean)
+        .join(" · "),
+      facts: [
+        parsed.floors ? `${parsed.floors} ${ui.fieldFloors}` : "",
+        parsed.pricePerSqmUsd ? `${parsed.pricePerSqmUsd}/m²` : "",
+        parsed.roi,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      plans: parsed.plans.length
+        ? `${parsed.plans.length} · ${parsed.plans
+            .map((plan) => plan.name[activeLocale] || "-")
+            .join(", ")}`
+        : "",
+      amenities: parsed.amenities.length
+        ? parsed.amenities.map((a) => amenityLabel(a)).join(" · ")
+        : "",
+      gallery: parsed.gallery.length ? `${parsed.gallery.length}` : "",
+      content: `${languagesWritten}/${locales.length} · ${localeName}`,
+    };
+
+    const filled: Record<SectionId, boolean> = {
+      identity: Boolean(parsed.name),
+      facts: Boolean(parsed.floors || parsed.pricePerSqmUsd),
+      plans: parsed.plans.length > 0,
+      amenities: parsed.amenities.length > 0,
+      gallery: parsed.gallery.length > 0,
+      content: languagesWritten > 0,
+    };
+
+    return SECTIONS.map((section) => {
+      const open = count(section.id);
+      return {
+        ...section,
+        count: open,
+        summary: summaries[section.id],
+        // Amber for unfinished, green for done, grey for an optional panel
+        // nobody has touched — the gallery is allowed to be empty.
+        tone: (open > 0
+          ? "amber"
+          : filled[section.id]
+            ? "positive"
+            : "neutral") as Tone,
+      };
+    });
+  }, [problems, parsed, activeLocale]);
+
+  /**
+   * Open a panel and put it at the top of the screen.
+   *
+   * The scroll waits a frame: a shut panel has no height, so measuring it
+   * before React has painted the expansion lands the page short of it.
+   */
+  const jumpTo = (id: SectionId) => {
+    setOpenSections((current) => ({ ...current, [id]: true }));
+    requestAnimationFrame(() => {
+      document
+        .getElementById(`section-${id}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
+
+  /** Keyed rather than positional: a panel reads its own state by name. */
+  const sectionById = useMemo(
+    () =>
+      Object.fromEntries(
+        sectionState.map((section) => [section.id, section]),
+      ) as Record<SectionId, (typeof sectionState)[number]>,
+    [sectionState],
+  );
+
+  const allOpen = SECTIONS.every((section) => openSections[section.id]);
 
   const patch = (fields: Partial<ProjectDoc>) =>
     edit((current) => ({ ...current, doc: { ...current.doc, ...fields } }));
@@ -381,7 +542,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
   const ready = problems.length === 0;
 
   return (
-    <form onSubmit={onSubmit} className="flex max-w-3xl flex-col gap-4">
+    <form onSubmit={onSubmit} className="flex max-w-3xl flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
         <div className="flex min-w-0 items-center gap-2">
           <BackLink />
@@ -444,14 +605,30 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           {checklistOpen && (
             <>
               <ul className="mt-1.5 flex flex-col gap-0.5">
-                {problems.map((problem) => (
-                  <li
-                    key={`${problem.field}-${problem.message}`}
-                    className="text-[0.76rem] leading-relaxed text-petrol/65"
-                  >
-                    · {problem.message}
-                  </li>
-                ))}
+                {problems.map((problem) => {
+                  const section = SECTION_OF_FIELD.get(problem.field);
+                  return (
+                    <li
+                      key={`${problem.field}-${problem.message}`}
+                      className="text-[0.76rem] leading-relaxed text-petrol/65"
+                    >
+                      {/* Every line is a way to the field it is about. A list
+                          of thirteen things to fix, on a form six panels
+                          tall, is otherwise thirteen things to go and find. */}
+                      {section ? (
+                        <button
+                          type="button"
+                          onClick={() => jumpTo(section)}
+                          className="text-left underline-offset-2 transition-colors hover:text-brand-700 hover:underline"
+                        >
+                          · {problem.message}
+                        </button>
+                      ) : (
+                        <>· {problem.message}</>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
               <p className="mt-2 border-t border-rule pt-2 text-[0.72rem] leading-relaxed text-petrol/55">
                 {ui.checklistNote}
@@ -461,8 +638,60 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
         </div>
       )}
 
+      {/*
+       * The strip that makes six panels navigable.
+       *
+       * Sticky under the panel header, one chip per section with the dot that
+       * says whether it is finished. It is the answer to a form you cannot
+       * move around in: the alternative was scrolling past everything you had
+       * already written to reach the thing you had not.
+       */}
+      <nav
+        aria-label={ui.sectionsNav}
+        className="sticky top-12 z-30 flex flex-wrap items-center gap-1 rounded-lg border border-rule bg-surface/95 px-2 py-1.5 backdrop-blur-sm"
+      >
+        {sectionState.map((section) => (
+          <button
+            key={section.id}
+            type="button"
+            onClick={() => jumpTo(section.id)}
+            title={
+              section.count > 0
+                ? `${section.title} · ${ui.checklistCount(section.count)}`
+                : section.title
+            }
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[0.74rem] font-medium transition-colors",
+              openSections[section.id]
+                ? "bg-brand-600/10 text-brand-700"
+                : "text-petrol/60 hover:bg-surface-2 hover:text-petrol",
+            )}
+          >
+            <span
+              className={cn("size-1.5 shrink-0 rounded-full", DOTS[section.tone])}
+            />
+            {section.title}
+          </button>
+        ))}
+
+        <button
+          type="button"
+          onClick={() => setOpenSections(allSections(!allOpen))}
+          className="ml-auto rounded-md px-2 py-1 text-[0.72rem] text-petrol/55 transition-colors hover:bg-surface-2 hover:text-petrol"
+        >
+          {allOpen ? ui.collapseAll : ui.expandAll}
+        </button>
+      </nav>
+
       {/* ---------------------------- identity ---------------------------- */}
       <SectionCard
+        id="section-identity"
+        open={openSections.identity}
+        onToggle={() =>
+          setOpenSections((c) => ({ ...c, identity: !c.identity }))
+        }
+        status={sectionById.identity.tone}
+        summary={sectionById.identity.summary}
         icon={<Fingerprint className="size-3.5" />}
         title={ui.projectIdentity}
         // The location is written one language at a time, so the switcher has
@@ -567,6 +796,11 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
 
       {/* ----------------------------- facts ------------------------------ */}
       <SectionCard
+        id="section-facts"
+        open={openSections.facts}
+        onToggle={() => setOpenSections((c) => ({ ...c, facts: !c.facts }))}
+        status={sectionById.facts.tone}
+        summary={sectionById.facts.summary}
         icon={<Building2 className="size-3.5" />}
         title={ui.projectFacts}
       >
@@ -670,6 +904,11 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
 
       {/* ----------------------------- plans ------------------------------ */}
       <SectionCard
+        id="section-plans"
+        open={openSections.plans}
+        onToggle={() => setOpenSections((c) => ({ ...c, plans: !c.plans }))}
+        status={sectionById.plans.tone}
+        summary={sectionById.plans.summary}
         icon={<LayoutGrid className="size-3.5" />}
         title={ui.projectPlansHeading}
         // What this panel is for, said where somebody who has never sold a
@@ -701,6 +940,13 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
 
       {/* --------------------------- amenities ---------------------------- */}
       <SectionCard
+        id="section-amenities"
+        open={openSections.amenities}
+        onToggle={() =>
+          setOpenSections((c) => ({ ...c, amenities: !c.amenities }))
+        }
+        status={sectionById.amenities.tone}
+        summary={sectionById.amenities.summary}
         icon={<Sparkles className="size-3.5" />}
         title={ui.projectAmenities}
       >
@@ -723,6 +969,11 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
 
       {/* ---------------------------- gallery ----------------------------- */}
       <SectionCard
+        id="section-gallery"
+        open={openSections.gallery}
+        onToggle={() => setOpenSections((c) => ({ ...c, gallery: !c.gallery }))}
+        status={sectionById.gallery.tone}
+        summary={sectionById.gallery.summary}
         icon={<ImageIcon className="size-3.5" />}
         title={ui.projectGallery}
       >
@@ -746,6 +997,11 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
 
       {/* ---------------------------- content ----------------------------- */}
       <SectionCard
+        id="section-content"
+        open={openSections.content}
+        onToggle={() => setOpenSections((c) => ({ ...c, content: !c.content }))}
+        status={sectionById.content.tone}
+        summary={sectionById.content.summary}
         icon={<Languages className="size-3.5" />}
         title={ui.projectContent}
       >

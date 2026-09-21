@@ -2,9 +2,9 @@
 
 import { Info } from "lucide-react";
 import {
-  defaultLocale,
   locales,
   localeMeta,
+  sourceLocale,
   type Locale,
   type Localized,
 } from "@/lib/i18n";
@@ -25,13 +25,13 @@ import { localeEndonym, ui } from "./copy";
  * person actually does it — one language at a time, top to bottom. The
  * apartments panel above shares this same active language.
  *
- * Only Azerbaijani is required, and the strip says so twice: with the marker
- * on the AZ tab, and with the word "სავალდებულო" under it. The other four
+ * Only the source language is required, and the strip says so twice: with the
+ * marker on its tab, and with the word "სავალდებულო" under it. The other four
  * carry "არასავალდებულო" for the same reason — a broker looking at five
  * identical tabs has no way to know that four of them are optional, and the
  * cost of not knowing is a project that waits a month for translations it
- * never needed. The fallback chain (az -> tr -> en) renders the Azerbaijani
- * wherever a language is empty, so a project can go live written once.
+ * never needed. Every fallback chain ends in the source language, so a
+ * project can go live written once and translated afterwards.
  */
 
 type FieldSpec = {
@@ -112,7 +112,7 @@ export function LocalizedEditor({
           ).length;
           const complete = filled === LOCALIZED_FIELDS.length;
           const isActive = locale === active;
-          const isRequired = locale === defaultLocale;
+          const isRequired = locale === sourceLocale;
 
           return (
             <button
@@ -194,12 +194,12 @@ export function LocalizedEditor({
       <div className="mt-4 flex flex-col gap-3">
         {FIELDS.map((field) => {
           const value = (doc[field.key] as Localized)[active];
-          const missingRequired = active === defaultLocale && !value;
+          const missingRequired = active === sourceLocale && !value;
 
           return (
             <label key={field.key} className="block">
               <FieldLabel
-                required={active === defaultLocale}
+                required={active === sourceLocale}
                 aside={
                   <span className="text-[0.68rem] tracking-[0.06em] text-petrol/45">
                     {localeMeta[active].label}

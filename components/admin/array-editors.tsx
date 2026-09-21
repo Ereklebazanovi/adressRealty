@@ -13,7 +13,6 @@ import { cn, formatAmount } from "@/lib/utils";
 import { Field } from "./field";
 import { ImageUpload } from "./image-upload";
 import { ChipToggles, RowRemove, SelectField, type Choice } from "./controls";
-import { Callout } from "./ui";
 import { TranslateButton } from "./translate-button";
 import { imageKindLabel, planBadgeLabel, ui } from "./copy";
 
@@ -145,9 +144,13 @@ export function PlansEditor({
 
   return (
     <div>
-      <Callout icon={<Info className="size-3.5 text-brand-600" />}>
+      {/* A plain line rather than a boxed callout: the panel header already
+          carries one explanation, and two tinted blocks stacked before the
+          first field is how a form starts reading as documentation. */}
+      <p className="flex items-start gap-1.5 text-[0.72rem] leading-snug text-petrol/55">
+        <Info className="mt-px size-3.5 shrink-0 text-petrol/35" />
         {ui.planLocaleNote}
-      </Callout>
+      </p>
 
       {/* The names are the only localized thing in this panel, so this fills
           exactly them — and only once there is a row to fill. */}

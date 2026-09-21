@@ -3,9 +3,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { MapPin } from "lucide-react";
 import {
-  defaultLocale,
   locales,
   localeMeta,
+  sourceLocale,
   type Locale,
   type Localized,
 } from "@/lib/i18n";
@@ -30,12 +30,11 @@ import { ui } from "./copy";
  * where a broker typing from memory would otherwise drift.
  *
  * One language at a time, and it is the form's language rather than a fixed
- * one. It used to be hard-wired to Azerbaijani, which is what the site
- * requires - but a Georgian broker opening a blank form was asked to write
- * Azerbaijani before anything else on the screen made sense, with no
- * explanation of why. The requirement has not moved; where you start has.
- * The counter beside the label says how many of the five are written, and
- * the texts panel below is where the rest get filled in.
+ * one. It used to be hard-wired to Azerbaijani — which the editor also used
+ * to require, so a Georgian broker opening a blank form was asked to write
+ * Azerbaijani at the very first field, with no explanation of why. Georgian
+ * is the required language now and the form opens in it; the other four are
+ * drafted by the translate button in the texts panel.
  */
 export function LocationField({
   value,
@@ -101,7 +100,7 @@ export function LocationField({
         // The marker belongs to the language that cannot be left empty, not to
         // the box: standing in the Georgian slot, a red asterisk would be
         // claiming something the editor does not actually require.
-        required={locale === defaultLocale}
+        required={locale === sourceLocale}
         // Which slot is being typed into, and how many of the five are written
         // - both without opening the texts panel to find out. A pick from the
         // list below makes this 5/5 in one action.

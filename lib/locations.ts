@@ -72,16 +72,25 @@ export function slugifyLocation(value: string): string {
 }
 
 /**
- * The order the key is derived in.
+ * The order the key is derived in — the source language first.
  *
- * Latin scripts first, and Azerbaijani among them, because it is the one
- * language the editor requires of every translatable field — so in practice
- * the key comes from a name a person wrote, not from a transliteration. The
- * other two are the fallback for a project written in Georgian or Russian
- * alone, which the editor allows to be saved even though it cannot be
- * published.
+ * This used to lead with the Latin spellings, on the reasoning that the key
+ * should come from a name a person wrote rather than from a transliteration.
+ * That reasoning inverted when Georgian became the language the editor
+ * requires: `ka` is now the one a person always writes, and the Latin
+ * spellings are the ones a machine may have drafted.
+ *
+ * Which matters because this key is a *stable identity* — it is the
+ * `?location=` in an advertisement's URL. Deriving it from `en` meant that
+ * saving a project in Georgian gave it one key, and pressing translate gave
+ * it another the moment the English name came back worded differently
+ * ("ძველი თბილისი" -> "Old Tbilisi" is a different key from `dzveli-tbilisi`).
+ * Taken from `ka`, it is fixed at the first save and nothing later moves it.
+ *
+ * The transliteration converges for ordinary place names, so the six repo
+ * projects key identically either way — checked before the order changed.
  */
-const KEY_ORDER = ["en", "az", "tr", "ru", "ka"] as const;
+const KEY_ORDER = ["ka", "en", "az", "tr", "ru"] as const;
 
 /**
  * The stable identity of a location.

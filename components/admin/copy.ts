@@ -289,6 +289,9 @@ export const ui = {
   checklistNote:
     "შენახვა ახლაც შეგიძლიათ - ნახევრად დაწყებული პროექტიც ინახება. ეს სია მხოლოდ იმას ეხება, როდის გამოჩნდება პროექტი საიტზე.",
   checklistShow: "ნახვა",
+  sectionsNav: "ფორმის სექციები",
+  expandAll: "ყველას გახსნა",
+  collapseAll: "ყველას დაკეცვა",
   checklistHide: "დამალვა",
   /** The collapsed line on a form nobody has typed into yet. */
   checklistCount: (n: number) => `${n} ველი შესავსებია გამოსაქვეყნებლად`,
@@ -328,7 +331,7 @@ export const ui = {
   localeOptional: "არასავალდებულო",
   /** What actually happens to an empty language, said once and plainly. */
   localeFallbackNote:
-    "სავალდებულოა მხოლოდ აზერბაიჯანული (AZ). დანარჩენი ოთხი არასავალდებულოა: ცარიელი ველი საიტზე AZ-ით შეივსება (AZ → TR → EN).",
+    "სავალდებულოა მხოლოდ ქართული (KA). დანარჩენი ოთხი არასავალდებულოა და ივსება ავტომატური თარგმანით. ცარიელი ველი საიტზე ქართულით შეივსება (KA → EN → AZ).",
 } as const;
 
 /* ------------------------------- statuses -------------------------------- */

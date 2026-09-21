@@ -14,7 +14,7 @@ import {
   type ProjectStatus,
   type UnitPlan,
 } from "./data";
-import { locales, type Localized } from "./i18n";
+import { locales, localeMeta, sourceLocale, type Localized } from "./i18n";
 
 /**
  * Projects as they are stored in Firestore.
@@ -377,6 +377,9 @@ export function isValidSlug(value: string) {
 /** A field that must be filled, and the message shown when it is not. */
 export type ProjectProblem = { field: string; message: string };
 
+/** "KA" — read off the locale table so a message cannot name the wrong one. */
+const SOURCE_LABEL = localeMeta[sourceLocale].label;
+
 /**
  * What still stands between this draft and a page a visitor could read.
  *
@@ -385,10 +388,11 @@ export type ProjectProblem = { field: string; message: string };
  * This decides whether the work is finished, and it is what the editor shows
  * and what gates publishing.
  *
- * Only Azerbaijani is required of the four translatable fields: the locale
- * fallback chain (az -> tr -> en) means a missing Russian district renders
- * the Azerbaijani rather than an empty node, so demanding all five would stop
- * a project going live over a translation nobody has written yet.
+ * Only the source language is required of the translatable fields. The
+ * fallback chain ends in it, so a missing Russian district renders the
+ * Georgian rather than an empty node, and demanding all five would stop a
+ * project going live over a translation nobody has written yet — which the
+ * panel's translate button now drafts in one press anyway.
  */
 export function projectProblems(doc: ProjectDoc): ProjectProblem[] {
   const problems: ProjectProblem[] = [];
@@ -405,17 +409,17 @@ export function projectProblems(doc: ProjectDoc): ProjectProblem[] {
   if (doc.plans.length === 0) {
     need("plans", "სულ მცირე ერთი ბინა სავალდებულოა.");
   }
-  // A nameless apartment renders as an empty card. Azerbaijani only, for the
-  // same reason as the fields below: the fallback chain covers the rest.
-  if (doc.plans.some((plan) => !plan.name.az)) {
-    need("plans", "თითოეულ ბინას სახელი სჭირდება (AZ).");
+  // A nameless apartment renders as an empty card. The source language only,
+  // for the same reason as the fields below: the chain covers the rest.
+  if (doc.plans.some((plan) => !plan.name[sourceLocale])) {
+    need("plans", `თითოეულ ბინას სახელი სჭირდება (${SOURCE_LABEL}).`);
   }
   if (doc.amenities.length === 0) {
     need("amenities", "სულ მცირე ერთი ინფრასტრუქტურის პუნქტი სავალდებულოა.");
   }
   for (const field of LOCALIZED_FIELDS) {
-    if (!doc[field].az) {
-      need(field, `${LOCALIZED_FIELD_LABELS[field]} (AZ) შესავსებია.`);
+    if (!doc[field][sourceLocale]) {
+      need(field, `${LOCALIZED_FIELD_LABELS[field]} (${SOURCE_LABEL}) შესავსებია.`);
     }
   }
 

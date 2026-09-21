@@ -11,8 +11,31 @@ export const locales = ["az", "tr", "en", "ka", "ru"] as const;
 
 export type Locale = (typeof locales)[number];
 
-/** Azerbaijani investors are the primary audience, so they land on `az`. */
+/**
+ * Where a visitor with no locale in the URL is sent, and the `x-default`
+ * hreflang.
+ *
+ * Azerbaijani investors are the primary audience, so they land on `az`. This
+ * is a fact about who is *reading* the site and it has not changed.
+ */
 export const defaultLocale: Locale = "az";
+
+/**
+ * The language the portfolio is *written* in.
+ *
+ * A separate constant from `defaultLocale`, because the two answer different
+ * questions and the answers are no longer the same. The audience is
+ * Azerbaijani; the person filling in the panel is a Georgian broker in a
+ * Georgian office. Requiring Azerbaijani of them was requiring the one
+ * language they were least able to write, at the very first field on the
+ * form.
+ *
+ * So: `ka` is what the editor requires of every translatable field, what the
+ * form opens in, and what `pick()` falls back to when everything else is
+ * empty — it is the one language a published project is guaranteed to carry.
+ * The other four are drafted by `/api/translate` and corrected by hand.
+ */
+export const sourceLocale: Locale = "ka";
 
 export const localeMeta: Record<
   Locale,
@@ -29,16 +52,32 @@ export const localeMeta: Record<
 export type Localized<T = string> = Record<Locale, T>;
 
 /**
- * Per-locale fallback order. Azerbaijani and Turkish are close enough that
- * each is a better stand-in for the other than English, so a gap never
- * renders as an empty node.
+ * Per-locale fallback order, most readable first.
+ *
+ * Two rules, and they pull in different directions. The first is that a gap
+ * should be filled with the language this particular reader is likeliest to
+ * cope with: Azerbaijani and Turkish are close enough to stand in for each
+ * other, and English stands in for anyone. The second is that the chain must
+ * end somewhere non-empty, and `sourceLocale` is the only language a
+ * published project is guaranteed to have.
+ *
+ * So `ka` closes every chain rather than opening it. Putting it first would
+ * make the guarantee simpler and the site worse: an Azerbaijani visitor
+ * hitting an untranslated field would be shown Mkhedruli, which is not a
+ * degraded reading experience but no reading experience at all. Turkish,
+ * then English, then Georgian is the order of how much of it they can
+ * actually use.
+ *
+ * In practice the tail is rarely reached now: the panel drafts all five
+ * languages in one press. This is the gap between saving and translating.
  */
 const fallbackChain: Record<Locale, readonly Locale[]> = {
-  az: ["az", "tr", "en"],
-  tr: ["tr", "az", "en"],
-  en: ["en", "az"],
-  ka: ["ka", "en"],
-  ru: ["ru", "en"],
+  az: ["az", "tr", "en", "ka"],
+  tr: ["tr", "az", "en", "ka"],
+  en: ["en", "ka"],
+  // The source language's own chain, as the panel's helper text describes it.
+  ka: ["ka", "en", "az"],
+  ru: ["ru", "en", "ka"],
 };
 
 function isEmpty(value: unknown) {
@@ -55,7 +94,9 @@ export function pick<T>(field: Localized<T>, locale: Locale): T {
     const value = field[candidate];
     if (!isEmpty(value)) return value;
   }
-  return field[defaultLocale];
+  // Every chain above already ends in `ka`, so this is reached only for a
+  // project with nothing written at all — which cannot be published.
+  return field[sourceLocale];
 }
 
 export function isLocale(value: string): value is Locale {

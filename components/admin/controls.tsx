@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { defaultLocale, locales, localeMeta, type Locale } from "@/lib/i18n";
+import { locales, localeMeta, sourceLocale, type Locale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { FieldHint, FieldLabel, FIELD_SHELL } from "./field";
 import { ui } from "./copy";
@@ -130,9 +130,9 @@ export function ChipToggles({
  * so a project is translated in one pass rather than in two switchers that
  * disagree.
  *
- * Azerbaijani carries the required marker here for the same reason it does on
- * a field: it is the only one of the five that cannot be left empty, and the
- * broker is choosing between them at exactly this control.
+ * The source language carries the required marker here for the same reason it
+ * does on a field: it is the only one of the five that cannot be left empty,
+ * and the broker is choosing between them at exactly this control.
  */
 export function LocaleSwitch({
   active,
@@ -156,7 +156,7 @@ export function LocaleSwitch({
     >
       {locales.map((locale) => {
         const isActive = locale === active;
-        const isRequired = locale === defaultLocale;
+        const isRequired = locale === sourceLocale;
         return (
           <button
             key={locale}
