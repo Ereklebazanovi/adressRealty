@@ -131,7 +131,28 @@ function rankOf(doc: ProjectDoc) {
  * wholly unfinished collection returns an empty showcase, because that is the
  * truth about the portfolio and the panel is where it gets fixed.
  */
-export async function readProjects(): Promise<Project[]> {
+export async function readProjects(
+  {
+    /**
+     * Skip the data cache and ask Firestore now.
+     *
+     * For callers where a stale answer is not merely late but wrong. The site
+     * can show an hour-old price: it is a catalogue, and the revalidate hook
+     * shortens that to seconds when a broker saves. `/admin/offers` cannot —
+     * it quotes a figure to a named client in writing, and it links them to a
+     * page that has to exist. A project pulled from the portfolio twenty
+     * minutes ago must not still be offerable.
+     *
+     * It also steps around a failure mode this codebase has already been
+     * bitten by: the fetch cache persists in `.next/cache` and is restored
+     * between deployments, so one empty response cached at the wrong moment
+     * outlives the deploy that recorded it. On the public site that shows up
+     * as a missing page; on this screen it would be an offer for a building
+     * the recipient cannot open.
+     */
+    fresh = false,
+  }: { fresh?: boolean } = {},
+): Promise<Project[]> {
   if (!isFirebaseConfigured) return repoFallback();
 
   const { projectId, apiKey } = firebaseConfig();
@@ -142,9 +163,12 @@ export async function readProjects(): Promise<Project[]> {
 
   let docs: ProjectDoc[];
   try {
-    const response = await fetch(url, {
-      next: { revalidate: REVALIDATE_SECONDS, tags: [PROJECTS_TAG] },
-    });
+    const response = await fetch(
+      url,
+      fresh
+        ? { cache: "no-store" }
+        : { next: { revalidate: REVALIDATE_SECONDS, tags: [PROJECTS_TAG] } },
+    );
     if (!response.ok) return repoFallback();
 
     const body = (await response.json()) as { documents?: unknown };
@@ -219,10 +243,11 @@ export async function readProjects(): Promise<Project[]> {
     .map(toProject);
 }
 
-/** One project by slug, or `null`. */
+/** One project by slug, or `null`. `fresh` carries through — see `readProjects`. */
 export async function readProjectBySlug(
   slug: string,
+  options?: { fresh?: boolean },
 ): Promise<Project | null> {
-  const all = await readProjects();
+  const all = await readProjects(options);
   return all.find((project) => project.slug === slug) ?? null;
 }

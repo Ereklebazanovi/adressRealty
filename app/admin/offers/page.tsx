@@ -25,8 +25,12 @@ export const dynamic = "force-dynamic";
 export default async function AdminOffersPage() {
   // Neither is worth failing the screen over: an offer can be composed without
   // a phone number in the signature, and `readProjects` already falls back.
+  //
+  // `fresh` because this screen quotes a price to a named client and links
+  // them to a page that must exist. An hour-old catalogue is fine on the site
+  // and is not fine here — see the option's own note.
   const [projects, settings] = await Promise.all([
-    readProjects(),
+    readProjects({ fresh: true }),
     readSiteSettings().catch(() => null),
   ]);
 

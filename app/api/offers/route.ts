@@ -106,7 +106,16 @@ export async function POST(request: Request) {
   const note =
     typeof body.note === "string" ? body.note.trim().slice(0, NOTE_LIMIT) : "";
 
-  const project = await readProjectBySlug(slug);
+  /*
+   * Read fresh, not from the cache the site renders off.
+   *
+   * This is the last point at which the agency can decline to put a price in
+   * writing, so it should be looking at what is true now rather than at what
+   * was true up to an hour ago. It also means a project withdrawn from the
+   * portfolio stops being sendable immediately, rather than at the next
+   * revalidation — the recipient would otherwise get a link to a 404.
+   */
+  const project = await readProjectBySlug(slug, { fresh: true });
   if (!project) {
     return json({ ok: false, error: "No such project." }, 404);
   }
