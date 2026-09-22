@@ -30,6 +30,17 @@ export type OutgoingEmail = {
   /** RFC 5322: `Address Realty <info@adressrealty.com>` or a bare address. */
   from: string;
   to: string[];
+  /**
+   * Where a reply should land, when that is not the `from` address.
+   *
+   * This exists because `info@adressrealty.com` is a From line and not yet a
+   * mailbox: the domain publishes no MX record, so a client who hits Reply on
+   * a message sent from it is writing into nowhere. An offer sent by a broker
+   * therefore carries that broker's own address here, which is both a working
+   * inbox and the right destination — the reply reaches the person who made
+   * the offer rather than a shared tray.
+   */
+  replyTo?: string;
   subject: string;
   html: string;
   /**
@@ -67,7 +78,23 @@ export async function sendEmail(email: OutgoingEmail): Promise<string> {
       authorization: `Bearer ${key}`,
       "content-type": "application/json",
     },
-    body: JSON.stringify(email),
+    /*
+     * Built key by key rather than serialising `email` as it stands.
+     *
+     * The REST API spells this field `reply_to`; only the SDK accepts the
+     * camelCase form and converts it. Passing the object through untouched
+     * would send `replyTo`, which Resend does not recognise and does not
+     * complain about — the message would go out with no Reply-To at all and
+     * nothing anywhere would say so.
+     */
+    body: JSON.stringify({
+      from: email.from,
+      to: email.to,
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
+      ...(email.replyTo ? { reply_to: email.replyTo } : {}),
+    }),
     signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     cache: "no-store",
   });

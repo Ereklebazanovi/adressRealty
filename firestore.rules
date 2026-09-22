@@ -7,7 +7,7 @@ rules_version = '2';
  * Re-publish after editing this file, from the console (Firestore -> Rules ->
  * paste -> Publish) or with `firebase deploy --only firestore:rules`.
  *
- * PENDING PUBLISH — AND NOW BLOCKING. Four changes are waiting here.
+ * PENDING PUBLISH — AND NOW BLOCKING. Five changes are waiting here.
  *
  * 1. `location`. Projects no longer carry a `city` key from a two-member
  *    union; they carry a five-language `location` a broker writes. The
@@ -30,7 +30,15 @@ rules_version = '2';
  *    site back on the repo defaults. Without it that one button fails; the
  *    rest of the reset screen works on the published ruleset.
  *
- * Leads already flowing are unaffected by any of the four, so publishing is
+ * 5. `offers`, the log of direct offers a broker emails to a client from
+ *    /admin/offers. A collection absent from the published ruleset falls
+ *    through to the closing deny-all, so **every send will be recorded
+ *    nowhere until this is published.** The email itself still goes out —
+ *    `/api/offers` treats the log as a side note and never fails a delivered
+ *    message over it — so the symptom is a silently empty history rather than
+ *    a broken button, which is the worse of the two to notice.
+ *
+ * Leads already flowing are unaffected by any of the five, so publishing is
  * safe: Firestore -> Rules -> paste -> Publish, or
  * `firebase deploy --only firestore:rules`.
  *
@@ -155,6 +163,53 @@ service cloud.firestore {
                     && request.resource.data.status in
                          ['new', 'contacted', 'meeting', 'won', 'lost']
                     && request.resource.data.statusChangedAt == request.time;
+    }
+
+    /**
+     * Direct offers, one row per email a broker actually sent.
+     *
+     * Written by `/api/offers` over REST with the broker's own ID token, so
+     * this is the rule that authorises it — the route handler proves who is
+     * asking and then lets these rules decide, rather than asserting the
+     * grant itself.
+     *
+     * Never public, in either direction. A lead is created anonymously
+     * because a visitor has to be able to raise one; an offer is created by a
+     * signed-in broker and read by the office, so there is no reason for an
+     * unauthenticated request to touch it at all.
+     *
+     * `sentAt` is checked as a timestamp rather than against `request.time`,
+     * unlike `leads.createdAt`. A plain REST create cannot carry the
+     * `serverTimestamp()` sentinel that equality would require, and the
+     * weaker check costs less here: the writer is a verified broker, not an
+     * anonymous visitor who could backdate a row.
+     */
+    match /offers/{offerId} {
+      allow create: if isAdmin()
+                    && request.resource.data.keys().hasOnly([
+                         'to', 'projectSlug', 'projectName', 'locale',
+                         'planName', 'hasNote', 'sentBy', 'sentByEmail',
+                         'messageId', 'sentAt'
+                       ])
+                    // The sender is the caller. A broker cannot file a send
+                    // under somebody else's name.
+                    && request.resource.data.sentBy == request.auth.uid
+                    && isShortString(request.resource.data.to, 254)
+                    && isShortString(request.resource.data.projectSlug, 200)
+                    && request.resource.data.locale in ['az', 'tr', 'en', 'ka', 'ru']
+                    && request.resource.data.sentAt is timestamp;
+
+      allow read, delete: if isAdmin();
+
+      /*
+       * No update, at all.
+       *
+       * This is a record of something that has already left the building. A
+       * row that could be edited afterwards would answer "what did we quote
+       * this client?" with whatever somebody most recently wished it said,
+       * which is the one question it exists to answer honestly.
+       */
+      allow update: if false;
     }
 
     /**

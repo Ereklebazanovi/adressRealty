@@ -140,6 +140,46 @@ export const ui = {
     "ლარის კურსი და საკონტაქტო მონაცემები დაუბრუნდება repo-ს ნაგულისხმევ მნიშვნელობებს.",
   resetLink: "ტესტური მონაცემების წაშლა",
 
+  /* ------------------------------- offers -------------------------------- */
+
+  offers: "შეთავაზება",
+  offersLead:
+    "ერთი პროექტი, ერთი კლიენტი. წერილს სისტემა თავად აწყობს პორტფელიდან, თქვენ მხოლოდ ადრესატს, ენას და ბინას ირჩევთ.",
+  offerTo: "კლიენტის ელ. ფოსტა",
+  offerToHint: "ერთი მისამართი. პასუხი პირდაპირ თქვენს ფოსტაზე მოვა.",
+  offerProject: "პროექტი",
+  offerLocale: "წერილის ენა",
+  offerLocaleHint: "აირჩიეთ ის ენა, რომელზეც კლიენტი დაგიკავშირდათ.",
+  offerPlan: "ბინა",
+  offerPlanAny: "მთლიანი პროექტი (კონკრეტული ბინის გარეშე)",
+  offerPlanHint:
+    "თუ ბინას აირჩევთ, წერილში მისი ფართი და ფასი ჩაჯდება პროექტის მინიმუმის ნაცვლად.",
+  offerNote: "პირადი მიმართვა",
+  offerNoteHint:
+    "არასავალდებულო. იწერება ფაქტებს ზემოთ. თუ ცარიელია, სტანდარტული ტექსტი ჩაჯდება.",
+  offerNotePlaceholder: "როგორც შევთანხმდით, გიგზავნით...",
+  offerPreview: "წერილის გადახედვა",
+  offerPreviewNote: "კლიენტი ზუსტად ამას მიიღებს.",
+  offerSend: "შეთავაზების გაგზავნა",
+  offerSending: "იგზავნება…",
+  offerSent: "გაიგზავნა",
+  offerSentBody: "წერილი წარმატებით გაიგზავნა მისამართზე",
+  offerAnother: "ახალი შეთავაზება",
+  offerNoProjects:
+    "პორტფელი ცარიელია. ჯერ პროექტი დაამატეთ, მერე შეთავაზების გაგზავნა იქნება შესაძლებელი.",
+  offerBadEmail: "მისამართი არასწორია.",
+  offerNeedProject: "აირჩიეთ პროექტი.",
+  offerFailed: "გაგზავნა ვერ მოხერხდა. სცადეთ ხელახლა.",
+  offerNoAccess: "ამ მოქმედების უფლება არ გაქვთ. გამოდით და ხელახლა შედით.",
+  /**
+   * Shown under the send button rather than in a callout.
+   *
+   * A broker needs to know the reply comes to them personally, because it
+   * changes what they write: an offer signed by a person who will answer it
+   * reads differently from one sent by an office tray nobody watches.
+   */
+  offerReplyNote: "პასუხი მოვა იმ მისამართზე, რომლითაც პანელში ხართ შესული.",
+
   /* ------------------------------ projects ------------------------------- */
 
   projects: "პროექტები",

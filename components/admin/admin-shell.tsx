@@ -3,7 +3,7 @@
 import { type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, Inbox, LogOut, Settings2 } from "lucide-react";
+import { Building2, Inbox, LogOut, Mail, Settings2 } from "lucide-react";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { cn } from "@/lib/utils";
@@ -15,12 +15,17 @@ import { RefreshSiteButton } from "./refresh-button";
 /**
  * Every page in the panel, in the order a broker's day runs through them.
  *
- * Each carries a glyph as well as a word: the three labels are Georgian nouns
- * of similar length and colour, and at this size the icon is what the eye
+ * Each carries a glyph as well as a word: the labels are Georgian nouns of
+ * similar length and colour, and at this size the icon is what the eye
  * actually lands on.
+ *
+ * Offers sits directly after leads because that is the sequence: a lead
+ * arrives, somebody rings it, and the follow-up is written from the next tab
+ * along.
  */
 const PAGES = [
   { href: "/admin", label: ui.leads, icon: Inbox, exact: true },
+  { href: "/admin/offers", label: ui.offers, icon: Mail, exact: false },
   { href: "/admin/projects", label: ui.projects, icon: Building2, exact: false },
   { href: "/admin/settings", label: ui.settings, icon: Settings2, exact: false },
 ] as const;

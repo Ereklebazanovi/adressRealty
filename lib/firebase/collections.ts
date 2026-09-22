@@ -12,6 +12,11 @@ export const COLLECTIONS = {
   leads: "leads",
   /** Singleton documents — exchange rate, contact numbers, feature flags. */
   settings: "settings",
+  /**
+   * Direct offers a broker emailed to a client, written by `/api/offers`.
+   * Append-only, and readable only from the panel.
+   */
+  offers: "offers",
 } as const;
 
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];

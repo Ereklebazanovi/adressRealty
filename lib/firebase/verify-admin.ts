@@ -23,7 +23,24 @@ import { firebaseConfig } from "./config";
 const TIMEOUT_MS = 6_000;
 
 export type AdminCheck =
-  | { ok: true; uid: string }
+  | {
+      ok: true;
+      uid: string;
+      /**
+       * The broker's own sign-in address and display name, both straight off
+       * the identity lookup that step 1 already performs.
+       *
+       * Read rather than discarded because `/api/offers` signs an offer with
+       * the broker's name and points `Reply-To` at their inbox — and the only
+       * trustworthy source for both is the token, not the request body. A
+       * client that could name its own sender could send as anyone.
+       *
+       * `displayName` is frequently empty: an account created from the
+       * Firebase console has an address and nothing else. Callers fall back.
+       */
+      email: string | null;
+      displayName: string | null;
+    }
   | { ok: false; status: 401 | 403; error: string };
 
 async function fetchWithTimeout(url: string, init: RequestInit = {}) {
@@ -68,8 +85,11 @@ export async function verifyAdmin(request: Request): Promise<AdminCheck> {
     return { ok: false, status: 401, error: "Invalid token." };
   }
 
-  const body = (await lookup.json()) as { users?: { localId?: string }[] };
-  const uid = body.users?.[0]?.localId;
+  const body = (await lookup.json()) as {
+    users?: { localId?: string; email?: string; displayName?: string }[];
+  };
+  const account = body.users?.[0];
+  const uid = account?.localId;
   if (typeof uid !== "string" || !uid) {
     return { ok: false, status: 401, error: "Invalid token." };
   }
@@ -83,5 +103,10 @@ export async function verifyAdmin(request: Request): Promise<AdminCheck> {
     return { ok: false, status: 403, error: "Not an admin." };
   }
 
-  return { ok: true, uid };
+  return {
+    ok: true,
+    uid,
+    email: account.email?.trim() || null,
+    displayName: account.displayName?.trim() || null,
+  };
 }
