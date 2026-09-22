@@ -560,6 +560,80 @@ export function EmptyState({
   );
 }
 
+/* ---------------------------------- steps --------------------------------- */
+
+/**
+ * A numbered step, for a screen that is a sequence rather than a form.
+ *
+ * The offer screen earned this. It had two identical segmented bars stacked
+ * on top of each other, a card of fields under them and the send button
+ * somewhere below that - four controls that look equally important and no
+ * statement anywhere about which to touch first. A broker's report was that
+ * they could not tell what the screen wanted.
+ *
+ * Numbers fix that and are honest here: this genuinely is an order. Choose
+ * who, choose what, read it, send it - and the reading has to come before the
+ * sending, which is why step three is the preview and the button lives under
+ * it rather than beside the fields.
+ */
+export function Step({
+  n,
+  title,
+  hint,
+  children,
+  className,
+}: {
+  n: number;
+  title: string;
+  hint?: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={cn("flex flex-col", className)}>
+      <div className="flex items-baseline gap-2.5">
+        <span className="inline-flex size-5 shrink-0 translate-y-0.5 items-center justify-center rounded-full bg-brand-600/12 text-[0.68rem] font-semibold text-brand-700 tabular-nums">
+          {n}
+        </span>
+        <h2 className="text-[0.92rem] font-semibold text-petrol">{title}</h2>
+      </div>
+      {hint && (
+        <p className="mt-1 ml-7.5 text-[0.75rem] leading-relaxed text-petrol/70">
+          {hint}
+        </p>
+      )}
+      <div className="mt-2.5 flex flex-col gap-3">{children}</div>
+    </section>
+  );
+}
+
+/**
+ * A labelled row of mutually exclusive choices.
+ *
+ * The label is the fix: two unlabelled segmented bars in a column are two
+ * identical objects, and a broker has to press one to find out what it does.
+ * "Channel" over the first and "Addressee" over the second turns them into
+ * two questions with answers.
+ */
+export function ChoiceRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-[0.72rem] font-medium text-petrol/80">
+        {label}
+      </span>
+      <div className="flex gap-1 rounded-lg border border-rule bg-surface p-1">
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /* ------------------------------- segmented -------------------------------- */
 
 /**

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, ExternalLink } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { dict } from "@/lib/dictionary";
 import { setLeadStatus, type LeadRow } from "@/lib/firebase/leads-admin";
@@ -10,6 +10,7 @@ import { LEAD_STATUSES, type LeadStatus } from "@/lib/leads";
 import { cn, formatAmount } from "@/lib/utils";
 import {
   Badge,
+  buttonClass,
   Callout,
   Chip,
   DOTS,
@@ -51,34 +52,45 @@ type View = "requests" | "activity";
  * see.
  *
  * Shown in one table they read as one kind of thing, and the twenty rows that
- * cannot be acted on bury the two that must be. So the subscription stays
- * single - the counts are free and there is no second query - and the split
- * happens here, in memory, with a control that names both halves.
+ * cannot be acted on bury the two that must be. So each half is its own
+ * subscription with its own limit - see `useLeads` for why that has to happen
+ * in the query rather than here - and a control names both.
  *
  * Which also answers the question the old table could not: a status dropdown
  * on a WhatsApp click-through invited a broker to mark "contacted" something
  * they had no way of contacting.
  */
 export function LeadsTable() {
-  const { rows, loading, error } = useLeads();
+  const { requests, activity, loading, error, indexUrl } = useLeads();
   const [view, setView] = useState<View>("requests");
 
-  /*
-   * By channel, not by placement. Both site forms post as `form` - the
-   * contact form and the tour booking - so this needs no edit the next time a
-   * form is added, and a new click-through channel lands in activity by
-   * default, which is the safe side to be wrong on.
-   */
-  const { requests, activity } = useMemo(() => {
-    const requests: LeadRow[] = [];
-    const activity: LeadRow[] = [];
-    for (const row of rows) {
-      (row.channel === "form" ? requests : activity).push(row);
-    }
-    return { requests, activity };
-  }, [rows]);
-
-  if (error) return <EmptyState text={error} />;
+  if (error) {
+    return (
+      <EmptyState
+        text={error}
+        action={
+          indexUrl && (
+            /*
+             * The one-click fix, handed over rather than described. Firestore
+             * returns this link already carrying the project, the collection
+             * and the exact fields; pressing it and pressing Create is the
+             * whole remedy, and nobody should have to be told where in the
+             * console to look for it.
+             */
+            <a
+              href={indexUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonClass("primary")}
+            >
+              <ExternalLink className="size-3.5" />
+              {ui.createIndex}
+            </a>
+          )
+        }
+      />
+    );
+  }
 
   return (
     <div className="flex flex-col gap-3">
@@ -153,9 +165,9 @@ function RequestsTable({ rows }: { rows: LeadRow[] }) {
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
   const [writeError, setWriteError] = useState<string | null>(null);
 
-  // One subscription holds the whole pipeline, so the counts are free and the
-  // filter costs nothing — no second query, no composite index. See
-  // `watchLeads` for where that tradeoff is set.
+  // The status filter stays in memory: one index per status would be five
+  // more to deploy, this half already fits in one subscription, and counting
+  // over what is already here is what makes the per-status numbers free.
   const counts = useMemo(() => {
     const tally = new Map<LeadStatus, number>();
     for (const row of rows) {

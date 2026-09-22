@@ -9,6 +9,7 @@ import {
   query,
   serverTimestamp,
   updateDoc,
+  where,
   writeBatch,
   type DocumentData,
   type QueryDocumentSnapshot,
@@ -60,14 +61,13 @@ export type LeadRow = {
 };
 
 /**
- * How many leads the table holds.
+ * How many leads each half of the table holds.
  *
- * The query is a single `orderBy(createdAt desc)` and the status filter is
- * applied in memory. That is deliberate: filtering in the query would need a
- * composite index per status, and at a boutique agency's volume the whole
- * pipeline fits in one subscription anyway — which also makes the per-status
- * counts free. When the collection outgrows this, the move is a composite
- * index on (status, createdAt) plus a `where` clause, not a bigger limit.
+ * Per half, not in total — see `watchLeads`. The status filter is still
+ * applied in memory, and that part remains deliberate: filtering it in the
+ * query would need an index per status, and one side's whole pipeline fits in
+ * one subscription at this agency's volume, which is also what makes the
+ * per-status counts free.
  */
 const PAGE = 250;
 
@@ -146,17 +146,44 @@ export function leadRowFromDoc(
 }
 
 /**
- * Subscribe to the pipeline, newest first. Returns the unsubscribe function.
+ * Subscribe to one half of the pipeline, newest first.
  *
  * `onSnapshot` rather than a one-off read so a lead that arrives while the
  * broker is looking at the table appears without a refresh — and so a status
  * change made on one device shows up on the other.
+ *
+ * ## Why this is filtered in the query and not in memory
+ *
+ * It used to be one subscription for everything, split into requests and
+ * click-throughs after the fact. That was wrong in a way that lost work: the
+ * limit applied to the *mixed* stream, so on a site carrying paid traffic,
+ * where WhatsApp click-throughs outnumber form enquiries roughly ten to one,
+ * 250 rows was about two weeks — and the requests tab, which a broker
+ * reasonably reads as "every enquiry", silently stopped at whatever few
+ * happened to fall inside that window.
+ *
+ * Two queries cost a composite index (`channel`, `createdAt`) and are worth
+ * it: each half now holds its own 250, so the tab a broker works from covers
+ * months rather than days. `firestore.indexes.json` declares it; until it is
+ * deployed, Firestore answers `failed-precondition` with a console link,
+ * which `use-leads.ts` puts on screen rather than swallowing.
  */
 export function watchLeads(
+  /** `form` for the requests half; anything else for the click-throughs. */
+  side: "requests" | "activity",
   onRows: (rows: LeadRow[]) => void,
   onError: (error: Error) => void,
 ) {
-  const q = query(leadsRef(), orderBy("createdAt", "desc"), limit(PAGE));
+  const q = query(
+    leadsRef(),
+    // `!=` rather than an `in` over the other three: a channel added to
+    // `LEAD_CHANNELS` later lands in activity on its own, which is the safe
+    // side to be wrong on — a new click-through appearing among the
+    // statistics is a cosmetic surprise, one going missing is not.
+    where("channel", side === "requests" ? "==" : "!=", "form"),
+    orderBy("createdAt", "desc"),
+    limit(PAGE),
+  );
 
   return onSnapshot(
     q,

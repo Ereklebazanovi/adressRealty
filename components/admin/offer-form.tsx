@@ -18,7 +18,15 @@ import { cn, formatAmount } from "@/lib/utils";
 import { Field, FieldHint, FieldLabel } from "./field";
 import { SelectField, type Choice } from "./controls";
 import { PhoneField } from "./phone-field";
-import { Button, buttonClass, Callout, EmptyState, SectionCard } from "./ui";
+import {
+  Button,
+  buttonClass,
+  Callout,
+  ChoiceRow,
+  EmptyState,
+  SectionCard,
+  Step,
+} from "./ui";
 import { OfferGroup, type GroupSelection } from "./offer-group";
 import { OfferWhatsapp, type WhatsappSelection } from "./offer-whatsapp";
 import { ui } from "./copy";
@@ -383,161 +391,117 @@ export function OfferForm({
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
-      <div className="flex flex-col gap-4">
+    /* Steps 1 and 2 in the left track, step 3 in the right. On one column
+       they stack in the same order, which is why they are numbered. */
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:gap-7">
+      <div className="flex flex-col gap-7">
         {/*
-         * Channel first, and WhatsApp is the default.
+         * Step one: who, and down which channel.
          *
-         * It is the agency's primary channel, so the screen opens on it
-         * rather than making a broker switch to it every time. The switch
-         * changes more than the mode below does: on this side nothing is
-         * sent, nothing is metered and nothing is irreversible.
+         * Both switches live here because they answer the same question, and
+         * both now carry a label - unlabelled, they were two identical bars
+         * stacked on each other and a broker had to press one to learn what
+         * it did.
+         *
+         * WhatsApp is the default. It is the agency's primary channel, so the
+         * screen opens on it rather than making anyone switch to it every
+         * time. And the channel changes more than the addressee does: on the
+         * WhatsApp side nothing is sent, nothing is metered and nothing is
+         * irreversible.
          */}
-        <div className="flex gap-1 rounded-md border border-rule bg-surface p-1">
-          {(
-            [
-              ["whatsapp", ui.channelWhatsapp, WhatsAppIcon],
-              ["email", ui.channelEmail, Mail],
-            ] as const
-          ).map(([value, label, Icon]) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => {
-                setChannel(value);
-                setPhase({ at: "idle" });
-              }}
-              disabled={busy}
-              className={cn(
-                "inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded text-[0.8rem] transition-colors disabled:opacity-55",
-                channel === value
-                  ? "bg-brand-600/10 font-medium text-brand-700"
-                  : "text-petrol/80 hover:text-petrol",
-              )}
-            >
-              <Icon className="size-3.5" />
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {/* Then how many: it changes what every control below is asking. */}
-        <div className="flex gap-1 rounded-md border border-rule bg-surface p-1">
-          {(
-            [
+        <Step n={1} title={ui.stepWho} hint={ui.stepWhoHint}>
+          <ChoiceRow label={ui.stepChannel}>
+            {(
               [
-                "single",
-                channel === "whatsapp" ? ui.modeSinglePhone : ui.modeSingleEmail,
-                User,
-              ],
-              ["group", ui.modeFromContacts, Users],
-            ] as const
-          ).map(([value, label, Icon]) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setMode(value)}
-              disabled={busy}
-              className={cn(
-                "inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded text-[0.8rem] transition-colors disabled:opacity-55",
-                mode === value
-                  ? "bg-petrol/8 font-medium text-petrol"
-                  : "text-petrol/80 hover:text-petrol",
-              )}
-            >
-              <Icon className="size-3.5" />
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <SectionCard
-          title={ui.offers}
-          icon={
-            channel === "whatsapp" ? (
-              <WhatsAppIcon className="size-4" />
-            ) : (
-              <Mail className="size-4" />
-            )
-          }
-        >
-          <div className="flex flex-col gap-3.5">
-            {mode === "single" && (
-              <>
-                {channel === "email" ? (
-                  <Field
-                    label={ui.offerTo}
-                    hint={ui.offerToHint}
-                    type="email"
-                    inputMode="email"
-                    autoComplete="off"
-                    placeholder="client@example.com"
-                    value={to}
-                    onChange={setTo}
-                    disabled={busy}
-                    invalid={to.trim().length > 0 && !emailLooksRight}
-                  />
-                ) : (
-                  <PhoneField
-                    label={ui.waPhone}
-                    hint={ui.waPhoneHint}
-                    value={toPhone}
-                    onChange={setToPhone}
-                  />
-                )}
-                <SelectField
-                  label={ui.offerLocale}
-                  hint={ui.offerLocaleHint}
-                  value={locale}
-                  choices={localeChoices}
-                  onChange={(value) => setLocale(value as Locale)}
-                  disabled={busy}
-                />
-              </>
-            )}
-
-            <SelectField
-              label={ui.offerProject}
-              value={slug}
-              choices={projectChoices}
-              onChange={onProjectChange}
-              disabled={busy}
-            />
-
-            <SelectField
-              label={ui.offerPlan}
-              hint={ui.offerPlanHint}
-              value={planValue}
-              choices={planChoices}
-              onChange={setPlanValue}
-              disabled={busy || (project?.plans.length ?? 0) === 0}
-            />
-
-            <label className="block">
-              <FieldLabel
-                aside={
-                  <span className="text-petrol/70 tabular-nums">
-                    {note.length}/2000
-                  </span>
-                }
-              >
-                {ui.offerNote}
-              </FieldLabel>
-              <textarea
-                value={note}
-                onChange={(event) => setNote(event.target.value.slice(0, 2000))}
-                rows={4}
+                ["whatsapp", ui.channelWhatsapp, WhatsAppIcon],
+                ["email", ui.channelEmail, Mail],
+              ] as const
+            ).map(([value, label, Icon]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => {
+                  setChannel(value);
+                  setPhase({ at: "idle" });
+                }}
                 disabled={busy}
-                placeholder={ui.offerNotePlaceholder}
-                className="mt-1 w-full resize-y rounded-md border border-rule bg-surface px-2.5 py-2 text-[0.83rem] leading-relaxed text-petrol outline-none transition-colors placeholder:text-petrol/45 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 disabled:cursor-not-allowed disabled:opacity-55"
-              />
-              <FieldHint>{ui.offerNoteHint}</FieldHint>
-            </label>
-          </div>
-        </SectionCard>
+                className={cn(
+                  "inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md text-[0.8rem] transition-colors disabled:opacity-55",
+                  channel === value
+                    ? "bg-brand-600/12 font-medium text-brand-700"
+                    : "text-petrol/80 hover:bg-petrol/5 hover:text-petrol",
+                )}
+              >
+                <Icon className="size-3.5" />
+                {label}
+              </button>
+            ))}
+          </ChoiceRow>
 
-        {mode === "group" &&
-          (channel === "email" ? (
+          <ChoiceRow label={ui.stepAddressee}>
+            {(
+              [
+                [
+                  "single",
+                  channel === "whatsapp"
+                    ? ui.modeSinglePhone
+                    : ui.modeSingleEmail,
+                  User,
+                ],
+                ["group", ui.modeFromContacts, Users],
+              ] as const
+            ).map(([value, label, Icon]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setMode(value)}
+                disabled={busy}
+                className={cn(
+                  "inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md text-[0.8rem] transition-colors disabled:opacity-55",
+                  mode === value
+                    ? "bg-petrol/8 font-medium text-petrol"
+                    : "text-petrol/80 hover:bg-petrol/5 hover:text-petrol",
+                )}
+              >
+                <Icon className="size-3.5" />
+                {label}
+              </button>
+            ))}
+          </ChoiceRow>
+
+          {mode === "single" ? (
+            <div className="flex flex-col gap-3">
+              {channel === "email" ? (
+                <Field
+                  label={ui.offerTo}
+                  hint={ui.offerToHint}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="off"
+                  placeholder="client@example.com"
+                  value={to}
+                  onChange={setTo}
+                  disabled={busy}
+                  invalid={to.trim().length > 0 && !emailLooksRight}
+                />
+              ) : (
+                <PhoneField
+                  label={ui.waPhone}
+                  hint={ui.waPhoneHint}
+                  value={toPhone}
+                  onChange={setToPhone}
+                />
+              )}
+              <SelectField
+                label={ui.offerLocale}
+                hint={ui.offerLocaleHint}
+                value={locale}
+                choices={localeChoices}
+                onChange={(value) => setLocale(value as Locale)}
+                disabled={busy}
+              />
+            </div>
+          ) : channel === "email" ? (
             <OfferGroup disabled={busy} onChange={setGroup} />
           ) : (
             <OfferWhatsapp
@@ -545,17 +509,70 @@ export function OfferForm({
               compose={composeForContact}
               onChange={setWhatsapp}
             />
-          ))}
+          )}
+        </Step>
+
+        {/* Step two: what the message is about. */}
+        <Step n={2} title={ui.stepWhat} hint={ui.stepWhatHint}>
+          <SelectField
+            label={ui.offerProject}
+            value={slug}
+            choices={projectChoices}
+            onChange={onProjectChange}
+            disabled={busy}
+          />
+
+          <SelectField
+            label={ui.offerPlan}
+            hint={ui.offerPlanHint}
+            value={planValue}
+            choices={planChoices}
+            onChange={setPlanValue}
+            disabled={busy || (project?.plans.length ?? 0) === 0}
+          />
+
+          <label className="block">
+            <FieldLabel
+              aside={
+                <span className="text-petrol/70 tabular-nums">
+                  {note.length}/2000
+                </span>
+              }
+            >
+              {ui.offerNote}
+            </FieldLabel>
+            <textarea
+              value={note}
+              onChange={(event) => setNote(event.target.value.slice(0, 2000))}
+              rows={4}
+              disabled={busy}
+              placeholder={ui.offerNotePlaceholder}
+              className="mt-1 w-full resize-y rounded-md border border-rule bg-surface px-2.5 py-2 text-[0.83rem] leading-relaxed text-petrol outline-none transition-colors placeholder:text-petrol/45 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 disabled:cursor-not-allowed disabled:opacity-55"
+            />
+            <FieldHint>{ui.offerNoteHint}</FieldHint>
+          </label>
+        </Step>
+      </div>
+
+      {/*
+       * Step three: read it, then send it — in that order, which is why the
+       * action sits under the preview rather than beside the fields. The
+       * previous layout put the send button at the bottom of the left column,
+       * where a broker could press it without the message ever having been in
+       * front of them.
+       */}
+      <Step n={3} title={channel === "whatsapp" ? ui.waPreview : ui.offerPreview} hint={channel === "whatsapp" ? ui.waPreviewNote : ui.offerPreviewNote}>
+        <PreviewPane />
 
         {phase.at === "error" && <Callout tone="danger">{phase.message}</Callout>}
 
         {/*
          * The WhatsApp side ends here.
          *
-         * No send button in group mode - the list above *is* the action, one
-         * link per person. No quota, because nothing passes through Resend.
-         * No confirmation, because the panel cannot send on its own. Saying
-         * that out loud is the whole footer.
+         * No send button when the addressee came from the contact book - the
+         * list above *is* the action, one link per person. No quota, because
+         * nothing passes through Resend. No confirmation, because the panel
+         * cannot send on its own. Saying that out loud is the whole footer.
          */}
         {channel === "whatsapp" ? (
           <div className="flex flex-col gap-2">
@@ -662,25 +679,13 @@ export function OfferForm({
           </p>
         </div>
         )}
-      </div>
+      </Step>
+    </div>
+  );
 
-      <SectionCard
-        title={
-          channel === "whatsapp"
-            ? ui.waPreview
-            : mode === "group"
-              ? ui.groupPreviewTabs
-              : ui.offerPreview
-        }
-        icon={
-          channel === "whatsapp" ? (
-            <WhatsAppIcon className="size-4" />
-          ) : (
-            <Mail className="size-4" />
-          )
-        }
-        hint={channel === "whatsapp" ? ui.waPreviewNote : ui.offerPreviewNote}
-      >
+  function PreviewPane() {
+    return (
+      <div className="rounded-lg border border-rule bg-surface p-3.5">
         {previewLocales.length > 1 && (
           <div className="mb-2 flex flex-wrap gap-1">
             {previewLocales.map((code) => (
@@ -746,9 +751,9 @@ export function OfferForm({
         ) : (
           <EmptyState text={ui.groupNone} />
         )}
-      </SectionCard>
-    </div>
-  );
+      </div>
+    );
+  }
 }
 
 export { MAX_BATCH };

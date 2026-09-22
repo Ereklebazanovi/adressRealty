@@ -1,0 +1,36 @@
+{
+  "//": [
+    "Composite indexes, declared so they deploy rather than get clicked.",
+    "",
+    "Like firestore.rules, this file is a copy: it changes nothing until it is",
+    "deployed, with `firebase deploy --only firestore:indexes`. Unlike the",
+    "rules, a missing index fails loudly - Firestore answers the query with",
+    "`failed-precondition` and a console link that creates exactly the index",
+    "below - and the leads screen puts that link on screen as a button. So",
+    "either route works; this one is the reviewable one.",
+    "",
+    "The pair below is one index used two ways. /admin reads the pipeline as",
+    "two subscriptions, `channel == 'form'` for the enquiries a broker has to",
+    "work and `channel != 'form'` for the click-throughs, each ordered newest",
+    "first and each with its own limit. Firestore serves an equality filter",
+    "and an inequality on the same field from the same composite index, so",
+    "`channel ASC, createdAt DESC` covers both - see `watchLeads`.",
+    "",
+    "Why it is worth an index at all: the two halves arrive at very different",
+    "rates. On a site carrying paid advertising the click-throughs outnumber",
+    "the form enquiries by roughly ten to one, so a single shared limit filled",
+    "with click-throughs and silently truncated the only list that represents",
+    "work. Filtering in the query gives each half its own window."
+  ],
+  "indexes": [
+    {
+      "collectionGroup": "leads",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "channel", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

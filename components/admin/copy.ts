@@ -68,6 +68,8 @@ export const ui = {
   filterAll: "ყველა",
   loading: "იტვირთება…",
   live: "რეალურ დროში",
+  /* The button on the missing-index error. Firestore's link does the rest. */
+  createIndex: "ინდექსის შექმნა Firebase-ში",
 
   /* --------------------------- the two views ----------------------------- */
 
@@ -356,6 +358,22 @@ export const ui = {
    */
   channelEmail: "ელფოსტით",
   channelWhatsapp: "WhatsApp-ით",
+
+  /*
+   * The offer screen as a sequence.
+   *
+   * It used to open with two unlabelled segmented bars stacked on each other
+   * and end with a send button below the fields - four controls of equal
+   * weight and nothing saying which came first. Numbered, and with the
+   * preview as step three, the screen states its own order: choose who,
+   * choose what, read it, send it.
+   */
+  stepWho: "ვის ვუგზავნით",
+  stepWhoHint: "აირჩიეთ არხი და ადრესატი.",
+  stepChannel: "არხი",
+  stepAddressee: "ადრესატი",
+  stepWhat: "რას ვგზავნით",
+  stepWhatHint: "წერილს სისტემა თავად აწყობს პორტფელიდან.",
   /* The one sentence that has to land, on both the single and the group tab. */
   waNoSend:
     "პანელი WhatsApp-ში არაფერს აგზავნის. ის ჩატს ხსნის უკვე აკრეფილი ტექსტით - გაგზავნას თავად აჭერთ.",
