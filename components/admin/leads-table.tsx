@@ -11,9 +11,11 @@ import { cn, formatAmount } from "@/lib/utils";
 import {
   Badge,
   Callout,
+  Chip,
   DOTS,
   EmptyState,
   ROW,
+  Segmented,
   Table,
   TableFrame,
   Td,
@@ -21,30 +23,130 @@ import {
 } from "./ui";
 import {
   STATUS_META,
-  channelLabel,
   formatWhen,
   localeLabel,
   placementLabel,
   ui,
   unitLabel,
 } from "./copy";
+import { ActivityTable } from "./activity-table";
 import { PromoteToContact } from "./promote-to-contact";
 import { StatusSelect } from "./status-select";
 import { useLeads } from "./use-leads";
 
 type Filter = LeadStatus | "all";
+type View = "requests" | "activity";
 
 /**
- * The pipeline.
+ * The panel's home screen, and the one place the word "lead" had to stop
+ * meaning two things.
  *
- * Dense on purpose: the question a broker asks this screen is "what came in
- * and who have I not called yet", and the answer is only readable if twenty
- * rows fit on a laptop. So the row is two lines of type at 0.8rem rather than
- * the site's airy card, and the status column is a coloured control that is
- * also the way to move a lead along.
+ * `/api/leads` records two events that share a collection and share nothing
+ * else. A `form` lead is a person who stayed, typed a name and a number, and
+ * is waiting for the phone to ring - it is a task, it raises an email to the
+ * office, and it has a status worth moving. The other three channels are
+ * click-throughs: the visitor left for WhatsApp, the dialler or a mail
+ * client, and what is recorded is the intent. There is no name, no number and
+ * nothing to do - the conversation is already open somewhere the panel cannot
+ * see.
+ *
+ * Shown in one table they read as one kind of thing, and the twenty rows that
+ * cannot be acted on bury the two that must be. So the subscription stays
+ * single - the counts are free and there is no second query - and the split
+ * happens here, in memory, with a control that names both halves.
+ *
+ * Which also answers the question the old table could not: a status dropdown
+ * on a WhatsApp click-through invited a broker to mark "contacted" something
+ * they had no way of contacting.
  */
 export function LeadsTable() {
   const { rows, loading, error } = useLeads();
+  const [view, setView] = useState<View>("requests");
+
+  /*
+   * By channel, not by placement. Both site forms post as `form` - the
+   * contact form and the tour booking - so this needs no edit the next time a
+   * form is added, and a new click-through channel lands in activity by
+   * default, which is the safe side to be wrong on.
+   */
+  const { requests, activity } = useMemo(() => {
+    const requests: LeadRow[] = [];
+    const activity: LeadRow[] = [];
+    for (const row of rows) {
+      (row.channel === "form" ? requests : activity).push(row);
+    }
+    return { requests, activity };
+  }, [rows]);
+
+  if (error) return <EmptyState text={error} />;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Segmented label={ui.leads}>
+          <Chip
+            active={view === "requests"}
+            onClick={() => setView("requests")}
+            label={ui.viewRequests}
+            count={requests.length}
+          />
+          <Chip
+            active={view === "activity"}
+            onClick={() => setView("activity")}
+            label={ui.viewActivity}
+            count={activity.length}
+          />
+        </Segmented>
+
+        {/* The dot is the only thing saying this table is live, which is worth
+            one line: a broker watching it should know a new lead will land on
+            its own. */}
+        {!loading && (
+          <span className="inline-flex items-center gap-1.5 text-[0.7rem] tracking-[0.06em] text-petrol/50 uppercase">
+            <span className="relative flex size-1.5">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#15803d]/60 dark:bg-[#4ade80]/60" />
+              <span className="relative inline-flex size-1.5 rounded-full bg-[#15803d] dark:bg-[#4ade80]" />
+            </span>
+            {ui.live}
+          </span>
+        )}
+      </div>
+
+      {/* Which half is on screen decides what the sentence under it says, so
+          the explanation is never the wrong one. */}
+      <p className="max-w-2xl text-[0.78rem] leading-relaxed text-petrol/60">
+        {view === "requests" ? ui.requestsLead : ui.activityLead}
+      </p>
+
+      {loading ? (
+        <EmptyState text={ui.loading} />
+      ) : view === "requests" ? (
+        <RequestsTable rows={requests} />
+      ) : (
+        <ActivityTable rows={activity} />
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------- requests -------------------------------- */
+
+/**
+ * The pipeline proper: the leads a broker has to work.
+ *
+ * Dense on purpose: the question this screen answers is "who have I not
+ * called yet", and the answer is only readable if twenty rows fit on a
+ * laptop. So the row is two lines of type at 0.8rem rather than the site's
+ * airy card, and the status column is a coloured control that is also the way
+ * to move a lead along.
+ *
+ * No channel column - every row here is `form` by construction, and a column
+ * reading "ფორმა" twenty times down is a column of nothing. The placement
+ * takes its place, because that is what actually differs: a tour booking is a
+ * person proposing to fly in, and a 404 enquiry means a link the office is
+ * still circulating is broken.
+ */
+function RequestsTable({ rows }: { rows: LeadRow[] }) {
   const [filter, setFilter] = useState<Filter>("all");
 
   /** Ids with a status write in flight, so the chip can dim rather than lie. */
@@ -86,30 +188,14 @@ export function LeadsTable() {
     }
   }
 
-  if (error) return <EmptyState text={error} />;
-
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <FilterRow
-          filter={filter}
-          onChange={setFilter}
-          total={rows.length}
-          counts={counts}
-        />
-        {/* The dot is the only thing saying this table is live, which is worth
-            one line: a broker watching it should know a new lead will land on
-            its own. */}
-        {!loading && (
-          <span className="inline-flex items-center gap-1.5 text-[0.7rem] tracking-[0.06em] text-petrol/50 uppercase">
-            <span className="relative flex size-1.5">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#15803d]/60 dark:bg-[#4ade80]/60" />
-              <span className="relative inline-flex size-1.5 rounded-full bg-[#15803d] dark:bg-[#4ade80]" />
-            </span>
-            {ui.live}
-          </span>
-        )}
-      </div>
+      <FilterRow
+        filter={filter}
+        onChange={setFilter}
+        total={rows.length}
+        counts={counts}
+      />
 
       {writeError && (
         <Callout tone="danger" icon={<AlertTriangle className="size-3.5" />}>
@@ -117,29 +203,22 @@ export function LeadsTable() {
         </Callout>
       )}
 
-      {loading ? (
-        <EmptyState text={ui.loading} />
-      ) : visible.length === 0 ? (
+      {visible.length === 0 ? (
         <EmptyState
-          text={rows.length === 0 ? ui.leadsEmpty : ui.leadsEmptyFiltered}
+          text={rows.length === 0 ? ui.requestsEmpty : ui.leadsEmptyFiltered}
         />
       ) : (
-        /* Six columns do not fit a phone, and a table that reflows into cards
+        /* Five columns do not fit a phone, and a table that reflows into cards
            is two layouts to keep in step. So it stays a table and scrolls,
-           with the two narrowest columns dropped on small screens. */
+           with the narrowest column dropped on small screens. */
         <TableFrame>
-          <Table minWidth="46rem">
+          <Table minWidth="44rem">
             <thead>
               <tr>
                 <Th className="w-34">{ui.colDate}</Th>
                 <Th>{ui.colProject}</Th>
                 <Th className="w-28">{ui.colUnit}</Th>
-                <Th className="hidden w-24 sm:table-cell">
-                  {ui.colChannel}
-                </Th>
-                <Th className="hidden w-16 md:table-cell">
-                  {ui.colLanguage}
-                </Th>
+                <Th className="hidden w-16 md:table-cell">{ui.colLanguage}</Th>
                 <Th className="w-46">{ui.colStatus}</Th>
               </tr>
             </thead>
@@ -256,10 +335,6 @@ export function LeadsTable() {
                     )}
                   </Td>
 
-                  <Td className="hidden whitespace-nowrap text-petrol/75 sm:table-cell">
-                    {channelLabel(row.channel)}
-                  </Td>
-
                   <Td className="hidden md:table-cell">
                     <Badge>{localeLabel(row.locale)}</Badge>
                   </Td>
@@ -284,8 +359,8 @@ export function LeadsTable() {
 /**
  * Status filter, with the funnel's own order and a live count on each.
  *
- * A segmented control rather than free-floating chips: these six are mutually
- * exclusive views of one list, and a track around them says so.
+ * Only over the requests: a click-through has a status because every stored
+ * lead does, and it is meaningless there.
  */
 function FilterRow({
   filter,
@@ -299,11 +374,7 @@ function FilterRow({
   counts: Map<LeadStatus, number>;
 }) {
   return (
-    <div
-      role="group"
-      aria-label={ui.colStatus}
-      className="inline-flex flex-wrap items-center gap-0.5 rounded-md border border-rule bg-surface-2 p-0.5"
-    >
+    <Segmented label={ui.colStatus} className={cn("self-start")}>
       <Chip
         active={filter === "all"}
         onClick={() => onChange("all")}
@@ -320,38 +391,6 @@ function FilterRow({
           dot={DOTS[STATUS_META[status].tone]}
         />
       ))}
-    </div>
-  );
-}
-
-function Chip({
-  active,
-  onClick,
-  label,
-  count,
-  dot,
-}: {
-  active: boolean;
-  onClick: () => void;
-  label: string;
-  count: number;
-  dot?: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        "inline-flex h-7 items-center gap-1.5 rounded px-2 text-[0.75rem] transition-colors",
-        active
-          ? "bg-surface font-medium text-petrol shadow-sm"
-          : "text-petrol/60 hover:text-petrol/90",
-      )}
-    >
-      {dot && <span className={cn("size-1.5 rounded-full", dot)} />}
-      {label}
-      <span className="text-petrol/45 tabular-nums">{count}</span>
-    </button>
+    </Segmented>
   );
 }

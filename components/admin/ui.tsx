@@ -545,6 +545,82 @@ export function EmptyState({ text }: { text: string }) {
   );
 }
 
+/* ------------------------------- segmented -------------------------------- */
+
+/**
+ * A set of mutually exclusive views of one list.
+ *
+ * The track is what carries the meaning: free-floating chips read as filters
+ * that could be combined, and these never can. Used for the status funnel and
+ * the channel filter, which is why it lives here rather than beside either.
+ */
+export function Segmented({
+  label,
+  children,
+  className,
+}: {
+  label: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className={cn(
+        "inline-flex flex-wrap items-center gap-0.5 rounded-md border border-rule bg-surface-2 p-0.5",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * One segment. The count is part of the label, not decoration: "ახალი 0" is
+ * the answer to a question the broker asked by looking at the row.
+ */
+export function Chip({
+  active,
+  onClick,
+  label,
+  count,
+  dot,
+  icon,
+}: {
+  active: boolean;
+  onClick: () => void;
+  label: string;
+  /** Omitted where the segment is a view rather than a subset. */
+  count?: number;
+  /** A tone dot, for the status funnel. */
+  dot?: string;
+  /** A glyph, for the channel filter — the icon is what the eye lands on. */
+  icon?: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        "inline-flex h-7 items-center gap-1.5 rounded px-2 text-[0.75rem] transition-colors",
+        active
+          ? "bg-surface font-medium text-petrol shadow-sm"
+          : "text-petrol/60 hover:text-petrol/90",
+      )}
+    >
+      {dot && <span className={cn("size-1.5 rounded-full", dot)} />}
+      {icon}
+      {label}
+      {count !== undefined && (
+        <span className="text-petrol/45 tabular-nums">{count}</span>
+      )}
+    </button>
+  );
+}
+
 export type CalloutTone = "info" | "danger" | "success";
 
 const CALLOUTS: Record<CalloutTone, string> = {

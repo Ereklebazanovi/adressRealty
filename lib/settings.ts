@@ -49,11 +49,15 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   phoneIntl: "+995 501 00 04 66",
   phoneAltIntl: "+995 592 00 04 66",
   /**
-   * Temporary QA destination: public WhatsApp links go to the tester's line.
-   * The real Address Realty WhatsApp number is 995501000466; restore it before
-   * production, and update the live `settings/site` document as well.
+   * The office line, and it stays that way.
+   *
+   * A tester's number was once put here instead, which looked harmless
+   * because `settings/site` overrides it. It is not: this value is what the
+   * whole site falls back to when Firestore cannot be read, and it is what
+   * `/admin/reset` writes *into* Firestore. Test a WhatsApp destination from
+   * the settings panel, where one button puts it back.
    */
-  whatsappE164: "995557624243",
+  whatsappE164: "995501000466",
   email: "info@adressrealty.com",
 };
 

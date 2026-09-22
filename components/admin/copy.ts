@@ -47,12 +47,39 @@ export const ui = {
   checking: "მოწმდება…",
 
   leads: "ლიდები",
-  leadsLead: "ყველა შემოსული მოთხოვნა, ახლიდან ძველისკენ. ახალი ლიდი თავად ჩნდება - გვერდის განახლება არ სჭირდება.",
+  /*
+   * Names the page and stops. The two views underneath each carry their own
+   * sentence, and a third one above them would be read as describing whichever
+   * half happened to be open.
+   */
+  leadsLead: "საიტიდან შემოსული ყველაფერი, ახლიდან ძველისკენ.",
   leadsEmpty: "ლიდები ჯერ არ არის.",
   leadsEmptyFiltered: "ამ სტატუსით ლიდი არ არის.",
   filterAll: "ყველა",
   loading: "იტვირთება…",
   live: "რეალურ დროში",
+
+  /* --------------------------- the two views ----------------------------- */
+
+  /*
+   * Two words that have to carry the whole distinction, because the panel
+   * cannot explain it twice on every row. "მოთხოვნა" is somebody asking;
+   * "აქტივობა" is somebody moving. One is a task, the other is a number.
+   */
+  viewRequests: "მოთხოვნები",
+  viewActivity: "აქტივობა",
+  requestsLead:
+    "ვიზიტორმა სახელი და ნომერი დატოვა და პასუხს ელოდება. თითოეულზე ოფისს წერილიც მოსდის.",
+  activityLead:
+    "ვიზიტორი საიტიდან WhatsApp-ზე, ტელეფონზე ან ფოსტაზე გადავიდა. საუბარი უკვე იქ მიდის - აქ ჩანს, რა მუშაობს.",
+  requestsEmpty: "მოთხოვნა ჯერ არ არის.",
+  activityEmpty: "გადასვლა ჯერ არ არის.",
+  activityEmptyFiltered: "ამ არხით ჩანაწერი არ არის.",
+  /* The strip above the table: which projects the clicks are actually about. */
+  activityTop: "ყველაზე ხშირი",
+  /* Said once, under the activity table, instead of on every dead row. */
+  activityNoContact:
+    "ამ ჩანაწერებს საკონტაქტო მონაცემი არ აქვს: ვიზიტორმა საიტი დატოვა და მისი ნომერი WhatsApp-ში ან ტელეფონშია, პანელში არა.",
 
   colDate: "თარიღი",
   colProject: "პროექტი / კონტაქტი",
@@ -60,6 +87,7 @@ export const ui = {
   colChannel: "არხი",
   colLanguage: "ენა",
   colStatus: "სტატუსი",
+  colPlacement: "საიდან",
 
   noProject: "-",
   noUnit: "-",
