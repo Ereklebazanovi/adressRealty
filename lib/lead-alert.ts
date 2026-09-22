@@ -1,0 +1,236 @@
+import { localeMeta } from "./i18n";
+import type { LeadInput, LeadRecord } from "./leads";
+import { sendEmail } from "./email";
+import { site } from "./site";
+/*
+ * The panel's label map, not a second copy of it.
+ *
+ * The person who opens this email is the same broker who then opens the leads
+ * table, and a placement that reads "ტურის ჯავშანი" in one place and
+ * "tour_booking" in the other makes one lead look like two. `copy.ts` carries
+ * no "use client" and imports `./ui` type-only — it was written to be legible
+ * to server code, and this is server code.
+ */
+import { placementLabel } from "@/components/admin/copy";
+
+/**
+ * The new-lead alert.
+ *
+ * Georgian, like the panel and for the same reason: the public site is five
+ * languages because its audience is five audiences, and this has one — the
+ * brokers in the office.
+ *
+ * What the message is *for* is the next ten minutes. A broker reading it on a
+ * phone should be able to dial without opening anything else, and should know
+ * before dialling which language to open in. So the name, the number and the
+ * visitor's language come first, and the panel link comes last.
+ */
+
+/** The address the office publishes. Overridden by `LEAD_ALERT_FROM`. */
+const DEFAULT_FROM = "Address Realty <info@adressrealty.com>";
+
+/**
+ * Where the alert goes when nothing is configured.
+ *
+ * Deliberately the address printed on the site rather than a developer's
+ * inbox — but note what that means as things stand: `adressrealty.com`
+ * publishes no MX record, so `info@` is not a mailbox anywhere yet. Until it
+ * is, `LEAD_ALERT_EMAIL` is not an optional refinement: unset, every alert
+ * bounces and the office never learns it had a lead.
+ */
+const DEFAULT_TO = "info@adressrealty.com";
+
+/** Brokers read the clock on the wall, not UTC. */
+const TIMEZONE = "Asia/Tbilisi";
+
+/**
+ * Which leads are worth an interruption.
+ *
+ * `channel`, not `placement`, and the distinction is the whole rule. `form`
+ * is the only channel where the visitor typed a name and a number and is now
+ * waiting for the phone to ring. The other three are click-throughs: the
+ * conversation has already opened in WhatsApp or the dialler, and an email
+ * about it would arrive after the fact, several dozen times a day.
+ *
+ * Both forms on the site post as `form` — the contact form and the tour
+ * booking — so this covers them without naming placements one at a time, and
+ * without needing an edit the next time a form is added.
+ */
+export const deservesAlert = (lead: LeadInput) => lead.channel === "form";
+
+/**
+ * Recipients, comma-separated.
+ *
+ * A list rather than one address, because the office is more than one person
+ * and which of them is on duty is not a thing a deploy should decide. Set it
+ * in the Vercel dashboard and it takes effect on the next request.
+ */
+function recipients(): string[] {
+  return (process.env.LEAD_ALERT_EMAIL ?? DEFAULT_TO)
+    .split(",")
+    .map((address) => address.trim())
+    .filter(Boolean);
+}
+
+/** The visitor wrote the name, the number and the message. None of it is markup. */
+function escape(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/**
+ * A number the dialler will accept, from a number a person typed.
+ *
+ * The stored form is kept as written — an investor in Baku may have typed
+ * +994, 0994 or a local form, and that is information. This is only the href.
+ */
+function telHref(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  return `tel:${phone.trim().startsWith("+") ? "+" : ""}${digits}`;
+}
+
+function receivedAt(): string {
+  return new Intl.DateTimeFormat("ka-GE", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: TIMEZONE,
+  }).format(new Date());
+}
+
+type Row = { label: string; value: string; href?: string };
+
+/**
+ * The lead, flattened into the order a broker reads it in.
+ *
+ * Empty fields are dropped rather than rendered blank: a click-through lead
+ * carries no name, and a form lead may carry no project. A row that says
+ * "პროექტი:" and nothing else costs a line of screen and answers nothing.
+ */
+function rowsOf(lead: LeadInput, context: LeadRecord["context"]): Row[] {
+  const rows: Row[] = [];
+
+  if (lead.name) rows.push({ label: "სახელი", value: lead.name });
+  if (lead.phone) {
+    rows.push({ label: "ტელეფონი", value: lead.phone, href: telHref(lead.phone) });
+  }
+  // Third, above everything about the property, because it decides who in the
+  // office makes the call.
+  rows.push({ label: "ენა", value: localeMeta[lead.locale].endonym });
+
+  if (lead.project) {
+    rows.push({
+      label: "პროექტი",
+      value: lead.project.location
+        ? `${lead.project.name}, ${lead.project.location}`
+        : lead.project.name,
+    });
+  }
+  if (lead.unit) {
+    rows.push({
+      label: "ბინა",
+      value: `${lead.unit.name} · ${lead.unit.areaSqm} მ² · $${lead.unit.priceFromUsd.toLocaleString("en-US")}-დან`,
+    });
+  }
+  if (lead.message) rows.push({ label: "წერილი", value: lead.message });
+
+  rows.push({ label: "საიდან", value: placementLabel(lead.placement) });
+  rows.push({ label: "გვერდი", value: lead.path, href: `${site.url}${lead.path}` });
+  if (context.country) rows.push({ label: "ქვეყანა", value: context.country });
+  rows.push({ label: "დრო", value: receivedAt() });
+
+  return rows;
+}
+
+/**
+ * The subject line, which on a locked phone is the entire message.
+ *
+ * Name and number rather than "you have a new lead": the second tells a
+ * broker only to go and look. A tour booking is called out by name because it
+ * is a different ask answered by a different person — that visitor is
+ * proposing to fly in, and the office has to reserve dates before it replies.
+ */
+function subjectOf(lead: LeadInput, saved: boolean): string {
+  const kind =
+    lead.placement === "tour_booking" ? "ტურის ჯავშანი" : "ახალი ლიდი";
+  const who = [lead.name, lead.phone].filter(Boolean).join(", ");
+  const warning = saved ? "" : " (ბაზაში ვერ ჩაიწერა)";
+  return `${kind}${warning}: ${who}`;
+}
+
+/**
+ * The warning that turns this mail from a notification into the record.
+ *
+ * Only rendered when the Firestore write failed, and it is the reason the
+ * alert is sent on that path at all: the lead is not in the panel, nobody
+ * will find it there tomorrow, and this message is the only surviving copy.
+ */
+const UNSAVED_NOTE =
+  "ეს ლიდი ბაზაში ვერ ჩაიწერა და პანელში არ გამოჩნდება. დაუკავშირდით კლიენტს ამ წერილის მიხედვით.";
+
+function htmlOf(rows: Row[], saved: boolean): string {
+  const cells = rows
+    .map(({ label, value, href }) => {
+      const shown = escape(value);
+      const content = href
+        ? `<a href="${escape(href)}" style="color:#111827;text-decoration:underline">${shown}</a>`
+        : shown;
+      return `<tr>
+        <td style="padding:6px 16px 6px 0;color:#6b7280;font-size:13px;vertical-align:top;white-space:nowrap">${label}</td>
+        <td style="padding:6px 0;color:#111827;font-size:15px;vertical-align:top">${content}</td>
+      </tr>`;
+    })
+    .join("");
+
+  const banner = saved
+    ? ""
+    : `<p style="margin:0 0 20px;padding:12px 14px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:14px;line-height:1.5">${UNSAVED_NOTE}</p>`;
+
+  // Inline styles and a table, because that is still what mail clients agree
+  // on. No web fonts either: Georgian renders from the system stack.
+  return `<div style="margin:0;padding:24px;background:#f9fafb;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">
+  <div style="max-width:560px;margin:0 auto;padding:24px;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px">
+    ${banner}
+    <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse">${cells}</table>
+    <p style="margin:24px 0 0;padding-top:16px;border-top:1px solid #e5e7eb">
+      <a href="${site.url}/admin" style="color:#6b7280;font-size:13px;text-decoration:underline">ბროკერის პანელი</a>
+    </p>
+  </div>
+</div>`;
+}
+
+function textOf(rows: Row[], saved: boolean): string {
+  const lines = rows.map(({ label, value }) => `${label}: ${value}`);
+  return [
+    ...(saved ? [] : [UNSAVED_NOTE, ""]),
+    ...lines,
+    "",
+    `ბროკერის პანელი: ${site.url}/admin`,
+  ].join("\n");
+}
+
+/**
+ * Tell the office about one lead.
+ *
+ * `saved` is false when the Firestore write failed. The message is sent
+ * either way — see `UNSAVED_NOTE`.
+ *
+ * Throws if the send fails, so the caller can log the lead alongside the
+ * error. It is never the caller's job to let that reach the visitor.
+ */
+export async function sendLeadAlert(
+  lead: LeadInput,
+  context: LeadRecord["context"],
+  saved: boolean,
+): Promise<void> {
+  const rows = rowsOf(lead, context);
+  await sendEmail({
+    from: process.env.LEAD_ALERT_FROM?.trim() || DEFAULT_FROM,
+    to: recipients(),
+    subject: subjectOf(lead, saved),
+    html: htmlOf(rows, saved),
+    text: textOf(rows, saved),
+  });
+}

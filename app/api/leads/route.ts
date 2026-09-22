@@ -1,7 +1,9 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { isFirebaseConfigured, missingFirebaseKeys } from "@/lib/firebase";
 import { saveLead } from "@/lib/firebase/leads";
-import { parseLeadInput, type LeadRecord } from "@/lib/leads";
+import { isEmailConfigured } from "@/lib/email";
+import { deservesAlert, sendLeadAlert } from "@/lib/lead-alert";
+import { parseLeadInput, type LeadInput, type LeadRecord } from "@/lib/leads";
 
 /**
  * POST /api/leads — the click-to-lead endpoint.
@@ -12,6 +14,11 @@ import { parseLeadInput, type LeadRecord } from "@/lib/leads";
  * this handler must answer quickly and must never be on the critical path of
  * the navigation: the link opens whether or not the write succeeds.
  *
+ * A form lead also raises an email to the office. That send is deliberately
+ * downstream of everything: it happens in `after()`, once the response is
+ * already on the wire, and it cannot delay a write, fail a request or change
+ * a status code. See `scheduleAlert`.
+ *
  * There is deliberately no `GET`. Leads are written through the public web,
  * read only through the authenticated admin panel — Next.js answers any other
  * verb with 405 on its own.
@@ -19,6 +26,17 @@ import { parseLeadInput, type LeadRecord } from "@/lib/leads";
 
 /** No caching, no prerender: this is a side effect, not a document. */
 export const dynamic = "force-dynamic";
+
+/**
+ * Room for the write *and* the alert that follows it.
+ *
+ * `after()` runs inside the same invocation, extended by `waitUntil`, and it
+ * is bounded by this route's limit rather than by one of its own. The
+ * Firestore write may burn eight seconds before the alert even starts, and
+ * the platform default is not enough to hold both — a killed invocation would
+ * drop the notification silently, which is the one failure nobody can see.
+ */
+export const maxDuration = 30;
 
 function json(body: unknown, status: number) {
   return Response.json(body, {
@@ -60,6 +78,48 @@ function contextOf(request: NextRequest): LeadRecord["context"] {
   };
 }
 
+/**
+ * Hand the alert to the platform and forget about it.
+ *
+ * Three guarantees, in the order they matter. It is never awaited by the
+ * handler, so a slow mail API cannot lengthen a request the visitor is
+ * waiting on mid-navigation. It swallows its own failure, so a revoked key or
+ * an unverified domain cannot turn a stored lead into a 502. And it logs that
+ * failure with the whole lead attached, on the same reasoning as the write
+ * path above: an enquiry nobody was told about is a lost client, and the
+ * payload has to survive somewhere a person can still read it.
+ *
+ * `saved` is false when the Firestore write threw. The alert goes out anyway
+ * — that is the case where this email stops being a notification and becomes
+ * the only record of the lead.
+ */
+function scheduleAlert(
+  lead: LeadInput,
+  context: LeadRecord["context"],
+  saved: boolean,
+) {
+  if (!deservesAlert(lead)) return;
+
+  if (!isEmailConfigured()) {
+    // Not thrown and not fatal: a deployment without a key still records
+    // leads, and the panel still shows them. But it should be loud, because
+    // from the office's side an unsent alert looks exactly like no enquiry.
+    console.error("[leads] RESEND_API_KEY is not set — no alert sent", { lead });
+    return;
+  }
+
+  after(async () => {
+    try {
+      await sendLeadAlert(lead, context, saved);
+    } catch (error) {
+      console.error("[leads] alert failed", {
+        error: error instanceof Error ? error.message : error,
+        lead,
+      });
+    }
+  });
+}
+
 export async function POST(request: NextRequest) {
   if (isForeignOrigin(request)) {
     return json({ ok: false, error: "Cross-origin request rejected." }, 403);
@@ -88,8 +148,13 @@ export async function POST(request: NextRequest) {
     return json({ ok: false, error: parsed.error }, 400);
   }
 
+  // Read before the write rather than inside each branch: the failure path
+  // needs the same headers, and `request` is not worth reaching into twice.
+  const context = contextOf(request);
+
   try {
-    const id = await saveLead(parsed.lead, contextOf(request));
+    const id = await saveLead(parsed.lead, context);
+    scheduleAlert(parsed.lead, context, true);
     return json({ ok: true, id }, 201);
   } catch (error) {
     // Logged with the lead attached: a failed write is a lost client, so the
@@ -98,6 +163,9 @@ export async function POST(request: NextRequest) {
       error: error instanceof Error ? error.message : error,
       lead: parsed.lead,
     });
+    // And mailed, which is strictly better than a log line nobody is watching.
+    // The message says so in its subject; see `UNSAVED_NOTE`.
+    scheduleAlert(parsed.lead, context, false);
     return json({ ok: false, error: "Could not store the lead." }, 502);
   }
 }
