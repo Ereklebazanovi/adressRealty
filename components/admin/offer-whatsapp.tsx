@@ -143,7 +143,7 @@ export function OfferWhatsapp({
       hint={ui.waListHint}
     >
       <label className={cn(FIELD_SHELL, "border-rule")}>
-        <Search className="size-3.5 shrink-0 text-petrol/45" />
+        <Search className="size-3.5 shrink-0 text-petrol/70" />
         <input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
@@ -161,7 +161,7 @@ export function OfferWhatsapp({
             </Badge>
           ))}
         </div>
-        <span className="ml-auto text-petrol/55 tabular-nums">
+        <span className="ml-auto text-petrol/70 tabular-nums">
           {ui.waOpenedCount}: {openedCount} / {total}
         </span>
       </div>
@@ -193,7 +193,7 @@ export function OfferWhatsapp({
             >
               {/* The ordinal is the point of the list: it is a queue, and a
                   broker interrupted halfway needs to know where they were. */}
-              <span className="w-5 shrink-0 text-right text-[0.7rem] text-petrol/35 tabular-nums">
+              <span className="w-5 shrink-0 text-right text-[0.7rem] text-petrol/45 tabular-nums">
                 {done ? (
                   <Check className="ml-auto size-3.5 text-[#15803d] dark:text-[#4ade80]" />
                 ) : (
@@ -205,20 +205,20 @@ export function OfferWhatsapp({
                 <span
                   className={cn(
                     "block truncate text-[0.8rem]",
-                    done ? "text-petrol/50" : "text-petrol",
+                    done ? "text-petrol/70" : "text-petrol",
                   )}
                 >
                   {row.name ? `${row.name} · ` : ""}
                   <span className="tabular-nums">+{row.phone}</span>
                 </span>
                 {row.note && (
-                  <span className="block truncate text-[0.7rem] text-petrol/50">
+                  <span className="block truncate text-[0.7rem] text-petrol/70">
                     {row.note}
                   </span>
                 )}
               </span>
 
-              <span className="shrink-0 text-[0.72rem] text-petrol/45">
+              <span className="shrink-0 text-[0.72rem] text-petrol/70">
                 {localeMeta[locale].label}
               </span>
 
@@ -241,7 +241,7 @@ export function OfferWhatsapp({
                 className={cn(
                   "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[0.74rem] font-medium transition-colors",
                   done
-                    ? "text-petrol/55 hover:bg-petrol/6"
+                    ? "text-petrol/70 hover:bg-petrol/6"
                     : "bg-brand-600 text-on-brand hover:bg-brand-700",
                 )}
               >

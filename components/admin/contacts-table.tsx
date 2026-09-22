@@ -31,10 +31,12 @@ import {
   type ContactRecord,
   type ContactSource,
 } from "@/lib/contacts";
+import { formatE164 } from "@/lib/phone";
 import { localeMeta, locales, type Locale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Field } from "./field";
 import { SelectField, type Choice } from "./controls";
+import { PhoneField } from "./phone-field";
 import {
   Badge,
   Button,
@@ -169,7 +171,7 @@ export function ContactsTable() {
           {ui.contactPasteMany}
         </Button>
 
-        <span className="ml-auto text-[0.78rem] text-petrol/55 tabular-nums">
+        <span className="ml-auto text-[0.78rem] text-petrol/70 tabular-nums">
           {visible.length} / {rows.length}
         </span>
       </div>
@@ -274,7 +276,8 @@ export function ContactsTable() {
                         title={ui.contactWhatsapp}
                         className="mt-0.5 inline-flex items-center gap-1.5 text-[0.78rem] font-medium text-brand-700 tabular-nums hover:underline"
                       >
-                        <WhatsAppIcon className="size-3.5" />+{row.phone}
+                        <WhatsAppIcon className="size-3.5" />
+                        {formatE164(row.phone)}
                       </a>
                     )}
                     {row.unsubscribedAt && (
@@ -283,7 +286,7 @@ export function ContactsTable() {
                       </Badge>
                     )}
                     {row.note && (
-                      <span className="mt-0.5 block text-[0.72rem] text-petrol/50">
+                      <span className="mt-0.5 block text-[0.72rem] text-petrol/70">
                         {row.note}
                       </span>
                     )}
@@ -397,6 +400,8 @@ function ContactEditor({
    * neither, which is the one thing the book cannot store.
    */
   const cleanEmail = normalizeEmail(email);
+  // `PhoneField` hands up a complete number or an empty string, never half of
+  // one - so there is no short-number state left for this to judge.
   const cleanPhone = normalizePhone(phone);
   const emailOk = cleanEmail.length === 0 || isEmailish(cleanEmail);
   const phoneOk = cleanPhone.length === 0 || isPhoneish(cleanPhone);
@@ -471,15 +476,13 @@ function ContactEditor({
           disabled={busy || emailLocked}
           invalid={cleanEmail.length > 0 && (!emailOk || emailDuplicate)}
         />
-        <Field
+        <PhoneField
           label={ui.contactPhone}
           hint={phoneLocked ? ui.contactPhoneLocked : ui.contactPhoneHint}
-          type="tel"
-          inputMode="tel"
           value={phone}
           onChange={setPhone}
           disabled={busy || phoneLocked}
-          invalid={cleanPhone.length > 0 && (!phoneOk || phoneDuplicate)}
+          invalid={phoneDuplicate}
         />
         <Field
           label={ui.contactName}
@@ -590,8 +593,14 @@ function PasteMany({
     <SectionCard
       title={ui.contactPasteMany}
       icon={<ClipboardPaste className="size-4" />}
-      hint={ui.pasteHint}
+      hint={ui.contactPasteManyLead}
     >
+      {/* The format, as an example rather than a specification. A broker
+          reads three sample lines faster than a sentence describing them,
+          and the parser accepts any order anyway. */}
+      <p className="mb-2 text-[0.74rem] leading-relaxed text-petrol/70">
+        {ui.pasteHint}
+      </p>
       <textarea
         value={text}
         onChange={(event) => setText(event.target.value)}
@@ -599,7 +608,7 @@ function PasteMany({
         disabled={busy}
         placeholder={ui.pastePlaceholder}
         spellCheck={false}
-        className="w-full resize-y rounded-md border border-rule bg-surface px-2.5 py-2 font-mono text-[0.78rem] leading-relaxed text-petrol outline-none transition-colors placeholder:text-petrol/30 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 disabled:opacity-55"
+        className="w-full resize-y rounded-md border border-rule bg-surface px-2.5 py-2 font-mono text-[0.78rem] leading-relaxed text-petrol outline-none transition-colors placeholder:text-petrol/45 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 disabled:opacity-55"
       />
 
       <div className="mt-3 max-w-xs">

@@ -133,9 +133,23 @@ export type LeadInput = {
   /** `form` only — nobody types a name to open WhatsApp. */
   name?: string | null;
   /**
-   * `form` only. Stored as typed, not normalised to E.164: an investor in
-   * Baku may write +994, 0994 or a local form, and a broker reading it can
-   * tell what was meant where a parser would have to guess a country.
+   * `form` only. Digits, including the country code, no `+`.
+   *
+   * This used to be stored exactly as typed, on the argument that a broker
+   * reading "0994…" could tell what was meant where a parser would have to
+   * guess. That was true and it was solving the wrong problem: the forms took
+   * free text, so most numbers arrived *without* a country at all - an
+   * investor in Baku types the nine digits that are their whole number at
+   * home - and nine digits cannot be dialled, opened in WhatsApp, or asked
+   * about, because the visitor has gone.
+   *
+   * So the country is picked on the form rather than inferred here, and what
+   * arrives is complete. Nothing guesses: the visitor said which country, and
+   * `lib/phone.ts` only checked the length against it.
+   *
+   * The endpoint still accepts whatever it is sent - a lead is never refused
+   * over its formatting - so rows written before this, and any client that
+   * posts its own shape, remain readable.
    */
   phone?: string | null;
   /**

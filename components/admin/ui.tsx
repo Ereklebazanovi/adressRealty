@@ -390,7 +390,7 @@ export function SectionCard({
             >
               <ChevronDown
                 className={cn(
-                  "size-3.5 shrink-0 text-petrol/40 transition-transform group-hover:text-petrol/70",
+                  "size-3.5 shrink-0 text-petrol/70 transition-transform group-hover:text-petrol/70",
                   open ? "" : "-rotate-90",
                 )}
               />
@@ -403,12 +403,12 @@ export function SectionCard({
           {/* The hint belongs to an open panel; the summary replaces it when
               the panel is shut, so a closed row still says something. */}
           {open && hint && (
-            <p className="mt-0.5 text-[0.72rem] leading-snug text-petrol/60">
+            <p className="mt-0.5 text-[0.72rem] leading-snug text-petrol/80">
               {hint}
             </p>
           )}
           {!open && summary && (
-            <p className="mt-0.5 truncate text-[0.72rem] leading-snug text-petrol/50">
+            <p className="mt-0.5 truncate text-[0.72rem] leading-snug text-petrol/70">
               {summary}
             </p>
           )}
@@ -443,7 +443,7 @@ export function PageHeader({
           {title}
         </h1>
         {description && (
-          <p className="mt-1 max-w-2xl text-[0.78rem] leading-relaxed text-petrol/60">
+          <p className="mt-1 max-w-2xl text-[0.78rem] leading-relaxed text-petrol/80">
             {description}
           </p>
         )}
@@ -511,7 +511,7 @@ export function Th({
     <th
       scope="col"
       className={cn(
-        "border-b border-rule bg-surface-2 px-3 py-2 text-[0.68rem] font-semibold tracking-[0.08em] text-petrol/60 uppercase",
+        "border-b border-rule bg-surface-2 px-3 py-2 text-[0.68rem] font-semibold tracking-[0.08em] text-petrol/80 uppercase",
         className,
       )}
     >
@@ -553,7 +553,7 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-rule bg-surface px-4 py-10 text-center text-[0.8rem] text-petrol/60">
+    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-rule bg-surface px-4 py-10 text-center text-[0.8rem] text-petrol/80">
       <p className="max-w-md leading-relaxed">{text}</p>
       {action}
     </div>
@@ -623,14 +623,14 @@ export function Chip({
         "inline-flex h-7 items-center gap-1.5 rounded px-2 text-[0.75rem] transition-colors",
         active
           ? "bg-surface font-medium text-petrol shadow-sm"
-          : "text-petrol/60 hover:text-petrol/90",
+          : "text-petrol/80 hover:text-petrol/90",
       )}
     >
       {dot && <span className={cn("size-1.5 rounded-full", dot)} />}
       {icon}
       {label}
       {count !== undefined && (
-        <span className="text-petrol/45 tabular-nums">{count}</span>
+        <span className="text-petrol/70 tabular-nums">{count}</span>
       )}
     </button>
   );

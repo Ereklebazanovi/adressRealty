@@ -245,7 +245,7 @@ export function ImageUpload({
         ) : (
           <span
             className={cn(
-              "flex shrink-0 items-center justify-center rounded border border-dashed border-rule text-petrol/30",
+              "flex shrink-0 items-center justify-center rounded border border-dashed border-rule text-petrol/45",
               aspect === "wide" ? "h-14 w-24" : "size-14",
             )}
           >
@@ -282,7 +282,7 @@ export function ImageUpload({
 
           {/* One line under the button: where this image comes from, or the
               hint that a drop works here. */}
-          <p className="mt-1.5 truncate text-[0.7rem] text-petrol/45">
+          <p className="mt-1.5 truncate text-[0.7rem] text-petrol/70">
             {value ? imageHostLabel(value) : ui.uploadHint}
           </p>
 

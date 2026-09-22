@@ -162,7 +162,7 @@ export function OfferGroup({
   return (
     <SectionCard title={ui.groupPick} icon={<Users className="size-4" />}>
       <label className={cn(FIELD_SHELL, "border-rule")}>
-        <Search className="size-3.5 shrink-0 text-petrol/45" />
+        <Search className="size-3.5 shrink-0 text-petrol/70" />
         <input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
@@ -185,18 +185,18 @@ export function OfferGroup({
           type="button"
           onClick={() => setSelected(new Set())}
           disabled={disabled || selected.size === 0}
-          className="text-petrol/60 underline-offset-2 hover:underline disabled:opacity-45"
+          className="text-petrol/80 underline-offset-2 hover:underline disabled:opacity-45"
         >
           {ui.groupClear}
         </button>
-        <span className="ml-auto text-petrol/55 tabular-nums">
+        <span className="ml-auto text-petrol/70 tabular-nums">
           {ui.groupSelected}: {selected.size} / {MAX_BATCH}
         </span>
       </div>
 
       {/* Why the list is shorter than the book. Only when it actually is. */}
       {phoneOnly > 0 && (
-        <p className="mt-2 text-[0.72rem] text-petrol/55">
+        <p className="mt-2 text-[0.72rem] text-petrol/70">
           {ui.groupEmailOnly}{" "}
           <span className="tabular-nums">
             {phoneOnly} {ui.groupPhoneOnlyHidden}
@@ -230,14 +230,14 @@ export function OfferGroup({
                   {row.email}
                 </span>
                 {row.note && (
-                  <span className="block truncate text-[0.7rem] text-petrol/50">
+                  <span className="block truncate text-[0.7rem] text-petrol/70">
                     {row.note}
                   </span>
                 )}
               </span>
               <span className="shrink-0 text-[0.72rem] tabular-nums">
                 {row.locale ? (
-                  <span className="text-petrol/55">{localeMeta[row.locale].label}</span>
+                  <span className="text-petrol/70">{localeMeta[row.locale].label}</span>
                 ) : (
                   <AlertTriangle className="size-3.5 text-amber-700" />
                 )}
@@ -248,7 +248,7 @@ export function OfferGroup({
       </div>
 
       {atLimit && (
-        <p className="mt-2 text-[0.72rem] text-petrol/55">{ui.groupLimit}</p>
+        <p className="mt-2 text-[0.72rem] text-petrol/70">{ui.groupLimit}</p>
       )}
 
       {chosen.length > 0 && (

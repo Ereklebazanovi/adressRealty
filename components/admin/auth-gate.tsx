@@ -42,8 +42,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
 function Waiting({ message }: { message: string }) {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6">
-      <BrandMark className="size-8 text-petrol/25" />
-      <p className="text-[0.8rem] text-petrol/55">{message}</p>
+      <BrandMark className="size-8 text-petrol/45" />
+      <p className="text-[0.8rem] text-petrol/70">{message}</p>
     </div>
   );
 }

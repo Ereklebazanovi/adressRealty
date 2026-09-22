@@ -17,6 +17,7 @@ import { countOffersToday, DAILY_QUOTA } from "@/lib/firebase/offers-admin";
 import { cn, formatAmount } from "@/lib/utils";
 import { Field, FieldHint, FieldLabel } from "./field";
 import { SelectField, type Choice } from "./controls";
+import { PhoneField } from "./phone-field";
 import { Button, buttonClass, Callout, EmptyState, SectionCard } from "./ui";
 import { OfferGroup, type GroupSelection } from "./offer-group";
 import { OfferWhatsapp, type WhatsappSelection } from "./offer-whatsapp";
@@ -370,7 +371,7 @@ export function OfferForm({
           )}
         </p>
         {phase.skipped > 0 && (
-          <p className="mt-1 text-[0.78rem] text-petrol/55">
+          <p className="mt-1 text-[0.78rem] text-petrol/70">
             {phase.skipped} {ui.groupSkipped}
           </p>
         )}
@@ -411,7 +412,7 @@ export function OfferForm({
                 "inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded text-[0.8rem] transition-colors disabled:opacity-55",
                 channel === value
                   ? "bg-brand-600/10 font-medium text-brand-700"
-                  : "text-petrol/60 hover:text-petrol",
+                  : "text-petrol/80 hover:text-petrol",
               )}
             >
               <Icon className="size-3.5" />
@@ -424,8 +425,12 @@ export function OfferForm({
         <div className="flex gap-1 rounded-md border border-rule bg-surface p-1">
           {(
             [
-              ["single", ui.modeSingle, User],
-              ["group", ui.modeGroup, Users],
+              [
+                "single",
+                channel === "whatsapp" ? ui.modeSinglePhone : ui.modeSingleEmail,
+                User,
+              ],
+              ["group", ui.modeFromContacts, Users],
             ] as const
           ).map(([value, label, Icon]) => (
             <button
@@ -437,7 +442,7 @@ export function OfferForm({
                 "inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded text-[0.8rem] transition-colors disabled:opacity-55",
                 mode === value
                   ? "bg-petrol/8 font-medium text-petrol"
-                  : "text-petrol/60 hover:text-petrol",
+                  : "text-petrol/80 hover:text-petrol",
               )}
             >
               <Icon className="size-3.5" />
@@ -473,16 +478,11 @@ export function OfferForm({
                     invalid={to.trim().length > 0 && !emailLooksRight}
                   />
                 ) : (
-                  <Field
+                  <PhoneField
                     label={ui.waPhone}
                     hint={ui.waPhoneHint}
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="off"
-                    placeholder="995557624243"
                     value={toPhone}
                     onChange={setToPhone}
-                    invalid={toPhone.trim().length > 0 && !phoneLooksRight}
                   />
                 )}
                 <SelectField
@@ -516,7 +516,7 @@ export function OfferForm({
             <label className="block">
               <FieldLabel
                 aside={
-                  <span className="text-petrol/45 tabular-nums">
+                  <span className="text-petrol/70 tabular-nums">
                     {note.length}/2000
                   </span>
                 }
@@ -529,7 +529,7 @@ export function OfferForm({
                 rows={4}
                 disabled={busy}
                 placeholder={ui.offerNotePlaceholder}
-                className="mt-1 w-full resize-y rounded-md border border-rule bg-surface px-2.5 py-2 text-[0.83rem] leading-relaxed text-petrol outline-none transition-colors placeholder:text-petrol/35 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 disabled:cursor-not-allowed disabled:opacity-55"
+                className="mt-1 w-full resize-y rounded-md border border-rule bg-surface px-2.5 py-2 text-[0.83rem] leading-relaxed text-petrol outline-none transition-colors placeholder:text-petrol/45 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 disabled:cursor-not-allowed disabled:opacity-55"
               />
               <FieldHint>{ui.offerNoteHint}</FieldHint>
             </label>
@@ -585,7 +585,7 @@ export function OfferForm({
                   {ui.waOpenOne}
                 </Button>
               ))}
-            <p className="text-[0.72rem] leading-snug text-petrol/55">
+            <p className="text-[0.72rem] leading-snug text-petrol/70">
               {ui.waNoSend}
             </p>
           </div>
@@ -607,7 +607,7 @@ export function OfferForm({
               <p className="text-[0.82rem] leading-snug text-petrol">
                 {ui.groupConfirm.replace("{n}", String(recipients))}
               </p>
-              <p className="mt-1 text-[0.72rem] text-petrol/60">
+              <p className="mt-1 text-[0.72rem] text-petrol/80">
                 {ui.groupConfirmNote}
               </p>
               <div className="mt-3 flex gap-2">
@@ -641,7 +641,7 @@ export function OfferForm({
             </Button>
           )}
 
-          <p className="text-[0.72rem] leading-snug text-petrol/55">
+          <p className="text-[0.72rem] leading-snug text-petrol/70">
             {ui.offerReplyNote}
             {user?.email && <span className="text-petrol/75"> ({user.email})</span>}
           </p>
@@ -654,7 +654,7 @@ export function OfferForm({
           <p
             className={cn(
               "text-[0.72rem] leading-snug tabular-nums",
-              tight ? "font-medium text-danger" : "text-petrol/45",
+              tight ? "font-medium text-danger" : "text-petrol/70",
             )}
           >
             {ui.quotaToday}: {sentToday ?? "?"} / {DAILY_QUOTA}
@@ -692,7 +692,7 @@ export function OfferForm({
                   "h-7 rounded px-2.5 text-[0.75rem] transition-colors",
                   code === shownLocale
                     ? "bg-petrol/8 font-medium text-petrol"
-                    : "text-petrol/55 hover:text-petrol",
+                    : "text-petrol/70 hover:text-petrol",
                 )}
               >
                 {localeMeta[code].label}
@@ -716,7 +716,7 @@ export function OfferForm({
                   {composedWa}
                 </pre>
               </div>
-              <p className="mt-2 text-right text-[0.72rem] text-petrol/45 tabular-nums">
+              <p className="mt-2 text-right text-[0.72rem] text-petrol/70 tabular-nums">
                 {composedWa.length} / {WHATSAPP_LIMIT} {ui.waChars}
               </p>
             </>

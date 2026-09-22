@@ -58,7 +58,7 @@ export function TranslateButton({
             {/* A language that did not come back is left empty rather than
                 half-written, so this is a note and not an error. */}
             {state.failed > 0 && (
-              <span className="text-petrol/60">
+              <span className="text-petrol/80">
                 · {ui.translateSomeFailed(state.failed)}
               </span>
             )}

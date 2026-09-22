@@ -156,7 +156,7 @@ function ResetBlock({
     <section className="rounded-lg border border-rule bg-surface">
       <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule px-4 py-2.5">
         <h2 className="text-[0.82rem] font-semibold text-petrol">{title}</h2>
-        <span className="text-[0.74rem] text-petrol/55">
+        <span className="text-[0.74rem] text-petrol/70">
           {ui.resetInDb}:{" "}
           <span className="font-medium text-petrol tabular-nums">
             {live === null ? ui.resetUnknown : `${live} ${ui.resetRows}`}
@@ -211,7 +211,7 @@ function ResetBlock({
           </p>
         )}
         {phase === "empty" && (
-          <p className="mt-2.5 text-[0.78rem] text-petrol/60">{ui.resetEmpty}</p>
+          <p className="mt-2.5 text-[0.78rem] text-petrol/80">{ui.resetEmpty}</p>
         )}
         {(phase === "failed" || phase === "denied") && (
           <p className="mt-2.5 inline-flex items-center gap-1.5 text-[0.78rem] text-danger">

@@ -37,6 +37,16 @@ const ADMIN_LOCALE: Locale = "ka";
 export const ui = {
   panel: "ადმინ-პანელი",
 
+  /*
+   * The two halves of the panel.
+   *
+   * Five flat nav items read as five unrelated screens; named in two groups,
+   * the panel states its own shape - three about people moving through a
+   * pipeline, two about what the site says.
+   */
+  navWork: "სამუშაო",
+  navSite: "საიტი",
+
   signIn: "შესვლა",
   signOut: "გასვლა",
   email: "ელ. ფოსტა",
@@ -247,7 +257,15 @@ export const ui = {
 
   contactAdd: "დამატება",
   contactAddOne: "ერთი კონტაქტი",
-  contactPasteMany: "სიიდან ჩასმა",
+  /*
+   * "Paste from a list" named the gesture and not the job, so it explained
+   * nothing to the person reading it - paste what, from where? This names
+   * what the broker has in hand: a column of numbers copied out of a chat or
+   * a spreadsheet, and the intent to add all of them at once.
+   */
+  contactPasteMany: "ბევრი ერთად",
+  contactPasteManyLead:
+    "გაქვთ ნომრების ან მისამართების სვეტი მიმოწერიდან, Excel-იდან ან ჩანაწერებიდან? ჩასვით აქ და ყველა ერთად დაემატება.",
   contactEmail: "ელ. ფოსტა",
   /*
    * The hint carries the whole rule, because the alternative is a broker
@@ -317,8 +335,17 @@ export const ui = {
 
   /* ---------------------------- group sending ---------------------------- */
 
-  modeSingle: "ერთ ადამიანს",
-  modeGroup: "ჯგუფს",
+  /*
+   * "To a group" was a promise the screen could not keep.
+   *
+   * With one contact in the book it read as a lie, and even with thirty it
+   * described the wrong thing: the choice is not how many people but *where
+   * the addressee comes from* - typed in now, or already in the contact book.
+   * Named that way it is true at any size, including one.
+   */
+  modeSingleEmail: "ახალი მისამართი",
+  modeSinglePhone: "ახალი ნომერი",
+  modeFromContacts: "კონტაქტებიდან",
 
   /* ------------------------------ whatsapp ------------------------------- */
 

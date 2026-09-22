@@ -587,7 +587,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
         <div className="rounded-md border border-rule bg-surface-2 px-3 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <p className="flex items-center gap-1.5 text-[0.78rem] font-semibold text-petrol/80">
-              <ListChecks className="size-3.5 shrink-0 text-petrol/45" />
+              <ListChecks className="size-3.5 shrink-0 text-petrol/70" />
               {checklistOpen
                 ? ui.checklistHeading
                 : ui.checklistCount(problems.length)}
@@ -596,7 +596,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
               type="button"
               onClick={() => setChecklistOpen((open) => !open)}
               aria-expanded={checklistOpen}
-              className="text-[0.74rem] font-medium text-petrol/55 underline-offset-2 transition-colors hover:text-brand-700 hover:underline"
+              className="text-[0.74rem] font-medium text-petrol/70 underline-offset-2 transition-colors hover:text-brand-700 hover:underline"
             >
               {checklistOpen ? ui.checklistHide : ui.checklistShow}
             </button>
@@ -610,7 +610,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
                   return (
                     <li
                       key={`${problem.field}-${problem.message}`}
-                      className="text-[0.76rem] leading-relaxed text-petrol/65"
+                      className="text-[0.76rem] leading-relaxed text-petrol/80"
                     >
                       {/* Every line is a way to the field it is about. A list
                           of thirteen things to fix, on a form six panels
@@ -630,7 +630,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
                   );
                 })}
               </ul>
-              <p className="mt-2 border-t border-rule pt-2 text-[0.72rem] leading-relaxed text-petrol/55">
+              <p className="mt-2 border-t border-rule pt-2 text-[0.72rem] leading-relaxed text-petrol/70">
                 {ui.checklistNote}
               </p>
             </>
@@ -664,7 +664,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
               "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[0.74rem] font-medium transition-colors",
               openSections[section.id]
                 ? "bg-brand-600/10 text-brand-700"
-                : "text-petrol/60 hover:bg-surface-2 hover:text-petrol",
+                : "text-petrol/80 hover:bg-surface-2 hover:text-petrol",
             )}
           >
             <span
@@ -677,7 +677,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
         <button
           type="button"
           onClick={() => setOpenSections(allSections(!allOpen))}
-          className="ml-auto rounded-md px-2 py-1 text-[0.72rem] text-petrol/55 transition-colors hover:bg-surface-2 hover:text-petrol"
+          className="ml-auto rounded-md px-2 py-1 text-[0.72rem] text-petrol/70 transition-colors hover:bg-surface-2 hover:text-petrol"
         >
           {allOpen ? ui.collapseAll : ui.expandAll}
         </button>
@@ -957,7 +957,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           onToggle={toggleAmenity}
           disabled={busy}
         />
-        <p className="mt-3 text-[0.74rem] leading-relaxed text-petrol/55">
+        <p className="mt-3 text-[0.74rem] leading-relaxed text-petrol/70">
           {ui.amenityOrderNote}{" "}
           <span className="text-petrol/80">
             {doc.amenities.length
@@ -1044,7 +1044,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
             className={cn(
               "inline-flex items-center gap-1.5 text-[0.76rem]",
               refresh === "delayed"
-                ? "text-petrol/65"
+                ? "text-petrol/80"
                 : "text-[#15803d] dark:text-[#6ee7a0]",
             )}
           >

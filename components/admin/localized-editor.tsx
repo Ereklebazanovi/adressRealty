@@ -144,7 +144,7 @@ export function LocalizedEditor({
                     "text-[0.7rem] tabular-nums",
                     complete
                       ? "text-[#15803d] dark:text-[#6ee7a0]"
-                      : "text-petrol/45",
+                      : "text-petrol/70",
                   )}
                 >
                   {filled}/{LOCALIZED_FIELDS.length}
@@ -152,7 +152,7 @@ export function LocalizedEditor({
               </span>
               {/* The whole point of the strip: which of these five the broker
                   is allowed to leave alone. */}
-              <span className="text-[0.62rem] leading-none text-petrol/50">
+              <span className="text-[0.62rem] leading-none text-petrol/70">
                 {isRequired ? ui.localeRequired : ui.localeOptional}
               </span>
             </button>
@@ -201,7 +201,7 @@ export function LocalizedEditor({
               <FieldLabel
                 required={active === sourceLocale}
                 aside={
-                  <span className="text-[0.68rem] tracking-[0.06em] text-petrol/45">
+                  <span className="text-[0.68rem] tracking-[0.06em] text-petrol/70">
                     {localeMeta[active].label}
                   </span>
                 }

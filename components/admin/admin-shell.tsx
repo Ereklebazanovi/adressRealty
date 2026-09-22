@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Building2,
-  ChevronDown,
   Inbox,
   LogOut,
   Mail,
@@ -18,209 +17,250 @@ import { cn } from "@/lib/utils";
 import { ui } from "./copy";
 import { AuthGate } from "./auth-gate";
 import { useAuth } from "./auth-provider";
-import { RefreshSiteButton } from "./refresh-button";
-
-/**
- * Every page in the panel, in the order a broker's day runs through them.
- *
- * Each carries a glyph as well as a word: the labels are Georgian nouns of
- * similar length and colour, and at this size the icon is what the eye
- * actually lands on.
- *
- * Offers sits directly after leads because that is the sequence: a lead
- * arrives, somebody rings it, and the follow-up is written from the next tab
- * along.
- */
-const PAGES = [
-  { href: "/admin", label: ui.leads, icon: Inbox, exact: true },
-  { href: "/admin/offers", label: ui.offers, icon: Mail, exact: false },
-  { href: "/admin/contacts", label: ui.contacts, icon: Users, exact: false },
-  { href: "/admin/projects", label: ui.projects, icon: Building2, exact: false },
-  { href: "/admin/settings", label: ui.settings, icon: Settings2, exact: false },
-] as const;
 
 /**
  * The chrome around every signed-in admin page.
+ *
+ * ## Why a sidebar and not a toolbar
+ *
+ * The five sections used to live in the top bar, and below 1280px they
+ * collapsed into a dropdown that showed only the current page. On the laptops
+ * this office actually uses, that meant the panel had no visible navigation
+ * at all: to find out what else existed you had to open a menu, and to know
+ * where you were you had to read one word. A broker's report of it was "I get
+ * lost", which is exactly what a hidden map produces.
+ *
+ * A rail fixes both at once. All five are on screen all the time, the current
+ * one is marked, and moving between them costs one click from anywhere. It
+ * spends 15rem of width the content was not using - the widest thing here is
+ * a six-column table, and the old layout was already capped well short of the
+ * viewport.
+ *
+ * ## Why they are in two groups
+ *
+ * Five flat items read as five unrelated things, and a broker asking "where
+ * do I go for X" has to remember rather than reason. Split, the panel states
+ * its own shape: three screens are about **people moving through a pipeline**
+ * and two are about **what the site says**. Nobody has to be told that the
+ * lari rate is not where enquiries live.
  *
  * The gate lives here rather than in `app/admin/layout.tsx` because the login
  * screen is also under /admin and must not be behind it — a layout-level gate
  * would bounce an anonymous visitor away from the very page that lets them
  * stop being anonymous.
  */
+
+type Page = {
+  href: string;
+  label: string;
+  icon: typeof Inbox;
+  /** `/admin` matches exactly; every other route starts with it. */
+  exact?: boolean;
+};
+
+/**
+ * The two halves of the panel, in the order a broker's day runs through them.
+ *
+ * Offers sits directly after leads because that is the sequence: a lead
+ * arrives, somebody rings it, and the follow-up is written from the next tab
+ * along. Contacts follows because that is where the call ends up.
+ */
+const GROUPS: { label: string; pages: Page[] }[] = [
+  {
+    label: ui.navWork,
+    pages: [
+      { href: "/admin", label: ui.leads, icon: Inbox, exact: true },
+      { href: "/admin/offers", label: ui.offers, icon: Mail },
+      { href: "/admin/contacts", label: ui.contacts, icon: Users },
+    ],
+  },
+  {
+    label: ui.navSite,
+    pages: [
+      { href: "/admin/projects", label: ui.projects, icon: Building2 },
+      { href: "/admin/settings", label: ui.settings, icon: Settings2 },
+    ],
+  },
+];
+
+const ALL_PAGES = GROUPS.flatMap((group) => group.pages);
+
+function isActive(page: Page, pathname: string) {
+  return page.exact
+    ? pathname === page.href
+    : pathname === page.href || pathname.startsWith(`${page.href}/`);
+}
+
 export function AdminShell({ children }: { children: ReactNode }) {
   return (
     <AuthGate>
-      <div className="flex min-h-dvh flex-col">
-        <AdminHeader />
-        {/*
-         * 72rem, not the site's 80rem. The widest thing in the panel is a
-         * six-column table; past this the eye has to travel from a lead's
-         * name to its status across empty centimetres.
-         */}
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6">
-          {children}
-        </main>
+      <div className="flex min-h-dvh bg-surface-2">
+        <Sidebar />
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <MobileBar />
+          {/*
+           * 64rem and generous padding. The complaint this answers is that
+           * everything felt stuck together: the panel was laid out to fit as
+           * much as possible on screen, when what a broker needs is to find
+           * one thing on it quickly.
+           */}
+          <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-5 pb-24 sm:px-7 sm:py-7 lg:pb-7">
+            {children}
+          </main>
+        </div>
+
+        <MobileTabs />
       </div>
     </AuthGate>
   );
 }
 
-function AdminHeader() {
+/* -------------------------------- desktop --------------------------------- */
+
+function Sidebar() {
+  const pathname = usePathname();
   const { user, signOutNow } = useAuth();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-rule bg-surface">
-      <div className="mx-auto flex h-12 max-w-6xl items-center gap-3 px-4 sm:px-6">
-        {/* The mark and wordmark, unlinked — a logo that quietly leaves the
-            panel for the public site is worse than one that goes nowhere.
-            The nav beside it is what navigates. */}
-        <div className="flex shrink-0 items-center gap-2">
-          <BrandMark className="size-6 shrink-0 text-brand-600" />
-          <span className="hidden flex-col leading-none lg:flex">
-            <span className="text-[0.78rem] font-semibold tracking-[0.14em] text-petrol">
-              ADDRESS
-            </span>
-            <span className="mt-0.5 text-[0.6rem] text-petrol/50">
-              {ui.panel}
-            </span>
+    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-rule bg-surface lg:flex">
+      {/* Unlinked on purpose: a logo that quietly leaves the panel for the
+          public site is worse than one that goes nowhere. */}
+      <div className="flex h-16 shrink-0 items-center gap-2.5 px-5">
+        <BrandMark className="size-7 shrink-0 text-brand-600" />
+        <span className="flex flex-col leading-none">
+          <span className="text-[0.82rem] font-semibold tracking-[0.14em] text-petrol">
+            ADDRESS
           </span>
-        </div>
-
-        <span className="hidden h-5 w-px shrink-0 bg-rule lg:block" />
-
-        <AdminNav />
-
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-          <RefreshSiteButton />
-
-          {/* Which account is signed in matters in a shared office; below lg
-              the toolbar needs the width more than the address does. */}
-          {user?.email && (
-            <span className="hidden max-w-52 truncate text-[0.74rem] text-petrol/55 lg:block">
-              {user.email}
-            </span>
-          )}
-
-          {/* The site button, cut down to the toolbar height. */}
-          <ThemeToggle className="size-8 rounded-md bg-surface" />
-
-          <button
-            type="button"
-            onClick={() => void signOutNow()}
-            title={ui.signOut}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-rule bg-surface px-2.5 text-[0.78rem] font-medium text-petrol/75 transition-colors hover:border-petrol/35 hover:bg-surface-2 hover:text-petrol"
-          >
-            <LogOut className="size-3.5" />
-            <span className="hidden sm:inline">{ui.signOut}</span>
-          </button>
-        </div>
+          <span className="mt-1 text-[0.66rem] text-petrol/70">{ui.panel}</span>
+        </span>
       </div>
-    </header>
-  );
-}
 
-/**
- * Panel navigation.
- *
- * `/admin` is matched exactly — every route starts with it, so a prefix test
- * would light the leads tab on every page. The others match by prefix, so the
- * projects tab stays lit while a project is open at /admin/projects/<slug>.
- */
-function AdminNav() {
-  const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const pageIsActive = (page: (typeof PAGES)[number]) =>
-    page.exact
-      ? pathname === page.href
-      : pathname === page.href || pathname.startsWith(`${page.href}/`);
-  const activePage = PAGES.find(pageIsActive) ?? PAGES[0];
-  const ActiveIcon = activePage.icon;
-
-  useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
-    };
-    document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
-  }, []);
-
-  return (
-    <>
-      <nav className="hidden items-center gap-0.5 xl:flex" aria-label={ui.panel}>
-        {PAGES.map((page) => {
-          const active = pageIsActive(page);
-          const Icon = page.icon;
-          return (
-            <Link
-              key={page.href}
-              href={page.href}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[0.8rem] whitespace-nowrap transition-colors",
-                active
-                  ? "bg-petrol/7 font-medium text-petrol"
-                  : "text-petrol/60 hover:bg-petrol/4 hover:text-petrol",
-              )}
-            >
-              <Icon className="size-3.5 shrink-0" />
-              {page.label}
-            </Link>
-          );
-        })}
-      </nav>
-
-      {/* Five equal tabs are quick to scan on a wide screen, but become a
-          hidden horizontal list when the toolbar takes the same line. Below
-          xl the current section stays visible as one generous target and the
-          full set opens vertically, so there is nothing to hunt for by
-          scrolling sideways. */}
-      <nav className="relative shrink-0 xl:hidden" aria-label={ui.panel}>
-        <button
-          type="button"
-          onClick={() => setMenuOpen((open) => !open)}
-          aria-expanded={menuOpen}
-          aria-controls="admin-navigation-menu"
-          className="inline-flex h-9 items-center gap-2 rounded-md bg-petrol/7 px-3 text-[0.84rem] font-medium text-petrol transition-colors hover:bg-petrol/10"
-        >
-          <ActiveIcon className="size-4 shrink-0" />
-          <span>{activePage.label}</span>
-          <ChevronDown
-            className={cn(
-              "size-3.5 shrink-0 transition-transform",
-              menuOpen && "rotate-180",
-            )}
-          />
-        </button>
-
-        {menuOpen && (
-          <div
-            id="admin-navigation-menu"
-            className="absolute top-[calc(100%+0.5rem)] left-0 z-50 min-w-52 rounded-lg border border-rule bg-surface p-1.5 shadow-[0_16px_34px_-20px_rgba(15,27,33,0.42)]"
-          >
-            {PAGES.map((page) => {
-              const active = pageIsActive(page);
+      <nav className="flex flex-1 flex-col gap-6 overflow-y-auto px-3 py-2">
+        {GROUPS.map((group) => (
+          <div key={group.label} className="flex flex-col gap-1">
+            <span className="px-2.5 pb-1 text-[0.66rem] font-medium tracking-[0.12em] text-petrol/70 uppercase">
+              {group.label}
+            </span>
+            {group.pages.map((page) => {
+              const active = isActive(page, pathname);
               const Icon = page.icon;
               return (
                 <Link
                   key={page.href}
                   href={page.href}
-                  onClick={() => setMenuOpen(false)}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex h-10 items-center gap-2.5 rounded-md px-3 text-[0.84rem] transition-colors",
+                    "relative inline-flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-[0.86rem] transition-colors",
                     active
-                      ? "bg-petrol/7 font-medium text-petrol"
-                      : "text-petrol/65 hover:bg-surface-2 hover:text-petrol",
+                      ? "bg-brand-600/10 font-medium text-brand-700"
+                      : "text-petrol/80 hover:bg-petrol/5 hover:text-petrol",
                   )}
                 >
+                  {/* The bar, not just a tint: at a glance the eye finds an
+                      edge faster than it finds a slightly different ground. */}
+                  {active && (
+                    <span className="absolute top-2 bottom-2 -left-3 w-0.5 rounded-r bg-brand-600" />
+                  )}
                   <Icon className="size-4 shrink-0" />
                   {page.label}
                 </Link>
               );
             })}
           </div>
-        )}
+        ))}
       </nav>
-    </>
+
+      <div className="shrink-0 border-t border-rule p-3">
+        {/* Which account is signed in matters in a shared office. */}
+        {user?.email && (
+          <p className="truncate px-2 pb-2 text-[0.72rem] text-petrol/70">
+            {user.email}
+          </p>
+        )}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void signOutNow()}
+            className="inline-flex h-9 flex-1 items-center gap-2 rounded-lg px-2.5 text-[0.8rem] font-medium text-petrol/80 transition-colors hover:bg-petrol/5 hover:text-petrol"
+          >
+            <LogOut className="size-4 shrink-0" />
+            {ui.signOut}
+          </button>
+          <ThemeToggle className="size-9 rounded-lg bg-surface-2" />
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+/* --------------------------------- mobile --------------------------------- */
+
+/**
+ * Below lg the rail becomes a bottom bar, which is where a thumb is.
+ *
+ * Five labelled icons rather than a menu button: the whole reason the old
+ * layout failed was that the map was behind a click, and moving that click to
+ * a different corner would not have fixed it.
+ */
+function MobileTabs() {
+  const pathname = usePathname();
+
+  return (
+    <nav
+      aria-label={ui.panel}
+      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-rule bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+    >
+      {ALL_PAGES.map((page) => {
+        const active = isActive(page, pathname);
+        const Icon = page.icon;
+        return (
+          <Link
+            key={page.href}
+            href={page.href}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "flex flex-1 flex-col items-center gap-1 py-2 text-[0.64rem] transition-colors",
+              active ? "font-medium text-brand-700" : "text-petrol/70",
+            )}
+          >
+            <Icon className="size-[1.15rem]" />
+            {page.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** The small top bar that carries the account controls on a phone. */
+function MobileBar() {
+  const { user, signOutNow } = useAuth();
+
+  return (
+    <div className="sticky top-0 z-30 flex h-13 shrink-0 items-center gap-2.5 border-b border-rule bg-surface px-4 lg:hidden">
+      <BrandMark className="size-6 shrink-0 text-brand-600" />
+      <span className="text-[0.78rem] font-semibold tracking-[0.14em] text-petrol">
+        ADDRESS
+      </span>
+
+      <div className="ml-auto flex items-center gap-2">
+        {user?.email && (
+          <span className="hidden max-w-44 truncate text-[0.72rem] text-petrol/70 sm:block">
+            {user.email}
+          </span>
+        )}
+        <ThemeToggle className="size-8 rounded-md bg-surface-2" />
+        <button
+          type="button"
+          onClick={() => void signOutNow()}
+          aria-label={ui.signOut}
+          title={ui.signOut}
+          className="inline-flex size-8 items-center justify-center rounded-md text-petrol/80 transition-colors hover:bg-petrol/5 hover:text-petrol"
+        >
+          <LogOut className="size-4" />
+        </button>
+      </div>
+    </div>
   );
 }

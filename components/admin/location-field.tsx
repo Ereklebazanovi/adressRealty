@@ -105,7 +105,7 @@ export function LocationField({
         // - both without opening the texts panel to find out. A pick from the
         // list below makes this 5/5 in one action.
         aside={
-          <span className="flex items-baseline gap-1.5 text-[0.7rem] text-petrol/45">
+          <span className="flex items-baseline gap-1.5 text-[0.7rem] text-petrol/70">
             <span className="font-medium tracking-[0.06em] text-petrol/70">
               {localeMeta[locale].label}
             </span>
@@ -126,7 +126,7 @@ export function LocationField({
             invalid ? "border-danger/60" : "border-rule",
           )}
         >
-          <MapPin className="size-3.5 shrink-0 text-petrol/45" />
+          <MapPin className="size-3.5 shrink-0 text-petrol/70" />
           <input
             id={inputId}
             type="text"
@@ -174,7 +174,7 @@ export function LocationField({
                   </span>
                   {/* The other spellings, so it is visible that picking this
                       row fills in the Russian and the Georgian too. */}
-                  <span className="text-[0.7rem] text-petrol/50">
+                  <span className="text-[0.7rem] text-petrol/70">
                     {locales
                       .filter(
                         (other) => other !== locale && option.label[other],

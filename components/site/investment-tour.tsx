@@ -11,6 +11,16 @@ import { Section, SectionInner } from "@/components/ui/section";
 import { Select, type SelectOption } from "@/components/ui/select";
 import { dict } from "@/lib/dictionary";
 import type { LeadInput } from "@/lib/leads";
+import type { Locale } from "@/lib/i18n";
+import {
+  PHONE_COUNTRIES,
+  countryForLocale,
+  digitsOnly,
+  findCountry,
+  isNationalComplete,
+  toE164,
+  type PhoneCountry,
+} from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import { useLocale } from "./locale-context";
 import { useSettings } from "./settings-context";
@@ -319,14 +329,11 @@ function TourForm() {
           autoComplete="name"
           disabled={busy}
         />
-        <TourField
+        <TourPhoneField
           id={`${fieldId}-phone`}
           label={t(dict.form.phone)}
-          value={phone}
           onChange={setPhone}
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
+          locale={locale}
           disabled={busy}
         />
         {/*
@@ -413,6 +420,103 @@ function TourForm() {
  * Two components that look alike and answer to different briefs is the cheaper
  * mistake, which is the call that file makes about the admin panel's field.
  */
+/**
+ * The same box, holding a country picker and a national number.
+ *
+ * A third copy of this markup, and deliberately: the logic all lives in
+ * `lib/phone.ts` and what differs here is only the metrics `TourField` sets
+ * to line up with `Select`. Sharing the markup would mean a component with
+ * two layout modes, which is the mistake this file already declined to make
+ * once above.
+ *
+ * What it prevents is worth the repetition. A visitor in Istanbul proposing
+ * to fly to Georgia types `532 123 45 67`, the office receives ten digits
+ * with no country, and nobody can ring them back to ask.
+ */
+function TourPhoneField({
+  id,
+  label,
+  onChange,
+  locale,
+  disabled,
+}: {
+  id: string;
+  label: string;
+  /** Uncontrolled, for the reason given on `lead-form.tsx`'s `PhoneField`. */
+  onChange: (e164: string) => void;
+  locale: Locale;
+  disabled?: boolean;
+}) {
+  const [country, setCountry] = useState<PhoneCountry>(() =>
+    countryForLocale(locale),
+  );
+  const [national, setNational] = useState("");
+
+  const short = national.length > 0 && !isNationalComplete(national, country);
+
+  function push(nextNational: string, nextCountry: PhoneCountry) {
+    onChange(
+      isNationalComplete(nextNational, nextCountry)
+        ? toE164(nextNational, nextCountry)
+        : "",
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        "rounded-xl border bg-ivory px-4 py-2.5 transition-colors duration-300 focus-within:border-brand-600/50",
+        short ? "border-danger/50" : "border-rule",
+      )}
+    >
+      <label
+        htmlFor={id}
+        className="eyebrow block text-[0.625rem] text-petrol/70"
+      >
+        {label}
+      </label>
+      <div className="mt-1.5 flex items-center gap-2">
+        <select
+          value={country.code}
+          onChange={(event) => {
+            const next = findCountry(event.target.value);
+            setCountry(next);
+            push(national, next);
+          }}
+          disabled={disabled}
+          aria-label={label}
+          className="shrink-0 cursor-pointer appearance-none bg-transparent text-[0.875rem] text-petrol outline-none disabled:opacity-60"
+        >
+          {PHONE_COUNTRIES.map((row) => (
+            <option key={row.code} value={row.code}>
+              {row.flag} +{row.dial}
+            </option>
+          ))}
+        </select>
+        <span className="h-4 w-px shrink-0 bg-rule" />
+        <input
+          id={id}
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          value={national}
+          onChange={(event) => {
+            const typed = digitsOnly(event.target.value).slice(
+              0,
+              country.digits[1],
+            );
+            setNational(typed);
+            push(typed, country);
+          }}
+          disabled={disabled}
+          placeholder={country.sample}
+          className="min-w-0 flex-1 bg-transparent text-[0.875rem] text-petrol outline-none placeholder:text-petrol/40 disabled:opacity-60"
+        />
+      </div>
+    </div>
+  );
+}
+
 function TourField({
   id,
   label,

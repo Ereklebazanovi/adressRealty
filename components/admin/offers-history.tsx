@@ -68,7 +68,7 @@ export function OffersHistory() {
   return (
     <div className="flex flex-col gap-3">
       <label className={cn(FIELD_SHELL, "max-w-sm border-rule")}>
-        <Search className="size-3.5 shrink-0 text-petrol/45" />
+        <Search className="size-3.5 shrink-0 text-petrol/70" />
         <input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
@@ -107,7 +107,7 @@ export function OffersHistory() {
                       : row.locale}
                   </Td>
                   <Td>
-                    <span className="text-[0.74rem] text-petrol/55">
+                    <span className="text-[0.74rem] text-petrol/70">
                       {row.sentByEmail ?? ui.never}
                     </span>
                   </Td>

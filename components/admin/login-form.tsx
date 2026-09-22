@@ -110,7 +110,7 @@ export function LoginForm() {
           <h1 className="text-[1rem] leading-tight font-semibold tracking-tight text-petrol">
             {ui.loginTitle}
           </h1>
-          <p className="mt-1 text-[0.78rem] leading-relaxed text-petrol/60">
+          <p className="mt-1 text-[0.78rem] leading-relaxed text-petrol/80">
             {ui.loginBody}
           </p>
 
@@ -141,7 +141,7 @@ export function LoginForm() {
                   type="button"
                   onClick={() => setReveal((v) => !v)}
                   aria-label={reveal ? "პაროლის დამალვა" : "პაროლის ჩვენება"}
-                  className="shrink-0 text-petrol/45 transition-colors hover:text-petrol/80"
+                  className="shrink-0 text-petrol/70 transition-colors hover:text-petrol/80"
                 >
                   {reveal ? (
                     <EyeOff className="size-4" />

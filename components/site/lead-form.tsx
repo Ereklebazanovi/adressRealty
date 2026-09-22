@@ -8,6 +8,16 @@ import { useLocale } from "./locale-context";
 import { useSettings } from "./settings-context";
 import { dict } from "@/lib/dictionary";
 import type { LeadInput, LeadPlacement, LeadProject } from "@/lib/leads";
+import type { Locale } from "@/lib/i18n";
+import {
+  PHONE_COUNTRIES,
+  countryForLocale,
+  digitsOnly,
+  findCountry,
+  isNationalComplete,
+  toE164,
+  type PhoneCountry,
+} from "@/lib/phone";
 import { cn } from "@/lib/utils";
 
 /**
@@ -173,16 +183,12 @@ export function LeadForm({
           disabled={busy}
           required
         />
-        <Field
+        <PhoneField
           id={`${fieldId}-phone`}
           label={t(dict.form.phone)}
-          value={phone}
           onChange={setPhone}
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
+          locale={locale}
           disabled={busy}
-          required
         />
       </div>
 
@@ -268,6 +274,113 @@ export function LeadForm({
         </p>
       </div>
     </form>
+  );
+}
+
+/**
+ * A phone number, with the country picked rather than typed.
+ *
+ * The same fix as the panel's, for the same reason and a worse case: a
+ * visitor in Baku types `50 123 45 67`, which is their whole number, and the
+ * office receives nine digits that cannot be dialled or opened in WhatsApp.
+ * Unlike a broker, the visitor is not there to be asked afterwards.
+ *
+ * The picker starts on the country that reads this language - see
+ * `countryForLocale`. Guessing is acceptable here precisely because the guess
+ * is on screen as a flag the visitor can change, which is the opposite of the
+ * silent default the contact book refuses to make about language.
+ *
+ * Local rather than shared with `components/admin/phone-field.tsx`: that one
+ * carries the panel's hints, counters and error slots, and none of it belongs
+ * on a public form whose whole argument is that it asks for two things.
+ */
+function PhoneField({
+  id,
+  label,
+  onChange,
+  locale,
+  disabled,
+}: {
+  id: string;
+  label: string;
+  /**
+   * Uncontrolled, and that is the right shape here: the national part lives
+   * in this component and only a *finished* number is reported up. A `value`
+   * prop would have to be reconciled against a parent that is told "" for as
+   * long as the number is incomplete, which is most of the time somebody is
+   * typing one. To clear the field, remount it with a `key`.
+   */
+  onChange: (e164: string) => void;
+  locale: Locale;
+  disabled?: boolean;
+}) {
+  const [country, setCountry] = useState<PhoneCountry>(() =>
+    countryForLocale(locale),
+  );
+  const [national, setNational] = useState("");
+
+  const short = national.length > 0 && !isNationalComplete(national, country);
+
+  function push(nextNational: string, nextCountry: PhoneCountry) {
+    // Half a number is reported as no number: the form's own check then says
+    // "phone required", which is the accurate complaint.
+    onChange(
+      isNationalComplete(nextNational, nextCountry)
+        ? toE164(nextNational, nextCountry)
+        : "",
+    );
+  }
+
+  return (
+    <div>
+      <label htmlFor={id} className="eyebrow block text-[0.625rem] text-petrol/70">
+        {label}
+      </label>
+      <div
+        className={cn(
+          "mt-2.5 flex items-center gap-2 rounded-xl border bg-ivory px-3 transition-colors focus-within:border-brand-600/50",
+          short ? "border-danger/50" : "border-rule",
+          disabled && "opacity-60",
+        )}
+      >
+        <select
+          value={country.code}
+          onChange={(event) => {
+            const next = findCountry(event.target.value);
+            setCountry(next);
+            push(national, next);
+          }}
+          disabled={disabled}
+          aria-label={label}
+          className="shrink-0 cursor-pointer appearance-none bg-transparent py-3 text-[0.9rem] text-petrol outline-none"
+        >
+          {PHONE_COUNTRIES.map((row) => (
+            <option key={row.code} value={row.code}>
+              {row.flag} +{row.dial}
+            </option>
+          ))}
+        </select>
+        <span className="h-5 w-px shrink-0 bg-rule" />
+        <input
+          id={id}
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          value={national}
+          onChange={(event) => {
+            const typed = digitsOnly(event.target.value).slice(
+              0,
+              country.digits[1],
+            );
+            setNational(typed);
+            push(typed, country);
+          }}
+          disabled={disabled}
+          placeholder={country.sample}
+          className="min-w-0 flex-1 bg-transparent py-3 text-[0.9rem] text-petrol outline-none placeholder:text-petrol/40"
+        />
+      </div>
+    </div>
   );
 }
 

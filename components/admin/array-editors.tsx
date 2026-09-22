@@ -147,8 +147,8 @@ export function PlansEditor({
       {/* A plain line rather than a boxed callout: the panel header already
           carries one explanation, and two tinted blocks stacked before the
           first field is how a form starts reading as documentation. */}
-      <p className="flex items-start gap-1.5 text-[0.72rem] leading-snug text-petrol/55">
-        <Info className="mt-px size-3.5 shrink-0 text-petrol/35" />
+      <p className="flex items-start gap-1.5 text-[0.72rem] leading-snug text-petrol/70">
+        <Info className="mt-px size-3.5 shrink-0 text-petrol/45" />
         {ui.planLocaleNote}
       </p>
 
@@ -185,7 +185,7 @@ export function PlansEditor({
       )}
 
       {rows.length === 0 ? (
-        <p className="mt-3 text-[0.8rem] text-petrol/55">{ui.planEmpty}</p>
+        <p className="mt-3 text-[0.8rem] text-petrol/70">{ui.planEmpty}</p>
       ) : (
         <div className="mt-3 flex flex-col gap-3">
           {rows.map((row, index) => {
@@ -201,7 +201,7 @@ export function PlansEditor({
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[0.72rem] font-semibold text-petrol/55">
+                  <span className="text-[0.72rem] font-semibold text-petrol/70">
                     {ui.planNumber} {index + 1}
                   </span>
                   <RowRemove
@@ -322,12 +322,12 @@ export function GalleryEditor({
 
   return (
     <div>
-      <p className="text-[0.74rem] leading-relaxed text-petrol/55">
+      <p className="text-[0.74rem] leading-relaxed text-petrol/70">
         {ui.galleryOrderNote}
       </p>
 
       {rows.length === 0 ? (
-        <p className="mt-2 text-[0.8rem] text-petrol/55">{ui.galleryEmpty}</p>
+        <p className="mt-2 text-[0.8rem] text-petrol/70">{ui.galleryEmpty}</p>
       ) : (
         <div className="mt-3 flex flex-col gap-2.5">
           {rows.map((row, index) => (
@@ -403,7 +403,7 @@ export function DerivedFromPlans({
 
   return (
     <div className="mt-4">
-      <p className="text-[0.72rem] font-medium text-petrol/55">
+      <p className="text-[0.72rem] font-medium text-petrol/70">
         {ui.derivedHeading} · {ui.derivedFromPlans}
       </p>
       <dl className="mt-1.5 grid gap-px overflow-hidden rounded-md border border-rule bg-rule sm:grid-cols-3">
@@ -434,7 +434,7 @@ export function DerivedFromPlans({
 function Cell({ label, value }: { label: string; value: string }) {
   return (
     <div className="bg-surface-2 px-3 py-2">
-      <dt className="text-[0.68rem] text-petrol/55">{label}</dt>
+      <dt className="text-[0.68rem] text-petrol/70">{label}</dt>
       <dd className="mt-0.5 truncate text-[0.82rem] text-petrol tabular-nums">
         {value}
       </dd>

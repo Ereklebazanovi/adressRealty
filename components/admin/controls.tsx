@@ -171,7 +171,7 @@ export function LocaleSwitch({
               "inline-flex h-6 items-center gap-0.5 rounded px-2 text-[0.7rem] font-medium tracking-[0.04em] transition-colors disabled:cursor-not-allowed disabled:opacity-50",
               isActive
                 ? "bg-surface text-petrol shadow-sm"
-                : "text-petrol/55 hover:text-petrol/85",
+                : "text-petrol/70 hover:text-petrol/85",
             )}
           >
             {localeMeta[locale].label}
@@ -200,7 +200,7 @@ export function RowRemove({
       disabled={disabled}
       aria-label={label}
       title={label}
-      className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-rule bg-surface text-petrol/50 transition-colors hover:border-danger/45 hover:bg-danger/[0.06] hover:text-danger disabled:cursor-not-allowed disabled:opacity-40"
+      className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-rule bg-surface text-petrol/70 transition-colors hover:border-danger/45 hover:bg-danger/[0.06] hover:text-danger disabled:cursor-not-allowed disabled:opacity-40"
     >
       <svg
         viewBox="0 0 24 24"

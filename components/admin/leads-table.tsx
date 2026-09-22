@@ -102,7 +102,7 @@ export function LeadsTable() {
             one line: a broker watching it should know a new lead will land on
             its own. */}
         {!loading && (
-          <span className="inline-flex items-center gap-1.5 text-[0.7rem] tracking-[0.06em] text-petrol/50 uppercase">
+          <span className="inline-flex items-center gap-1.5 text-[0.7rem] tracking-[0.06em] text-petrol/70 uppercase">
             <span className="relative flex size-1.5">
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#15803d]/60 dark:bg-[#4ade80]/60" />
               <span className="relative inline-flex size-1.5 rounded-full bg-[#15803d] dark:bg-[#4ade80]" />
@@ -114,7 +114,7 @@ export function LeadsTable() {
 
       {/* Which half is on screen decides what the sentence under it says, so
           the explanation is never the wrong one. */}
-      <p className="max-w-2xl text-[0.78rem] leading-relaxed text-petrol/60">
+      <p className="max-w-2xl text-[0.78rem] leading-relaxed text-petrol/80">
         {view === "requests" ? ui.requestsLead : ui.activityLead}
       </p>
 
@@ -315,12 +315,12 @@ function RequestsTable({ rows }: { rows: LeadRow[] }) {
                     {row.message && (
                       <p
                         title={row.message}
-                        className="mt-0.5 max-w-[26rem] truncate text-[0.74rem] text-petrol/60"
+                        className="mt-0.5 max-w-[26rem] truncate text-[0.74rem] text-petrol/80"
                       >
                         {row.message}
                       </p>
                     )}
-                    <p className="mt-0.5 text-[0.68rem] text-petrol/45">
+                    <p className="mt-0.5 text-[0.68rem] text-petrol/70">
                       {placementLabel(row.placement)}
                       {row.country ? ` · ${row.country}` : ""}
                     </p>
@@ -332,13 +332,13 @@ function RequestsTable({ rows }: { rows: LeadRow[] }) {
                         <p className="whitespace-nowrap text-petrol/90">
                           {unitLabel(row.unit.name)}
                         </p>
-                        <p className="mt-0.5 text-[0.72rem] whitespace-nowrap text-petrol/55 tabular-nums">
+                        <p className="mt-0.5 text-[0.72rem] whitespace-nowrap text-petrol/70 tabular-nums">
                           {row.unit.areaSqm} m² · $
                           {formatAmount(row.unit.priceFromUsd)}
                         </p>
                       </>
                     ) : (
-                      <span className="text-petrol/40">{ui.noUnit}</span>
+                      <span className="text-petrol/70">{ui.noUnit}</span>
                     )}
                   </Td>
 

@@ -122,7 +122,7 @@ export function PromoteToContact({ row }: { row: LeadRow }) {
 
   if (state === "added" || state === "exists") {
     return (
-      <span className="inline-flex items-center gap-1 text-[0.72rem] text-petrol/45">
+      <span className="inline-flex items-center gap-1 text-[0.72rem] text-petrol/70">
         <Check className="size-3" />
         {state === "added" ? ui.leadPromoted : ui.leadInContacts}
       </span>

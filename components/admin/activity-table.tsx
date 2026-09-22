@@ -123,14 +123,14 @@ export function ActivityTable({ rows }: { rows: LeadRow[] }) {
       {/* One line, and the single most useful thing on the screen: the
           projects people are actually writing about. */}
       {top.length > 0 && (
-        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[0.76rem] text-petrol/60">
-          <span className="text-[0.68rem] tracking-[0.08em] text-petrol/40 uppercase">
+        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[0.76rem] text-petrol/80">
+          <span className="text-[0.68rem] tracking-[0.08em] text-petrol/70 uppercase">
             {ui.activityTop}
           </span>
           {top.map(([name, count]) => (
             <span key={name} className="whitespace-nowrap">
               {name}{" "}
-              <span className="text-petrol/40 tabular-nums">{count}</span>
+              <span className="text-petrol/70 tabular-nums">{count}</span>
             </span>
           ))}
         </p>
@@ -175,7 +175,7 @@ export function ActivityTable({ rows }: { rows: LeadRow[] }) {
                         Azerbaijani click on a Batumi project is the whole
                         thesis of the site, and it is the only thing here the
                         visitor did not choose to tell us. */}
-                    <p className="mt-0.5 text-[0.68rem] text-petrol/45">
+                    <p className="mt-0.5 text-[0.68rem] text-petrol/70">
                       {row.project?.location || "-"}
                       {row.country ? ` · ${row.country}` : ""}
                     </p>
@@ -187,17 +187,17 @@ export function ActivityTable({ rows }: { rows: LeadRow[] }) {
                         <p className="whitespace-nowrap text-petrol/90">
                           {unitLabel(row.unit.name)}
                         </p>
-                        <p className="mt-0.5 text-[0.72rem] whitespace-nowrap text-petrol/55 tabular-nums">
+                        <p className="mt-0.5 text-[0.72rem] whitespace-nowrap text-petrol/70 tabular-nums">
                           {row.unit.areaSqm} m² · $
                           {formatAmount(row.unit.priceFromUsd)}
                         </p>
                       </>
                     ) : (
-                      <span className="text-petrol/40">{ui.noUnit}</span>
+                      <span className="text-petrol/70">{ui.noUnit}</span>
                     )}
                   </Td>
 
-                  <Td className="hidden text-[0.74rem] text-petrol/60 md:table-cell">
+                  <Td className="hidden text-[0.74rem] text-petrol/80 md:table-cell">
                     {placementLabel(row.placement)}
                   </Td>
 

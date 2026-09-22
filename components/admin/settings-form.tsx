@@ -28,6 +28,7 @@ import { Button, Callout, EmptyState, SectionCard } from "./ui";
 import { formatWhen, ui } from "./copy";
 import { useAuth } from "./auth-provider";
 import { refreshSite } from "./refresh-site";
+import { RefreshSiteButton } from "./refresh-button";
 
 /**
  * The settings form.
@@ -171,7 +172,7 @@ export function SettingsForm() {
         {/* The effect of the field, spelled out. A rate is abstract; the line
             a visitor reads under the price is not. */}
         <div className="mt-3 rounded-md border border-rule bg-surface-2 px-3 py-2.5">
-          <p className="text-[0.7rem] font-medium text-petrol/55">
+          <p className="text-[0.7rem] font-medium text-petrol/70">
             {ui.settingsPreview}
           </p>
           <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -265,7 +266,7 @@ export function SettingsForm() {
          * the typed value is rejected and the stored one stands.
          */}
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border border-rule bg-surface-2 px-3 py-2.5">
-          <span className="text-[0.72rem] text-petrol/55">
+          <span className="text-[0.72rem] text-petrol/70">
             {ui.settingsWhatsappTest}
           </span>
           <a
@@ -325,7 +326,7 @@ export function SettingsForm() {
         {/* Expectation-setting, not decoration: the site is prerendered, so a
             saved value is not on it a second later and the broker should not
             be refreshing the homepage wondering why. */}
-        <span className="ml-auto flex items-center gap-1.5 text-[0.72rem] text-petrol/55">
+        <span className="ml-auto flex items-center gap-1.5 text-[0.72rem] text-petrol/70">
           <Clock className="size-3.5 shrink-0" />
           <span>
             {refresh === "refreshed" ? ui.siteRefreshed : ui.settingsPropagation}
@@ -339,10 +340,25 @@ export function SettingsForm() {
         </span>
       </div>
 
+      {/*
+       * "Clear the cache", moved here off the panel's toolbar.
+       *
+       * It used to sit in the header on every screen, where it read as
+       * something a broker was expected to press - and it is not: every save
+       * already calls `/api/revalidate` on its own. It exists only for the
+       * case that call quietly failed, which is a troubleshooting act, and
+       * this is the troubleshooting screen. Beside the link to /admin/reset
+       * is exactly the company it belongs in.
+       */}
+      <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-3">
+        <RefreshSiteButton />
+        <p className="text-[0.72rem] text-petrol/70">{ui.refreshSiteHint}</p>
+      </div>
+
       {/* The only signpost to /admin/reset, which is otherwise unlisted. A
           muted line rather than a button: it should be findable by somebody
           who is looking for it and invisible to somebody who is not. */}
-      <p className="text-[0.72rem] text-petrol/40">
+      <p className="text-[0.72rem] text-petrol/70">
         <Link
           href="/admin/reset"
           className="underline underline-offset-2 transition-colors hover:text-danger"

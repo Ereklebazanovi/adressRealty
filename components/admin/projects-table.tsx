@@ -256,7 +256,7 @@ export function ProjectsTable() {
                           >
                             {row.name || row.slug}
                           </Link>
-                          <span className="mt-0.5 block truncate text-[0.72rem] text-petrol/55">
+                          <span className="mt-0.5 block truncate text-[0.72rem] text-petrol/70">
                             {row.developer || "-"} · /{row.slug}
                           </span>
                         </span>
@@ -284,18 +284,18 @@ export function ProjectsTable() {
                           </span>
                           {/* The same estimate the site prints, from the rate
                               in /admin/settings. */}
-                          <span className="mt-0.5 block text-[0.72rem] text-petrol/55">
+                          <span className="mt-0.5 block text-[0.72rem] text-petrol/70">
                             ≈ ₾{formatAmount(gelFromUsd(cheapest, usdToGel))}
                           </span>
                         </>
                       ) : (
-                        <span className="text-petrol/40">-</span>
+                        <span className="text-petrol/70">-</span>
                       )}
                     </Td>
 
                     <Td className="hidden lg:table-cell">
                       {row.plans.length === 0 ? (
-                        <span className="text-petrol/40">-</span>
+                        <span className="text-petrol/70">-</span>
                       ) : (
                         <span
                           title={row.plans
@@ -315,7 +315,7 @@ export function ProjectsTable() {
                       <LocaleDots doc={row} />
                     </Td>
 
-                    <Td className="hidden text-[0.74rem] whitespace-nowrap text-petrol/55 tabular-nums sm:table-cell">
+                    <Td className="hidden text-[0.74rem] whitespace-nowrap text-petrol/70 tabular-nums sm:table-cell">
                       {formatWhen(row.updatedAt)}
                     </Td>
 
@@ -412,7 +412,7 @@ function LocaleDots({ doc }: { doc: ProjectDoc }) {
             title={`${localeMeta[locale].endonym}: ${filled}/${LOCALIZED_FIELDS.length}`}
             className="flex flex-col items-center gap-1"
           >
-            <span className="text-[0.6rem] leading-none text-petrol/45">
+            <span className="text-[0.6rem] leading-none text-petrol/70">
               {localeMeta[locale].label}
             </span>
             <span
