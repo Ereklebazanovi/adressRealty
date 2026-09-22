@@ -7,3 +7,216 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+# Address Realty
+
+Five-language showcase and lead-generation site for a premium real estate
+agency working across Georgia. Next.js 16 (App Router, Turbopack), React 19,
+Tailwind v4, Firebase (Firestore + Auth), Cloudinary, Resend.
+
+Public site: `app/[locale]/`. Broker panel: `app/admin/`, Georgian only, and
+deliberately outside the locale tree.
+
+Files in this repo carry their reasoning in header comments. Read the header
+of a file before changing it - it usually names the alternative that was tried
+and rejected.
+
+## How to use this file
+
+Read it in full before your first edit in a session. It is short on purpose;
+it will stay short.
+
+Everything below is a **decision that has already been made**, written down so
+it is not re-litigated every session. It is not a set of laws that outranks
+the task in front of you.
+
+- If a rule here is wrong for what the user actually asked for, follow the
+  user and **say in your summary which rule you broke and why**. Never
+  silently work around one, and never refuse or shrink a task because of a
+  line in this file.
+- If a rule here contradicts the code, **the code wins**. Say so, and propose
+  the correction to this file.
+- If the user corrects you on something that will still be true next week,
+  propose the line for this file before you move on. A rule the user has had
+  to say twice belongs here.
+
+Rules here describe this project. They are not a substitute for reading the
+file you are about to change.
+
+### Locked versus current
+
+Two different kinds of line live below, and confusing them is the main way
+a file like this goes wrong.
+
+**Locked** is a decision somebody made, and it says who and why: a client
+call, a contract, an accessibility floor, a security property. Going against
+one needs the user's word, and a note in your summary.
+
+**Current** is simply how the project is today. It is written down so a new
+file matches the ones around it, not to freeze anything. Change it whenever
+the task is better for it - then update the line here, or say it should be
+updated.
+
+If a line does not name a reason, it is current, not locked. Do not read the
+imperative mood as a prohibition: "cards are a three-column grid" is a
+description, and nothing here forbids a better layout.
+
+### Creative latitude
+
+When the user asks for design, ideas, alternatives, a rethink, or just
+something that looks better, **this file is the starting point and not the
+ceiling.**
+
+- Propose what is actually better, including when it contradicts a current
+  line. Show options rather than one safe answer.
+- A locked rule constrains a *proposal* only as far as its stated reason
+  reaches. The palette is locked; the layout it is used in is not.
+- Where a good idea does hit a locked rule, put the idea forward anyway,
+  name the conflict, and let the user decide. That is their call, not this
+  file's.
+- Never answer a creative request with a convention. "The conventions say
+  no" is not an answer, and a smaller answer than the user asked for is a
+  failure of this file, not a success.
+
+## Copy rules
+
+These are client decisions, not style preferences. They are the mistakes that
+get made most often.
+
+1. **No em dashes in visible copy.** Use a plain hyphen, or parentheses or a
+   colon where the sentence wants them. Code comments and numeric en dashes
+   (`1290-2350`) keep theirs; this rule is about text a visitor reads.
+2. **Apartment, never lot.** `ლოტი` and `лот` are auction words. Write `ბინა`
+   and `квартира`, and "apartment" in the Latin-script languages.
+3. **Premium, never boutique.** The client struck the word. It must not come
+   back in any of the five languages.
+4. **The agency covers the whole country.** Not just Tbilisi and Batumi.
+   Visitor-facing copy says Georgia; the filter is labelled Location, not City.
+5. **Payment terms are prose.** Installments are written by the broker into
+   `highlight`. There is no structured payment-terms field and one must not be
+   added.
+
+## Content model
+
+- Every translatable value is `Localized<T>` - all five locales - resolved
+  through `pick()` in `lib/i18n.ts`. Never read a locale key directly.
+- `sourceLocale` is `ka` (what the broker writes and what closes every
+  fallback chain). `defaultLocale` is `az` (where a visitor with no locale in
+  the URL lands). They answer different questions and are different on purpose.
+- **Locations are an open set.** A location is a five-language name a broker
+  types into `ProjectDoc.location`. There is no `City` union and there must
+  never be one again; the filter is derived from the published portfolio by
+  `locationOptionsOf`. `locationKey` gives it a stable `?location=` identity.
+- **Floor plans carry names**, not a five-member typology. `LegacyUnitType`
+  survives only so documents and leads written before the change still read.
+- Closed sets that genuinely are hardcoded, because they are shared vocabulary
+  a visitor scans for and must exist in five languages: `PlanBadge`,
+  `Amenity`, `ProjectStatus`, `ImageKind`.
+
+## Routing
+
+- **Real routes per locale. Never `#hash` navigation.** The site carries paid
+  advertising: a campaign cannot land on a fragment, a fragment is not
+  indexable, and a visitor has no link to forward.
+- A new public section needs four things, all of them:
+  1. a route under `app/[locale]/`
+  2. `generateMetadata` with a canonical and `hreflangAlternates`
+  3. an entry in `app/sitemap.ts` (one `<url>` per language, each carrying the
+     complete alternate set)
+  4. a row in `nav` in `lib/site.ts`, if it belongs in the menu
+- `proxy.ts` redirects locale-less paths to `/az`. Its matcher must keep
+  excluding `api` and `admin` - without that every lead 404s.
+
+## Firestore
+
+- **`firestore.rules` in this repo is a copy. It is not what evaluates.**
+  Editing it changes nothing until it is published by hand: Firebase console
+  -> Firestore -> Rules -> paste -> Publish, or
+  `firebase deploy --only firestore:rules`.
+- Consequence: a new lead placement, a new lead field, a new settings key or a
+  new collection is **dead on arrival** - the write returns PERMISSION_DENIED,
+  or for `offers` is silently not logged. If you add one, say so explicitly in
+  your summary and tell the user it needs publishing. Do not assume it works.
+- Closed sets mirrored in two places that must always change together:
+  `LEAD_CHANNELS`, `LEAD_PLACEMENTS`, `LEAD_STATUSES` in `lib/leads.ts` and
+  the same lists in `firestore.rules`; the settings keys in `lib/settings.ts`
+  and the `hasOnly` list in the `settings/{settingId}` rule.
+- `leads` accepts an unauthenticated create, because the site writes them from
+  a Route Handler with web credentials and there is no service account. The
+  rules are the only gate on that. Do not loosen `isValidLead`.
+- Live settings come from `settings/site`, which exists. `DEFAULT_SETTINGS` is
+  the fallback for an absent or malformed document, not what visitors see -
+  changing a default does not change the live site. The panel does.
+
+## Reading data defensively
+
+Validation lives in the parse functions, not in the security rules:
+`parseProjectDoc` in `lib/projects.ts`, `parseSettings` in `lib/settings.ts`.
+They check field by field and drop what they cannot use, so a malformed
+document renders incompletely instead of breaking the page. A new field on a
+stored document gets the same treatment.
+
+## Visual language
+
+**Locked, and only this:** the palette and the typefaces. They are sampled
+from the client's logo, the client signed them off, and `logo1.png`
+dissolving into the page ground depends on them. If one looks wrong, report
+it - do not quietly "improve" it.
+
+**Not locked, and never has been:** layout, spacing, composition, hierarchy,
+motion, and the design of anything new. Those are open, and a proposal that
+makes the site better is wanted. The rules below are about *how* colour is
+wired up, not about what may be designed.
+
+- Tokens in `app/globals.css` are **roles, not literal colours**. `ivory` is
+  always the page ground, `petrol` always the primary ink; the `.dark` block
+  redefines what a role resolves to. Do not hardcode a hex in a component, and
+  do not write a `dark:` variant for something that has a role token. The one
+  place hex literals are correct is `components/og/` - Satori draws the share
+  cards and cannot read CSS custom properties, so that file mirrors the tokens
+  by hand and has to be updated alongside them.
+- `--color-brand-500: #c15e36` is the exact mark colour, `--color-ivory:
+  #f7f4ef` the cream disc, `--color-petrol: #0e3a3e` deep petrol and never
+  black.
+- Opacity is the only tier control on `petrol`: `/100` headings, `/90` and
+  `/80` body, `/70` the muted floor. Nothing below `/70` carries text - at
+  `/65` contrast on ivory drops under 4.5:1.
+- `--color-danger` is destructive only, and deliberately not terracotta: the
+  brand accent is the primary action, so a delete button painted in it reads
+  as the thing to press.
+
+## Comments
+
+This codebase explains **why**, not what: the reasoning, and the alternative
+that was rejected. Match that density. Do not strip existing comments while
+editing around them, and do not replace one with a restatement of the code.
+
+## Verifying
+
+`npm run dev`, `npm run build`, `npm run lint`. There are no tests, so a clean
+`build` plus `lint` is the gate - run both before reporting a change done.
+
+Turbopack's cache goes stale after routing changes ("Failed to write app
+endpoint"): `rm -rf .next` and restart.
+
+## Environment
+
+- **Non-ASCII dies in shell arguments on this machine.** Georgian passed as a
+  shell argument arrives as one `?` per character. Write a `.mjs` file and
+  read the result back from a file instead.
+- DNS is at Vercel. GoDaddy is registrar only; every record goes in the Vercel
+  panel.
+- `/api/translate` drafts the other four languages from `ka` through MyMemory.
+  It handles Georgian, but: there is a 500-character cap per request, it can
+  return a warning string in place of a translation, and its match score means
+  nothing. A draft is always a draft.
+
+## Scope
+
+`lib/settings.ts` is not a CMS and should not drift into one on its own. It
+holds what goes stale unattended (the lari rate) or changes without a
+developer (the phone numbers). Copy, projects and prices stay in the repo or
+in the project documents, where they are reviewable.
+
+This is a default, not a veto: if the user asks for a field here, add it - and
+remember it also needs its key in `firestore.rules`, published.

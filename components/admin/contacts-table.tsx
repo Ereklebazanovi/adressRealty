@@ -1,0 +1,472 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { AlertTriangle, ClipboardPaste, Trash2, UserPlus, UserX } from "lucide-react";
+import {
+  addContact,
+  addContacts,
+  deleteContact,
+  unsubscribeContact,
+  watchContacts,
+} from "@/lib/firebase/contacts-admin";
+import {
+  CONTACT_SOURCES,
+  isEmailish,
+  normalizeEmail,
+  parseContactList,
+  type ContactRecord,
+  type ContactSource,
+} from "@/lib/contacts";
+import { localeMeta, locales, type Locale } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import { Field } from "./field";
+import { SelectField, type Choice } from "./controls";
+import {
+  Badge,
+  Button,
+  Callout,
+  EmptyState,
+  IconButton,
+  SectionCard,
+  Table,
+  TableFrame,
+  Td,
+  Th,
+  ROW,
+} from "./ui";
+import { contactSourceLabel, formatWhen, ui } from "./copy";
+import { useAuth } from "./auth-provider";
+
+/**
+ * The contact book.
+ *
+ * Two ways in, because brokers arrive with two different things in hand: one
+ * person they have just finished talking to, or a column of addresses already
+ * sitting in a note or a spreadsheet. Neither is made to go through the
+ * other's shape.
+ *
+ * The language column is allowed to be empty and is *shown* as empty rather
+ * than filled in with a guess. A silent default would mean a broker never
+ * learning that six Turkish investors had been written to in English; the
+ * send screen asks once, for the whole group, at the moment it matters.
+ */
+
+const ANY = "all";
+
+const localeChoices: Choice[] = locales.map((code) => ({
+  value: code,
+  label: `${localeMeta[code].endonym} (${localeMeta[code].label})`,
+}));
+
+const sourceChoices: Choice[] = CONTACT_SOURCES.map((source) => ({
+  value: source,
+  label: contactSourceLabel(source),
+}));
+
+export function ContactsTable() {
+  const { user } = useAuth();
+
+  const [rows, setRows] = useState<ContactRecord[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [panel, setPanel] = useState<"none" | "one" | "paste">("none");
+
+  const [localeFilter, setLocaleFilter] = useState(ANY);
+  const [sourceFilter, setSourceFilter] = useState(ANY);
+  const [showUnsubscribed, setShowUnsubscribed] = useState(false);
+
+  useEffect(
+    () =>
+      watchContacts(
+        (next) => {
+          setRows(next);
+          setError(null);
+        },
+        () => setError(ui.contactLoadError),
+      ),
+    [],
+  );
+
+  const existing = useMemo(
+    () => new Set((rows ?? []).map((row) => row.email)),
+    [rows],
+  );
+
+  const visible = useMemo(() => {
+    return (rows ?? []).filter((row) => {
+      if (!showUnsubscribed && row.unsubscribedAt) return false;
+      if (localeFilter !== ANY) {
+        if (localeFilter === "none" ? row.locale !== null : row.locale !== localeFilter) {
+          return false;
+        }
+      }
+      if (sourceFilter !== ANY && row.source !== sourceFilter) return false;
+      return true;
+    });
+  }, [rows, localeFilter, sourceFilter, showUnsubscribed]);
+
+  if (error) return <Callout tone="danger">{error}</Callout>;
+  if (!rows) return <EmptyState text={ui.loading} />;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant={panel === "one" ? "primary" : "secondary"}
+          onClick={() => setPanel(panel === "one" ? "none" : "one")}
+          icon={<UserPlus className="size-3.5" />}
+        >
+          {ui.contactAddOne}
+        </Button>
+        <Button
+          variant={panel === "paste" ? "primary" : "secondary"}
+          onClick={() => setPanel(panel === "paste" ? "none" : "paste")}
+          icon={<ClipboardPaste className="size-3.5" />}
+        >
+          {ui.contactPasteMany}
+        </Button>
+
+        <span className="ml-auto text-[0.78rem] text-petrol/55 tabular-nums">
+          {visible.length} / {rows.length}
+        </span>
+      </div>
+
+      {panel === "one" && user && (
+        <AddOne
+          existing={existing}
+          uid={user.uid}
+          onDone={() => setPanel("none")}
+        />
+      )}
+      {panel === "paste" && user && (
+        <PasteMany
+          existing={existing}
+          uid={user.uid}
+          onDone={() => setPanel("none")}
+        />
+      )}
+
+      <div className="flex flex-wrap items-end gap-3">
+        <SelectField
+          label={ui.filterLocale}
+          value={localeFilter}
+          choices={[
+            { value: ANY, label: ui.filterAll },
+            ...localeChoices,
+            { value: "none", label: ui.groupNoLocale },
+          ]}
+          onChange={setLocaleFilter}
+          className="w-44"
+        />
+        <SelectField
+          label={ui.filterSource}
+          value={sourceFilter}
+          choices={[{ value: ANY, label: ui.filterAll }, ...sourceChoices]}
+          onChange={setSourceFilter}
+          className="w-44"
+        />
+        <label className="flex h-9 items-center gap-2 text-[0.78rem] text-petrol/70">
+          <input
+            type="checkbox"
+            checked={showUnsubscribed}
+            onChange={(event) => setShowUnsubscribed(event.target.checked)}
+            className="size-3.5 accent-brand-600"
+          />
+          {ui.filterShowUnsub}
+        </label>
+      </div>
+
+      {visible.length === 0 ? (
+        <EmptyState
+          text={rows.length === 0 ? ui.contactsEmpty : ui.contactsEmptyFiltered}
+        />
+      ) : (
+        <TableFrame>
+          <Table>
+            <thead>
+              <tr>
+                <Th>{ui.colEmail}</Th>
+                <Th>{ui.colContactName}</Th>
+                <Th>{ui.colLanguage}</Th>
+                <Th>{ui.colSource}</Th>
+                <Th>{ui.colLastSent}</Th>
+                <Th> </Th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((row) => (
+                <tr key={row.id} className={cn(ROW, row.unsubscribedAt && "opacity-55")}>
+                  <Td>
+                    <span className="font-medium text-petrol">{row.email}</span>
+                    {row.unsubscribedAt && (
+                      <Badge tone="danger" className="ml-2">
+                        {ui.contactUnsubbed}
+                      </Badge>
+                    )}
+                    {row.note && (
+                      <span className="mt-0.5 block text-[0.72rem] text-petrol/50">
+                        {row.note}
+                      </span>
+                    )}
+                  </Td>
+                  <Td>{row.name ?? ui.never}</Td>
+                  <Td>
+                    {row.locale ? (
+                      localeMeta[row.locale].label
+                    ) : (
+                      <span
+                        title={ui.contactLocaleNone}
+                        className="inline-flex items-center gap-1 text-amber-700"
+                      >
+                        <AlertTriangle className="size-3.5" />
+                      </span>
+                    )}
+                  </Td>
+                  <Td>{contactSourceLabel(row.source)}</Td>
+                  <Td>{row.lastSentAt ? formatWhen(new Date(row.lastSentAt)) : ui.never}</Td>
+                  <Td>
+                    <div className="flex items-center justify-end gap-1">
+                      {!row.unsubscribedAt && (
+                        <IconButton
+                          label={ui.contactUnsub}
+                          icon={<UserX className="size-3.5" />}
+                          onClick={() => {
+                            if (confirm(ui.contactUnsubConfirm)) {
+                              void unsubscribeContact(row.id);
+                            }
+                          }}
+                        />
+                      )}
+                      <IconButton
+                        label={ui.contactDelete}
+                        icon={<Trash2 className="size-3.5" />}
+                        onClick={() => {
+                          if (confirm(ui.contactDeleteConfirm)) {
+                            void deleteContact(row.id);
+                          }
+                        }}
+                      />
+                    </div>
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </TableFrame>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------- add one --------------------------------- */
+
+function AddOne({
+  existing,
+  uid,
+  onDone,
+}: {
+  existing: ReadonlySet<string>;
+  uid: string;
+  onDone: () => void;
+}) {
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+  const [locale, setLocale] = useState("");
+  const [source, setSource] = useState<ContactSource>("instagram");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const clean = normalizeEmail(email);
+  const valid = isEmailish(clean);
+  const duplicate = valid && existing.has(clean);
+
+  async function save() {
+    if (!valid || duplicate) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      await addContact(
+        {
+          email: clean,
+          name: name.trim() || null,
+          locale: (locale || null) as Locale | null,
+          source,
+          note: note.trim() || null,
+        },
+        uid,
+      );
+      onDone();
+    } catch {
+      setProblem(ui.contactSaveFailed);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <SectionCard title={ui.contactAddOne} icon={<UserPlus className="size-4" />}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field
+          label={ui.contactEmail}
+          type="email"
+          inputMode="email"
+          value={email}
+          onChange={setEmail}
+          disabled={busy}
+          required
+          invalid={clean.length > 0 && (!valid || duplicate)}
+        />
+        <Field
+          label={ui.contactName}
+          hint={ui.contactNameHint}
+          value={name}
+          onChange={setName}
+          disabled={busy}
+        />
+        <SelectField
+          label={ui.contactLocale}
+          hint={ui.contactLocaleHint}
+          value={locale}
+          choices={[{ value: "", label: ui.contactLocaleNone }, ...localeChoices]}
+          onChange={setLocale}
+          disabled={busy}
+        />
+        <SelectField
+          label={ui.contactSource}
+          value={source}
+          choices={sourceChoices}
+          onChange={(value) => setSource(value as ContactSource)}
+          disabled={busy}
+        />
+        <Field
+          label={ui.contactNote}
+          hint={ui.contactNoteHint}
+          value={note}
+          onChange={setNote}
+          disabled={busy}
+          className="sm:col-span-2"
+        />
+      </div>
+
+      {duplicate && <Callout tone="danger">{ui.contactExists}</Callout>}
+      {problem && <Callout tone="danger">{problem}</Callout>}
+
+      <div className="mt-4">
+        <Button onClick={() => void save()} disabled={!valid || duplicate || busy}>
+          {busy ? ui.saving : ui.contactSave}
+        </Button>
+      </div>
+    </SectionCard>
+  );
+}
+
+/* ------------------------------ paste many -------------------------------- */
+
+function PasteMany({
+  existing,
+  uid,
+  onDone,
+}: {
+  existing: ReadonlySet<string>;
+  uid: string;
+  onDone: () => void;
+}) {
+  const [text, setText] = useState("");
+  const [source, setSource] = useState<ContactSource>("import");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  /*
+   * Parsed as the broker types rather than behind a "check" button.
+   *
+   * The counts under the box are the whole feedback loop: paste, see that
+   * three lines are duplicates and one is a typo, fix the typo, press add.
+   * A separate validation step would put a click between the mistake and
+   * seeing it.
+   */
+  const parsed = useMemo(
+    () => parseContactList(text, source, existing),
+    [text, source, existing],
+  );
+
+  const ready = parsed.filter((line) => line.ok);
+  const invalid = parsed.filter((line) => !line.ok && line.reason === "invalid");
+  const duplicate = parsed.filter((line) => !line.ok && line.reason === "duplicate");
+
+  async function save() {
+    if (ready.length === 0) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      await addContacts(
+        ready.map((line) => (line.ok ? line.contact : null)).filter((c) => c !== null),
+        uid,
+      );
+      onDone();
+    } catch {
+      setProblem(ui.contactSaveFailed);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <SectionCard
+      title={ui.contactPasteMany}
+      icon={<ClipboardPaste className="size-4" />}
+      hint={ui.pasteHint}
+    >
+      <textarea
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        rows={8}
+        disabled={busy}
+        placeholder={ui.pastePlaceholder}
+        spellCheck={false}
+        className="w-full resize-y rounded-md border border-rule bg-surface px-2.5 py-2 font-mono text-[0.78rem] leading-relaxed text-petrol outline-none transition-colors placeholder:text-petrol/30 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 disabled:opacity-55"
+      />
+
+      <div className="mt-3 max-w-xs">
+        <SelectField
+          label={ui.pasteSource}
+          value={source}
+          choices={sourceChoices}
+          onChange={(value) => setSource(value as ContactSource)}
+          disabled={busy}
+        />
+      </div>
+
+      {parsed.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2 text-[0.78rem]">
+          <Badge tone="positive">
+            {ui.pasteReady}: {ready.length}
+          </Badge>
+          {duplicate.length > 0 && (
+            <Badge tone="neutral">
+              {ui.pasteDuplicate}: {duplicate.length}
+            </Badge>
+          )}
+          {invalid.length > 0 && (
+            <Badge tone="danger">
+              {ui.pasteInvalid}: {invalid.length}
+            </Badge>
+          )}
+        </div>
+      )}
+
+      {invalid.length > 0 && (
+        <ul className="mt-2 space-y-0.5 font-mono text-[0.72rem] text-danger">
+          {invalid.slice(0, 5).map((line, index) => (
+            <li key={index}>{!line.ok && line.line}</li>
+          ))}
+        </ul>
+      )}
+
+      {problem && <Callout tone="danger">{problem}</Callout>}
+
+      <div className="mt-4">
+        <Button onClick={() => void save()} disabled={ready.length === 0 || busy}>
+          {busy ? ui.saving : `${ui.pasteAdd} (${ready.length})`}
+        </Button>
+      </div>
+    </SectionCard>
+  );
+}

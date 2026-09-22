@@ -1,46 +1,56 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Check, Mail, Send } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Check, Mail, Send, User, Users } from "lucide-react";
 import type { Project } from "@/lib/data";
 import { locales, localeMeta, pick, sourceLocale, type Locale } from "@/lib/i18n";
 import { composeOffer } from "@/lib/offer-email";
-import { formatAmount } from "@/lib/utils";
-import { cn } from "@/lib/utils";
+import { MAX_BATCH } from "@/lib/contacts";
+import { countOffersToday, DAILY_QUOTA } from "@/lib/firebase/offers-admin";
+import { cn, formatAmount } from "@/lib/utils";
 import { Field, FieldHint, FieldLabel } from "./field";
 import { SelectField, type Choice } from "./controls";
 import { Button, Callout, EmptyState, SectionCard } from "./ui";
+import { OfferGroup, type GroupSelection } from "./offer-group";
 import { ui } from "./copy";
 import { useAuth } from "./auth-provider";
 
 /**
- * The direct-offer screen.
+ * The offer screen, in two modes.
  *
  * The preview is not a mock-up of the email. It is the email: this component
- * and `/api/offers` call the same `composeOffer`, so what the broker reads on
- * the right of the screen is the document that leaves the building. That is
- * the reason the composer is a pure function in `lib/` rather than something
- * the route builds privately.
+ * and both routes call the same `composeOffer`, so what the broker reads is
+ * the document that leaves the building. In group mode there is one preview
+ * per language actually in the selection, which is also the only honest way
+ * to show what thirty people are about to receive.
  *
- * What is *not* sent from here is the message itself. The request carries a
- * slug, a language, an apartment index and the broker's note; the server
- * reads the project and composes it again. A panel that posted finished HTML
- * would be a way to send anything at all from a verified domain, and one
- * borrowed session would be enough — see the note on the route.
+ * What is *not* sent from here, in either mode, is the message itself. The
+ * request carries a slug, an apartment index, a note and either one address
+ * or a list of contact ids; the server reads the project and composes it
+ * again. A panel that posted finished HTML would be a way to send anything at
+ * all from a verified domain, and one borrowed session would be enough.
  */
 
-/** No apartment chosen: the offer is about the building. */
 const WHOLE_PROJECT = "-1";
+
+type Mode = "single" | "group";
 
 type Phase =
   | { at: "idle" }
   | { at: "sending" }
-  | { at: "sent"; to: string }
+  | { at: "sent"; to: string; count: number; skipped: number }
   | { at: "error"; message: string };
+
+const EMPTY_GROUP: GroupSelection = {
+  contacts: [],
+  selectedIds: [],
+  fallbackLocale: "en",
+  localesInUse: [],
+  missingLocale: 0,
+};
 
 export function OfferForm({
   projects,
-  /** The office line, read server-side so the preview and the send agree. */
   phone,
 }: {
   projects: Project[];
@@ -48,27 +58,34 @@ export function OfferForm({
 }) {
   const { user } = useAuth();
 
+  const [mode, setMode] = useState<Mode>("single");
   const [to, setTo] = useState("");
   const [slug, setSlug] = useState(projects[0]?.slug ?? "");
-  const [locale, setLocale] = useState<Locale>("ru");
+  const [locale, setLocale] = useState<Locale>("az");
   const [planValue, setPlanValue] = useState(WHOLE_PROJECT);
   const [note, setNote] = useState("");
+  const [group, setGroup] = useState<GroupSelection>(EMPTY_GROUP);
+  const [previewLocale, setPreviewLocale] = useState<Locale | null>(null);
   const [phase, setPhase] = useState<Phase>({ at: "idle" });
+  const [sentToday, setSentToday] = useState<number | null>(null);
+
+  // Read once on mount and again after a send: the number only moves when
+  // this screen moves it, so polling would be asking a question whose answer
+  // this component already knows it caused.
+  const refreshQuota = useCallback(() => {
+    void countOffersToday().then(setSentToday);
+  }, []);
+  useEffect(refreshQuota, [refreshQuota]);
 
   const project = useMemo(
     () => projects.find((row) => row.slug === slug) ?? null,
     [projects, slug],
   );
 
-  /*
-   * Reset to the whole building whenever the project changes.
-   *
-   * The index is positional, so keeping it across a change would silently
-   * point at a different apartment in a different building — and the broker
-   * would have no way to notice except by reading the preview closely.
-   */
   const onProjectChange = (next: string) => {
     setSlug(next);
+    // The index is positional: kept across a change it would quietly point at
+    // a different apartment in a different building.
     setPlanValue(WHOLE_PROJECT);
   };
 
@@ -78,13 +95,37 @@ export function OfferForm({
 
   const brokerName = user?.displayName?.trim() || null;
 
-  const composed = useMemo(
-    () =>
-      project
-        ? composeOffer({ project, locale, plan, note, brokerName, phone })
-        : null,
-    [project, locale, plan, note, brokerName, phone],
-  );
+  /** Which languages the preview should offer tabs for. */
+  const previewLocales: Locale[] =
+    mode === "single" ? [locale] : group.localesInUse;
+
+  const shownLocale =
+    previewLocale && previewLocales.includes(previewLocale)
+      ? previewLocale
+      : (previewLocales[0] ?? null);
+
+  const composed = useMemo(() => {
+    if (!project || !shownLocale) return null;
+    return composeOffer({
+      project,
+      locale: shownLocale,
+      plan,
+      note,
+      brokerName,
+      phone,
+      // In group mode the preview stands for a real person, so it shows the
+      // greeting they will actually get rather than the anonymous one.
+      recipientName:
+        mode === "group"
+          ? (group.contacts.find(
+              (contact) => (contact.locale ?? group.fallbackLocale) === shownLocale,
+            )?.name ?? null)
+          : null,
+      // A placeholder: the real link is signed per recipient on the server.
+      // Drawn so the footer in the preview matches the footer that is sent.
+      unsubscribeUrl: mode === "group" ? "#" : null,
+    });
+  }, [project, shownLocale, plan, note, brokerName, phone, mode, group]);
 
   const projectChoices: Choice[] = projects.map((row) => ({
     value: row.slug,
@@ -106,7 +147,11 @@ export function OfferForm({
 
   const emailLooksRight = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to.trim());
   const busy = phase.at === "sending";
-  const canSend = Boolean(project) && emailLooksRight && !busy;
+  const recipients = mode === "single" ? (emailLooksRight ? 1 : 0) : group.selectedIds.length;
+  const canSend = Boolean(project) && recipients > 0 && !busy;
+
+  const remaining = sentToday === null ? null : DAILY_QUOTA - sentToday;
+  const tight = remaining !== null && remaining < recipients;
 
   async function send() {
     if (!user || !project) return;
@@ -114,39 +159,68 @@ export function OfferForm({
 
     try {
       const idToken = await user.getIdToken();
-      const response = await fetch("/api/offers", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          authorization: `Bearer ${idToken}`,
-        },
-        body: JSON.stringify({
-          to: to.trim(),
-          projectSlug: project.slug,
-          locale,
-          planIndex,
-          note,
-        }),
-      });
+      const shared = {
+        projectSlug: project.slug,
+        planIndex,
+        note,
+      };
+
+      const response =
+        mode === "single"
+          ? await fetch("/api/offers", {
+              method: "POST",
+              headers: {
+                "content-type": "application/json",
+                authorization: `Bearer ${idToken}`,
+              },
+              body: JSON.stringify({ ...shared, to: to.trim(), locale }),
+            })
+          : await fetch("/api/offers/batch", {
+              method: "POST",
+              headers: {
+                "content-type": "application/json",
+                authorization: `Bearer ${idToken}`,
+              },
+              body: JSON.stringify({
+                ...shared,
+                contactIds: group.selectedIds,
+                fallbackLocale: group.fallbackLocale,
+              }),
+            });
+
+      const body = (await response.json().catch(() => null)) as {
+        sent?: number;
+        skipped?: number;
+        code?: string;
+      } | null;
 
       if (response.ok) {
-        setPhase({ at: "sent", to: to.trim() });
+        setPhase({
+          at: "sent",
+          to: mode === "single" ? to.trim() : "",
+          count: body?.sent ?? 1,
+          skipped: body?.skipped ?? 0,
+        });
+        refreshQuota();
         return;
       }
 
       setPhase({
         at: "error",
         message:
-          response.status === 401 || response.status === 403
-            ? ui.offerNoAccess
-            : ui.offerFailed,
+          body?.code === "no_unsubscribe"
+            ? ui.groupNotConfigured
+            : response.status === 401 || response.status === 403
+              ? ui.offerNoAccess
+              : mode === "group"
+                ? ui.groupFailed
+                : ui.offerFailed,
       });
     } catch {
-      setPhase({ at: "error", message: ui.offerFailed });
+      setPhase({ at: "error", message: mode === "group" ? ui.groupFailed : ui.offerFailed });
     }
   }
 
-  /** Back to an empty form, keeping the project and language chosen. */
   function reset() {
     setTo("");
     setNote("");
@@ -154,17 +228,31 @@ export function OfferForm({
     setPhase({ at: "idle" });
   }
 
-  if (projects.length === 0) {
-    return <EmptyState text={ui.offerNoProjects} />;
-  }
+  if (projects.length === 0) return <EmptyState text={ui.offerNoProjects} />;
 
   if (phase.at === "sent") {
     return (
       <SectionCard title={ui.offerSent} icon={<Check className="size-4" />}>
         <p className="text-[0.85rem] text-petrol/75">
-          {ui.offerSentBody}{" "}
-          <span className="font-medium text-petrol">{phase.to}</span>
+          {phase.to ? (
+            <>
+              {ui.offerSentBody}{" "}
+              <span className="font-medium text-petrol">{phase.to}</span>
+            </>
+          ) : (
+            <>
+              {ui.groupSentBody}{" "}
+              <span className="font-medium text-petrol">
+                {phase.count} {ui.contacts.toLowerCase()}
+              </span>
+            </>
+          )}
         </p>
+        {phase.skipped > 0 && (
+          <p className="mt-1 text-[0.78rem] text-petrol/55">
+            {phase.skipped} {ui.groupSkipped}
+          </p>
+        )}
         <div className="mt-4">
           <Button onClick={reset}>{ui.offerAnother}</Button>
         </div>
@@ -173,39 +261,66 @@ export function OfferForm({
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
       <div className="flex flex-col gap-4">
+        {/* Mode first: it changes what every control below is asking. */}
+        <div className="flex gap-1 rounded-md border border-rule bg-surface p-1">
+          {(
+            [
+              ["single", ui.modeSingle, User],
+              ["group", ui.modeGroup, Users],
+            ] as const
+          ).map(([value, label, Icon]) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setMode(value)}
+              disabled={busy}
+              className={cn(
+                "inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded text-[0.8rem] transition-colors disabled:opacity-55",
+                mode === value
+                  ? "bg-petrol/8 font-medium text-petrol"
+                  : "text-petrol/60 hover:text-petrol",
+              )}
+            >
+              <Icon className="size-3.5" />
+              {label}
+            </button>
+          ))}
+        </div>
+
         <SectionCard title={ui.offers} icon={<Mail className="size-4" />}>
           <div className="flex flex-col gap-3.5">
-            <Field
-              label={ui.offerTo}
-              hint={ui.offerToHint}
-              type="email"
-              inputMode="email"
-              autoComplete="off"
-              placeholder="client@example.com"
-              value={to}
-              onChange={setTo}
-              disabled={busy}
-              // Only once there is something to be wrong about: a red border
-              // on an untouched field is an accusation, not a hint.
-              invalid={to.trim().length > 0 && !emailLooksRight}
-            />
+            {mode === "single" && (
+              <>
+                <Field
+                  label={ui.offerTo}
+                  hint={ui.offerToHint}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="off"
+                  placeholder="client@example.com"
+                  value={to}
+                  onChange={setTo}
+                  disabled={busy}
+                  invalid={to.trim().length > 0 && !emailLooksRight}
+                />
+                <SelectField
+                  label={ui.offerLocale}
+                  hint={ui.offerLocaleHint}
+                  value={locale}
+                  choices={localeChoices}
+                  onChange={(value) => setLocale(value as Locale)}
+                  disabled={busy}
+                />
+              </>
+            )}
 
             <SelectField
               label={ui.offerProject}
               value={slug}
               choices={projectChoices}
               onChange={onProjectChange}
-              disabled={busy}
-            />
-
-            <SelectField
-              label={ui.offerLocale}
-              hint={ui.offerLocaleHint}
-              value={locale}
-              choices={localeChoices}
-              onChange={(value) => setLocale(value as Locale)}
               disabled={busy}
             />
 
@@ -231,7 +346,7 @@ export function OfferForm({
               <textarea
                 value={note}
                 onChange={(event) => setNote(event.target.value.slice(0, 2000))}
-                rows={5}
+                rows={4}
                 disabled={busy}
                 placeholder={ui.offerNotePlaceholder}
                 className="mt-1 w-full resize-y rounded-md border border-rule bg-surface px-2.5 py-2 text-[0.83rem] leading-relaxed text-petrol outline-none transition-colors placeholder:text-petrol/35 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 disabled:cursor-not-allowed disabled:opacity-55"
@@ -241,9 +356,9 @@ export function OfferForm({
           </div>
         </SectionCard>
 
-        {phase.at === "error" && (
-          <Callout tone="danger">{phase.message}</Callout>
-        )}
+        {mode === "group" && <OfferGroup disabled={busy} onChange={setGroup} />}
+
+        {phase.at === "error" && <Callout tone="danger">{phase.message}</Callout>}
 
         <div className="flex flex-col gap-2">
           <Button
@@ -251,31 +366,71 @@ export function OfferForm({
             disabled={!canSend}
             icon={<Send className="size-3.5" />}
           >
-            {busy ? ui.offerSending : ui.offerSend}
+            {busy
+              ? mode === "group"
+                ? ui.groupSending
+                : ui.offerSending
+              : mode === "group"
+                ? `${ui.groupSend} (${recipients})`
+                : ui.offerSend}
           </Button>
+
           <p className="text-[0.72rem] leading-snug text-petrol/55">
             {ui.offerReplyNote}
-            {user?.email && (
-              <span className="text-petrol/75"> ({user.email})</span>
+            {user?.email && <span className="text-petrol/75"> ({user.email})</span>}
+          </p>
+
+          {/*
+           * The quota, beside the button rather than in a settings screen.
+           * The free tier's hundred a day is shared with the lead alerts, so
+           * a broker who empties it takes the enquiry notifications down too.
+           */}
+          <p
+            className={cn(
+              "text-[0.72rem] leading-snug tabular-nums",
+              tight ? "font-medium text-danger" : "text-petrol/45",
             )}
+          >
+            {ui.quotaToday}: {sentToday ?? "?"} / {DAILY_QUOTA}
+            {tight && ` · ${ui.quotaTight}`}
           </p>
         </div>
       </div>
 
       <SectionCard
-        title={ui.offerPreview}
+        title={mode === "group" ? ui.groupPreviewTabs : ui.offerPreview}
         icon={<Mail className="size-4" />}
         hint={ui.offerPreviewNote}
       >
-        {composed && (
+        {previewLocales.length > 1 && (
+          <div className="mb-2 flex flex-wrap gap-1">
+            {previewLocales.map((code) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => setPreviewLocale(code)}
+                className={cn(
+                  "h-7 rounded px-2.5 text-[0.75rem] transition-colors",
+                  code === shownLocale
+                    ? "bg-petrol/8 font-medium text-petrol"
+                    : "text-petrol/55 hover:text-petrol",
+                )}
+              >
+                {localeMeta[code].label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {composed ? (
           <>
             <p className="mb-2 truncate text-[0.8rem] font-medium text-petrol">
               {composed.subject}
             </p>
             {/*
-             * `sandbox` with no permissions: the preview is inert. There is
-             * no script in the document to run, and a link inside it must not
-             * be able to navigate the panel out from under the broker.
+             * `sandbox` with no permissions: the preview is inert. There is no
+             * script in the document to run, and a link inside it must not be
+             * able to navigate the panel out from under the broker.
              */}
             <iframe
               title={ui.offerPreview}
@@ -287,8 +442,12 @@ export function OfferForm({
               )}
             />
           </>
+        ) : (
+          <EmptyState text={ui.groupNone} />
         )}
       </SectionCard>
     </div>
   );
 }
+
+export { MAX_BATCH };

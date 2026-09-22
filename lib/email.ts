@@ -16,6 +16,12 @@
 
 const ENDPOINT = "https://api.resend.com/emails";
 
+/** Up to 100 separate messages in one request. See `sendEmailBatch`. */
+const BATCH_ENDPOINT = "https://api.resend.com/emails/batch";
+
+/** Resend's own ceiling on one batch call. `MAX_BATCH` is stricter. */
+export const RESEND_BATCH_LIMIT = 100;
+
 /**
  * Shorter than the Firestore write's window on purpose.
  *
@@ -50,10 +56,39 @@ export type OutgoingEmail = {
    * is built from it.
    */
   text: string;
+  /**
+   * Extra headers. In practice, the `List-Unsubscribe` pair on a group send.
+   *
+   * Only meaningful for headers the mail clients read rather than display;
+   * this is not a place to smuggle content.
+   */
+  headers?: Record<string, string>;
 };
 
 /** Whether this deployment can send at all. */
 export const isEmailConfigured = () => Boolean(process.env.RESEND_API_KEY);
+
+/**
+ * One message in the shape the REST API expects.
+ *
+ * Built key by key rather than serialising `OutgoingEmail` as it stands.
+ * The API spells the reply address `reply_to`; only the SDK accepts the
+ * camelCase form and converts it. Passing the object through untouched would
+ * send `replyTo`, which Resend does not recognise and does not complain
+ * about — the message would go out with no Reply-To at all and nothing
+ * anywhere would say so.
+ */
+function payloadOf(email: OutgoingEmail) {
+  return {
+    from: email.from,
+    to: email.to,
+    subject: email.subject,
+    html: email.html,
+    text: email.text,
+    ...(email.replyTo ? { reply_to: email.replyTo } : {}),
+    ...(email.headers ? { headers: email.headers } : {}),
+  };
+}
 
 /**
  * Send one message. Returns Resend's id for it, which is what you quote to
@@ -78,23 +113,7 @@ export async function sendEmail(email: OutgoingEmail): Promise<string> {
       authorization: `Bearer ${key}`,
       "content-type": "application/json",
     },
-    /*
-     * Built key by key rather than serialising `email` as it stands.
-     *
-     * The REST API spells this field `reply_to`; only the SDK accepts the
-     * camelCase form and converts it. Passing the object through untouched
-     * would send `replyTo`, which Resend does not recognise and does not
-     * complain about — the message would go out with no Reply-To at all and
-     * nothing anywhere would say so.
-     */
-    body: JSON.stringify({
-      from: email.from,
-      to: email.to,
-      subject: email.subject,
-      html: email.html,
-      text: email.text,
-      ...(email.replyTo ? { reply_to: email.replyTo } : {}),
-    }),
+    body: JSON.stringify(payloadOf(email)),
     signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     cache: "no-store",
   });
@@ -114,4 +133,61 @@ export async function sendEmail(email: OutgoingEmail): Promise<string> {
     id?: string;
   } | null;
   return body?.id ?? "";
+}
+
+/**
+ * Send many separate messages in one request.
+ *
+ * *Separate* is the whole point. This is not one email with fifty recipients:
+ * each entry is its own message, addressed to one person, in that person's
+ * language, greeting them by name, carrying an unsubscribe link that is theirs
+ * alone. Nobody sees who else was written to, because as far as the mail
+ * system is concerned nobody else was.
+ *
+ * That is also why it costs fifty against the daily quota rather than one.
+ * Resend counts recipients, not requests — a `to` array of fifty would have
+ * cost exactly the same and given every reader the other forty-nine
+ * addresses.
+ *
+ * Returns the message ids in the order they were submitted, so the caller can
+ * pair each with the contact it went to. Throws on a non-2xx: a batch is
+ * accepted or rejected whole, so there is no partial success to unpick.
+ */
+export async function sendEmailBatch(
+  emails: readonly OutgoingEmail[],
+): Promise<string[]> {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) throw new Error("RESEND_API_KEY is not set.");
+  if (emails.length === 0) return [];
+  if (emails.length > RESEND_BATCH_LIMIT) {
+    throw new Error(
+      `A batch may carry at most ${RESEND_BATCH_LIMIT} messages; got ${emails.length}.`,
+    );
+  }
+
+  const response = await fetch(BATCH_ENDPOINT, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${key}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(emails.map(payloadOf)),
+    // Longer than a single send: fifty messages are accepted in one round
+    // trip, and this runs behind a button a broker is watching rather than on
+    // a visitor's critical path.
+    signal: AbortSignal.timeout(20_000),
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(
+      `Resend responded ${response.status}: ${detail.slice(0, 300)}`,
+    );
+  }
+
+  const body = (await response.json().catch(() => null)) as {
+    data?: { id?: string }[];
+  } | null;
+  return (body?.data ?? []).map((entry) => entry?.id ?? "");
 }

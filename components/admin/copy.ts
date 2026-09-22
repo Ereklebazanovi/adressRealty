@@ -12,6 +12,7 @@ import {
 } from "@/lib/data";
 import { localeMeta, pick, type Locale } from "@/lib/i18n";
 import type { LeadChannel, LeadPlacement, LeadStatus } from "@/lib/leads";
+import type { ContactSource } from "@/lib/contacts";
 // Type-only, and deliberately: this module is imported by the admin *pages*,
 // which are server components. A value import from `./ui` would pull that
 // client boundary into their module graph for the sake of a string union.
@@ -179,6 +180,89 @@ export const ui = {
    * reads differently from one sent by an office tray nobody watches.
    */
   offerReplyNote: "პასუხი მოვა იმ მისამართზე, რომლითაც პანელში ხართ შესული.",
+
+  /* ------------------------------ contacts ------------------------------- */
+
+  contacts: "კონტაქტები",
+  contactsLead:
+    "ადამიანები, რომლებსაც შეთავაზების გაგზავნა შეიძლება. მისამართი მხოლოდ მაშინ ჩაწერეთ, როცა ადამიანმა თავად მოგწერათ ან თანხმობა მოგცათ.",
+  contactsEmpty: "კონტაქტები ჯერ არ არის.",
+  contactsEmptyFiltered: "ამ ფილტრით კონტაქტი არ მოიძებნა.",
+
+  contactAdd: "დამატება",
+  contactAddOne: "ერთი კონტაქტი",
+  contactPasteMany: "სიიდან ჩასმა",
+  contactEmail: "ელ. ფოსტა",
+  contactName: "სახელი",
+  contactNameHint: "არასავალდებულო. მისალმებაში ჩაჯდება: „გამარჯობათ, ელვინ,“",
+  contactLocale: "ენა",
+  contactLocaleNone: "არ ვიცი",
+  contactLocaleHint:
+    "არასავალდებულო. თუ არ იცით, ცარიელი დატოვეთ - გაგზავნისას ერთხელ გკითხავთ.",
+  contactSource: "საიდან",
+  contactNote: "შენიშვნა",
+  contactNoteHint: "რით დაინტერესდა, ბიუჯეტი, რომელი მიმოწერიდან მოვიდა.",
+  contactSave: "კონტაქტის შენახვა",
+  contactDelete: "წაშლა",
+  contactUnsub: "გამოწერის გაუქმება",
+  contactUnsubbed: "გამოწერილი",
+  contactDeleteConfirm: "წავშალოთ ეს კონტაქტი?",
+  contactUnsubConfirm:
+    "მოვნიშნოთ როგორც გამოწერილი? ამის შემდეგ მას წერილი აღარ გაეგზავნება.",
+  contactExists: "ეს მისამართი უკვე სიაშია.",
+  contactBadEmail: "მისამართი არასწორია.",
+  contactSaveFailed: "შენახვა ვერ მოხერხდა. სცადეთ ხელახლა.",
+  contactLoadError: "კონტაქტების წაკითხვა ვერ მოხერხდა.",
+
+  pasteLabel: "ჩასვით სია",
+  pasteHint:
+    "ერთი მისამართი ხაზზე. შეგიძლიათ სახელიც და ენაც მიუწეროთ მძიმით: murat@mail.com, Murat, tr",
+  pastePlaceholder: "elvin@mail.ru\nmurat@gmail.com, Murat, tr\nanna@yandex.ru, Anna, ru",
+  pasteSource: "ყველა ამ წყაროდან",
+  pasteReview: "შემოწმება",
+  pasteReady: "დასამატებელი",
+  pasteInvalid: "არასწორი",
+  pasteDuplicate: "უკვე სიაშია",
+  pasteAdd: "დამატება",
+  pasteAdded: "დაემატა",
+
+  colEmail: "ელ. ფოსტა",
+  colContactName: "სახელი",
+  colSource: "წყარო",
+  colLastSent: "ბოლო წერილი",
+  never: "-",
+
+  filterLocale: "ენა",
+  filterSource: "წყარო",
+  filterShowUnsub: "გამოწერილების ჩვენება",
+
+  /* ---------------------------- group sending ---------------------------- */
+
+  modeSingle: "ერთ ადამიანს",
+  modeGroup: "ჯგუფს",
+  groupPick: "კონტაქტების არჩევა",
+  groupSelected: "არჩეული",
+  groupNone: "კონტაქტი არ აგირჩევიათ.",
+  groupSelectAll: "ყველას მონიშვნა",
+  groupClear: "გასუფთავება",
+  groupNoLocale: "ენის გარეშე",
+  groupNoLocaleAsk: "კონტაქტს ენა არ აქვს მითითებული. რომელ ენაზე გავუგზავნოთ?",
+  groupLimit: "ერთ ჯერზე მაქსიმუმ 50 კონტაქტი.",
+  groupSend: "გაგზავნა",
+  groupSending: "იგზავნება…",
+  groupSent: "გაიგზავნა",
+  groupSentBody: "წერილი გაეგზავნა",
+  groupSkipped: "გამოტოვებულია (გამოწერილი ან წაშლილი)",
+  groupPreviewTabs: "პრევიუ თითოეულ ენაზე",
+  groupFailed: "გაგზავნა ვერ მოხერხდა. სცადეთ ხელახლა.",
+  groupNotConfigured:
+    "ჯგუფური გაგზავნა გამორთულია: სერვერზე UNSUBSCRIBE_SECRET არ არის დაყენებული. ამის გარეშე წერილს გამოწერის გაუქმების ბმული ვერ ექნება.",
+
+  quotaToday: "დღეს გაგზავნილი",
+  quotaOf: "დან",
+  quotaHint:
+    "Resend-ის უფასო ლიმიტია დღეში 100 წერილი. ლიდების შეტყობინებებიც იმავე ლიმიტში ჯდება.",
+  quotaTight: "დღიური ლიმიტი თითქმის ამოწურულია.",
 
   /* ------------------------------ projects ------------------------------- */
 
@@ -404,6 +488,26 @@ export const PROJECT_STATUS_TONE: Record<ProjectStatus, Tone> = {
 };
 
 /* -------------------------------- fields --------------------------------- */
+
+/**
+ * Where a contact's address came from.
+ *
+ * Read as a consent record rather than as analytics: a year from now, "did
+ * this person actually ask us to write to them?" is answered by this column
+ * and the note beside it.
+ */
+export const CONTACT_SOURCE_LABELS: Record<ContactSource, string> = {
+  instagram: "Instagram",
+  facebook: "Facebook",
+  whatsapp: "WhatsApp",
+  site_form: "საიტის ფორმა",
+  manual: "ხელით",
+  import: "სიიდან ჩასმული",
+};
+
+export function contactSourceLabel(source: string) {
+  return CONTACT_SOURCE_LABELS[source as ContactSource] ?? source;
+}
 
 export const CHANNEL_LABELS: Record<LeadChannel, string> = {
   whatsapp: "WhatsApp",

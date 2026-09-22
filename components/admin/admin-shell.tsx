@@ -3,7 +3,7 @@
 import { type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, Inbox, LogOut, Mail, Settings2 } from "lucide-react";
+import { Building2, Inbox, LogOut, Mail, Settings2, Users } from "lucide-react";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { cn } from "@/lib/utils";
@@ -26,6 +26,7 @@ import { RefreshSiteButton } from "./refresh-button";
 const PAGES = [
   { href: "/admin", label: ui.leads, icon: Inbox, exact: true },
   { href: "/admin/offers", label: ui.offers, icon: Mail, exact: false },
+  { href: "/admin/contacts", label: ui.contacts, icon: Users, exact: false },
   { href: "/admin/projects", label: ui.projects, icon: Building2, exact: false },
   { href: "/admin/settings", label: ui.settings, icon: Settings2, exact: false },
 ] as const;

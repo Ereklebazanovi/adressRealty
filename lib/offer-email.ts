@@ -47,6 +47,37 @@ const copy = {
     "{project} - инвестиционное предложение",
   ),
   greeting: t("Salam,", "Merhaba,", "Hello,", "გამარჯობათ,", "Здравствуйте,"),
+  /**
+   * The greeting when the recipient's name is known. `{name}` is substituted.
+   *
+   * Separate from the bare form rather than assembled from it, because the
+   * comma does not sit in the same place in every language and Georgian puts
+   * the name in a case the bare greeting does not govern. Written out five
+   * times is five short strings; assembled, it is five ways to be slightly
+   * wrong in somebody's own name.
+   */
+  greetingNamed: t(
+    "Salam, {name},",
+    "Merhaba {name},",
+    "Hello {name},",
+    "გამარჯობათ, {name},",
+    "Здравствуйте, {name},",
+  ),
+  /** The line above the unsubscribe link, only on a group send. */
+  unsubscribeNote: t(
+    "Bu məktubu Address Realty-dən aldınız.",
+    "Bu e-postayı Address Realty'den aldınız.",
+    "You received this message from Address Realty.",
+    "ეს წერილი მიიღეთ Address Realty-სგან.",
+    "Вы получили это письмо от Address Realty.",
+  ),
+  unsubscribe: t(
+    "Abunəlikdən çıxmaq",
+    "Abonelikten çık",
+    "Unsubscribe",
+    "გამოწერის გაუქმება",
+    "Отписаться",
+  ),
   intro: t(
     "Maraqlandığınız layihənin təfərrüatlarını göndəririk.",
     "İlgilendiğiniz projenin detaylarını gönderiyoruz.",
@@ -214,6 +245,18 @@ export type OfferInput = {
   brokerName?: string | null;
   /** The office line, resolved from `settings/site` by the caller. */
   phone?: string | null;
+  /** The recipient, when known. Turns the greeting into a personal one. */
+  recipientName?: string | null;
+  /**
+   * The recipient's own unsubscribe link, on a group send only.
+   *
+   * Absent on a single offer and that is deliberate, not an omission: one
+   * message to one person who asked for it is correspondence, and offering to
+   * unsubscribe from a conversation reads as a form letter. The moment the
+   * same message goes to a group it is bulk mail and this is required — see
+   * `lib/unsubscribe.ts`.
+   */
+  unsubscribeUrl?: string | null;
 };
 
 export type ComposedEmail = { subject: string; html: string; text: string };
@@ -225,11 +268,18 @@ export function composeOffer({
   note = null,
   brokerName = null,
   phone = null,
+  recipientName = null,
+  unsubscribeUrl = null,
 }: OfferInput): ComposedEmail {
   const say = (value: Localized) => pick(value, locale);
   const rows = offerRows(project, locale, plan);
   const url = localeUrl(site.url, locale, `projects/${project.slug}`);
   const trimmedNote = note?.trim() ?? "";
+
+  const who = recipientName?.trim() ?? "";
+  const greeting = who
+    ? say(copy.greetingNamed).replace("{name}", who)
+    : say(copy.greeting);
 
   const subject = say(copy.subject).replace("{project}", project.name);
 
@@ -261,7 +311,7 @@ export function composeOffer({
       <p style="margin:0 0 20px;font-size:14px;color:${INK}99;font-family:Arial,Helvetica,sans-serif">${escape(say(project.district))}</p>
 
       <div style="font-family:Arial,Helvetica,sans-serif">
-        <p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:${INK}">${escape(say(copy.greeting))}</p>
+        <p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:${INK}">${escape(greeting)}</p>
         ${trimmedNote ? paragraphs(trimmedNote) : `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:${INK}">${escape(say(copy.intro))}</p>`}
       </div>
 
@@ -287,14 +337,19 @@ export function composeOffer({
 
     </td></tr>
   </table>
-  <p style="max-width:600px;margin:14px auto 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.5;color:${INK}80;text-align:center">${escape(say(copy.disclaimer))}</p>
+  <p style="max-width:600px;margin:14px auto 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.5;color:${INK}80;text-align:center">${escape(say(copy.disclaimer))}</p>${
+    unsubscribeUrl
+      ? `
+  <p style="max-width:600px;margin:6px auto 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.5;color:${INK}80;text-align:center">${escape(say(copy.unsubscribeNote))} <a href="${escape(unsubscribeUrl)}" style="color:${INK}80">${escape(say(copy.unsubscribe))}</a></p>`
+      : ""
+  }
 </div>`;
 
   const text = [
     project.name,
     say(project.district),
     "",
-    say(copy.greeting),
+    greeting,
     trimmedNote || say(copy.intro),
     "",
     ...rows.map(({ label, value }) => `${label}: ${value}`),
@@ -309,6 +364,9 @@ export function composeOffer({
     site.url,
     "",
     say(copy.disclaimer),
+    ...(unsubscribeUrl
+      ? ["", `${say(copy.unsubscribeNote)} ${say(copy.unsubscribe)}: ${unsubscribeUrl}`]
+      : []),
   ].join("\n");
 
   return { subject, html, text };

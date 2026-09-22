@@ -17,6 +17,11 @@ export const COLLECTIONS = {
    * Append-only, and readable only from the panel.
    */
   offers: "offers",
+  /**
+   * People a broker may write to: the contact book behind a group send.
+   * Never public-read; the one public write is a recipient unsubscribing.
+   */
+  contacts: "contacts",
 } as const;
 
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];
