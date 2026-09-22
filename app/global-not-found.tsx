@@ -11,7 +11,7 @@ import "./globals.css";
 
 /**
  * The 404 page, for the whole application.
- *
+ * ასდასდასდ სად
  * ## Why this file and not `app/[locale]/not-found.tsx`
  *
  * The obvious version was written first and never rendered — not once, for
