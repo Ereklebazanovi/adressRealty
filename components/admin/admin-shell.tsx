@@ -1,9 +1,17 @@
 "use client";
 
-import { type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, Inbox, LogOut, Mail, Settings2, Users } from "lucide-react";
+import {
+  Building2,
+  ChevronDown,
+  Inbox,
+  LogOut,
+  Mail,
+  Settings2,
+  Users,
+} from "lucide-react";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { cn } from "@/lib/utils";
@@ -120,31 +128,99 @@ function AdminHeader() {
  */
 function AdminNav() {
   const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const pageIsActive = (page: (typeof PAGES)[number]) =>
+    page.exact
+      ? pathname === page.href
+      : pathname === page.href || pathname.startsWith(`${page.href}/`);
+  const activePage = PAGES.find(pageIsActive) ?? PAGES[0];
+  const ActiveIcon = activePage.icon;
+
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, []);
 
   return (
-    <nav className="-mx-1 flex min-w-0 items-center gap-0.5 overflow-x-auto px-1">
-      {PAGES.map((page) => {
-        const active = page.exact
-          ? pathname === page.href
-          : pathname === page.href || pathname.startsWith(`${page.href}/`);
-        const Icon = page.icon;
-        return (
-          <Link
-            key={page.href}
-            href={page.href}
-            aria-current={active ? "page" : undefined}
+    <>
+      <nav className="hidden items-center gap-0.5 xl:flex" aria-label={ui.panel}>
+        {PAGES.map((page) => {
+          const active = pageIsActive(page);
+          const Icon = page.icon;
+          return (
+            <Link
+              key={page.href}
+              href={page.href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[0.8rem] whitespace-nowrap transition-colors",
+                active
+                  ? "bg-petrol/7 font-medium text-petrol"
+                  : "text-petrol/60 hover:bg-petrol/4 hover:text-petrol",
+              )}
+            >
+              <Icon className="size-3.5 shrink-0" />
+              {page.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Five equal tabs are quick to scan on a wide screen, but become a
+          hidden horizontal list when the toolbar takes the same line. Below
+          xl the current section stays visible as one generous target and the
+          full set opens vertically, so there is nothing to hunt for by
+          scrolling sideways. */}
+      <nav className="relative shrink-0 xl:hidden" aria-label={ui.panel}>
+        <button
+          type="button"
+          onClick={() => setMenuOpen((open) => !open)}
+          aria-expanded={menuOpen}
+          aria-controls="admin-navigation-menu"
+          className="inline-flex h-9 items-center gap-2 rounded-md bg-petrol/7 px-3 text-[0.84rem] font-medium text-petrol transition-colors hover:bg-petrol/10"
+        >
+          <ActiveIcon className="size-4 shrink-0" />
+          <span>{activePage.label}</span>
+          <ChevronDown
             className={cn(
-              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[0.8rem] whitespace-nowrap transition-colors",
-              active
-                ? "bg-petrol/7 font-medium text-petrol"
-                : "text-petrol/60 hover:bg-petrol/4 hover:text-petrol",
+              "size-3.5 shrink-0 transition-transform",
+              menuOpen && "rotate-180",
             )}
+          />
+        </button>
+
+        {menuOpen && (
+          <div
+            id="admin-navigation-menu"
+            className="absolute top-[calc(100%+0.5rem)] left-0 z-50 min-w-52 rounded-lg border border-rule bg-surface p-1.5 shadow-[0_16px_34px_-20px_rgba(15,27,33,0.42)]"
           >
-            <Icon className="size-3.5 shrink-0" />
-            {page.label}
-          </Link>
-        );
-      })}
-    </nav>
+            {PAGES.map((page) => {
+              const active = pageIsActive(page);
+              const Icon = page.icon;
+              return (
+                <Link
+                  key={page.href}
+                  href={page.href}
+                  onClick={() => setMenuOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex h-10 items-center gap-2.5 rounded-md px-3 text-[0.84rem] transition-colors",
+                    active
+                      ? "bg-petrol/7 font-medium text-petrol"
+                      : "text-petrol/65 hover:bg-surface-2 hover:text-petrol",
+                  )}
+                >
+                  <Icon className="size-4 shrink-0" />
+                  {page.label}
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </nav>
+    </>
   );
 }
