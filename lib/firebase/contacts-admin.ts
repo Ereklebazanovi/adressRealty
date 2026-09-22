@@ -21,8 +21,10 @@ import { COLLECTIONS } from "./collections";
 import { getDb } from "./app";
 import { isLocale } from "../i18n";
 import {
+  hasIdentity,
   isContactSource,
   normalizeEmail,
+  normalizePhone,
   type ContactInput,
   type ContactRecord,
 } from "../contacts";
@@ -59,12 +61,17 @@ function rowFrom(
   snapshot: QueryDocumentSnapshot<DocumentData>,
 ): ContactRecord | null {
   const data = snapshot.data();
-  const email = typeof data.email === "string" ? data.email : "";
-  if (!email) return null;
+  const email = typeof data.email === "string" && data.email ? data.email : null;
+  const phone = typeof data.phone === "string" && data.phone ? data.phone : null;
+  // A document with neither is unreachable and would render as a blank row
+  // with three buttons on it. Dropped here, the same way `parseProjectDoc`
+  // drops a project it cannot display.
+  if (!hasIdentity({ email, phone })) return null;
 
   return {
     id: snapshot.id,
     email,
+    phone,
     name: typeof data.name === "string" && data.name ? data.name : null,
     locale:
       typeof data.locale === "string" && isLocale(data.locale)
@@ -105,10 +112,17 @@ export function watchContacts(
   );
 }
 
-/** Fields shared by a create and an edit. `undefined` is never written. */
+/**
+ * Fields shared by a create and an edit.
+ *
+ * `null` rather than `undefined` for an absent address or number: the
+ * security rule checks both keys are present, and a `undefined` would be
+ * dropped by the SDK and fail it.
+ */
 function fieldsOf(contact: ContactInput) {
   return {
-    email: normalizeEmail(contact.email),
+    email: contact.email ? normalizeEmail(contact.email) : null,
+    phone: contact.phone ? normalizePhone(contact.phone) : null,
     name: contact.name,
     locale: contact.locale,
     source: contact.source,
@@ -117,18 +131,34 @@ function fieldsOf(contact: ContactInput) {
 }
 
 /**
- * Whether this address is already in the book.
+ * Whether this person is already in the book, by either identity.
  *
- * A query rather than a document read, because the id is random and the
- * address is a field - see the note on the module. One equality clause needs
- * no composite index, and `limit(1)` keeps it a single-document read however
- * long the book gets.
+ * Queries rather than document reads, because the id is random and both
+ * identities are fields - see the note on the module. Each is one equality
+ * clause, so neither needs a composite index, and `limit(1)` keeps each a
+ * single-document read however long the book gets.
+ *
+ * Both are checked, not whichever was supplied first: somebody added from a
+ * WhatsApp thread by number and then again from a form by address is one
+ * person twice, and matching on one field alone is exactly how that happens.
  */
-export async function contactExists(email: string): Promise<boolean> {
-  const snapshot = await getDocs(
-    query(contactsRef(), where("email", "==", normalizeEmail(email)), limit(1)),
-  );
-  return !snapshot.empty;
+export async function contactExists(identity: {
+  email?: string | null;
+  phone?: string | null;
+}): Promise<boolean> {
+  const email = identity.email ? normalizeEmail(identity.email) : null;
+  const phone = identity.phone ? normalizePhone(identity.phone) : null;
+
+  const lookups = [
+    email ? where("email", "==", email) : null,
+    phone ? where("phone", "==", phone) : null,
+  ].filter((clause) => clause !== null);
+
+  for (const clause of lookups) {
+    const snapshot = await getDocs(query(contactsRef(), clause, limit(1)));
+    if (!snapshot.empty) return true;
+  }
+  return false;
 }
 
 export async function addContact(contact: ContactInput, uid: string) {
@@ -177,22 +207,45 @@ export async function addContacts(
 }
 
 /**
- * Edit the descriptive fields.
+ * Edit the descriptive fields, and fill in a missing identity.
  *
- * Never the address: changing it would silently re-point an unsubscribe token
- * at a different person, and "this is a different contact" is what the add
- * button is for.
+ * Changing an address or a number is still refused, by the rules as well as
+ * here: an unsubscribe token signs the document id, so re-pointing the
+ * address under it would aim a live link in somebody's inbox at a different
+ * person. "This is a different contact" is what the add button is for.
+ *
+ * Adding one where there was none is a different act and is allowed, because
+ * the alternative is worse. A contact entered from a WhatsApp thread has only
+ * a number; when that person later gives an address, refusing the edit would
+ * force a second document for the same human - and the book would then hold
+ * two of them, each with half the story.
+ *
+ * `undefined` means "not supplied" and is stripped, so a caller that passes
+ * only the descriptive fields cannot blank an identity by omission.
  */
 export async function updateContact(
   id: string,
-  fields: Pick<ContactInput, "name" | "locale" | "source" | "note">,
+  fields: Pick<ContactInput, "name" | "locale" | "source" | "note"> & {
+    /** Only accepted by the rules when the stored value is null. */
+    email?: string | null;
+    phone?: string | null;
+  },
 ) {
-  await updateDoc(doc(contactsRef(), id), {
+  const patch: Record<string, unknown> = {
     name: fields.name,
     locale: fields.locale,
     source: fields.source,
     note: fields.note,
-  });
+  };
+
+  if (fields.email !== undefined && fields.email) {
+    patch.email = normalizeEmail(fields.email);
+  }
+  if (fields.phone !== undefined && fields.phone) {
+    patch.phone = normalizePhone(fields.phone);
+  }
+
+  await updateDoc(doc(contactsRef(), id), patch);
 }
 
 export async function deleteContact(id: string) {

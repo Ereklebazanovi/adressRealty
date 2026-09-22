@@ -109,6 +109,16 @@ get made most often.
   `locationOptionsOf`. `locationKey` gives it a stable `?location=` identity.
 - **Floor plans carry names**, not a five-member typology. `LegacyUnitType`
   survives only so documents and leads written before the change still read.
+- **A contact is an email address or a phone number, and either alone is
+  enough.** WhatsApp is the agency's primary channel, so most of the people
+  the office talks to have given a number and nothing else; a book that
+  required an address did not produce addresses, it produced a book missing
+  most of the pipeline. What is still refused is a contact with neither.
+  `phone` is digits only, unlike `LeadInput.phone` which is stored as typed -
+  this one builds a `wa.me` URL and cannot guess at a missing country code.
+  Both identities are dedup keys, and both may be filled in later but never
+  changed: an unsubscribe token signs the document id, so re-pointing the
+  address under it would aim a live link at a different person.
 - **A contact's language is optional and is never filled in silently.** A
   broker often has only an address; forcing a choice at contact-entry time is
   friction, and a silent default is worse - nobody would ever learn that six

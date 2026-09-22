@@ -19,6 +19,7 @@ import {
   gelFromUsd,
   parseSettings,
   sameSettings,
+  whatsappHref,
   type SiteSettings,
 } from "@/lib/settings";
 import { formatAmount } from "@/lib/utils";
@@ -247,6 +248,34 @@ export function SettingsForm() {
             disabled={busy}
             required
           />
+        </div>
+
+        {/*
+         * The one field on this screen whose value cannot be checked by
+         * reading it.
+         *
+         * A phone number printed on a button is verified by looking at it; a
+         * WhatsApp number is twelve digits that either open the office's chat
+         * or somebody else's, and the difference is invisible until a client
+         * is already talking to the wrong person. This is the test: press it,
+         * see whose thread opens.
+         *
+         * It follows `parsed` rather than the raw draft, so it points where
+         * the site will actually point once this is saved - including when
+         * the typed value is rejected and the stored one stands.
+         */}
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border border-rule bg-surface-2 px-3 py-2.5">
+          <span className="text-[0.72rem] text-petrol/55">
+            {ui.settingsWhatsappTest}
+          </span>
+          <a
+            href={whatsappHref(parsed)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-[0.78rem] font-medium text-brand-700 tabular-nums hover:underline"
+          >
+            <MessageCircle className="size-3.5" />+{parsed.whatsappE164}
+          </a>
         </div>
       </SectionCard>
 

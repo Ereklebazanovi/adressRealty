@@ -536,11 +536,26 @@ export const ROW =
 
 /* -------------------------------- messages -------------------------------- */
 
-/** The held plate for loading, empty and permission-denied states. */
-export function EmptyState({ text }: { text: string }) {
+/**
+ * The held plate for loading, empty and permission-denied states.
+ *
+ * `action` exists because an empty screen that only describes itself is a
+ * dead end: "there are no contacts yet" is true and leaves the broker to
+ * work out that contacts live on another page and are only ever entered by
+ * hand. Where there is a next step, it belongs here, next to the sentence
+ * that made the broker look for one.
+ */
+export function EmptyState({
+  text,
+  action,
+}: {
+  text: string;
+  action?: ReactNode;
+}) {
   return (
-    <div className="rounded-lg border border-dashed border-rule bg-surface px-4 py-10 text-center text-[0.8rem] text-petrol/60">
-      {text}
+    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-rule bg-surface px-4 py-10 text-center text-[0.8rem] text-petrol/60">
+      <p className="max-w-md leading-relaxed">{text}</p>
+      {action}
     </div>
   );
 }

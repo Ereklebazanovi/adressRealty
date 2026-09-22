@@ -2,16 +2,24 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, Mail, Send, User, Users } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import type { Project } from "@/lib/data";
 import { locales, localeMeta, pick, sourceLocale, type Locale } from "@/lib/i18n";
 import { composeOffer } from "@/lib/offer-email";
-import { MAX_BATCH } from "@/lib/contacts";
+import { composeWhatsappOffer, WHATSAPP_LIMIT } from "@/lib/offer-whatsapp";
+import {
+  contactWhatsappHref,
+  isPhoneish,
+  normalizePhone,
+  MAX_BATCH,
+} from "@/lib/contacts";
 import { countOffersToday, DAILY_QUOTA } from "@/lib/firebase/offers-admin";
 import { cn, formatAmount } from "@/lib/utils";
 import { Field, FieldHint, FieldLabel } from "./field";
 import { SelectField, type Choice } from "./controls";
-import { Button, Callout, EmptyState, SectionCard } from "./ui";
+import { Button, buttonClass, Callout, EmptyState, SectionCard } from "./ui";
 import { OfferGroup, type GroupSelection } from "./offer-group";
+import { OfferWhatsapp, type WhatsappSelection } from "./offer-whatsapp";
 import { ui } from "./copy";
 import { useAuth } from "./auth-provider";
 
@@ -34,6 +42,26 @@ import { useAuth } from "./auth-provider";
 const WHOLE_PROJECT = "-1";
 
 type Mode = "single" | "group";
+
+/**
+ * Email or WhatsApp, and the two are not symmetrical.
+ *
+ * Email leaves the building: the server composes it, Resend delivers it, it
+ * costs a slot in a daily quota shared with the lead alerts, and it cannot be
+ * recalled. WhatsApp does none of that - the panel builds a `wa.me` link and
+ * a person presses send inside the app. So the whole apparatus on the email
+ * side (the quota, the confirmation step, the reply-to note, the unsubscribe
+ * footer) is absent on the other, not because it was skipped but because
+ * there is nothing for it to protect.
+ */
+type Channel = "email" | "whatsapp";
+
+const EMPTY_WHATSAPP: WhatsappSelection = {
+  localesInUse: [],
+  fallbackLocale: "en",
+  total: 0,
+  opened: 0,
+};
 
 type Phase =
   | { at: "idle" }
@@ -60,8 +88,12 @@ export function OfferForm({
 }) {
   const { user } = useAuth();
 
+  const [channel, setChannel] = useState<Channel>("whatsapp");
   const [mode, setMode] = useState<Mode>("single");
   const [to, setTo] = useState("");
+  /** The WhatsApp number in single mode, as the broker types it. */
+  const [toPhone, setToPhone] = useState("");
+  const [whatsapp, setWhatsapp] = useState<WhatsappSelection>(EMPTY_WHATSAPP);
   const [slug, setSlug] = useState(projects[0]?.slug ?? "");
   const [locale, setLocale] = useState<Locale>("az");
   const [planValue, setPlanValue] = useState(WHOLE_PROJECT);
@@ -99,12 +131,63 @@ export function OfferForm({
 
   /** Which languages the preview should offer tabs for. */
   const previewLocales: Locale[] =
-    mode === "single" ? [locale] : group.localesInUse;
+    mode === "single"
+      ? [locale]
+      : channel === "email"
+        ? group.localesInUse
+        : /*
+           * The WhatsApp list is not a selection, so there is no "you have
+           * chosen nobody" state to show instead - the message exists whether
+           * or not the book has anybody in it yet. Falls back to the panel's
+           * own language, which is the one a broker proof-reads in.
+           */
+          (whatsapp.localesInUse.length > 0
+            ? whatsapp.localesInUse
+            : [sourceLocale]);
 
   const shownLocale =
     previewLocale && previewLocales.includes(previewLocale)
       ? previewLocale
       : (previewLocales[0] ?? null);
+
+  /**
+   * The message one contact would receive, for the list to hang links on.
+   *
+   * Passed down rather than composed inside `OfferWhatsapp`, so that screen
+   * never has to know about projects, plans or notes - and so the preview and
+   * the fifty links are provably the same text.
+   */
+  const composeForContact = useCallback(
+    (forLocale: Locale, recipientName: string | null) =>
+      project
+        ? composeWhatsappOffer({
+            project,
+            locale: forLocale,
+            plan,
+            note,
+            recipientName,
+          })
+        : "",
+    [project, plan, note],
+  );
+
+  /*
+   * Previewed without a name, unlike the email.
+   *
+   * The email preview borrows a real recipient's name because its greeting
+   * sits in a formal block a broker is checking the look of. Here the
+   * difference between the two greetings is one word in a two-line message,
+   * and the list below composes each contact's own - so a preview that picked
+   * somebody at random would imply a choice the screen is not making. The
+   * hint says where the name goes.
+   */
+  const composedWa = useMemo(
+    () =>
+      project && shownLocale
+        ? composeForContact(shownLocale, null)
+        : null,
+    [project, shownLocale, composeForContact],
+  );
 
   const composed = useMemo(() => {
     if (!project || !shownLocale) return null;
@@ -148,6 +231,7 @@ export function OfferForm({
   ];
 
   const emailLooksRight = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to.trim());
+  const phoneLooksRight = isPhoneish(toPhone);
   const busy = phase.at === "sending";
   const recipients = mode === "single" ? (emailLooksRight ? 1 : 0) : group.selectedIds.length;
 
@@ -300,7 +384,43 @@ export function OfferForm({
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
       <div className="flex flex-col gap-4">
-        {/* Mode first: it changes what every control below is asking. */}
+        {/*
+         * Channel first, and WhatsApp is the default.
+         *
+         * It is the agency's primary channel, so the screen opens on it
+         * rather than making a broker switch to it every time. The switch
+         * changes more than the mode below does: on this side nothing is
+         * sent, nothing is metered and nothing is irreversible.
+         */}
+        <div className="flex gap-1 rounded-md border border-rule bg-surface p-1">
+          {(
+            [
+              ["whatsapp", ui.channelWhatsapp, WhatsAppIcon],
+              ["email", ui.channelEmail, Mail],
+            ] as const
+          ).map(([value, label, Icon]) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => {
+                setChannel(value);
+                setPhase({ at: "idle" });
+              }}
+              disabled={busy}
+              className={cn(
+                "inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded text-[0.8rem] transition-colors disabled:opacity-55",
+                channel === value
+                  ? "bg-brand-600/10 font-medium text-brand-700"
+                  : "text-petrol/60 hover:text-petrol",
+              )}
+            >
+              <Icon className="size-3.5" />
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {/* Then how many: it changes what every control below is asking. */}
         <div className="flex gap-1 rounded-md border border-rule bg-surface p-1">
           {(
             [
@@ -326,22 +446,45 @@ export function OfferForm({
           ))}
         </div>
 
-        <SectionCard title={ui.offers} icon={<Mail className="size-4" />}>
+        <SectionCard
+          title={ui.offers}
+          icon={
+            channel === "whatsapp" ? (
+              <WhatsAppIcon className="size-4" />
+            ) : (
+              <Mail className="size-4" />
+            )
+          }
+        >
           <div className="flex flex-col gap-3.5">
             {mode === "single" && (
               <>
-                <Field
-                  label={ui.offerTo}
-                  hint={ui.offerToHint}
-                  type="email"
-                  inputMode="email"
-                  autoComplete="off"
-                  placeholder="client@example.com"
-                  value={to}
-                  onChange={setTo}
-                  disabled={busy}
-                  invalid={to.trim().length > 0 && !emailLooksRight}
-                />
+                {channel === "email" ? (
+                  <Field
+                    label={ui.offerTo}
+                    hint={ui.offerToHint}
+                    type="email"
+                    inputMode="email"
+                    autoComplete="off"
+                    placeholder="client@example.com"
+                    value={to}
+                    onChange={setTo}
+                    disabled={busy}
+                    invalid={to.trim().length > 0 && !emailLooksRight}
+                  />
+                ) : (
+                  <Field
+                    label={ui.waPhone}
+                    hint={ui.waPhoneHint}
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="off"
+                    placeholder="995557624243"
+                    value={toPhone}
+                    onChange={setToPhone}
+                    invalid={toPhone.trim().length > 0 && !phoneLooksRight}
+                  />
+                )}
                 <SelectField
                   label={ui.offerLocale}
                   hint={ui.offerLocaleHint}
@@ -393,10 +536,60 @@ export function OfferForm({
           </div>
         </SectionCard>
 
-        {mode === "group" && <OfferGroup disabled={busy} onChange={setGroup} />}
+        {mode === "group" &&
+          (channel === "email" ? (
+            <OfferGroup disabled={busy} onChange={setGroup} />
+          ) : (
+            <OfferWhatsapp
+              disabled={busy}
+              compose={composeForContact}
+              onChange={setWhatsapp}
+            />
+          ))}
 
         {phase.at === "error" && <Callout tone="danger">{phase.message}</Callout>}
 
+        {/*
+         * The WhatsApp side ends here.
+         *
+         * No send button in group mode - the list above *is* the action, one
+         * link per person. No quota, because nothing passes through Resend.
+         * No confirmation, because the panel cannot send on its own. Saying
+         * that out loud is the whole footer.
+         */}
+        {channel === "whatsapp" ? (
+          <div className="flex flex-col gap-2">
+            {mode === "single" &&
+              /*
+               * A real anchor rather than a button that opens a window: on a
+               * phone this is what hands the address to the WhatsApp app, and
+               * on a laptop it is what survives a popup blocker. Rendered as
+               * a disabled button until there is a number, so the control
+               * never exists in a state where pressing it does nothing.
+               */
+              (project && phoneLooksRight && composedWa ? (
+                <a
+                  href={contactWhatsappHref(
+                    normalizePhone(toPhone),
+                    composedWa,
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonClass("primary")}
+                >
+                  <WhatsAppIcon className="size-3.5" />
+                  {ui.waOpenOne}
+                </a>
+              ) : (
+                <Button disabled icon={<WhatsAppIcon className="size-3.5" />}>
+                  {ui.waOpenOne}
+                </Button>
+              ))}
+            <p className="text-[0.72rem] leading-snug text-petrol/55">
+              {ui.waNoSend}
+            </p>
+          </div>
+        ) : (
         <div className="flex flex-col gap-2">
           {overQuota && (
             <Callout tone="danger">
@@ -468,12 +661,25 @@ export function OfferForm({
             {tight && !overQuota && ` · ${ui.quotaTight}`}
           </p>
         </div>
+        )}
       </div>
 
       <SectionCard
-        title={mode === "group" ? ui.groupPreviewTabs : ui.offerPreview}
-        icon={<Mail className="size-4" />}
-        hint={ui.offerPreviewNote}
+        title={
+          channel === "whatsapp"
+            ? ui.waPreview
+            : mode === "group"
+              ? ui.groupPreviewTabs
+              : ui.offerPreview
+        }
+        icon={
+          channel === "whatsapp" ? (
+            <WhatsAppIcon className="size-4" />
+          ) : (
+            <Mail className="size-4" />
+          )
+        }
+        hint={channel === "whatsapp" ? ui.waPreviewNote : ui.offerPreviewNote}
       >
         {previewLocales.length > 1 && (
           <div className="mb-2 flex flex-wrap gap-1">
@@ -495,7 +701,29 @@ export function OfferForm({
           </div>
         )}
 
-        {composed ? (
+        {channel === "whatsapp" ? (
+          composedWa ? (
+            <>
+              {/*
+               * A chat bubble rather than a frame: this message is read in
+               * WhatsApp, not in a mail client, and showing it on a white
+               * page would make a broker judge its length against the wrong
+               * thing. The counter is here because length is the one
+               * constraint that can silently break the link.
+               */}
+              <div className="rounded-lg rounded-tl-sm border border-rule bg-surface-2 px-3 py-2.5">
+                <pre className="font-sans text-[0.82rem] leading-relaxed whitespace-pre-wrap text-petrol">
+                  {composedWa}
+                </pre>
+              </div>
+              <p className="mt-2 text-right text-[0.72rem] text-petrol/45 tabular-nums">
+                {composedWa.length} / {WHATSAPP_LIMIT} {ui.waChars}
+              </p>
+            </>
+          ) : (
+            <EmptyState text={ui.groupNone} />
+          )
+        ) : composed ? (
           <>
             <p className="mb-2 truncate text-[0.8rem] font-medium text-petrol">
               {composed.subject}

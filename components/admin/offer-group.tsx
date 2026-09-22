@@ -8,7 +8,7 @@ import { localeMeta, locales, type Locale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { SelectField, type Choice } from "./controls";
 import { FIELD_INPUT, FIELD_SHELL } from "./field";
-import { Badge, Callout, EmptyState, SectionCard } from "./ui";
+import { Badge, ButtonLink, Callout, EmptyState, SectionCard } from "./ui";
 import { ui } from "./copy";
 
 /**
@@ -23,6 +23,13 @@ import { ui } from "./copy";
  * Unsubscribed contacts are not listed at all. They are filtered again on the
  * server, which is the copy that counts, but a broker should never be in a
  * position to select somebody who has asked to be left alone.
+ *
+ * Neither are the contacts who have no address. Since the book started
+ * holding people who exist only on WhatsApp, "the list is shorter than the
+ * book" needs a reason on screen - otherwise a broker looking for somebody
+ * they know they added concludes the screen is broken. The line above the
+ * list gives it, and names how many are missing rather than implying none
+ * are.
  */
 
 export type GroupSelection = {
@@ -47,6 +54,8 @@ export function OfferGroup({
   onChange: (selection: GroupSelection) => void;
 }) {
   const [rows, setRows] = useState<ContactRecord[] | null>(null);
+  /** In the book, reachable on WhatsApp, and of no use to this screen. */
+  const [phoneOnly, setPhoneOnly] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [fallback, setFallback] = useState<Locale>("en");
@@ -57,7 +66,11 @@ export function OfferGroup({
       watchContacts(
         (next) => {
           // Never offer somebody who has left. The server checks again.
-          setRows(next.filter((row) => !row.unsubscribedAt));
+          const here = next.filter((row) => !row.unsubscribedAt);
+          // Nor anybody this screen has no way of writing to. Counted rather
+          // than silently dropped, so the shorter list has a stated reason.
+          setRows(here.filter((row) => row.email));
+          setPhoneOnly(here.filter((row) => !row.email).length);
           setError(null);
         },
         () => setError(ui.contactLoadError),
@@ -70,7 +83,7 @@ export function OfferGroup({
     if (!needle) return rows ?? [];
     return (rows ?? []).filter(
       (row) =>
-        row.email.includes(needle) ||
+        (row.email?.includes(needle) ?? false) ||
         (row.name?.toLowerCase().includes(needle) ?? false) ||
         (row.note?.toLowerCase().includes(needle) ?? false),
     );
@@ -124,7 +137,25 @@ export function OfferGroup({
 
   if (error) return <Callout tone="danger">{error}</Callout>;
   if (!rows) return <EmptyState text={ui.loading} />;
-  if (rows.length === 0) return <EmptyState text={ui.contactsEmpty} />;
+  if (rows.length === 0) {
+    /* An empty list and a book full of WhatsApp-only contacts are two
+       different situations, and telling a broker "there are no contacts"
+       when there are is how a screen loses their trust. Either way the next
+       step is the same page, so the link is the same. */
+    return (
+      <EmptyState
+        text={phoneOnly > 0 ? ui.groupEmailOnly : ui.contactsEmpty}
+        action={
+          <ButtonLink
+            href="/admin/contacts"
+            icon={<Users className="size-3.5" />}
+          >
+            {ui.goToContacts}
+          </ButtonLink>
+        }
+      />
+    );
+  }
 
   const atLimit = selected.size >= MAX_BATCH;
 
@@ -162,6 +193,17 @@ export function OfferGroup({
           {ui.groupSelected}: {selected.size} / {MAX_BATCH}
         </span>
       </div>
+
+      {/* Why the list is shorter than the book. Only when it actually is. */}
+      {phoneOnly > 0 && (
+        <p className="mt-2 text-[0.72rem] text-petrol/55">
+          {ui.groupEmailOnly}{" "}
+          <span className="tabular-nums">
+            {phoneOnly} {ui.groupPhoneOnlyHidden}
+          </span>
+          .
+        </p>
+      )}
 
       <div className="mt-2 max-h-72 overflow-y-auto rounded-md border border-rule">
         {visible.map((row) => {

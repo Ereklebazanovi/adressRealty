@@ -9,6 +9,7 @@ import {
   UserPlus,
   UserX,
 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import {
   addContact,
   addContacts,
@@ -19,8 +20,13 @@ import {
 } from "@/lib/firebase/contacts-admin";
 import {
   CONTACT_SOURCES,
+  contactKeys,
+  contactWhatsappHref,
+  hasIdentity,
   isEmailish,
+  isPhoneish,
   normalizeEmail,
+  normalizePhone,
   parseContactList,
   type ContactRecord,
   type ContactSource,
@@ -53,6 +59,13 @@ import { useAuth } from "./auth-provider";
  * sitting in a note or a spreadsheet. Neither is made to go through the
  * other's shape.
  *
+ * **A contact is an address or a number, and either one is enough.** This
+ * used to require an address, which quietly meant the book could not hold the
+ * people the agency actually talks to: WhatsApp is the primary channel, and
+ * somebody who writes from it has given a number and nothing else. Requiring
+ * the address did not produce addresses, it produced a book that was missing
+ * most of the pipeline.
+ *
  * The language column is allowed to be empty and is *shown* as empty rather
  * than filled in with a guess. A silent default would mean a broker never
  * learning that six Turkish investors had been written to in English; the
@@ -71,6 +84,17 @@ const sourceChoices: Choice[] = CONTACT_SOURCES.map((source) => ({
   label: contactSourceLabel(source),
 }));
 
+/**
+ * Not a property of the contact but a question about what can be done with
+ * them: "who can I email this to" and "who can I WhatsApp" are the two ways a
+ * broker slices this list once the book holds both kinds.
+ */
+const reachChoices: Choice[] = [
+  { value: ANY, label: ui.filterAll },
+  { value: "email", label: ui.filterReachEmail },
+  { value: "phone", label: ui.filterReachPhone },
+];
+
 export function ContactsTable() {
   const { user } = useAuth();
 
@@ -81,6 +105,8 @@ export function ContactsTable() {
 
   const [localeFilter, setLocaleFilter] = useState(ANY);
   const [sourceFilter, setSourceFilter] = useState(ANY);
+  /** Which channel a contact can actually be reached on. See `reachChoices`. */
+  const [reachFilter, setReachFilter] = useState(ANY);
   const [showUnsubscribed, setShowUnsubscribed] = useState(false);
 
   useEffect(
@@ -95,8 +121,15 @@ export function ContactsTable() {
     [],
   );
 
+  /*
+   * Both identities, prefixed, in one set.
+   *
+   * A contact occupies up to two: adding somebody by address when their
+   * number is already in the book is the same duplicate as the other way
+   * round, and a set keyed on one field alone would let it through.
+   */
   const existing = useMemo(
-    () => new Set((rows ?? []).map((row) => row.email)),
+    () => new Set((rows ?? []).flatMap((row) => contactKeys(row))),
     [rows],
   );
 
@@ -109,9 +142,11 @@ export function ContactsTable() {
         }
       }
       if (sourceFilter !== ANY && row.source !== sourceFilter) return false;
+      if (reachFilter === "email" && !row.email) return false;
+      if (reachFilter === "phone" && !row.phone) return false;
       return true;
     });
-  }, [rows, localeFilter, sourceFilter, showUnsubscribed]);
+  }, [rows, localeFilter, sourceFilter, reachFilter, showUnsubscribed]);
 
   if (error) return <Callout tone="danger">{error}</Callout>;
   if (!rows) return <EmptyState text={ui.loading} />;
@@ -184,6 +219,13 @@ export function ContactsTable() {
           onChange={setSourceFilter}
           className="w-44"
         />
+        <SelectField
+          label={ui.filterReach}
+          value={reachFilter}
+          choices={reachChoices}
+          onChange={setReachFilter}
+          className="w-44"
+        />
         <label className="flex h-9 items-center gap-2 text-[0.78rem] text-petrol/70">
           <input
             type="checkbox"
@@ -204,7 +246,7 @@ export function ContactsTable() {
           <Table>
             <thead>
               <tr>
-                <Th>{ui.colEmail}</Th>
+                <Th>{ui.colContact}</Th>
                 <Th>{ui.colContactName}</Th>
                 <Th>{ui.colLanguage}</Th>
                 <Th>{ui.colSource}</Th>
@@ -216,7 +258,25 @@ export function ContactsTable() {
               {visible.map((row) => (
                 <tr key={row.id} className={cn(ROW, row.unsubscribedAt && "opacity-55")}>
                   <Td>
-                    <span className="font-medium text-petrol">{row.email}</span>
+                    {/* Whichever identities this contact has, in the order
+                        they are used: the address is what a group send needs,
+                        the number is what a broker opens by hand. */}
+                    {row.email && (
+                      <span className="block font-medium break-all text-petrol">
+                        {row.email}
+                      </span>
+                    )}
+                    {row.phone && (
+                      <a
+                        href={contactWhatsappHref(row.phone)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={ui.contactWhatsapp}
+                        className="mt-0.5 inline-flex items-center gap-1.5 text-[0.78rem] font-medium text-brand-700 tabular-nums hover:underline"
+                      >
+                        <WhatsAppIcon className="size-3.5" />+{row.phone}
+                      </a>
+                    )}
                     {row.unsubscribedAt && (
                       <Badge tone="danger" className="ml-2">
                         {ui.contactUnsubbed}
@@ -288,10 +348,17 @@ export function ContactsTable() {
  * One contact's fields, for a create and for an edit alike.
  *
  * The same form both ways, with one exception that is a rule rather than a
- * convenience: on an edit the address is read-only. An unsubscribe token
- * signs the *document id*, not the address, so silently changing the address
- * would re-point a live link in somebody's inbox at a different person. A
- * corrected address is a new contact with its own consent behind it.
+ * convenience: on an edit an identity that is already set is read-only. An
+ * unsubscribe token signs the *document id*, not the address, so silently
+ * changing the address would re-point a live link in somebody's inbox at a
+ * different person. A corrected address is a new contact with its own consent
+ * behind it.
+ *
+ * An identity that is *empty* stays editable, and that is not an exception to
+ * the rule but the other half of it. A contact entered from a WhatsApp thread
+ * has only a number; the day that person gives an address, a locked field
+ * would force a second document for the same human. The security rules draw
+ * the same line - `null` may be filled, a value may not be changed.
  */
 function ContactEditor({
   existing,
@@ -306,8 +373,12 @@ function ContactEditor({
   onDone: () => void;
 }) {
   const editing = contact !== undefined;
+  /** Set on the stored document, so it cannot be re-pointed. */
+  const emailLocked = Boolean(contact?.email);
+  const phoneLocked = Boolean(contact?.phone);
 
   const [email, setEmail] = useState(contact?.email ?? "");
+  const [phone, setPhone] = useState(contact?.phone ?? "");
   const [name, setName] = useState(contact?.name ?? "");
   const [locale, setLocale] = useState<string>(contact?.locale ?? "");
   const [source, setSource] = useState<ContactSource>(
@@ -317,12 +388,42 @@ function ContactEditor({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
-  const clean = normalizeEmail(email);
-  const valid = isEmailish(clean);
-  const duplicate = !editing && valid && existing.has(clean);
+  /*
+   * Each field is judged on its own, and the form on both together.
+   *
+   * A blank address is not an error now - it is the normal state of a contact
+   * who came from WhatsApp - but a *typed* address that is not an address
+   * still is, and the same for the number. What the form refuses is having
+   * neither, which is the one thing the book cannot store.
+   */
+  const cleanEmail = normalizeEmail(email);
+  const cleanPhone = normalizePhone(phone);
+  const emailOk = cleanEmail.length === 0 || isEmailish(cleanEmail);
+  const phoneOk = cleanPhone.length === 0 || isPhoneish(cleanPhone);
+
+  const identity = {
+    email: emailOk && cleanEmail ? cleanEmail : null,
+    phone: phoneOk && cleanPhone ? cleanPhone : null,
+  };
+
+  /*
+   * Only the identities this save would actually write are checked. On an
+   * edit, a locked field already belongs to this contact and would otherwise
+   * match itself.
+   */
+  const duplicates = contactKeys({
+    email: emailLocked ? null : identity.email,
+    phone: phoneLocked ? null : identity.phone,
+  }).filter((key) => existing.has(key));
+
+  const emailDuplicate = duplicates.some((key) => key.startsWith("e:"));
+  const phoneDuplicate = duplicates.some((key) => key.startsWith("p:"));
+
+  const valid =
+    emailOk && phoneOk && hasIdentity(identity) && duplicates.length === 0;
 
   async function save() {
-    if (!valid || duplicate) return;
+    if (!valid) return;
     setBusy(true);
     setProblem(null);
 
@@ -334,8 +435,17 @@ function ContactEditor({
     };
 
     try {
-      if (editing) await updateContact(contact.id, fields);
-      else await addContact({ email: clean, ...fields }, uid);
+      if (editing) {
+        await updateContact(contact.id, {
+          ...fields,
+          // Sent only where the stored value is null; the rules refuse the
+          // rest, and passing them would turn a save into a denial.
+          ...(emailLocked ? {} : { email: identity.email }),
+          ...(phoneLocked ? {} : { phone: identity.phone }),
+        });
+      } else {
+        await addContact({ ...identity, ...fields }, uid);
+      }
       onDone();
     } catch {
       setProblem(ui.contactSaveFailed);
@@ -353,14 +463,23 @@ function ContactEditor({
       <div className="grid gap-3 sm:grid-cols-2">
         <Field
           label={ui.contactEmail}
-          hint={editing ? ui.contactEmailLocked : undefined}
+          hint={emailLocked ? ui.contactEmailLocked : ui.contactIdentityHint}
           type="email"
           inputMode="email"
           value={email}
           onChange={setEmail}
-          disabled={busy || editing}
-          required
-          invalid={!editing && clean.length > 0 && (!valid || duplicate)}
+          disabled={busy || emailLocked}
+          invalid={cleanEmail.length > 0 && (!emailOk || emailDuplicate)}
+        />
+        <Field
+          label={ui.contactPhone}
+          hint={phoneLocked ? ui.contactPhoneLocked : ui.contactPhoneHint}
+          type="tel"
+          inputMode="tel"
+          value={phone}
+          onChange={setPhone}
+          disabled={busy || phoneLocked}
+          invalid={cleanPhone.length > 0 && (!phoneOk || phoneDuplicate)}
         />
         <Field
           label={ui.contactName}
@@ -394,11 +513,20 @@ function ContactEditor({
         />
       </div>
 
-      {duplicate && <Callout tone="danger">{ui.contactExists}</Callout>}
+      {emailDuplicate && <Callout tone="danger">{ui.contactExists}</Callout>}
+      {phoneDuplicate && (
+        <Callout tone="danger">{ui.contactPhoneExists}</Callout>
+      )}
+      {cleanPhone.length > 0 && !phoneOk && (
+        <Callout tone="danger">{ui.contactBadPhone}</Callout>
+      )}
+      {cleanEmail.length > 0 && !emailOk && (
+        <Callout tone="danger">{ui.contactBadEmail}</Callout>
+      )}
       {problem && <Callout tone="danger">{problem}</Callout>}
 
       <div className="mt-4 flex gap-2">
-        <Button onClick={() => void save()} disabled={!valid || duplicate || busy}>
+        <Button onClick={() => void save()} disabled={!valid || busy}>
           {busy ? ui.saving : ui.contactSave}
         </Button>
         <Button variant="secondary" onClick={onDone} disabled={busy}>

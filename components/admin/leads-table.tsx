@@ -284,20 +284,27 @@ function RequestsTable({ rows }: { rows: LeadRow[] }) {
                      * site in. That is the field the contact book cannot
                      * guess, and here it arrives for free.
                      */}
-                    {row.email && (
-                      <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                        <a
-                          href={`mailto:${row.email}`}
-                          className="text-[0.78rem] break-all text-brand-700 hover:underline"
-                        >
-                          {row.email}
-                        </a>
-                        {row.consent && (
-                          <Badge tone="positive">{ui.leadConsent}</Badge>
-                        )}
-                        <PromoteToContact row={row} />
-                      </p>
-                    )}
+                    <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      {row.email && (
+                        <>
+                          <a
+                            href={`mailto:${row.email}`}
+                            className="text-[0.78rem] break-all text-brand-700 hover:underline"
+                          >
+                            {row.email}
+                          </a>
+                          {row.consent && (
+                            <Badge tone="positive">{ui.leadConsent}</Badge>
+                          )}
+                        </>
+                      )}
+                      {/* Outside the address, since the contact book started
+                          accepting a number instead of one. The phone is
+                          required on both site forms and the address is not,
+                          so this button used to be missing from the majority
+                          of the rows that most deserved it. */}
+                      <PromoteToContact row={row} />
+                    </p>
 
                     <p className="text-petrol/90">
                       {row.project?.name ?? ui.noProject}

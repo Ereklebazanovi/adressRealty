@@ -7,7 +7,13 @@ import {
   contactExists,
 } from "@/lib/firebase/contacts-admin";
 import type { LeadRow } from "@/lib/firebase/leads-admin";
-import { normalizeEmail } from "@/lib/contacts";
+import {
+  hasIdentity,
+  isEmailish,
+  isPhoneish,
+  normalizeEmail,
+  normalizePhone,
+} from "@/lib/contacts";
 import { isLocale } from "@/lib/i18n";
 import { ui } from "./copy";
 import { useAuth } from "./auth-provider";
@@ -15,11 +21,14 @@ import { useAuth } from "./auth-provider";
 /**
  * Turning one lead into a contact.
  *
- * The whole point of the optional email field on the public forms arrives
- * here, in one click. A form lead already carries everything the contact book
- * needs and cannot otherwise obtain:
+ * A form lead already carries everything the contact book needs and cannot
+ * otherwise obtain:
  *
- *  - the address, given voluntarily
+ *  - **the number**, which every form lead has because the site requires it,
+ *    and which is now an identity in its own right. This is what makes the
+ *    button worth having on every row rather than on the minority that
+ *    volunteered an address.
+ *  - the address, given voluntarily, where there is one
  *  - the name, as the visitor typed it
  *  - `consent`, which is the only record of whether they agreed to be
  *    written to again
@@ -41,15 +50,37 @@ export function PromoteToContact({ row }: { row: LeadRow }) {
   const { user } = useAuth();
   const [state, setState] = useState<State>("checking");
 
-  const email = normalizeEmail(row.email ?? "");
+  const rawEmail = normalizeEmail(row.email ?? "");
+  const email = isEmailish(rawEmail) ? rawEmail : null;
+
+  /*
+   * The number the visitor typed, normalised for `wa.me`.
+   *
+   * This is what changed the button from something a minority of leads
+   * offered to something every form lead offers: the phone is required on
+   * both site forms and the address is not, so before the contact book
+   * accepted a number, the majority of enquiries could be worked once and
+   * then never written to again.
+   *
+   * Dropped rather than guessed at when it is not in international form. A
+   * local "0994…" would build a `wa.me` link to whoever holds that number in
+   * Georgia, which is a wrong conversation rather than a missing one - and
+   * the broker can still add the contact by hand.
+   */
+  const phone = isPhoneish(row.phone ?? "")
+    ? normalizePhone(row.phone ?? "")
+    : null;
+
+  const identity = { email, phone };
+  const reachable = hasIdentity(identity);
 
   // Asked once per row rather than held as a list: the leads table and the
   // contact book are two subscriptions, and joining them in memory would mean
   // loading the whole book to render a pipeline.
   useEffect(() => {
     let live = true;
-    if (!email) return;
-    void contactExists(email)
+    if (!email && !phone) return;
+    void contactExists({ email, phone })
       .then((found) => {
         if (live) setState(found ? "exists" : "new");
       })
@@ -61,15 +92,16 @@ export function PromoteToContact({ row }: { row: LeadRow }) {
     return () => {
       live = false;
     };
-  }, [email]);
+  }, [email, phone]);
 
   async function promote() {
-    if (!user || !email) return;
+    if (!user || !reachable) return;
     setState("adding");
     try {
       await addContact(
         {
           email,
+          phone,
           name: row.contactName,
           // The one field that arrives for free and cannot be recovered later.
           locale: isLocale(row.locale) ? row.locale : null,
@@ -86,7 +118,7 @@ export function PromoteToContact({ row }: { row: LeadRow }) {
     }
   }
 
-  if (!email || state === "checking") return null;
+  if (!reachable || state === "checking") return null;
 
   if (state === "added" || state === "exists") {
     return (

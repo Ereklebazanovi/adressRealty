@@ -31,14 +31,18 @@ const t = (az: string, tr: string, en: string, ka: string, ru: string):
   Localized => ({ az, tr, en, ka, ru });
 
 /**
- * Email chrome, kept here rather than in `lib/dictionary.ts`.
+ * Offer chrome, kept here rather than in `lib/dictionary.ts`.
  *
  * That file is the *site's* copy and is imported by every public page; these
- * eleven strings are read by one route and one panel screen. Labels that name
- * the same field in both places are reused from it below rather than written
+ * strings are read by two routes and two panel screens. Labels that name the
+ * same field in both places are reused from it below rather than written
  * twice, so a broker who renames "Est. ROI" on the site renames it here too.
+ *
+ * Exported because the WhatsApp offer is the same offer in a shorter form -
+ * see `lib/offer-whatsapp.ts`. A second copy of five-language strings is how
+ * a greeting ends up worded one way in an email and another in a chat.
  */
-const copy = {
+export const offerCopy = {
   subject: t(
     "{project} - investisiya təklifi",
     "{project} - yatırım teklifi",
@@ -194,19 +198,19 @@ export function offerRows(
   const rows: OfferRow[] = [];
   const say = (value: Localized) => pick(value, locale);
 
-  const unit = say(copy.areaUnit);
+  const unit = say(offerCopy.areaUnit);
 
   if (plan) {
-    rows.push({ label: say(copy.apartment), value: say(plan.name) });
-    rows.push({ label: say(copy.area), value: `${plan.areaSqm} ${unit}` });
-    rows.push({ label: say(copy.priceFrom), value: usd(plan.priceFromUsd) });
+    rows.push({ label: say(offerCopy.apartment), value: say(plan.name) });
+    rows.push({ label: say(offerCopy.area), value: `${plan.areaSqm} ${unit}` });
+    rows.push({ label: say(offerCopy.priceFrom), value: usd(plan.priceFromUsd) });
   } else {
-    rows.push({ label: say(copy.priceFrom), value: usd(project.priceUsd) });
-    rows.push({ label: say(copy.area), value: `${project.minAreaSqm} ${unit}` });
+    rows.push({ label: say(offerCopy.priceFrom), value: usd(project.priceUsd) });
+    rows.push({ label: say(offerCopy.area), value: `${project.minAreaSqm} ${unit}` });
   }
 
   rows.push({
-    label: say(copy.pricePerSqm),
+    label: say(offerCopy.pricePerSqm),
     value: usd(project.pricePerSqmUsd),
   });
 
@@ -278,10 +282,10 @@ export function composeOffer({
 
   const who = recipientName?.trim() ?? "";
   const greeting = who
-    ? say(copy.greetingNamed).replace("{name}", who)
-    : say(copy.greeting);
+    ? say(offerCopy.greetingNamed).replace("{name}", who)
+    : say(offerCopy.greeting);
 
-  const subject = say(copy.subject).replace("{project}", project.name);
+  const subject = say(offerCopy.subject).replace("{project}", project.name);
 
   const cells = rows
     .map(
@@ -312,7 +316,7 @@ export function composeOffer({
 
       <div style="font-family:Arial,Helvetica,sans-serif">
         <p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:${INK}">${escape(greeting)}</p>
-        ${trimmedNote ? paragraphs(trimmedNote) : `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:${INK}">${escape(say(copy.intro))}</p>`}
+        ${trimmedNote ? paragraphs(trimmedNote) : `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:${INK}">${escape(say(offerCopy.intro))}</p>`}
       </div>
 
       <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:22px 0 0;border-collapse:collapse;font-family:Arial,Helvetica,sans-serif">${cells}</table>
@@ -324,23 +328,23 @@ export function composeOffer({
       }
 
       <table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 0"><tr><td style="border-radius:6px;background:${ACCENT}">
-        <a href="${escape(url)}" style="display:inline-block;padding:12px 26px;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none">${escape(say(copy.viewProject))}</a>
+        <a href="${escape(url)}" style="display:inline-block;padding:12px 26px;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none">${escape(say(offerCopy.viewProject))}</a>
       </td></tr></table>
 
       <div style="margin:28px 0 0;padding-top:20px;border-top:1px solid ${RULE};font-family:Arial,Helvetica,sans-serif">
-        <p style="margin:0 0 3px;font-size:14px;color:${INK}">${escape(say(copy.signOff))}</p>
+        <p style="margin:0 0 3px;font-size:14px;color:${INK}">${escape(say(offerCopy.signOff))}</p>
         ${brokerName ? `<p style="margin:0 0 1px;font-size:14px;font-weight:600;color:${INK}">${escape(brokerName)}</p>` : ""}
-        <p style="margin:0;font-size:13px;color:${INK}99">Address Realty · ${escape(say(copy.tagline))}</p>
+        <p style="margin:0;font-size:13px;color:${INK}99">Address Realty · ${escape(say(offerCopy.tagline))}</p>
         ${phone ? `<p style="margin:6px 0 0;font-size:13px;color:${INK}99">${escape(phone)}</p>` : ""}
         <p style="margin:2px 0 0;font-size:13px"><a href="${escape(site.url)}" style="color:${ACCENT};text-decoration:none">${escape(site.domain)}</a></p>
       </div>
 
     </td></tr>
   </table>
-  <p style="max-width:600px;margin:14px auto 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.5;color:${INK}80;text-align:center">${escape(say(copy.disclaimer))}</p>${
+  <p style="max-width:600px;margin:14px auto 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.5;color:${INK}80;text-align:center">${escape(say(offerCopy.disclaimer))}</p>${
     unsubscribeUrl
       ? `
-  <p style="max-width:600px;margin:6px auto 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.5;color:${INK}80;text-align:center">${escape(say(copy.unsubscribeNote))} <a href="${escape(unsubscribeUrl)}" style="color:${INK}80">${escape(say(copy.unsubscribe))}</a></p>`
+  <p style="max-width:600px;margin:6px auto 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.5;color:${INK}80;text-align:center">${escape(say(offerCopy.unsubscribeNote))} <a href="${escape(unsubscribeUrl)}" style="color:${INK}80">${escape(say(offerCopy.unsubscribe))}</a></p>`
       : ""
   }
 </div>`;
@@ -350,22 +354,22 @@ export function composeOffer({
     say(project.district),
     "",
     greeting,
-    trimmedNote || say(copy.intro),
+    trimmedNote || say(offerCopy.intro),
     "",
     ...rows.map(({ label, value }) => `${label}: ${value}`),
     ...(highlight ? ["", highlight] : []),
     "",
-    `${say(copy.viewProject)}: ${url}`,
+    `${say(offerCopy.viewProject)}: ${url}`,
     "",
-    say(copy.signOff),
+    say(offerCopy.signOff),
     ...(brokerName ? [brokerName] : []),
-    `Address Realty · ${say(copy.tagline)}`,
+    `Address Realty · ${say(offerCopy.tagline)}`,
     ...(phone ? [phone] : []),
     site.url,
     "",
-    say(copy.disclaimer),
+    say(offerCopy.disclaimer),
     ...(unsubscribeUrl
-      ? ["", `${say(copy.unsubscribeNote)} ${say(copy.unsubscribe)}: ${unsubscribeUrl}`]
+      ? ["", `${say(offerCopy.unsubscribeNote)} ${say(offerCopy.unsubscribe)}: ${unsubscribeUrl}`]
       : []),
   ].join("\n");
 

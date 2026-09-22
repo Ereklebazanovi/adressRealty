@@ -53,6 +53,12 @@ rules_version = '2';
  *    error, which is the worst thing on this list to leave broken: it is a
  *    person asking to be left alone and being told no.
  *
+ *    Changed again since: `phone`, so a contact can exist for WhatsApp
+ *    without an address. A ruleset published before that change rejects every
+ *    such contact — `hasOnly` does not know the key — so the panel's new
+ *    field saves nothing and the WhatsApp half of the book stays empty while
+ *    looking like it merely has no rows yet.
+ *
  * 8. `suppressions`, written by the Resend webhook when an address bounces
  *    or its owner reports spam. Unpublished, every bounce is dropped and the
  *    list slowly rots: a dead address keeps being written to on every send,
@@ -218,11 +224,32 @@ service cloud.firestore {
 
       allow create: if isAdmin()
                     && request.resource.data.keys().hasOnly([
-                         'email', 'name', 'locale', 'source', 'note',
+                         'email', 'phone', 'name', 'locale', 'source', 'note',
                          'createdAt', 'createdBy', 'lastSentAt', 'unsubscribedAt'
                        ])
-                    && isShortString(request.resource.data.email, 254)
-                    && request.resource.data.email.size() > 0
+                    /*
+                     * An address *or* a number, and at least one of them.
+                     *
+                     * The agency's primary channel is WhatsApp, and a book
+                     * that required an address could not hold the people who
+                     * came through it. What it still refuses is a contact
+                     * with neither - that is a note, and `note` is the field
+                     * for notes.
+                     *
+                     * Read through `get(key, null)` rather than as a field,
+                     * here and below, because `hasOnly` permits a key to be
+                     * absent and a bare `data.phone` on a document without
+                     * one is an error, not a null.
+                     */
+                    && (request.resource.data.get('email', null) is string
+                        || request.resource.data.get('phone', null) is string)
+                    && (request.resource.data.get('email', null) == null
+                        || (isShortString(request.resource.data.email, 254)
+                            && request.resource.data.email.size() > 0))
+                    // Digits only, no `+`: the panel normalises before writing
+                    // because this value is pasted into a wa.me URL.
+                    && (request.resource.data.get('phone', null) == null
+                        || request.resource.data.phone.matches('^[0-9]{8,15}$'))
                     // Optional, and null is the normal state: a broker pasting
                     // twenty addresses out of a chat is not asked to decide a
                     // language twenty times. The send screen asks once.
@@ -238,16 +265,30 @@ service cloud.firestore {
       /*
        * A broker editing the descriptive fields, or stamping a send.
        *
-       * `email` is absent from both lists on purpose. Changing an address
-       * would silently re-point that contact's unsubscribe token at a
-       * different person — the token signs the document id, not the address —
-       * so a corrected address is a new contact with its own consent behind
-       * it, not an edit.
+       * `email` and `phone` may be *filled in* but never *changed*, and the
+       * two guards below are what separate those. Changing an address would
+       * silently re-point that contact's unsubscribe token at a different
+       * person — the token signs the document id, not the address — so a
+       * corrected address is a new contact with its own consent behind it.
+       *
+       * Adding one that was never there carries none of that risk and closes
+       * a real dead end: a contact entered from a WhatsApp thread has only a
+       * number, and when that person later gives an address the alternative
+       * is a second document for the same human.
        */
       allow update: if isAdmin()
                     && request.resource.data.diff(resource.data).affectedKeys()
-                         .hasOnly(['name', 'locale', 'source', 'note',
-                                   'lastSentAt', 'unsubscribedAt'])
+                         .hasOnly(['email', 'phone', 'name', 'locale', 'source',
+                                   'note', 'lastSentAt', 'unsubscribedAt'])
+                    && (request.resource.data.get('email', null)
+                          == resource.data.get('email', null)
+                        || (resource.data.get('email', null) == null
+                            && isShortString(request.resource.data.email, 254)
+                            && request.resource.data.email.size() > 0))
+                    && (request.resource.data.get('phone', null)
+                          == resource.data.get('phone', null)
+                        || (resource.data.get('phone', null) == null
+                            && request.resource.data.phone.matches('^[0-9]{8,15}$')))
                     && (request.resource.data.locale == null
                         || request.resource.data.locale in ['az', 'tr', 'en', 'ka', 'ru']);
 

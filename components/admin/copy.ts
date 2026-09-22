@@ -129,7 +129,13 @@ export const ui = {
     "არასავალდებულო. ფუტერში ჩნდება მთავარის ქვემოთ; ცარიელი = ხაზი ქრება.",
   settingsWhatsapp: "WhatsApp ნომერი",
   settingsWhatsappHint:
-    "მხოლოდ ციფრები. ოფისის ნომრისგან განსხვავებული შეიძლება იყოს.",
+    "მხოლოდ ციფრები. ოფისის ნომრისგან განსხვავებული შეიძლება იყოს. საიტის ყველა WhatsApp ღილაკი აქ მიდის.",
+  /*
+   * The only field here a broker cannot verify by reading it: twelve digits
+   * open either the office's chat or a stranger's, and nothing on screen says
+   * which until somebody presses it.
+   */
+  settingsWhatsappTest: "შესამოწმებლად დააჭირეთ - ნახავთ, ვის ჩატი იხსნება:",
   settingsEmail: "ელ. ფოსტა",
 
   settingsPreview: "როგორც ვიზიტორი დაინახავს",
@@ -233,13 +239,30 @@ export const ui = {
   contacts: "კონტაქტები",
   contactsLead:
     "ადამიანები, რომლებსაც შეთავაზების გაგზავნა შეიძლება. მისამართი მხოლოდ მაშინ ჩაწერეთ, როცა ადამიანმა თავად მოგწერათ ან თანხმობა მოგცათ.",
-  contactsEmpty: "კონტაქტები ჯერ არ არის.",
+  contactsEmpty:
+    "კონტაქტები ჯერ არ არის. ისინი საიტიდან თავისით არ ჩნდება - ან ლიდიდან ერთი დაჭერით დაამატეთ, ან ხელით.",
+  /* The link out of every dead end that mentions the contact book. */
+  goToContacts: "კონტაქტებში გადასვლა",
   contactsEmptyFiltered: "ამ ფილტრით კონტაქტი არ მოიძებნა.",
 
   contactAdd: "დამატება",
   contactAddOne: "ერთი კონტაქტი",
   contactPasteMany: "სიიდან ჩასმა",
   contactEmail: "ელ. ფოსტა",
+  /*
+   * The hint carries the whole rule, because the alternative is a broker
+   * filling in an address they do not have just to get past the form.
+   */
+  contactIdentityHint:
+    "ერთ-ერთი მაინც: ელ. ფოსტა ან ტელეფონი. მხოლოდ ნომერიც საკმარისია.",
+  contactPhone: "ტელეფონი (WhatsApp)",
+  contactPhoneHint:
+    "ქვეყნის კოდით: 995557624243 ან +995 557 62 42 43. აქედან შენდება WhatsApp-ის ბმული.",
+  contactPhoneLocked:
+    "ნომერი არ იცვლება. სხვა ნომერი ახალი კონტაქტია.",
+  contactBadPhone: "ნომერი არასწორია. ქვეყნის კოდი აკლია?",
+  contactPhoneExists: "ეს ნომერი უკვე სიაშია.",
+  contactWhatsapp: "WhatsApp-ზე მიწერა",
   contactName: "სახელი",
   contactNameHint: "არასავალდებულო. მისალმებაში ჩაჯდება: „გამარჯობათ, ელვინ,“",
   contactLocale: "ენა",
@@ -266,8 +289,9 @@ export const ui = {
 
   pasteLabel: "ჩასვით სია",
   pasteHint:
-    "ერთი მისამართი ხაზზე. შეგიძლიათ სახელიც და ენაც მიუწეროთ მძიმით: murat@mail.com, Murat, tr",
-  pastePlaceholder: "elvin@mail.ru\nmurat@gmail.com, Murat, tr\nanna@yandex.ru, Anna, ru",
+    "ერთი ადამიანი ხაზზე: ელ. ფოსტა, ნომერი, ან ორივე. სახელი და ენა მძიმით მიუწერეთ. რიგს მნიშვნელობა არ აქვს.",
+  pastePlaceholder:
+    "+995 557 62 42 43, Elvin\nmurat@gmail.com, +90 532 111 22 33, Murat, tr\nanna@yandex.ru, Anna, ru",
   pasteSource: "ყველა ამ წყაროდან",
   pasteReview: "შემოწმება",
   pasteReady: "დასამატებელი",
@@ -277,6 +301,8 @@ export const ui = {
   pasteAdded: "დაემატა",
 
   colEmail: "ელ. ფოსტა",
+  /* One column now, because a contact may carry either identity or both. */
+  colContact: "კონტაქტი",
   colContactName: "სახელი",
   colSource: "წყარო",
   colLastSent: "ბოლო წერილი",
@@ -285,17 +311,56 @@ export const ui = {
   filterLocale: "ენა",
   filterSource: "წყარო",
   filterShowUnsub: "გამოწერილების ჩვენება",
+  filterReach: "რითი მივწვდებით",
+  filterReachEmail: "ელ. ფოსტა",
+  filterReachPhone: "WhatsApp",
 
   /* ---------------------------- group sending ---------------------------- */
 
   modeSingle: "ერთ ადამიანს",
   modeGroup: "ჯგუფს",
+
+  /* ------------------------------ whatsapp ------------------------------- */
+
+  /*
+   * The channel switch sits above the mode switch because it changes more:
+   * the mode decides how many people, the channel decides whether the panel
+   * sends anything at all.
+   */
+  channelEmail: "ელფოსტით",
+  channelWhatsapp: "WhatsApp-ით",
+  /* The one sentence that has to land, on both the single and the group tab. */
+  waNoSend:
+    "პანელი WhatsApp-ში არაფერს აგზავნის. ის ჩატს ხსნის უკვე აკრეფილი ტექსტით - გაგზავნას თავად აჭერთ.",
+  waList: "სია, რომელზეც უნდა გაიაროთ",
+  waListHint:
+    "ყველა კონტაქტი, ვისაც ნომერი აქვს. თითოეული ჩატი ცალკე იხსნება, თქვენივე ნომრიდან.",
+  waNobody:
+    "ტელეფონიანი კონტაქტი ჯერ არ არის. კონტაქტებში ნომერი დაამატეთ - მხოლოდ ნომერიც საკმარისია.",
+  waOpen: "გახსნა",
+  waOpenAgain: "ხელახლა",
+  waOpenedCount: "გახსნილი",
+  waOpenOne: "WhatsApp-ში გახსნა",
+  waPhone: "ნომერი",
+  waPhoneHint: "ქვეყნის კოდით: 995557624243 ან +995 557 62 42 43.",
+  waPreview: "პრევიუ - რას მიიღებს",
+  waPreviewNote:
+    "ზუსტად ეს ტექსტი ჩაჯდება ჩატში. ხასიათების რაოდენობა შეზღუდულია, რადგან ტექსტი ბმულით გადადის.",
+  waChars: "სიმბოლო",
   groupPick: "კონტაქტების არჩევა",
   groupSelected: "არჩეული",
   groupNone: "კონტაქტი არ აგირჩევიათ.",
   groupSelectAll: "ყველას მონიშვნა",
   groupClear: "გასუფთავება",
   groupNoLocale: "ენის გარეშე",
+  /*
+   * Said above the list, not per hidden row. A broker who cannot find
+   * somebody they know is in the book needs the reason, and the reason is
+   * that this screen sends email.
+   */
+  groupEmailOnly:
+    "აქ მხოლოდ ისინი ჩანან, ვისაც ელ. ფოსტა აქვს - ეს ეკრანი წერილს აგზავნის.",
+  groupPhoneOnlyHidden: "მხოლოდ WhatsApp-ით",
   groupNoLocaleAsk: "კონტაქტს ენა არ აქვს მითითებული. რომელ ენაზე გავუგზავნოთ?",
   groupLimit: "ერთ ჯერზე მაქსიმუმ 50 კონტაქტი.",
   groupSend: "გაგზავნა",

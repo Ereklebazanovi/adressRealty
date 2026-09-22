@@ -3,7 +3,7 @@ import { firebaseConfig } from "./config";
 import { COLLECTIONS } from "./collections";
 import { getDb } from "./app";
 import { isLocale } from "../i18n";
-import { isContactSource, type ContactRecord } from "../contacts";
+import { hasIdentity, isContactSource, type ContactRecord } from "../contacts";
 
 /**
  * Contacts, from the server.
@@ -98,7 +98,11 @@ export async function readContactsByIds(
 
     const fields = found.fields;
     const email = str(fields, "email");
-    if (!email) continue;
+    const phone = str(fields, "phone");
+    // Unreachable by any channel: nothing downstream can do anything with it.
+    // A contact carrying only a number is kept and dropped later by the
+    // dispatcher, which is where "cannot be emailed" is counted and reported.
+    if (!hasIdentity({ email, phone })) continue;
 
     const locale = str(fields, "locale");
     const source = str(fields, "source");
@@ -106,6 +110,7 @@ export async function readContactsByIds(
     rows.push({
       id: found.name.slice(found.name.lastIndexOf("/") + 1),
       email,
+      phone,
       name: str(fields, "name"),
       locale: locale && isLocale(locale) ? locale : null,
       source: isContactSource(source) ? source : "manual",

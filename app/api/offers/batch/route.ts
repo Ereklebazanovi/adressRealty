@@ -155,6 +155,21 @@ export async function POST(request: Request) {
   const subscribed = contacts.filter((contact) => !contact.unsubscribedAt);
 
   /*
+   * And the ones this route has no way of reaching at all.
+   *
+   * Since the contact book started accepting a phone number instead of an
+   * address, a selection can contain people who exist for WhatsApp and not
+   * for email. The panel does not offer them here, but the panel is a screen
+   * that can be stale, and `to: [null]` is not a mistake worth making against
+   * a verified sending domain. They land in `skipped` with everyone else the
+   * send could not reach.
+   */
+  const addressable = subscribed.filter(
+    (contact): contact is typeof contact & { email: string } =>
+      Boolean(contact.email),
+  );
+
+  /*
    * And the addresses the mail system itself has ruled out.
    *
    * A suppression is not the contact's decision, so it is not stored on the
@@ -164,10 +179,10 @@ export async function POST(request: Request) {
    * point where it can still stop a message.
    */
   const suppressed = await readSuppressed(
-    subscribed.map((contact) => contact.email),
+    addressable.map((contact) => contact.email),
     idToken,
   );
-  const sendable = subscribed.filter(
+  const sendable = addressable.filter(
     (contact) => !suppressed.has(contact.email),
   );
 
