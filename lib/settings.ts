@@ -48,7 +48,12 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   phoneDisplay: "501 000 466",
   phoneIntl: "+995 501 00 04 66",
   phoneAltIntl: "+995 592 00 04 66",
-  whatsappE164: "995501000466",
+  /**
+   * Temporary QA destination: public WhatsApp links go to the tester's line.
+   * The real Address Realty WhatsApp number is 995501000466; restore it before
+   * production, and update the live `settings/site` document as well.
+   */
+  whatsappE164: "995557624243",
   email: "info@adressrealty.com",
 };
 
