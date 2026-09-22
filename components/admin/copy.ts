@@ -65,6 +65,15 @@ export const ui = {
   noUnit: "-",
   statusLabel: "სტატუსის განახლება",
 
+  /** Shown beside a lead that gave an address. */
+  leadConsent: "თანხმობით",
+  leadPromote: "კონტაქტებში დამატება",
+  leadPromoteRetry: "ვერ დაემატა, სცადეთ ხელახლა",
+  leadPromoted: "დაემატა",
+  leadInContacts: "უკვე კონტაქტებშია",
+
+  whatsappReply: "WhatsApp-ზე პასუხი",
+
   /* ------------------------------ settings ------------------------------- */
 
   settings: "პარამეტრები",
@@ -181,6 +190,16 @@ export const ui = {
    */
   offerReplyNote: "პასუხი მოვა იმ მისამართზე, რომლითაც პანელში ხართ შესული.",
 
+  history: "გაგზავნილები",
+  historyLead:
+    "ყველა შეთავაზება, რომელიც ამ პანელიდან გავიდა. ეძებეთ მისამართით, სანამ მეორედ მისწერდით.",
+  historyLink: "გაგზავნილების ისტორია",
+  historyEmpty: "ჯერ არაფერი გაგზავნილა.",
+  historyNoMatch: "ამ ძიებით ჩანაწერი არ მოიძებნა.",
+  historySearch: "მისამართი, პროექტი ან ბროკერი",
+  historyBy: "ვინ გაგზავნა",
+  historyLoadError: "ისტორიის წაკითხვა ვერ მოხერხდა.",
+
   /* ------------------------------ contacts ------------------------------- */
 
   contacts: "კონტაქტები",
@@ -202,6 +221,9 @@ export const ui = {
   contactSource: "საიდან",
   contactNote: "შენიშვნა",
   contactNoteHint: "რით დაინტერესდა, ბიუჯეტი, რომელი მიმოწერიდან მოვიდა.",
+  contactEdit: "რედაქტირება",
+  contactEmailLocked:
+    "მისამართი არ იცვლება: გამოწერის გაუქმების ბმული ამ ჩანაწერზეა მიბმული. სხვა მისამართი ახალი კონტაქტია.",
   contactSave: "კონტაქტის შენახვა",
   contactDelete: "წაშლა",
   contactUnsub: "გამოწერის გაუქმება",
@@ -258,7 +280,21 @@ export const ui = {
   groupNotConfigured:
     "ჯგუფური გაგზავნა გამორთულია: სერვერზე UNSUBSCRIBE_SECRET არ არის დაყენებული. ამის გარეშე წერილს გამოწერის გაუქმების ბმული ვერ ექნება.",
 
+  /** `{n}` is the number of people. Asked once, before fifty become unrecallable. */
+  groupConfirm: "ნამდვილად გსურთ {n} ადამიანს გაგზავნა?",
+  groupConfirmNote: "გაგზავნილი წერილის დაბრუნება შეუძლებელია.",
+  groupConfirmYes: "დიახ, გააგზავნე",
+
   quotaToday: "დღეს გაგზავნილი",
+  /**
+   * `{n}` is what is left. Shown instead of letting the send through.
+   *
+   * The lead alerts draw on the same hundred a day, so a group send that
+   * crossed the line would silently stop the enquiry notifications - which is
+   * the failure nobody notices until a client rings to ask why no one called.
+   */
+  quotaBlocked:
+    "დღიური ლიმიტი არ იკმარებს: დარჩენილია {n} წერილი. დაელოდეთ ხვალამდე ან ნაკლები კონტაქტი აირჩიეთ. ლიმიტის ამოწურვა ლიდების შეტყობინებებსაც გააჩერებს.",
   quotaOf: "დან",
   quotaHint:
     "Resend-ის უფასო ლიმიტია დღეში 100 წერილი. ლიდების შეტყობინებებიც იმავე ლიმიტში ჯდება.",

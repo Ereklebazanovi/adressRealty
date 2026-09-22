@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { History } from "lucide-react";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { OfferForm } from "@/components/admin/offer-form";
 import { PageHeader } from "@/components/admin/ui";
@@ -36,7 +38,19 @@ export default async function AdminOffersPage() {
 
   return (
     <AdminShell>
-      <PageHeader title={ui.offers} description={ui.offersLead} />
+      <PageHeader
+        title={ui.offers}
+        description={ui.offersLead}
+        actions={
+          <Link
+            href="/admin/offers/history"
+            className="inline-flex items-center gap-1.5 text-[0.78rem] text-petrol/60 transition-colors hover:text-petrol"
+          >
+            <History className="size-3.5" />
+            {ui.historyLink}
+          </Link>
+        }
+      />
       <div className="mt-4">
         <OfferForm
           projects={projects}

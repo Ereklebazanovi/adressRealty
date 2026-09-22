@@ -11,6 +11,7 @@ import { Section, SectionInner } from "@/components/ui/section";
 import { Select, type SelectOption } from "@/components/ui/select";
 import { dict } from "@/lib/dictionary";
 import type { LeadInput } from "@/lib/leads";
+import { cn } from "@/lib/utils";
 import { useLocale } from "./locale-context";
 import { useSettings } from "./settings-context";
 
@@ -183,6 +184,8 @@ function TourForm() {
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [consent, setConsent] = useState(false);
   const [when, setWhen] = useState<When>("soon");
   const [budget, setBudget] = useState<Budget>("100-200");
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
@@ -237,6 +240,11 @@ function TourForm() {
       path: pathname,
       name: name.trim(),
       phone: phone.trim(),
+      // A tour booking is the enquiry most likely to need a written
+      // itinerary sent back, so this form has more use for an address than
+      // the call-back one does. Still optional: the office rings first.
+      email: email.trim() || null,
+      consent,
       message,
     };
 
@@ -321,6 +329,21 @@ function TourForm() {
           autoComplete="tel"
           disabled={busy}
         />
+        {/*
+         * Full width under the pair, so it reads as an extra rather than as
+         * a third thing being demanded. The label carries its own "optional".
+         */}
+        <TourField
+          id={`${fieldId}-email`}
+          label={t(dict.form.email)}
+          value={email}
+          onChange={setEmail}
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          disabled={busy}
+          className="sm:col-span-2"
+        />
         <div className="rounded-xl border border-rule bg-ivory">
           <Select
             label={t(dict.tour.whenLabel)}
@@ -338,6 +361,22 @@ function TourForm() {
           />
         </div>
       </div>
+
+      {/* Revealed by the address: a tick with nothing to consent to is noise. */}
+      {email.trim().length > 0 && (
+        <label className="mt-4 flex cursor-pointer items-start gap-2.5">
+          <input
+            type="checkbox"
+            checked={consent}
+            onChange={(event) => setConsent(event.target.checked)}
+            disabled={busy}
+            className="mt-0.5 size-4 shrink-0 accent-brand-600"
+          />
+          <span className="text-[0.8rem] leading-relaxed text-petrol/70">
+            {t(dict.form.consent)}
+          </span>
+        </label>
+      )}
 
       {error && (
         <p
@@ -381,6 +420,7 @@ function TourField({
   onChange,
   type = "text",
   inputMode,
+  className,
   autoComplete,
   disabled,
 }: {
@@ -389,12 +429,19 @@ function TourField({
   value: string;
   onChange: (value: string) => void;
   type?: string;
-  inputMode?: "tel" | "text";
+  inputMode?: "tel" | "text" | "email";
+  /** The email row spans both columns; everything else is half width. */
+  className?: string;
   autoComplete?: string;
   disabled?: boolean;
 }) {
   return (
-    <div className="rounded-xl border border-rule bg-ivory px-4 py-2.5 transition-colors duration-300 focus-within:border-brand-600/50">
+    <div
+      className={cn(
+        "rounded-xl border border-rule bg-ivory px-4 py-2.5 transition-colors duration-300 focus-within:border-brand-600/50",
+        className,
+      )}
+    >
       <label
         htmlFor={id}
         className="eyebrow block text-[0.625rem] text-petrol/70"

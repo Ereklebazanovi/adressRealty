@@ -30,8 +30,18 @@ import { cn } from "@/lib/utils";
  * would be a lie told to their face. So it awaits the response and shows what
  * actually happened.
  *
- * Two fields are required and the third is not. A form asking for an email
- * as well would convert worse, and the broker's next action is a phone call.
+ * ## Why the email is optional and the phone is not
+ *
+ * This used to read "a form asking for an email as well would convert worse,
+ * and the broker's next action is a phone call". Both halves are still true,
+ * which is why the address is asked for without being required: the call is
+ * still what happens next, and nobody is turned away for leaving it blank.
+ *
+ * What changed is that there is now something to do with an address when one
+ * is given. It arrives with a name, with its own consent tick, and with the
+ * language the visitor was reading in - which is the one field the contact
+ * book cannot work out for itself. A broker promotes the lead to a contact
+ * from the pipeline in one click, every field already filled.
  */
 export function LeadForm({
   placement,
@@ -50,6 +60,16 @@ export function LeadForm({
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  /*
+   * Unticked, and never pre-ticked in any language.
+   *
+   * The only reason to store this flag is to be able to answer "did this
+   * person agree?" a year from now. A box the visitor never touched answers
+   * nothing, so a default of `true` would make the record worthless at the
+   * exact moment it mattered.
+   */
+  const [consent, setConsent] = useState(false);
   const [message, setMessage] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +98,10 @@ export function LeadForm({
       project,
       name: name.trim(),
       phone: phone.trim(),
+      // Sent as typed; the endpoint lowercases it and drops it if it is not
+      // an address. A mistyped one must never cost the enquiry.
+      email: email.trim() || null,
+      consent,
       message: message.trim() || null,
     };
 
@@ -162,6 +186,49 @@ export function LeadForm({
         />
       </div>
 
+      {/*
+       * The address sits on its own row below the pair, not beside them.
+       *
+       * Name and phone are what the office acts on, and putting a third
+       * control level with them would read as a third requirement. Alone
+       * underneath, carrying its own "optional" in the label, it reads as
+       * what it is: an extra the visitor may give.
+       */}
+      <div className="mt-4">
+        <Field
+          id={`${fieldId}-email`}
+          label={t(dict.form.email)}
+          value={email}
+          onChange={setEmail}
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          disabled={busy}
+        />
+      </div>
+
+      {/*
+       * Revealed by the address rather than always present.
+       *
+       * A consent tick with nothing to consent to is noise on a form whose
+       * job is to be short, and the endpoint ignores the flag without an
+       * address anyway. It appears the moment there is something to agree to.
+       */}
+      {email.trim().length > 0 && (
+        <label className="mt-3 flex cursor-pointer items-start gap-2.5">
+          <input
+            type="checkbox"
+            checked={consent}
+            onChange={(event) => setConsent(event.target.checked)}
+            disabled={busy}
+            className="mt-0.5 size-4 shrink-0 accent-brand-600"
+          />
+          <span className="text-[0.8rem] leading-relaxed text-petrol/70">
+            {t(dict.form.consent)}
+          </span>
+        </label>
+      )}
+
       <div className="mt-4">
         <label
           htmlFor={`${fieldId}-message`}
@@ -229,7 +296,7 @@ function Field({
   value: string;
   onChange: (value: string) => void;
   type?: string;
-  inputMode?: "tel" | "text";
+  inputMode?: "tel" | "text" | "email";
   autoComplete?: string;
   disabled?: boolean;
   required?: boolean;

@@ -37,6 +37,8 @@ type Mode = "single" | "group";
 
 type Phase =
   | { at: "idle" }
+  /** A group send waiting for the second press. See `needsConfirm`. */
+  | { at: "confirm" }
   | { at: "sending" }
   | { at: "sent"; to: string; count: number; skipped: number }
   | { at: "error"; message: string };
@@ -148,10 +150,45 @@ export function OfferForm({
   const emailLooksRight = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to.trim());
   const busy = phase.at === "sending";
   const recipients = mode === "single" ? (emailLooksRight ? 1 : 0) : group.selectedIds.length;
-  const canSend = Boolean(project) && recipients > 0 && !busy;
 
   const remaining = sentToday === null ? null : DAILY_QUOTA - sentToday;
-  const tight = remaining !== null && remaining < recipients;
+
+  /**
+   * Blocked, not merely warned.
+   *
+   * The free tier's hundred a day is shared with the lead alerts, and those
+   * are the one thing on this site that must not stop: an enquiry nobody is
+   * told about is a lost client, and it fails silently. A send that would
+   * cross the line is refused here rather than allowed with a red number
+   * beside it, because the broker paying attention to the number is exactly
+   * the broker who did not need the warning.
+   *
+   * An unknown count fails open. `null` means the read failed - most likely
+   * the rules are not published - and refusing to send on "I could not check"
+   * would make a missing rule look like an exhausted quota.
+   */
+  const overQuota = remaining !== null && remaining < recipients;
+  const tight = remaining !== null && remaining < recipients * 2;
+
+  const canSend = Boolean(project) && recipients > 0 && !busy && !overQuota;
+
+  /**
+   * Group sends ask twice.
+   *
+   * "Select all" and "send" are two clicks next to each other, and between
+   * them sit up to fifty messages that cannot be recalled. A single offer is
+   * left alone: one message to one address that the broker just typed is not
+   * the thing anyone sends by accident.
+   */
+  const needsConfirm = mode === "group" && recipients > 1;
+
+  function onSendClick() {
+    if (needsConfirm && phase.at !== "confirm") {
+      setPhase({ at: "confirm" });
+      return;
+    }
+    void send();
+  }
 
   async function send() {
     if (!user || !project) return;
@@ -361,19 +398,55 @@ export function OfferForm({
         {phase.at === "error" && <Callout tone="danger">{phase.message}</Callout>}
 
         <div className="flex flex-col gap-2">
-          <Button
-            onClick={() => void send()}
-            disabled={!canSend}
-            icon={<Send className="size-3.5" />}
-          >
-            {busy
-              ? mode === "group"
-                ? ui.groupSending
-                : ui.offerSending
-              : mode === "group"
-                ? `${ui.groupSend} (${recipients})`
-                : ui.offerSend}
-          </Button>
+          {overQuota && (
+            <Callout tone="danger">
+              {ui.quotaBlocked.replace("{n}", String(remaining ?? 0))}
+            </Callout>
+          )}
+
+          {phase.at === "confirm" ? (
+            /*
+             * The confirmation replaces the button rather than floating over
+             * it, so the number of people about to be written to is read in
+             * the same place the broker was already looking.
+             */
+            <div className="rounded-md border border-danger/40 bg-danger/5 p-3">
+              <p className="text-[0.82rem] leading-snug text-petrol">
+                {ui.groupConfirm.replace("{n}", String(recipients))}
+              </p>
+              <p className="mt-1 text-[0.72rem] text-petrol/60">
+                {ui.groupConfirmNote}
+              </p>
+              <div className="mt-3 flex gap-2">
+                <Button
+                  onClick={() => void send()}
+                  icon={<Send className="size-3.5" />}
+                >
+                  {ui.groupConfirmYes}
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => setPhase({ at: "idle" })}
+                >
+                  {ui.cancel}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button
+              onClick={onSendClick}
+              disabled={!canSend}
+              icon={<Send className="size-3.5" />}
+            >
+              {busy
+                ? mode === "group"
+                  ? ui.groupSending
+                  : ui.offerSending
+                : mode === "group"
+                  ? `${ui.groupSend} (${recipients})`
+                  : ui.offerSend}
+            </Button>
+          )}
 
           <p className="text-[0.72rem] leading-snug text-petrol/55">
             {ui.offerReplyNote}
@@ -392,7 +465,7 @@ export function OfferForm({
             )}
           >
             {ui.quotaToday}: {sentToday ?? "?"} / {DAILY_QUOTA}
-            {tight && ` · ${ui.quotaTight}`}
+            {tight && !overQuota && ` · ${ui.quotaTight}`}
           </p>
         </div>
       </div>

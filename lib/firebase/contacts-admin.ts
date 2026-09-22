@@ -4,12 +4,15 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDocs,
+  limit,
   onSnapshot,
   orderBy,
   query,
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
   writeBatch,
   type DocumentData,
   type QueryDocumentSnapshot,
@@ -111,6 +114,21 @@ function fieldsOf(contact: ContactInput) {
     source: contact.source,
     note: contact.note,
   };
+}
+
+/**
+ * Whether this address is already in the book.
+ *
+ * A query rather than a document read, because the id is random and the
+ * address is a field - see the note on the module. One equality clause needs
+ * no composite index, and `limit(1)` keeps it a single-document read however
+ * long the book gets.
+ */
+export async function contactExists(email: string): Promise<boolean> {
+  const snapshot = await getDocs(
+    query(contactsRef(), where("email", "==", normalizeEmail(email)), limit(1)),
+  );
+  return !snapshot.empty;
 }
 
 export async function addContact(contact: ContactInput, uid: string) {

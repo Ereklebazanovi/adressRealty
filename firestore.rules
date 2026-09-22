@@ -7,7 +7,7 @@ rules_version = '2';
  * Re-publish after editing this file, from the console (Firestore -> Rules ->
  * paste -> Publish) or with `firebase deploy --only firestore:rules`.
  *
- * PENDING PUBLISH — AND NOW BLOCKING. Six changes are waiting here.
+ * PENDING PUBLISH — AND NOW BLOCKING. Eight changes are waiting here.
  *
  * 1. `location`. Projects no longer carry a `city` key from a two-member
  *    union; they carry a five-language `location` a broker writes. The
@@ -20,17 +20,24 @@ rules_version = '2';
  *    is published that form's write is rejected the same way and a booking
  *    is lost.
  *
- * 3. `phoneAltIntl` in the settings key list. The panel has been writing the
+ * 3. `email` and `consent` on a lead, added with the optional address field
+ *    on both public forms. `hasOnly` without them rejects the whole document,
+ *    so **until this is published, every form enquiry where the visitor typed
+ *    an email address is lost** - and that is the enquiry from the most
+ *    engaged visitor on the site. Click-through leads are unaffected: they
+ *    omit both keys entirely.
+ *
+ * 4. `phoneAltIntl` in the settings key list. The panel has been writing the
  *    second office number since the footer gained it, and `hasOnly` without
  *    it rejects the whole document - so **every save on /admin/settings is
  *    PERMISSION_DENIED**, the lari rate included. Fixed below; it needs the
  *    same publish.
  *
- * 4. `allow delete` on `settings/{settingId}`, so /admin/reset can put the
+ * 5. `allow delete` on `settings/{settingId}`, so /admin/reset can put the
  *    site back on the repo defaults. Without it that one button fails; the
  *    rest of the reset screen works on the published ruleset.
  *
- * 5. `offers`, the log of direct offers a broker emails to a client from
+ * 6. `offers`, the log of direct offers a broker emails to a client from
  *    /admin/offers. A collection absent from the published ruleset falls
  *    through to the closing deny-all, so **every send will be recorded
  *    nowhere until this is published.** The email itself still goes out —
@@ -38,7 +45,7 @@ rules_version = '2';
  *    message over it — so the symptom is a silently empty history rather than
  *    a broken button, which is the worse of the two to notice.
  *
- * 6. `contacts`, the contact book behind /admin/contacts and the group send.
+ * 7. `contacts`, the contact book behind /admin/contacts and the group send.
  *    Unpublished, the collection falls through to the closing deny-all, so
  *    **the contacts screen cannot save anything and a group send has nobody
  *    to send to.** This one also carries the narrow public update that lets a
@@ -46,7 +53,14 @@ rules_version = '2';
  *    error, which is the worst thing on this list to leave broken: it is a
  *    person asking to be left alone and being told no.
  *
- * Leads already flowing are unaffected by any of the six, so publishing is
+ * 8. `suppressions`, written by the Resend webhook when an address bounces
+ *    or its owner reports spam. Unpublished, every bounce is dropped and the
+ *    list slowly rots: a dead address keeps being written to on every send,
+ *    and a rising bounce rate is one of the two things that turns a sending
+ *    domain into a spam domain. Nothing breaks visibly, which is what makes
+ *    it worth naming here.
+ *
+ * Leads already flowing are unaffected by any of the eight, so publishing is
  * safe: Firestore -> Rules -> paste -> Publish, or
  * `firebase deploy --only firestore:rules`.
  *
@@ -122,7 +136,12 @@ service cloud.firestore {
                // the exact shape an older published ruleset already accepts —
                // which is what stops a deploy from breaking every lead while
                // this file waits to be published. See lib/leads.ts.
-               'name', 'phone'
+               'name', 'phone',
+               // Optional even on a form lead, and omitted rather than null
+               // for the same reason. `consent` is only ever written
+               // alongside `email`: a tick with nowhere to write to is not
+               // consent to anything.
+               'email', 'consent'
              ])
              // Mirrors LEAD_CHANNELS in lib/leads.ts.
              && lead.channel in ['whatsapp', 'call', 'email', 'form']
@@ -130,6 +149,8 @@ service cloud.firestore {
              // error in rules, and on a click-through it is absent.
              && isShortString(lead.get('name', ''), 120)
              && isShortString(lead.get('phone', ''), 40)
+             && isShortString(lead.get('email', ''), 254)
+             && lead.get('consent', false) is bool
              // A form lead with nobody to call is not a lead. The endpoint
              // enforces this too; this is the copy that cannot be bypassed.
              && (lead.channel != 'form'
@@ -235,6 +256,35 @@ service cloud.firestore {
                          .hasOnly(['unsubscribedAt'])
                     && resource.data.unsubscribedAt == null
                     && request.resource.data.unsubscribedAt == request.time;
+    }
+
+    /**
+     * Addresses the mail system has ruled out.
+     *
+     * Written by `/api/resend-webhook` when Resend reports a bounce or a spam
+     * complaint. The caller is Resend, not a person, so this create cannot be
+     * gated on auth - it is gated on shape, and on the fact that there is
+     * almost nothing here worth forging.
+     *
+     * The document id is a SHA-256 of the address and the address itself is
+     * never stored, which is what makes a public read harmless: to find out
+     * whether somebody is suppressed you must already know their address,
+     * because you need it to compute the id. A dump of this collection is a
+     * list of hashes and names nobody.
+     *
+     * The worst a forged write achieves is stopping mail to one address. That
+     * is the same bounded harm the unsubscribe endpoint already accepts, and
+     * the route verifies a Svix signature long before it reaches here.
+     *
+     * No update and no delete: an address that bounced does not un-bounce,
+     * and clearing a suppression is a deliberate act for the console.
+     */
+    match /suppressions/{hash} {
+      allow read: if true;
+
+      allow create: if request.resource.data.keys().hasOnly(['reason', 'at'])
+                    && request.resource.data.reason in ['bounced', 'complained']
+                    && request.resource.data.at == request.time;
     }
 
     /**

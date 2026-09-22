@@ -109,6 +109,12 @@ get made most often.
   `locationOptionsOf`. `locationKey` gives it a stable `?location=` identity.
 - **Floor plans carry names**, not a five-member typology. `LegacyUnitType`
   survives only so documents and leads written before the change still read.
+- **A contact's language is optional and is never filled in silently.** A
+  broker often has only an address; forcing a choice at contact-entry time is
+  friction, and a silent default is worse - nobody would ever learn that six
+  Turkish investors had been written to in English. The decision is deferred,
+  not skipped: the send screen counts the contacts missing one and asks once,
+  for the whole group, where the consequence is on screen.
 - Closed sets that genuinely are hardcoded, because they are shared vocabulary
   a visitor scans for and must exist in five languages: `PlanBadge`,
   `Amenity`, `ProjectStatus`, `ImageKind`.

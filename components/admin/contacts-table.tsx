@@ -1,12 +1,20 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, ClipboardPaste, Trash2, UserPlus, UserX } from "lucide-react";
+import {
+  AlertTriangle,
+  ClipboardPaste,
+  Pencil,
+  Trash2,
+  UserPlus,
+  UserX,
+} from "lucide-react";
 import {
   addContact,
   addContacts,
   deleteContact,
   unsubscribeContact,
+  updateContact,
   watchContacts,
 } from "@/lib/firebase/contacts-admin";
 import {
@@ -69,6 +77,7 @@ export function ContactsTable() {
   const [rows, setRows] = useState<ContactRecord[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [panel, setPanel] = useState<"none" | "one" | "paste">("none");
+  const [editing, setEditing] = useState<ContactRecord | null>(null);
 
   const [localeFilter, setLocaleFilter] = useState(ANY);
   const [sourceFilter, setSourceFilter] = useState(ANY);
@@ -131,7 +140,7 @@ export function ContactsTable() {
       </div>
 
       {panel === "one" && user && (
-        <AddOne
+        <ContactEditor
           existing={existing}
           uid={user.uid}
           onDone={() => setPanel("none")}
@@ -142,6 +151,17 @@ export function ContactsTable() {
           existing={existing}
           uid={user.uid}
           onDone={() => setPanel("none")}
+        />
+      )}
+      {editing && user && (
+        <ContactEditor
+          // Remounted per contact, so the fields reset rather than carrying
+          // the previous row's values into the next one.
+          key={editing.id}
+          existing={existing}
+          uid={user.uid}
+          contact={editing}
+          onDone={() => setEditing(null)}
         />
       )}
 
@@ -225,6 +245,11 @@ export function ContactsTable() {
                   <Td>{row.lastSentAt ? formatWhen(new Date(row.lastSentAt)) : ui.never}</Td>
                   <Td>
                     <div className="flex items-center justify-end gap-1">
+                      <IconButton
+                        label={ui.contactEdit}
+                        icon={<Pencil className="size-3.5" />}
+                        onClick={() => setEditing(row)}
+                      />
                       {!row.unsubscribedAt && (
                         <IconButton
                           label={ui.contactUnsub}
@@ -257,44 +282,60 @@ export function ContactsTable() {
   );
 }
 
-/* ------------------------------- add one --------------------------------- */
+/* --------------------------- add one or edit one -------------------------- */
 
-function AddOne({
+/**
+ * One contact's fields, for a create and for an edit alike.
+ *
+ * The same form both ways, with one exception that is a rule rather than a
+ * convenience: on an edit the address is read-only. An unsubscribe token
+ * signs the *document id*, not the address, so silently changing the address
+ * would re-point a live link in somebody's inbox at a different person. A
+ * corrected address is a new contact with its own consent behind it.
+ */
+function ContactEditor({
   existing,
   uid,
+  contact,
   onDone,
 }: {
   existing: ReadonlySet<string>;
   uid: string;
+  /** Present when editing. Absent when adding. */
+  contact?: ContactRecord;
   onDone: () => void;
 }) {
-  const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
-  const [locale, setLocale] = useState("");
-  const [source, setSource] = useState<ContactSource>("instagram");
-  const [note, setNote] = useState("");
+  const editing = contact !== undefined;
+
+  const [email, setEmail] = useState(contact?.email ?? "");
+  const [name, setName] = useState(contact?.name ?? "");
+  const [locale, setLocale] = useState<string>(contact?.locale ?? "");
+  const [source, setSource] = useState<ContactSource>(
+    contact?.source ?? "instagram",
+  );
+  const [note, setNote] = useState(contact?.note ?? "");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
   const clean = normalizeEmail(email);
   const valid = isEmailish(clean);
-  const duplicate = valid && existing.has(clean);
+  const duplicate = !editing && valid && existing.has(clean);
 
   async function save() {
     if (!valid || duplicate) return;
     setBusy(true);
     setProblem(null);
+
+    const fields = {
+      name: name.trim() || null,
+      locale: (locale || null) as Locale | null,
+      source,
+      note: note.trim() || null,
+    };
+
     try {
-      await addContact(
-        {
-          email: clean,
-          name: name.trim() || null,
-          locale: (locale || null) as Locale | null,
-          source,
-          note: note.trim() || null,
-        },
-        uid,
-      );
+      if (editing) await updateContact(contact.id, fields);
+      else await addContact({ email: clean, ...fields }, uid);
       onDone();
     } catch {
       setProblem(ui.contactSaveFailed);
@@ -303,17 +344,23 @@ function AddOne({
   }
 
   return (
-    <SectionCard title={ui.contactAddOne} icon={<UserPlus className="size-4" />}>
+    <SectionCard
+      title={editing ? ui.contactEdit : ui.contactAddOne}
+      icon={
+        editing ? <Pencil className="size-4" /> : <UserPlus className="size-4" />
+      }
+    >
       <div className="grid gap-3 sm:grid-cols-2">
         <Field
           label={ui.contactEmail}
+          hint={editing ? ui.contactEmailLocked : undefined}
           type="email"
           inputMode="email"
           value={email}
           onChange={setEmail}
-          disabled={busy}
+          disabled={busy || editing}
           required
-          invalid={clean.length > 0 && (!valid || duplicate)}
+          invalid={!editing && clean.length > 0 && (!valid || duplicate)}
         />
         <Field
           label={ui.contactName}
@@ -350,9 +397,12 @@ function AddOne({
       {duplicate && <Callout tone="danger">{ui.contactExists}</Callout>}
       {problem && <Callout tone="danger">{problem}</Callout>}
 
-      <div className="mt-4">
+      <div className="mt-4 flex gap-2">
         <Button onClick={() => void save()} disabled={!valid || duplicate || busy}>
           {busy ? ui.saving : ui.contactSave}
+        </Button>
+        <Button variant="secondary" onClick={onDone} disabled={busy}>
+          {ui.cancel}
         </Button>
       </div>
     </SectionCard>

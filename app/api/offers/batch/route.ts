@@ -4,6 +4,7 @@ import { readProjectBySlug } from "@/lib/firebase/projects-read";
 import { readSiteSettings } from "@/lib/firebase/settings-read";
 import { readContactsByIds, stampContactsSent } from "@/lib/firebase/contacts";
 import { logOffer } from "@/lib/firebase/offers";
+import { readSuppressed } from "@/lib/firebase/suppressions";
 import { isEmailConfigured, sendEmailBatch, type OutgoingEmail } from "@/lib/email";
 import { composeOffer } from "@/lib/offer-email";
 import { MAX_BATCH } from "@/lib/contacts";
@@ -151,7 +152,25 @@ export async function POST(request: Request) {
    * count is reported back so the panel can say so rather than silently
    * sending to fewer people than the broker chose.
    */
-  const sendable = contacts.filter((contact) => !contact.unsubscribedAt);
+  const subscribed = contacts.filter((contact) => !contact.unsubscribedAt);
+
+  /*
+   * And the addresses the mail system itself has ruled out.
+   *
+   * A suppression is not the contact's decision, so it is not stored on the
+   * contact: it is a bounce or a spam complaint reported by Resend, and it
+   * has to survive a broker deleting the row and pasting the address back in
+   * tomorrow. Checked here rather than in the panel because this is the last
+   * point where it can still stop a message.
+   */
+  const suppressed = await readSuppressed(
+    subscribed.map((contact) => contact.email),
+    idToken,
+  );
+  const sendable = subscribed.filter(
+    (contact) => !suppressed.has(contact.email),
+  );
+
   const skipped = contactIds.length - sendable.length;
 
   if (sendable.length === 0) {

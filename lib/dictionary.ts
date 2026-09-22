@@ -574,6 +574,14 @@ export const dict = {
       "გამარჯობა! დამაინტერესა Address Realty-ის საინვესტიციო პროექტები.",
       "Здравствуйте! Интересуют инвестиционные проекты Address Realty.",
     ),
+    /** Reply opener from a broker. The lead's stored locale selects it. */
+    whatsappReply: t(
+      "Salam! Address Realty-dən yazırıq. Sorğunuza görə təşəkkür edirik. Sizə necə kömək edə bilərik?",
+      "Merhaba! Address Realty'den yazıyoruz. Talebiniz için teşekkür ederiz. Size nasıl yardımcı olabiliriz?",
+      "Hello! This is Address Realty. Thank you for your enquiry. How can we help?",
+      "გამარჯობა! Address Realty-დან გწერთ. მადლობა თქვენი მოთხოვნისთვის. როგორ შეგვიძლია დაგეხმაროთ?",
+      "Здравствуйте! Пишем из Address Realty. Спасибо за ваш запрос. Чем можем помочь?",
+    ),
     /** On the home page's plate, pointing at the contact route. */
     readMore: t(
       "Bütün əlaqə məlumatları",
@@ -1043,6 +1051,35 @@ export const dict = {
     ),
     name: t("Adınız", "Adınız", "Your name", "სახელი", "Ваше имя"),
     phone: t("Telefon", "Telefon", "Phone", "ტელეფონი", "Телефон"),
+    /**
+     * Optional, and labelled as optional.
+     *
+     * The phone is what this audience answers on; an address is a bonus the
+     * office can write to later. Marking it required would cost enquiries to
+     * collect something that may never be used, so the label says so out loud
+     * rather than letting a visitor wonder whether the form will reject them.
+     */
+    email: t(
+      "E-mail (istəyə bağlı)",
+      "E-posta (isteğe bağlı)",
+      "Email (optional)",
+      "ელ. ფოსტა (არასავალდებულო)",
+      "E-mail (необязательно)",
+    ),
+    /**
+     * The consent tick. Unticked by default, in every language.
+     *
+     * Pre-ticking it would make the record worthless: the whole reason this
+     * flag is stored is to be able to answer "did this person agree?" a year
+     * from now, and a box the visitor never touched answers nothing.
+     */
+    consent: t(
+      "Layihələr haqqında məktub almağa razıyam",
+      "Projeler hakkında e-posta almayı kabul ediyorum",
+      "I agree to receive emails about projects",
+      "ვეთანხმები პროექტების შესახებ წერილების მიღებას",
+      "Согласен получать письма о проектах",
+    ),
     /** Optional, and labelled so — see the note on `form` above. */
     message: t(
       "Nə axtarırsınız? (istəyə görə)",

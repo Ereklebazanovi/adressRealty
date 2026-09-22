@@ -45,6 +45,17 @@ export type LeadRow = {
   /** Both present only on a `form` lead; null on every click-through. */
   contactName: string | null;
   phone: string | null;
+  /**
+   * Present only when a form visitor chose to give one.
+   *
+   * Carried into the table so a broker can promote the lead straight into
+   * the contact book: the address arrives with a name, with `consent`, and
+   * with `locale` - which is the field the contact book cannot work out for
+   * itself and the one that decides what language the next email is in.
+   */
+  email: string | null;
+  /** Whether the visitor ticked the box. Never inferred from `email`. */
+  consent: boolean;
   country: string | null;
 };
 
@@ -128,6 +139,8 @@ export function leadRowFromDoc(
     // things called name — `project.name` is already one of them.
     contactName: toText(data.name),
     phone: toText(data.phone),
+    email: toText(data.email),
+    consent: data.consent === true,
     country: toText(context.country),
   };
 }

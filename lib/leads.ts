@@ -138,6 +138,30 @@ export type LeadInput = {
    * tell what was meant where a parser would have to guess a country.
    */
   phone?: string | null;
+  /**
+   * `form` only, and optional where the phone is not.
+   *
+   * The phone is what this audience answers on, so requiring an address would
+   * cost enquiries to collect something the office may never use. What it
+   * buys when a visitor does give it is the one thing the contact book cannot
+   * manufacture: an address that arrived with its own consent, its own name,
+   * and - because a lead already records which language the site was read in
+   * - the language to write back in. A broker adds it to `contacts` from the
+   * leads table in one click, with every field already filled.
+   *
+   * Lowercased on the way in, because it is matched against the contact book.
+   */
+  email?: string | null;
+  /**
+   * Whether the visitor ticked "you may write to me about projects".
+   *
+   * Recorded rather than assumed, and separate from `email` rather than
+   * implied by it: somebody who gives an address so a broker can send them
+   * one floor plan has not agreed to be on a list. This flag is the
+   * difference between correspondence and marketing, and it is the only
+   * evidence the agency will have of which one it was.
+   */
+  consent?: boolean;
 };
 
 /** What the endpoint stores. Server-owned fields are not accepted from input. */
@@ -179,6 +203,7 @@ const LIMITS = {
   message: 2000,
   person: 120,
   phone: 40,
+  email: 254,
 } as const;
 
 /**
@@ -275,6 +300,23 @@ export function parseLeadInput(body: unknown): ParseResult {
   const phone = text(raw.phone, LIMITS.phone);
 
   /*
+   * Shallow, and never a reason to reject the lead.
+   *
+   * A visitor who mistypes their address has still given a name and a working
+   * number, which is what the broker actually calls. Dropping a malformed
+   * address costs nothing; refusing the enquiry over it would cost a client.
+   */
+  const typed = text(raw.email, LIMITS.email);
+  const email =
+    typed && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(typed)
+      ? typed.toLowerCase()
+      : null;
+
+  // Only meaningful alongside an address: a tick with nowhere to write to is
+  // not consent to anything.
+  const consent = email !== null && raw.consent === true;
+
+  /*
    * A form lead without a name and a number is not a lead.
    *
    * Checked here rather than only in the form, because the form is the one
@@ -319,6 +361,11 @@ export function parseLeadInput(body: unknown): ParseResult {
        */
       ...(name ? { name } : {}),
       ...(phone ? { phone } : {}),
+      // Omitted rather than written as null or false, for the same reason as
+      // `name` and `phone` above: a click-through document must keep the exact
+      // shape the published ruleset already accepts.
+      ...(email ? { email } : {}),
+      ...(consent ? { consent } : {}),
     },
   };
 }

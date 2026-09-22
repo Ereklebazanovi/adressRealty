@@ -22,6 +22,12 @@ export const COLLECTIONS = {
    * Never public-read; the one public write is a recipient unsubscribing.
    */
   contacts: "contacts",
+  /**
+   * Addresses the mail system has ruled out: bounces and spam complaints,
+   * written by the Resend webhook. Keyed by a hash of the address, which is
+   * never stored in plaintext - see lib/suppressions.ts.
+   */
+  suppressions: "suppressions",
 } as const;
 
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];

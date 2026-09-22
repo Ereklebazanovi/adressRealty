@@ -2,7 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { AlertTriangle } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
+import { dict } from "@/lib/dictionary";
 import { setLeadStatus, type LeadRow } from "@/lib/firebase/leads-admin";
+import { isLocale, pick } from "@/lib/i18n";
 import { LEAD_STATUSES, type LeadStatus } from "@/lib/leads";
 import { cn, formatAmount } from "@/lib/utils";
 import {
@@ -25,6 +28,7 @@ import {
   ui,
   unitLabel,
 } from "./copy";
+import { PromoteToContact } from "./promote-to-contact";
 import { StatusSelect } from "./status-select";
 import { useLeads } from "./use-leads";
 
@@ -148,9 +152,9 @@ export function LeadsTable() {
 
                   <Td>
                     {/* A form lead leads with the person, not the project:
-                        the broker's next action is to dial this number, and
-                        the number is a link so it can be dialled from the
-                        phone the panel is open on. */}
+                        the broker's next action is to call or reply in
+                        WhatsApp, and both actions work on the phone the
+                        panel is open on. */}
                     {(row.contactName || row.phone) && (
                       <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                         {row.contactName && (
@@ -159,15 +163,63 @@ export function LeadsTable() {
                           </span>
                         )}
                         {row.phone && (
-                          <a
-                            href={`tel:${row.phone.replace(/[^\d+]/g, "")}`}
-                            className="text-[0.78rem] whitespace-nowrap text-brand-700 tabular-nums hover:underline"
-                          >
-                            {row.phone}
-                          </a>
+                          <>
+                            <a
+                              href={`tel:${row.phone.replace(/[^\d+]/g, "")}`}
+                              className="text-[0.78rem] whitespace-nowrap text-brand-700 tabular-nums hover:underline"
+                            >
+                              {row.phone}
+                            </a>
+                            <a
+                              href={`https://wa.me/${row.phone.replace(/\D/g, "")}?text=${encodeURIComponent(
+                                pick(
+                                  dict.contact.whatsappReply,
+                                  isLocale(row.locale) ? row.locale : "az",
+                                ),
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 whitespace-nowrap text-[0.74rem] font-medium text-brand-700 hover:underline"
+                            >
+                              <WhatsAppIcon className="size-3.5" />
+                              {ui.whatsappReply}
+                            </a>
+                          </>
                         )}
                       </p>
                     )}
+
+                    {/*
+                     * The address, and the one button that turns a lead into
+                     * somebody the office can write to again.
+                     *
+                     * Promotion is a broker's click rather than something the
+                     * endpoint does on its own, and that is a consent
+                     * decision before it is a technical one: an address given
+                     * so one floor plan could be sent is not an address that
+                     * belongs on a list. The broker reads the message, sees
+                     * whether the box was ticked, and decides.
+                     *
+                     * Everything travels with it - the name, and `locale`,
+                     * which is the language the visitor actually read the
+                     * site in. That is the field the contact book cannot
+                     * guess, and here it arrives for free.
+                     */}
+                    {row.email && (
+                      <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                        <a
+                          href={`mailto:${row.email}`}
+                          className="text-[0.78rem] break-all text-brand-700 hover:underline"
+                        >
+                          {row.email}
+                        </a>
+                        {row.consent && (
+                          <Badge tone="positive">{ui.leadConsent}</Badge>
+                        )}
+                        <PromoteToContact row={row} />
+                      </p>
+                    )}
+
                     <p className="text-petrol/90">
                       {row.project?.name ?? ui.noProject}
                     </p>

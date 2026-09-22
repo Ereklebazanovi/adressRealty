@@ -116,6 +116,19 @@ function rowsOf(lead: LeadInput, context: LeadRecord["context"]): Row[] {
   if (lead.phone) {
     rows.push({ label: "ტელეფონი", value: lead.phone, href: telHref(lead.phone) });
   }
+  if (lead.email) {
+    /*
+     * Marked when the visitor agreed to be written to, because that is what
+     * the broker needs to know before deciding what to do with it: an address
+     * given so one floor plan can be sent is not an address that belongs in
+     * the contact book. The tick is the only evidence of which it was.
+     */
+    rows.push({
+      label: "ელ. ფოსტა",
+      value: lead.consent ? `${lead.email} (თანხმობით)` : lead.email,
+      href: `mailto:${lead.email}`,
+    });
+  }
   // Third, above everything about the property, because it decides who in the
   // office makes the call.
   rows.push({ label: "ენა", value: localeMeta[lead.locale].endonym });

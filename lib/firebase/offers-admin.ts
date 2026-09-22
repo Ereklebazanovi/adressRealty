@@ -1,6 +1,14 @@
 "use client";
 
-import { collection, getCountFromServer, query, where } from "firebase/firestore";
+import {
+  collection,
+  getCountFromServer,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  where,
+} from "firebase/firestore";
 import { COLLECTIONS } from "./collections";
 import { getDb } from "./app";
 
@@ -66,4 +74,79 @@ export async function countOffersToday(): Promise<number | null> {
   } catch {
     return null;
   }
+}
+
+/** One row of the sent log, as the history screen reads it. */
+export type OfferRow = {
+  id: string;
+  to: string;
+  projectName: string;
+  planName: string | null;
+  locale: string;
+  sentByEmail: string | null;
+  sentAt: Date | null;
+  hasNote: boolean;
+};
+
+/**
+ * How much history the screen holds.
+ *
+ * A single `orderBy(sentAt desc)` with no filter, exactly like the leads
+ * table: the question this screen answers is "have we written to this person,
+ * and what did we quote them", and both are answered by scanning recent rows.
+ * When the log outgrows this the move is a `where('to', '==', …)` lookup from
+ * the contact book, not a bigger limit.
+ */
+const HISTORY_LIMIT = 300;
+
+function toDate(value: unknown): Date | null {
+  if (
+    value &&
+    typeof value === "object" &&
+    "toDate" in value &&
+    typeof (value as { toDate: unknown }).toDate === "function"
+  ) {
+    return (value as { toDate: () => Date }).toDate();
+  }
+  return null;
+}
+
+const str = (value: unknown): string | null =>
+  typeof value === "string" && value ? value : null;
+
+/**
+ * Subscribe to what has been sent, newest first.
+ *
+ * Live rather than fetched so a group send that finishes while the broker is
+ * looking at this screen fills it in - the rows are written by `after()` on
+ * the server, a moment behind the button.
+ */
+export function watchOffers(
+  onRows: (rows: OfferRow[]) => void,
+  onError: (error: Error) => void,
+) {
+  return onSnapshot(
+    query(
+      collection(getDb(), COLLECTIONS.offers),
+      orderBy("sentAt", "desc"),
+      limit(HISTORY_LIMIT),
+    ),
+    (snapshot) =>
+      onRows(
+        snapshot.docs.map((document) => {
+          const data = document.data();
+          return {
+            id: document.id,
+            to: str(data.to) ?? "",
+            projectName: str(data.projectName) ?? "",
+            planName: str(data.planName),
+            locale: str(data.locale) ?? "",
+            sentByEmail: str(data.sentByEmail),
+            sentAt: toDate(data.sentAt),
+            hasNote: data.hasNote === true,
+          };
+        }),
+      ),
+    onError,
+  );
 }
