@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, UserPlus } from "lucide-react";
+import { UserPlus } from "lucide-react";
 import {
   addContact,
   contactExists,
@@ -17,6 +17,7 @@ import {
 import { isLocale } from "@/lib/i18n";
 import { ui } from "./copy";
 import { useAuth } from "./auth-provider";
+import { Badge, buttonClass } from "./ui";
 
 /**
  * Turning one lead into a contact.
@@ -121,22 +122,40 @@ export function PromoteToContact({ row }: { row: LeadRow }) {
   if (!reachable || state === "checking") return null;
 
   if (state === "added" || state === "exists") {
+    /*
+     * A badge, not a text line.
+     *
+     * This used to be plain text with a checkmark — which, sitting under a
+     * row of brand-coloured links (tel, WhatsApp, mailto), read as one more
+     * fact rather than as a settled state. `Badge` is the panel's own
+     * vocabulary for "this is a status," already used two lines up for
+     * "თანხმობით" — matching it says "done" at the same glance a broker reads
+     * consent, instead of asking them to parse another sentence.
+     */
     return (
-      <span className="inline-flex items-center gap-1 text-[0.72rem] text-petrol/70">
-        <Check className="size-3" />
+      <Badge tone="positive" dot>
         {state === "added" ? ui.leadPromoted : ui.leadInContacts}
-      </span>
+      </Badge>
     );
   }
 
   return (
+    /*
+     * A bordered pill, `buttonClass`'s own secondary — not a text link.
+     *
+     * The row already carries three brand-coloured links (call, WhatsApp,
+     * email); a fourth one styled the same way reads as a fourth way to
+     * contact the person, when it is a different kind of thing entirely: a
+     * write to the database. Giving it an actual button outline is what lets
+     * the eye sort "read/dial this" from "click this to file the lead away."
+     */
     <button
       type="button"
       onClick={() => void promote()}
       disabled={state === "adding"}
-      className="inline-flex items-center gap-1 text-[0.72rem] font-medium text-brand-700 hover:underline disabled:opacity-55"
+      className={buttonClass("secondary", "sm", "self-start")}
     >
-      <UserPlus className="size-3" />
+      <UserPlus className="size-3.5" />
       {state === "failed" ? ui.leadPromoteRetry : ui.leadPromote}
     </button>
   );

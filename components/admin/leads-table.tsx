@@ -146,11 +146,18 @@ export function LeadsTable() {
 /**
  * The pipeline proper: the leads a broker has to work.
  *
- * Dense on purpose: the question this screen answers is "who have I not
- * called yet", and the answer is only readable if twenty rows fit on a
- * laptop. So the row is two lines of type at 0.8rem rather than the site's
- * airy card, and the status column is a coloured control that is also the way
- * to move a lead along.
+ * Compact, not cramped — those turned out to be different things. The
+ * question this screen answers is "who have I not called yet", and the
+ * contact cell used to chase that by setting seven facts (name, phone, a
+ * WhatsApp link, the address, a badge, a button, the project) at the same
+ * size, the same weight and the same brand colour, wrapped edge to edge. It
+ * did not read as dense information — it read as noise, because nothing said
+ * which of the seven mattered first. The cell now has two visual blocks —
+ * **identity** (who, and how to reach them) over a rule, then **context**
+ * (what they asked about) — so the eye has somewhere to land before it has to
+ * parse anything. That costs a few more pixels of row height in exchange for
+ * a row that can actually be scanned; type stays at 0.8rem and the status
+ * column stays a coloured control that is also the way to move a lead along.
  *
  * No channel column - every row here is `form` by construction, and a column
  * reading "ფორმა" twenty times down is a column of nothing. The placement
@@ -235,107 +242,133 @@ function RequestsTable({ rows }: { rows: LeadRow[] }) {
               </tr>
             </thead>
             <tbody>
-              {visible.map((row) => (
+              {visible.map((row) => {
+                // Whether the identity block (name/phone/email) has anything
+                // to show at all — used both to render it and to decide
+                // whether the context block below needs a divider over it.
+                const identified = Boolean(
+                  row.contactName || row.phone || row.email,
+                );
+                return (
                 <tr key={row.id} className={ROW}>
                   <Td className="text-[0.76rem] whitespace-nowrap text-petrol/70 tabular-nums">
                     {formatWhen(row.createdAt)}
                   </Td>
 
                   <Td>
-                    {/* A form lead leads with the person, not the project:
-                        the broker's next action is to call or reply in
-                        WhatsApp, and both actions work on the phone the
-                        panel is open on. */}
-                    {(row.contactName || row.phone) && (
-                      <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                        {row.contactName && (
-                          <span className="font-medium text-petrol">
-                            {row.contactName}
-                          </span>
-                        )}
-                        {row.phone && (
-                          <>
-                            <a
-                              href={`tel:${row.phone.replace(/[^\d+]/g, "")}`}
-                              className="text-[0.78rem] whitespace-nowrap text-brand-700 tabular-nums hover:underline"
-                            >
-                              {row.phone}
-                            </a>
-                            <a
-                              href={`https://wa.me/${row.phone.replace(/\D/g, "")}?text=${encodeURIComponent(
-                                pick(
-                                  dict.contact.whatsappReply,
-                                  isLocale(row.locale) ? row.locale : "az",
-                                ),
-                              )}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 whitespace-nowrap text-[0.74rem] font-medium text-brand-700 hover:underline"
-                            >
-                              <WhatsAppIcon className="size-3.5" />
-                              {ui.whatsappReply}
-                            </a>
-                          </>
-                        )}
-                      </p>
-                    )}
-
                     {/*
-                     * The address, and the one button that turns a lead into
-                     * somebody the office can write to again.
+                     * Two blocks, not seven lines flush against the left
+                     * edge.
                      *
-                     * Promotion is a broker's click rather than something the
-                     * endpoint does on its own, and that is a consent
-                     * decision before it is a technical one: an address given
-                     * so one floor plan could be sent is not an address that
-                     * belongs on a list. The broker reads the message, sees
-                     * whether the box was ticked, and decides.
-                     *
-                     * Everything travels with it - the name, and `locale`,
-                     * which is the language the visitor actually read the
-                     * site in. That is the field the contact book cannot
-                     * guess, and here it arrives for free.
+                     * This cell used to set the name, the phone, a WhatsApp
+                     * link, the address, a badge, a button, the project, the
+                     * message and the placement all in the same weight and
+                     * the same column, wrapping into each other — four
+                     * brand-coloured links stacked with nothing to say which
+                     * one mattered. It answers two different questions and
+                     * now looks like it does: **who is this** (identity, top)
+                     * and **what did they ask about** (context, below a
+                     * rule). A broker scanning the column reads the first
+                     * block to decide whether to call, and the second only
+                     * once they have.
                      */}
-                    <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                      {row.email && (
-                        <>
-                          <a
-                            href={`mailto:${row.email}`}
-                            className="text-[0.78rem] break-all text-brand-700 hover:underline"
-                          >
-                            {row.email}
-                          </a>
-                          {row.consent && (
-                            <Badge tone="positive">{ui.leadConsent}</Badge>
-                          )}
-                        </>
-                      )}
-                      {/* Outside the address, since the contact book started
-                          accepting a number instead of one. The phone is
-                          required on both site forms and the address is not,
-                          so this button used to be missing from the majority
-                          of the rows that most deserved it. */}
-                      <PromoteToContact row={row} />
-                    </p>
+                    <div className="flex flex-col gap-2">
+                      {identified && (
+                        <div className="flex flex-col gap-1.5">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            {row.contactName && (
+                              <span className="font-semibold text-petrol">
+                                {row.contactName}
+                              </span>
+                            )}
+                            {row.phone && (
+                              <a
+                                href={`tel:${row.phone.replace(/[^\d+]/g, "")}`}
+                                className="text-[0.78rem] whitespace-nowrap text-petrol/85 tabular-nums transition-colors hover:text-brand-700 hover:underline"
+                              >
+                                {row.phone}
+                              </a>
+                            )}
+                            {/* Icon-only: a fourth full-width text link here
+                                was the single biggest source of the clutter.
+                                The glyph alone says "reply in WhatsApp"
+                                beside a phone number without repeating it. */}
+                            {row.phone && (
+                              <a
+                                href={`https://wa.me/${row.phone.replace(/\D/g, "")}?text=${encodeURIComponent(
+                                  pick(
+                                    dict.contact.whatsappReply,
+                                    isLocale(row.locale) ? row.locale : "az",
+                                  ),
+                                )}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={ui.whatsappReply}
+                                className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-brand-700 transition-colors hover:bg-brand-600/10"
+                              >
+                                <WhatsAppIcon className="size-3.5" />
+                              </a>
+                            )}
+                          </div>
 
-                    <p className="text-petrol/90">
-                      {row.project?.name ?? ui.noProject}
-                    </p>
-                    {/* The sentence the visitor actually sent is the single
-                        most useful thing on the row, so it gets the space the
-                        placement label would otherwise take. */}
-                    {row.message && (
-                      <p
-                        title={row.message}
-                        className="mt-0.5 max-w-[26rem] truncate text-[0.74rem] text-petrol/80"
+                          {row.email && (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <a
+                                href={`mailto:${row.email}`}
+                                className="text-[0.76rem] break-all text-petrol/70 transition-colors hover:text-brand-700 hover:underline"
+                              >
+                                {row.email}
+                              </a>
+                              {row.consent && (
+                                <Badge tone="positive">{ui.leadConsent}</Badge>
+                              )}
+                            </div>
+                          )}
+
+                          {/*
+                           * The one button that turns a lead into somebody
+                           * the office can write to again.
+                           *
+                           * Promotion is a broker's click rather than
+                           * something the endpoint does on its own, and that
+                           * is a consent decision before it is a technical
+                           * one: an address given so one floor plan could be
+                           * sent is not an address that belongs on a list.
+                           * The broker reads the message, sees whether the
+                           * box was ticked, and decides. Everything travels
+                           * with it — the name, and `locale`, which is the
+                           * field the contact book cannot guess and which
+                           * arrives here for free.
+                           */}
+                          <PromoteToContact row={row} />
+                        </div>
+                      )}
+
+                      <div
+                        className={cn(
+                          "flex flex-col gap-0.5",
+                          identified && "border-t border-rule-soft pt-2",
+                        )}
                       >
-                        {row.message}
-                      </p>
-                    )}
-                    <p className="mt-0.5 text-[0.68rem] text-petrol/70">
-                      {placementLabel(row.placement)}
-                      {row.country ? ` · ${row.country}` : ""}
-                    </p>
+                        <p className="font-medium text-petrol/90">
+                          {row.project?.name ?? ui.noProject}
+                        </p>
+                        {/* The sentence the visitor actually sent is the
+                            single most useful thing on the row. */}
+                        {row.message && (
+                          <p
+                            title={row.message}
+                            className="max-w-104 truncate text-[0.76rem] text-petrol/70"
+                          >
+                            {row.message}
+                          </p>
+                        )}
+                        <p className="text-[0.68rem] text-petrol/70">
+                          {placementLabel(row.placement)}
+                          {row.country ? ` · ${row.country}` : ""}
+                        </p>
+                      </div>
+                    </div>
                   </Td>
 
                   <Td>
@@ -366,7 +399,8 @@ function RequestsTable({ rows }: { rows: LeadRow[] }) {
                     />
                   </Td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </Table>
         </TableFrame>

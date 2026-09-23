@@ -641,14 +641,22 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
       {/*
        * The strip that makes six panels navigable.
        *
-       * Sticky under the panel header, one chip per section with the dot that
-       * says whether it is finished. It is the answer to a form you cannot
-       * move around in: the alternative was scrolling past everything you had
-       * already written to reach the thing you had not.
+       * Sticky under whatever bar is actually above it, one chip per section
+       * with the dot that says whether it is finished. It is the answer to a
+       * form you cannot move around in: the alternative was scrolling past
+       * everything you had already written to reach the thing you had not.
+       *
+       * The offset is responsive because what is above it is not the same on
+       * both breakpoints: `MobileBar` in `admin-shell.tsx` is 52px and only
+       * renders below `lg`; the desktop sidebar carries no top bar at all, so
+       * there is nothing to clear there. A single `top-12` here — sized for
+       * a header that no longer exists on desktop and is 4px short of the one
+       * on mobile — would either float with a dead gap above it or sit
+       * half-hidden under the mobile bar.
        */}
       <nav
         aria-label={ui.sectionsNav}
-        className="sticky top-12 z-30 flex flex-wrap items-center gap-1 rounded-lg border border-rule bg-surface/95 px-2 py-1.5 backdrop-blur-sm"
+        className="sticky top-13 z-30 flex flex-wrap items-center gap-1 rounded-lg border border-rule bg-surface/95 px-2 py-1.5 backdrop-blur-sm lg:top-0"
       >
         {sectionState.map((section) => (
           <button
@@ -857,7 +865,11 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
                   }))
                 }
                 disabled={busy}
-                className="size-3.5 accent-[#a54c2a]"
+                // Was a literal hex matching brand-600's light value, which
+                // read correctly but did not adapt in dark mode — the one
+                // rule the visual-language section of AGENTS.md is strict
+                // about outside `components/og/`.
+                className="size-3.5 accent-brand-600"
               />
               <span className="font-medium">{ui.fieldHandover}:</span>
               {ui.fieldHandoverDelivered}
