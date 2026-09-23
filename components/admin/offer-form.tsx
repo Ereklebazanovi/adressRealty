@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Check, Mail, Send, User, Users } from "lucide-react";
+import { Check, Mail, RotateCcw, Send, User, Users } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import type { Project } from "@/lib/data";
-import { locales, localeMeta, pick, sourceLocale, type Locale } from "@/lib/i18n";
+import { locales, localeMeta, pick, sourceLocale, type Locale, type Localized } from "@/lib/i18n";
 import { composeOffer } from "@/lib/offer-email";
 import { composeWhatsappOffer, WHATSAPP_LIMIT } from "@/lib/offer-whatsapp";
 import {
@@ -28,7 +28,7 @@ import {
   Step,
 } from "./ui";
 import { OfferGroup, type GroupSelection } from "./offer-group";
-import { OfferWhatsapp, type WhatsappSelection } from "./offer-whatsapp";
+import { OfferWhatsapp } from "./offer-whatsapp";
 import { ui } from "./copy";
 import { useAuth } from "./auth-provider";
 
@@ -49,6 +49,7 @@ import { useAuth } from "./auth-provider";
  */
 
 const WHOLE_PROJECT = "-1";
+const EMPTY_WA_DRAFTS: Partial<Localized> = {};
 
 type Mode = "single" | "group";
 
@@ -64,13 +65,6 @@ type Mode = "single" | "group";
  * there is nothing for it to protect.
  */
 type Channel = "email" | "whatsapp";
-
-const EMPTY_WHATSAPP: WhatsappSelection = {
-  localesInUse: [],
-  fallbackLocale: "en",
-  total: 0,
-  opened: 0,
-};
 
 type Phase =
   | { at: "idle" }
@@ -102,15 +96,29 @@ export function OfferForm({
   const [to, setTo] = useState("");
   /** The WhatsApp number in single mode, as the broker types it. */
   const [toPhone, setToPhone] = useState("");
-  const [whatsapp, setWhatsapp] = useState<WhatsappSelection>(EMPTY_WHATSAPP);
   const [slug, setSlug] = useState(projects[0]?.slug ?? "");
   const [locale, setLocale] = useState<Locale>("az");
   const [planValue, setPlanValue] = useState(WHOLE_PROJECT);
   const [note, setNote] = useState("");
+  /** Drafts stay with their project and apartment when a broker compares options. */
+  const [waDraftsByOffer, setWaDraftsByOffer] = useState<
+    Record<string, Partial<Localized>>
+  >({});
   const [group, setGroup] = useState<GroupSelection>(EMPTY_GROUP);
   const [previewLocale, setPreviewLocale] = useState<Locale | null>(null);
   const [phase, setPhase] = useState<Phase>({ at: "idle" });
   const [sentToday, setSentToday] = useState<number | null>(null);
+  const waContext = `${slug}:${planValue}`;
+  const waDrafts = waDraftsByOffer[waContext] ?? EMPTY_WA_DRAFTS;
+
+  function setWaDraft(forLocale: Locale, value: string | null) {
+    setWaDraftsByOffer((current) => {
+      const drafts = { ...(current[waContext] ?? EMPTY_WA_DRAFTS) };
+      if (value === null) delete drafts[forLocale];
+      else drafts[forLocale] = value;
+      return { ...current, [waContext]: drafts };
+    });
+  }
 
   // Read once on mount and again after a send: the number only moves when
   // this screen moves it, so polling would be asking a question whose answer
@@ -140,24 +148,20 @@ export function OfferForm({
 
   /** Which languages the preview should offer tabs for. */
   const previewLocales: Locale[] =
-    mode === "single"
-      ? [locale]
-      : channel === "email"
-        ? group.localesInUse
-        : /*
-           * The WhatsApp list is not a selection, so there is no "you have
-           * chosen nobody" state to show instead - the message exists whether
-           * or not the book has anybody in it yet. Falls back to the panel's
-           * own language, which is the one a broker proof-reads in.
-           */
-          (whatsapp.localesInUse.length > 0
-            ? whatsapp.localesInUse
-            : [sourceLocale]);
+    channel === "whatsapp"
+      ? [...locales]
+      : mode === "single"
+        ? [locale]
+        : group.localesInUse;
 
   const shownLocale =
-    previewLocale && previewLocales.includes(previewLocale)
-      ? previewLocale
-      : (previewLocales[0] ?? null);
+    channel === "whatsapp" && mode === "single"
+      ? locale
+      : previewLocale && previewLocales.includes(previewLocale)
+        ? previewLocale
+        : channel === "whatsapp"
+          ? sourceLocale
+          : (previewLocales[0] ?? null);
 
   /**
    * The message one contact would receive, for the list to hang links on.
@@ -169,15 +173,16 @@ export function OfferForm({
   const composeForContact = useCallback(
     (forLocale: Locale, recipientName: string | null) =>
       project
-        ? composeWhatsappOffer({
+        ? (waDrafts[forLocale] ??
+          composeWhatsappOffer({
             project,
             locale: forLocale,
             plan,
-            note,
+            note: null,
             recipientName,
-          })
+          }))
         : "",
-    [project, plan, note],
+    [project, plan, waDrafts],
   );
 
   /*
@@ -197,6 +202,9 @@ export function OfferForm({
         : null,
     [project, shownLocale, composeForContact],
   );
+  const waValid =
+    Boolean(composedWa?.trim()) &&
+    (composedWa?.length ?? 0) <= WHATSAPP_LIMIT;
 
   const composed = useMemo(() => {
     if (!project || !shownLocale) return null;
@@ -354,6 +362,7 @@ export function OfferForm({
   function reset() {
     setTo("");
     setNote("");
+    setWaDraftsByOffer({});
     setPlanValue(WHOLE_PROJECT);
     setPhase({ at: "idle" });
   }
@@ -391,53 +400,48 @@ export function OfferForm({
   }
 
   return (
-    /* Steps 1 and 2 in the left track, step 3 in the right. On one column
-       they stack in the same order, which is why they are numbered. */
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:gap-7">
-      <div className="flex flex-col gap-7">
-        {/*
-         * Step one: who, and down which channel.
-         *
-         * Both switches live here because they answer the same question, and
-         * both now carry a label - unlabelled, they were two identical bars
-         * stacked on each other and a broker had to press one to learn what
-         * it did.
-         *
-         * WhatsApp is the default. It is the agency's primary channel, so the
-         * screen opens on it rather than making anyone switch to it every
-         * time. And the channel changes more than the addressee does: on the
-         * WhatsApp side nothing is sent, nothing is metered and nothing is
-         * irreversible.
-         */}
-        <Step n={1} title={ui.stepWho} hint={ui.stepWhoHint}>
-          <ChoiceRow label={ui.stepChannel}>
-            {(
-              [
-                ["whatsapp", ui.channelWhatsapp, WhatsAppIcon],
-                ["email", ui.channelEmail, Mail],
-              ] as const
-            ).map(([value, label, Icon]) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => {
-                  setChannel(value);
-                  setPhase({ at: "idle" });
-                }}
-                disabled={busy}
-                className={cn(
-                  "inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md text-[0.8rem] transition-colors disabled:opacity-55",
-                  channel === value
-                    ? "bg-brand-600/12 font-medium text-brand-700"
-                    : "text-petrol/80 hover:bg-petrol/5 hover:text-petrol",
-                )}
-              >
-                <Icon className="size-3.5" />
-                {label}
-              </button>
-            ))}
-          </ChoiceRow>
+    <div className="space-y-6">
+      {/* Channel is the top-level task choice. Inside step one the broker only
+          has to decide where the recipient comes from. */}
+      <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label={ui.stepChannel}>
+        {(
+          [
+            ["whatsapp", ui.channelWhatsapp, ui.waChannelHint, WhatsAppIcon],
+            ["email", ui.channelEmail, ui.emailChannelHint, Mail],
+          ] as const
+        ).map(([value, label, hint, Icon]) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => {
+              setChannel(value);
+              setPhase({ at: "idle" });
+            }}
+            disabled={busy}
+            aria-pressed={channel === value}
+            className={cn(
+              "flex min-h-16 items-center gap-3 rounded-lg border px-4 py-3 text-left transition-colors disabled:opacity-55",
+              channel === value
+                ? "border-brand-600 bg-brand-600/8"
+                : "border-rule bg-surface hover:border-petrol/35 hover:bg-surface-2",
+            )}
+          >
+            <Icon className={cn("size-5 shrink-0", channel === value ? "text-brand-600" : "text-petrol/70")} />
+            <span className="min-w-0">
+              <span className="block text-[0.85rem] font-semibold text-petrol">{label}</span>
+              <span className="block text-[0.74rem] leading-relaxed text-petrol/70">{hint}</span>
+            </span>
+          </button>
+        ))}
+      </div>
 
+    {/* Steps 1 and 2 in the left track, step 3 in the right. On one column
+       they stack in the same order, which is why they are numbered. */}
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] xl:items-start xl:gap-8">
+      <div className="flex flex-col gap-7">
+        {/* Step one only asks whether to type an addressee or use the book.
+            The channel is selected above because it changes the whole job. */}
+        <Step n={1} title={ui.stepWho} hint={ui.stepWhoHint}>
           <ChoiceRow label={ui.stepAddressee}>
             {(
               [
@@ -454,7 +458,10 @@ export function OfferForm({
               <button
                 key={value}
                 type="button"
-                onClick={() => setMode(value)}
+                onClick={() => {
+                  setMode(value);
+                  setPhase({ at: "idle" });
+                }}
                 disabled={busy}
                 className={cn(
                   "inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md text-[0.8rem] transition-colors disabled:opacity-55",
@@ -492,24 +499,20 @@ export function OfferForm({
                   onChange={setToPhone}
                 />
               )}
-              <SelectField
-                label={ui.offerLocale}
-                hint={ui.offerLocaleHint}
-                value={locale}
-                choices={localeChoices}
-                onChange={(value) => setLocale(value as Locale)}
-                disabled={busy}
-              />
+              {channel === "email" && (
+                <SelectField
+                  label={ui.offerLocale}
+                  hint={ui.offerLocaleHint}
+                  value={locale}
+                  choices={localeChoices}
+                  onChange={(value) => setLocale(value as Locale)}
+                  disabled={busy}
+                />
+              )}
             </div>
           ) : channel === "email" ? (
             <OfferGroup disabled={busy} onChange={setGroup} />
-          ) : (
-            <OfferWhatsapp
-              disabled={busy}
-              compose={composeForContact}
-              onChange={setWhatsapp}
-            />
-          )}
+          ) : null}
         </Step>
 
         {/* Step two: what the message is about. */}
@@ -527,30 +530,34 @@ export function OfferForm({
             hint={ui.offerPlanHint}
             value={planValue}
             choices={planChoices}
-            onChange={setPlanValue}
+            onChange={(value) => {
+              setPlanValue(value);
+            }}
             disabled={busy || (project?.plans.length ?? 0) === 0}
           />
 
-          <label className="block">
-            <FieldLabel
-              aside={
-                <span className="text-petrol/70 tabular-nums">
-                  {note.length}/2000
-                </span>
-              }
-            >
-              {ui.offerNote}
-            </FieldLabel>
-            <textarea
-              value={note}
-              onChange={(event) => setNote(event.target.value.slice(0, 2000))}
-              rows={4}
-              disabled={busy}
-              placeholder={ui.offerNotePlaceholder}
-              className="mt-1 w-full resize-y rounded-md border border-rule bg-surface px-2.5 py-2 text-[0.83rem] leading-relaxed text-petrol outline-none transition-colors placeholder:text-petrol/45 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 disabled:cursor-not-allowed disabled:opacity-55"
-            />
-            <FieldHint>{ui.offerNoteHint}</FieldHint>
-          </label>
+          {channel === "email" && (
+            <label className="block">
+              <FieldLabel
+                aside={
+                  <span className="text-petrol/70 tabular-nums">
+                    {note.length}/2000
+                  </span>
+                }
+              >
+                {ui.offerNote}
+              </FieldLabel>
+              <textarea
+                value={note}
+                onChange={(event) => setNote(event.target.value.slice(0, 2000))}
+                rows={4}
+                disabled={busy}
+                placeholder={ui.offerNotePlaceholder}
+                className="mt-1 w-full resize-y rounded-md border border-rule bg-surface px-2.5 py-2 text-[0.83rem] leading-relaxed text-petrol outline-none transition-colors placeholder:text-petrol/45 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 disabled:cursor-not-allowed disabled:opacity-55"
+              />
+              <FieldHint>{ui.offerNoteHint}</FieldHint>
+            </label>
+          )}
         </Step>
       </div>
 
@@ -562,7 +569,13 @@ export function OfferForm({
        * front of them.
        */}
       <Step n={3} title={channel === "whatsapp" ? ui.waPreview : ui.offerPreview} hint={channel === "whatsapp" ? ui.waPreviewNote : ui.offerPreviewNote}>
-        <PreviewPane />
+        {renderPreviewPane()}
+
+        {channel === "whatsapp" && mode === "group" && (
+          /* The queue follows the final text so the broker reads it before
+             opening chats; placing a long contact list in step one hid the job. */
+          <OfferWhatsapp disabled={busy} compose={composeForContact} />
+        )}
 
         {phase.at === "error" && <Callout tone="danger">{phase.message}</Callout>}
 
@@ -584,7 +597,7 @@ export function OfferForm({
                * a disabled button until there is a number, so the control
                * never exists in a state where pressing it does nothing.
                */
-              (project && phoneLooksRight && composedWa ? (
+              (project && phoneLooksRight && waValid && composedWa ? (
                 <a
                   href={contactWhatsappHref(
                     normalizePhone(toPhone),
@@ -681,49 +694,88 @@ export function OfferForm({
         )}
       </Step>
     </div>
+    </div>
   );
 
-  function PreviewPane() {
+  // A render helper keeps the editor mounted while the parent state changes.
+  // A component declared inside OfferForm would remount on each keystroke.
+  function renderPreviewPane() {
     return (
       <div className="rounded-lg border border-rule bg-surface p-3.5">
         {previewLocales.length > 1 && (
-          <div className="mb-2 flex flex-wrap gap-1">
+          <div
+            className="mb-3 flex flex-wrap gap-1"
+            role="group"
+            aria-label={channel === "whatsapp" ? ui.waLanguageTabs : ui.groupPreviewTabs}
+          >
             {previewLocales.map((code) => (
               <button
                 key={code}
                 type="button"
-                onClick={() => setPreviewLocale(code)}
+                onClick={() => {
+                  if (channel === "whatsapp" && mode === "single") setLocale(code);
+                  else setPreviewLocale(code);
+                }}
+                aria-pressed={code === shownLocale}
                 className={cn(
-                  "h-7 rounded px-2.5 text-[0.75rem] transition-colors",
+                  "h-8 rounded-md px-3 text-[0.76rem] transition-colors",
                   code === shownLocale
-                    ? "bg-petrol/8 font-medium text-petrol"
-                    : "text-petrol/70 hover:text-petrol",
+                    ? "bg-petrol font-medium text-ivory"
+                    : "bg-surface-2 text-petrol/80 hover:bg-petrol/8 hover:text-petrol",
                 )}
               >
                 {localeMeta[code].label}
+                {channel === "whatsapp" && waDrafts[code] !== undefined && " ·"}
               </button>
             ))}
           </div>
         )}
 
         {channel === "whatsapp" ? (
-          composedWa ? (
+          composedWa !== null && shownLocale ? (
             <>
-              {/*
-               * A chat bubble rather than a frame: this message is read in
-               * WhatsApp, not in a mail client, and showing it on a white
-               * page would make a broker judge its length against the wrong
-               * thing. The counter is here because length is the one
-               * constraint that can silently break the link.
-               */}
-              <div className="rounded-lg rounded-tl-sm border border-rule bg-surface-2 px-3 py-2.5">
-                <pre className="font-sans text-[0.82rem] leading-relaxed whitespace-pre-wrap text-petrol">
-                  {composedWa}
-                </pre>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <label
+                  htmlFor="wa-offer-text"
+                  className="text-[0.8rem] font-medium text-petrol"
+                >
+                  {ui.waEditLabel}
+                </label>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setWaDraft(shownLocale, null)}
+                  disabled={waDrafts[shownLocale] === undefined}
+                  icon={<RotateCcw className="size-3.5" />}
+                >
+                  {ui.waResetTemplate}
+                </Button>
               </div>
-              <p className="mt-2 text-right text-[0.72rem] text-petrol/70 tabular-nums">
+              <textarea
+                id="wa-offer-text"
+                lang={localeMeta[shownLocale].htmlLang}
+                value={composedWa}
+                onChange={(event) =>
+                  setWaDraft(shownLocale, event.target.value)
+                }
+                rows={13}
+                maxLength={WHATSAPP_LIMIT}
+                spellCheck
+                className="w-full resize-y rounded-lg border border-rule bg-surface-2 px-3 py-3 font-sans text-[0.85rem] leading-relaxed text-petrol outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15"
+              />
+              <p className="mt-2 text-[0.73rem] leading-relaxed text-petrol/70">
+                {ui.waEditHint}
+                {mode === "single" && <> {ui.waSingleLanguageHint}</>}
+              </p>
+              <p
+                className={cn(
+                  "mt-2 text-right text-[0.72rem] tabular-nums",
+                  waValid ? "text-petrol/70" : "font-medium text-danger",
+                )}
+              >
                 {composedWa.length} / {WHATSAPP_LIMIT} {ui.waChars}
               </p>
+              {!waValid && <Callout tone="danger">{ui.waTextInvalid}</Callout>}
             </>
           ) : (
             <EmptyState text={ui.groupNone} />

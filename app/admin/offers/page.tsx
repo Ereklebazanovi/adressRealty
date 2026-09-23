@@ -1,24 +1,21 @@
-import Link from "next/link";
 import { History } from "lucide-react";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { OfferForm } from "@/components/admin/offer-form";
-import { PageHeader } from "@/components/admin/ui";
+import { ButtonLink, PageHeader } from "@/components/admin/ui";
 import { ui } from "@/components/admin/copy";
 import { readProjects } from "@/lib/firebase/projects-read";
 import { readSiteSettings } from "@/lib/firebase/settings-read";
 
 /**
- * /admin/offers — one project, one client, one email.
+ * /admin/offers - compose one project offer for WhatsApp or email.
  *
  * The portfolio and the office number are read here, on the server, rather
- * than in the form. Both are things the composed message contains, and the
- * route handler reads them from the same two functions when it sends — so
- * reading them once, in one place, is what keeps the preview and the delivered
- * message from disagreeing about a price or a phone number.
+ * than in the form. The email route handler reads them again when it sends,
+ * because a broker should not quote a price from stale client state. WhatsApp
+ * opens a prefilled chat from this screen, so its text uses this fresh read.
  *
  * Projects are public-read, so nothing here is disclosed that the site does
- * not already publish; the gate that matters is on `/api/offers`, which is
- * the only thing able to send.
+ * not already publish; the gate that matters for email is on `/api/offers`.
  */
 
 /** A price edited five minutes ago must be the price the client is quoted. */
@@ -42,13 +39,12 @@ export default async function AdminOffersPage() {
         title={ui.offers}
         description={ui.offersLead}
         actions={
-          <Link
+          <ButtonLink
             href="/admin/offers/history"
-            className="inline-flex items-center gap-1.5 text-[0.78rem] text-petrol/60 transition-colors hover:text-petrol"
+            icon={<History className="size-3.5" />}
           >
-            <History className="size-3.5" />
             {ui.historyLink}
-          </Link>
+          </ButtonLink>
         }
       />
       <div className="mt-4">

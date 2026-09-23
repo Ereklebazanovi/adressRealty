@@ -5,6 +5,7 @@ import { Check, Search, Users } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { watchContacts } from "@/lib/firebase/contacts-admin";
 import { contactWhatsappHref, type ContactRecord } from "@/lib/contacts";
+import { WHATSAPP_LIMIT } from "@/lib/offer-whatsapp";
 import { localeMeta, locales, type Locale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { SelectField, type Choice } from "./controls";
@@ -36,15 +37,6 @@ import { ui } from "./copy";
  * the same moment, for the same reason.
  */
 
-export type WhatsappSelection = {
-  /** Every language the list will actually be written in. */
-  localesInUse: Locale[];
-  fallbackLocale: Locale;
-  /** How many contacts can be reached this way at all. */
-  total: number;
-  opened: number;
-};
-
 const localeChoices: Choice[] = locales.map((code) => ({
   value: code,
   label: `${localeMeta[code].endonym} (${localeMeta[code].label})`,
@@ -53,17 +45,16 @@ const localeChoices: Choice[] = locales.map((code) => ({
 export function OfferWhatsapp({
   disabled,
   compose,
-  onChange,
 }: {
   disabled: boolean;
   /** The message this contact would receive, from the form above. */
   compose: (locale: Locale, recipientName: string | null) => string;
-  onChange: (selection: WhatsappSelection) => void;
 }) {
   const [rows, setRows] = useState<ContactRecord[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [fallback, setFallback] = useState<Locale>("en");
   const [search, setSearch] = useState("");
+  const [onlyPending, setOnlyPending] = useState(true);
   /**
    * Which chats have been opened, this session only.
    *
@@ -90,14 +81,15 @@ export function OfferWhatsapp({
 
   const visible = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    if (!needle) return rows ?? [];
     return (rows ?? []).filter(
       (row) =>
-        (row.phone?.includes(needle) ?? false) ||
-        (row.name?.toLowerCase().includes(needle) ?? false) ||
-        (row.note?.toLowerCase().includes(needle) ?? false),
+        (!onlyPending || !opened.has(row.id)) &&
+        (!needle ||
+          (row.phone?.includes(needle) ?? false) ||
+          (row.name?.toLowerCase().includes(needle) ?? false) ||
+          (row.note?.toLowerCase().includes(needle) ?? false)),
     );
-  }, [rows, search]);
+  }, [rows, search, onlyPending, opened]);
 
   const tally = useMemo(() => {
     const counts = new Map<Locale, number>();
@@ -109,14 +101,8 @@ export function OfferWhatsapp({
   }, [rows, fallback]);
 
   const missingLocale = (rows ?? []).filter((row) => row.locale === null).length;
-  const localesInUse = useMemo(() => tally.map(([locale]) => locale), [tally]);
-
   const total = rows?.length ?? 0;
   const openedCount = opened.size;
-
-  useEffect(() => {
-    onChange({ localesInUse, fallbackLocale: fallback, total, opened: openedCount });
-  }, [onChange, localesInUse, fallback, total, openedCount]);
 
   if (error) return <Callout tone="danger">{error}</Callout>;
   if (!rows) return <EmptyState text={ui.loading} />;
@@ -144,10 +130,11 @@ export function OfferWhatsapp({
     >
       <label className={cn(FIELD_SHELL, "border-rule")}>
         <Search className="size-3.5 shrink-0 text-petrol/70" />
+        <span className="sr-only">{ui.waSearchContacts}</span>
         <input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder={ui.colContactName}
+          placeholder={ui.waSearchContacts}
           disabled={disabled}
           className={FIELD_INPUT}
         />
@@ -178,10 +165,35 @@ export function OfferWhatsapp({
         </div>
       )}
 
-      <ol className="mt-3 max-h-96 overflow-y-auto rounded-md border border-rule">
+      <div className="mt-3 flex gap-1" role="group" aria-label={ui.waListFilter}>
+        {([true, false] as const).map((pending) => (
+          <button
+            key={String(pending)}
+            type="button"
+            onClick={() => setOnlyPending(pending)}
+            aria-pressed={onlyPending === pending}
+            className={cn(
+              "rounded-md px-3 py-1.5 text-[0.76rem] font-medium transition-colors",
+              onlyPending === pending
+                ? "bg-petrol text-ivory"
+                : "bg-surface-2 text-petrol/80 hover:bg-petrol/8",
+            )}
+          >
+            {pending
+              ? `${ui.waPending} (${total - openedCount})`
+              : `${ui.waAll} (${total})`}
+          </button>
+        ))}
+      </div>
+
+      {visible.length > 0 && (
+        <ol className="mt-3 max-h-[28rem] overflow-y-auto rounded-md border border-rule">
         {visible.map((row, index) => {
           const locale = row.locale ?? fallback;
           const done = opened.has(row.id);
+          const message = compose(locale, row.name);
+          const canOpen =
+            message.trim().length > 0 && message.length <= WHATSAPP_LIMIT;
 
           return (
             <li
@@ -191,8 +203,8 @@ export function OfferWhatsapp({
                 done ? "bg-petrol/4" : "hover:bg-petrol/3",
               )}
             >
-              {/* The ordinal is the point of the list: it is a queue, and a
-                  broker interrupted halfway needs to know where they were. */}
+              {/* The number makes the pending list easy to work down; the
+                  opened list keeps its tick even after filtering. */}
               <span className="w-5 shrink-0 text-right text-[0.7rem] text-petrol/45 tabular-nums">
                 {done ? (
                   <Check className="ml-auto size-3.5 text-[#15803d] dark:text-[#4ade80]" />
@@ -228,30 +240,44 @@ export function OfferWhatsapp({
                * hands a `wa.me` address to the WhatsApp app rather than to a
                * blocked popup.
                */}
-              <a
-                href={contactWhatsappHref(
-                  row.phone ?? "",
-                  compose(locale, row.name),
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() =>
-                  setOpened((current) => new Set(current).add(row.id))
-                }
-                className={cn(
-                  "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[0.74rem] font-medium transition-colors",
-                  done
-                    ? "text-petrol/70 hover:bg-petrol/6"
-                    : "bg-brand-600 text-on-brand hover:bg-brand-700",
-                )}
-              >
-                <WhatsAppIcon className="size-3.5" />
-                {done ? ui.waOpenAgain : ui.waOpen}
-              </a>
+              {canOpen ? (
+                <a
+                  href={contactWhatsappHref(row.phone ?? "", message)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    setOpened((current) => new Set(current).add(row.id))
+                  }
+                  className={cn(
+                    "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[0.74rem] font-medium transition-colors",
+                    done
+                      ? "text-petrol/70 hover:bg-petrol/6"
+                      : "bg-brand-600 text-on-brand hover:bg-brand-700",
+                  )}
+                >
+                  <WhatsAppIcon className="size-3.5" />
+                  {done ? ui.waOpenAgain : ui.waOpen}
+                </a>
+              ) : (
+                <span
+                  title={ui.waTextInvalid}
+                  className="shrink-0 text-[0.72rem] font-medium text-danger"
+                >
+                  {ui.waFixText}
+                </span>
+              )}
             </li>
           );
         })}
-      </ol>
+        </ol>
+      )}
+      {visible.length === 0 && (
+        <p className="mt-3 rounded-md border border-rule bg-surface-2 px-3 py-4 text-[0.78rem] text-petrol/80">
+          {onlyPending && openedCount === total && !search.trim()
+            ? ui.waQueueDone
+            : ui.historyNoMatch}
+        </p>
+      )}
     </SectionCard>
   );
 }
