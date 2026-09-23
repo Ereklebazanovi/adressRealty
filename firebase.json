@@ -1,0 +1,25 @@
+{
+  "//": [
+    "What the Firebase CLI needs in order to deploy the two files beside it.",
+    "",
+    "Written because they were not deployable. `firestore.rules` and",
+    "firestore.indexes.json existed and were reviewed in pull requests, but",
+    "with no firebase.json the CLI had nothing to act on, so the only route",
+    "was console -> paste -> Publish, by hand, twice, every time. That is the",
+    "step that gets skipped, and a skipped ruleset fails as PERMISSION_DENIED",
+    "on a write nobody is watching.",
+    "",
+    "Nothing else is configured here on purpose. Hosting is Vercel, functions",
+    "do not exist, and storage is Cloudinary - listing them would invite",
+    "`firebase deploy` with no --only flag to go looking for them.",
+    "",
+    "    firebase deploy --only firestore:rules,firestore:indexes",
+    "",
+    "Sign in first with `firebase login`. The project is pinned in .firebaserc",
+    "so neither command needs --project."
+  ],
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

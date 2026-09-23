@@ -145,14 +145,26 @@ get made most often.
 
 ## Firestore
 
-- **`firestore.rules` in this repo is a copy. It is not what evaluates.**
-  Editing it changes nothing until it is published by hand: Firebase console
-  -> Firestore -> Rules -> paste -> Publish, or
-  `firebase deploy --only firestore:rules`.
+- **`firestore.rules` and `firestore.indexes.json` are copies. Neither is
+  what evaluates.** Editing them changes nothing until they are deployed:
+
+      firebase deploy --only firestore:rules,firestore:indexes
+
+  `firebase.json` and `.firebaserc` are committed, so that command needs no
+  flags - only `firebase login` once. By hand it is Firebase console ->
+  Firestore -> Rules (or Indexes) -> paste -> Publish, twice.
 - Consequence: a new lead placement, a new lead field, a new settings key or a
   new collection is **dead on arrival** - the write returns PERMISSION_DENIED,
   or for `offers` is silently not logged. If you add one, say so explicitly in
   your summary and tell the user it needs publishing. Do not assume it works.
+- The same for a query: one with a `where` and an `orderBy` on different
+  fields needs a composite index, and without it Firestore answers
+  `failed-precondition` rather than returning fewer rows. `/admin` turns that
+  answer into a button - Firestore's error carries a console link that creates
+  exactly the missing index, and `use-leads.ts` puts it on screen instead of
+  swallowing it. Declare the index in `firestore.indexes.json` as well, so it
+  is reviewable and so a fresh environment does not have to hit the error
+  first.
 - Closed sets mirrored in two places that must always change together:
   `LEAD_CHANNELS`, `LEAD_PLACEMENTS`, `LEAD_STATUSES` in `lib/leads.ts` and
   the same lists in `firestore.rules`; the settings keys in `lib/settings.ts`
