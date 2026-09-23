@@ -78,15 +78,31 @@ export function useLeads(): LeadsState {
       setIndexUrl(indexLinkFrom(error));
     };
 
-    const stopRequests = watchLeads(
-      "requests",
-      (rows) => {
-        setRequests(rows);
-        setError(null);
-      },
-      fail,
-    );
-    const stopActivity = watchLeads("activity", setActivity, fail);
+    /*
+     * A malformed query throws synchronously, inside `query(...)` and before
+     * `onSnapshot` ever subscribes — which is exactly what happened once
+     * already here: an inequality filter ordered by a different field is
+     * rejected by the SDK on construction, not by the server on a round
+     * trip. Uncaught, that exception never reaches `onError`, this effect
+     * has no error boundary above it, and the screen is left showing
+     * "loading" forever with nothing in the console pointing a broker at
+     * why. Caught here, the same mistake reads as an error on screen instead.
+     */
+    let stopRequests = () => {};
+    let stopActivity = () => {};
+    try {
+      stopRequests = watchLeads(
+        "requests",
+        (rows) => {
+          setRequests(rows);
+          setError(null);
+        },
+        fail,
+      );
+      stopActivity = watchLeads("activity", setActivity, fail);
+    } catch (thrown) {
+      fail(thrown instanceof Error ? thrown : new Error(String(thrown)));
+    }
 
     return () => {
       stopRequests();

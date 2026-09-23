@@ -16,7 +16,24 @@ import {
 } from "firebase/firestore";
 import { COLLECTIONS } from "./collections";
 import { getDb } from "./app";
-import { isLeadStatus, type LeadProject, type LeadStatus, type LeadUnit } from "../leads";
+import {
+  isLeadStatus,
+  LEAD_CHANNELS,
+  type LeadProject,
+  type LeadStatus,
+  type LeadUnit,
+} from "../leads";
+
+/**
+ * Every channel except `form`, for the activity half of the split.
+ *
+ * Derived rather than a second hardcoded list, so a channel added later to
+ * `LEAD_CHANNELS` lands here on its own — see the note on `watchLeads` for
+ * why that safety matters.
+ */
+const ACTIVITY_CHANNELS = LEAD_CHANNELS.filter(
+  (channel) => channel !== "form",
+);
 
 /**
  * The leads pipeline, as the admin panel sees it.
@@ -174,13 +191,28 @@ export function watchLeads(
   onRows: (rows: LeadRow[]) => void,
   onError: (error: Error) => void,
 ) {
+  /*
+   * `in` on the activity side, not `!=`.
+   *
+   * The first attempt used `!=`, reasoning that a channel added later to
+   * `LEAD_CHANNELS` should land in activity without a code change. That is
+   * still true of `in` over `ACTIVITY_CHANNELS` — it is derived from the same
+   * list — but `!=` has a constraint this query was quietly failing: with an
+   * inequality filter, Firestore requires the *first* `orderBy` to be on the
+   * same field the inequality is on. This orders by `createdAt`, not
+   * `channel`, so the query never returned a result or an error — it just
+   * never resolved, and the activity tab sat on "loading" forever.
+   *
+   * `in` carries no such restriction; it is equality on a small set, and the
+   * composite index already declared for `==` covers it too.
+   */
   const q = query(
     leadsRef(),
-    // `!=` rather than an `in` over the other three: a channel added to
-    // `LEAD_CHANNELS` later lands in activity on its own, which is the safe
-    // side to be wrong on — a new click-through appearing among the
-    // statistics is a cosmetic surprise, one going missing is not.
-    where("channel", side === "requests" ? "==" : "!=", "form"),
+    where(
+      "channel",
+      side === "requests" ? "==" : "in",
+      side === "requests" ? "form" : ACTIVITY_CHANNELS,
+    ),
     orderBy("createdAt", "desc"),
     limit(PAGE),
   );
