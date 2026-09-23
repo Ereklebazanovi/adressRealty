@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   ClipboardPaste,
   Pencil,
+  Search,
   Trash2,
   UserPlus,
   UserX,
@@ -31,10 +32,10 @@ import {
   type ContactRecord,
   type ContactSource,
 } from "@/lib/contacts";
-import { formatE164 } from "@/lib/phone";
+import { formatE164, splitE164 } from "@/lib/phone";
 import { localeMeta, locales, type Locale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { Field } from "./field";
+import { Field, FIELD_INPUT, FIELD_SHELL } from "./field";
 import { SelectField, type Choice } from "./controls";
 import { PhoneField } from "./phone-field";
 import {
@@ -110,6 +111,7 @@ export function ContactsTable() {
   /** Which channel a contact can actually be reached on. See `reachChoices`. */
   const [reachFilter, setReachFilter] = useState(ANY);
   const [showUnsubscribed, setShowUnsubscribed] = useState(false);
+  const [search, setSearch] = useState("");
 
   useEffect(
     () =>
@@ -136,6 +138,10 @@ export function ContactsTable() {
   );
 
   const visible = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    const digits = /^[\d\s+().-]+$/.test(needle)
+      ? needle.replace(/\D/g, "")
+      : "";
     return (rows ?? []).filter((row) => {
       if (!showUnsubscribed && row.unsubscribedAt) return false;
       if (localeFilter !== ANY) {
@@ -146,9 +152,23 @@ export function ContactsTable() {
       if (sourceFilter !== ANY && row.source !== sourceFilter) return false;
       if (reachFilter === "email" && !row.email) return false;
       if (reachFilter === "phone" && !row.phone) return false;
+      if (
+        needle &&
+        !row.name?.toLowerCase().includes(needle) &&
+        !row.email?.toLowerCase().includes(needle) &&
+        !row.note?.toLowerCase().includes(needle) &&
+        !(digits && row.phone?.includes(digits))
+      ) return false;
       return true;
     });
-  }, [rows, localeFilter, sourceFilter, reachFilter, showUnsubscribed]);
+  }, [rows, localeFilter, sourceFilter, reachFilter, showUnsubscribed, search]);
+
+  const activeFilters = [
+    localeFilter !== ANY,
+    sourceFilter !== ANY,
+    reachFilter !== ANY,
+    showUnsubscribed,
+  ].filter(Boolean).length;
 
   if (error) return <Callout tone="danger">{error}</Callout>;
   if (!rows) return <EmptyState text={ui.loading} />;
@@ -172,7 +192,9 @@ export function ContactsTable() {
         </Button>
 
         <span className="ml-auto text-[0.78rem] text-petrol/70 tabular-nums">
-          {visible.length} / {rows.length}
+          {ui.contactVisibleCount
+            .replace("{visible}", String(visible.length))
+            .replace("{total}", String(rows.length))}
         </span>
       </div>
 
@@ -202,42 +224,59 @@ export function ContactsTable() {
         />
       )}
 
-      <div className="flex flex-wrap items-end gap-3">
-        <SelectField
-          label={ui.filterLocale}
-          value={localeFilter}
-          choices={[
-            { value: ANY, label: ui.filterAll },
-            ...localeChoices,
-            { value: "none", label: ui.groupNoLocale },
-          ]}
-          onChange={setLocaleFilter}
-          className="w-44"
+      <label className={cn(FIELD_SHELL, "max-w-xl border-rule")}>
+        <Search className="size-4 shrink-0 text-petrol/70" />
+        <span className="sr-only">{ui.contactSearch}</span>
+        <input
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder={ui.contactSearch}
+          className={FIELD_INPUT}
         />
-        <SelectField
-          label={ui.filterSource}
-          value={sourceFilter}
-          choices={[{ value: ANY, label: ui.filterAll }, ...sourceChoices]}
-          onChange={setSourceFilter}
-          className="w-44"
-        />
-        <SelectField
-          label={ui.filterReach}
-          value={reachFilter}
-          choices={reachChoices}
-          onChange={setReachFilter}
-          className="w-44"
-        />
-        <label className="flex h-9 items-center gap-2 text-[0.78rem] text-petrol/70">
-          <input
-            type="checkbox"
-            checked={showUnsubscribed}
-            onChange={(event) => setShowUnsubscribed(event.target.checked)}
-            className="size-3.5 accent-brand-600"
+      </label>
+
+      <details className="rounded-lg border border-rule bg-surface px-3 py-2.5">
+        <summary className="cursor-pointer text-[0.8rem] font-medium text-petrol">
+          {ui.contactFilters}
+          {activeFilters > 0 && ` (${activeFilters})`}
+        </summary>
+        <div className="mt-3 flex flex-wrap items-end gap-3 border-t border-rule pt-3">
+          <SelectField
+            label={ui.filterLocale}
+            value={localeFilter}
+            choices={[
+              { value: ANY, label: ui.filterAll },
+              ...localeChoices,
+              { value: "none", label: ui.groupNoLocale },
+            ]}
+            onChange={setLocaleFilter}
+            className="w-44"
           />
-          {ui.filterShowUnsub}
-        </label>
-      </div>
+          <SelectField
+            label={ui.filterSource}
+            value={sourceFilter}
+            choices={[{ value: ANY, label: ui.filterAll }, ...sourceChoices]}
+            onChange={setSourceFilter}
+            className="w-44"
+          />
+          <SelectField
+            label={ui.filterReach}
+            value={reachFilter}
+            choices={reachChoices}
+            onChange={setReachFilter}
+            className="w-44"
+          />
+          <label className="flex h-9 items-center gap-2 text-[0.78rem] text-petrol/70">
+            <input
+              type="checkbox"
+              checked={showUnsubscribed}
+              onChange={(event) => setShowUnsubscribed(event.target.checked)}
+              className="size-3.5 accent-brand-600"
+            />
+            {ui.filterShowUnsub}
+          </label>
+        </div>
+      </details>
 
       {visible.length === 0 ? (
         <EmptyState
@@ -249,26 +288,27 @@ export function ContactsTable() {
             <thead>
               <tr>
                 <Th>{ui.colContact}</Th>
-                <Th>{ui.colContactName}</Th>
                 <Th>{ui.colLanguage}</Th>
                 <Th>{ui.colSource}</Th>
                 <Th>{ui.colLastSent}</Th>
-                <Th> </Th>
+                <Th>{ui.colActions}</Th>
               </tr>
             </thead>
             <tbody>
               {visible.map((row) => (
                 <tr key={row.id} className={cn(ROW, row.unsubscribedAt && "opacity-55")}>
                   <Td>
-                    {/* Whichever identities this contact has, in the order
-                        they are used: the address is what a group send needs,
-                        the number is what a broker opens by hand. */}
+                    <span className="block font-medium text-petrol">
+                      {row.name ?? ui.contactNameMissing}
+                    </span>
+                    {/* Show the person first, then the ways to reach them. A
+                        first column made of a bare address hid the identity. */}
                     {row.email && (
-                      <span className="block font-medium break-all text-petrol">
+                      <span className="mt-0.5 block text-[0.78rem] break-all text-petrol/80">
                         {row.email}
                       </span>
                     )}
-                    {row.phone && (
+                    {row.phone && !row.unsubscribedAt && (
                       <a
                         href={contactWhatsappHref(row.phone)}
                         target="_blank"
@@ -280,39 +320,48 @@ export function ContactsTable() {
                         {formatE164(row.phone)}
                       </a>
                     )}
+                    {row.phone && row.unsubscribedAt && (
+                      <span className="mt-0.5 block text-[0.78rem] text-petrol/70">
+                        {formatE164(row.phone)}
+                      </span>
+                    )}
+                    {row.phone && !splitE164(row.phone).matched && (
+                      <span className="mt-0.5 block text-[0.72rem] text-amber-700">
+                        {ui.contactPhoneCheck}
+                      </span>
+                    )}
                     {row.unsubscribedAt && (
-                      <Badge tone="danger" className="ml-2">
+                      <Badge tone="danger" className="mt-1">
                         {ui.contactUnsubbed}
                       </Badge>
                     )}
                     {row.note && (
-                      <span className="mt-0.5 block text-[0.72rem] text-petrol/70">
+                      <span className="mt-1 block max-w-xs truncate text-[0.72rem] text-petrol/70" title={row.note}>
                         {row.note}
                       </span>
                     )}
                   </Td>
-                  <Td>{row.name ?? ui.never}</Td>
                   <Td>
                     {row.locale ? (
                       localeMeta[row.locale].label
                     ) : (
-                      <span
-                        title={ui.contactLocaleNone}
-                        className="inline-flex items-center gap-1 text-amber-700"
-                      >
+                      <span className="inline-flex items-center gap-1 text-[0.75rem] text-amber-700">
                         <AlertTriangle className="size-3.5" />
+                        {ui.contactNoLanguage}
                       </span>
                     )}
                   </Td>
                   <Td>{contactSourceLabel(row.source)}</Td>
-                  <Td>{row.lastSentAt ? formatWhen(new Date(row.lastSentAt)) : ui.never}</Td>
+                  <Td>{row.lastSentAt ? formatWhen(new Date(row.lastSentAt)) : ui.contactNoBatchEmail}</Td>
                   <Td>
                     <div className="flex items-center justify-end gap-1">
-                      <IconButton
-                        label={ui.contactEdit}
+                      <Button
+                        size="sm"
                         icon={<Pencil className="size-3.5" />}
                         onClick={() => setEditing(row)}
-                      />
+                      >
+                        {ui.contactEdit}
+                      </Button>
                       {!row.unsubscribedAt && (
                         <IconButton
                           label={ui.contactUnsub}
@@ -350,18 +399,17 @@ export function ContactsTable() {
 /**
  * One contact's fields, for a create and for an edit alike.
  *
- * The same form both ways, with one exception that is a rule rather than a
- * convenience: on an edit an identity that is already set is read-only. An
- * unsubscribe token signs the *document id*, not the address, so silently
- * changing the address would re-point a live link in somebody's inbox at a
- * different person. A corrected address is a new contact with its own consent
- * behind it.
+ * The same form both ways. An existing email stays read-only: an unsubscribe
+ * token signs the *document id*, not the address, so changing the address
+ * would re-point a live link in somebody's inbox at a different person.
+ * Brokers can correct a mistyped phone number; the resulting WhatsApp link
+ * then points to the corrected number.
  *
  * An identity that is *empty* stays editable, and that is not an exception to
  * the rule but the other half of it. A contact entered from a WhatsApp thread
  * has only a number; the day that person gives an address, a locked field
  * would force a second document for the same human. The security rules draw
- * the same line - `null` may be filled, a value may not be changed.
+ * the same line for email, while allowing a validated phone correction.
  */
 function ContactEditor({
   existing,
@@ -378,14 +426,13 @@ function ContactEditor({
   const editing = contact !== undefined;
   /** Set on the stored document, so it cannot be re-pointed. */
   const emailLocked = Boolean(contact?.email);
-  const phoneLocked = Boolean(contact?.phone);
 
   const [email, setEmail] = useState(contact?.email ?? "");
   const [phone, setPhone] = useState(contact?.phone ?? "");
   const [name, setName] = useState(contact?.name ?? "");
   const [locale, setLocale] = useState<string>(contact?.locale ?? "");
   const [source, setSource] = useState<ContactSource>(
-    contact?.source ?? "instagram",
+    contact?.source ?? "manual",
   );
   const [note, setNote] = useState(contact?.note ?? "");
   const [busy, setBusy] = useState(false);
@@ -410,22 +457,23 @@ function ContactEditor({
     email: emailOk && cleanEmail ? cleanEmail : null,
     phone: phoneOk && cleanPhone ? cleanPhone : null,
   };
+  const phoneChanged = cleanPhone !== (contact?.phone ?? "");
 
   /*
-   * Only the identities this save would actually write are checked. On an
-   * edit, a locked field already belongs to this contact and would otherwise
-   * match itself.
+   * Only the identities this save would actually write are checked. An
+   * unchanged phone already belongs to this contact and would match itself.
    */
   const duplicates = contactKeys({
     email: emailLocked ? null : identity.email,
-    phone: phoneLocked ? null : identity.phone,
+    phone: phoneChanged ? identity.phone : null,
   }).filter((key) => existing.has(key));
 
   const emailDuplicate = duplicates.some((key) => key.startsWith("e:"));
   const phoneDuplicate = duplicates.some((key) => key.startsWith("p:"));
 
   const valid =
-    emailOk && phoneOk && hasIdentity(identity) && duplicates.length === 0;
+    emailOk && phoneOk && hasIdentity(identity) &&
+    (!contact?.phone || Boolean(identity.phone)) && duplicates.length === 0;
 
   async function save() {
     if (!valid) return;
@@ -443,10 +491,10 @@ function ContactEditor({
       if (editing) {
         await updateContact(contact.id, {
           ...fields,
-          // Sent only where the stored value is null; the rules refuse the
-          // rest, and passing them would turn a save into a denial.
+          // Email can only fill a gap; phone can also correct a typo. Omit
+          // unchanged values so the patch expresses the broker's edit.
           ...(emailLocked ? {} : { email: identity.email }),
-          ...(phoneLocked ? {} : { phone: identity.phone }),
+          ...(phoneChanged ? { phone: identity.phone } : {}),
         });
       } else {
         await addContact({ ...identity, ...fields }, uid);
@@ -478,10 +526,10 @@ function ContactEditor({
         />
         <PhoneField
           label={ui.contactPhone}
-          hint={phoneLocked ? ui.contactPhoneLocked : ui.contactPhoneHint}
+          hint={ui.contactPhoneHint}
           value={phone}
           onChange={setPhone}
-          disabled={busy || phoneLocked}
+          disabled={busy}
           invalid={phoneDuplicate}
         />
         <Field
@@ -501,6 +549,7 @@ function ContactEditor({
         />
         <SelectField
           label={ui.contactSource}
+          hint={ui.contactSourceHint}
           value={source}
           choices={sourceChoices}
           onChange={(value) => setSource(value as ContactSource)}
@@ -519,6 +568,9 @@ function ContactEditor({
       {emailDuplicate && <Callout tone="danger">{ui.contactExists}</Callout>}
       {phoneDuplicate && (
         <Callout tone="danger">{ui.contactPhoneExists}</Callout>
+      )}
+      {contact?.phone && !identity.phone && (
+        <Callout tone="danger">{ui.contactPhoneRequiredOnEdit}</Callout>
       )}
       {cleanPhone.length > 0 && !phoneOk && (
         <Callout tone="danger">{ui.contactBadPhone}</Callout>
@@ -614,6 +666,7 @@ function PasteMany({
       <div className="mt-3 max-w-xs">
         <SelectField
           label={ui.pasteSource}
+          hint={ui.contactSourceHint}
           value={source}
           choices={sourceChoices}
           onChange={(value) => setSource(value as ContactSource)}

@@ -107,6 +107,8 @@ export function PromoteToContact({ row }: { row: LeadRow }) {
           // The one field that arrives for free and cannot be recovered later.
           locale: isLocale(row.locale) ? row.locale : null,
           source: "site_form",
+          leadId: row.id,
+          consent: row.consent,
           // What they asked about, so the broker opening the contact book in a
           // month still knows why this address is in it.
           note: row.project?.name ?? null,

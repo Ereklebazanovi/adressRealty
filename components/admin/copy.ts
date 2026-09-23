@@ -262,7 +262,12 @@ export const ui = {
 
   contacts: "კონტაქტები",
   contactsLead:
-    "ადამიანები, რომლებსაც შეთავაზების გაგზავნა შეიძლება. მისამართი მხოლოდ მაშინ ჩაწერეთ, როცა ადამიანმა თავად მოგწერათ ან თანხმობა მოგცათ.",
+    "შენახული ადამიანები, რომლებთანაც უკვე გაქვთ ურთიერთობა. კონტაქტის შენახვა შეტყობინებას არ აგზავნის.",
+  contactsFlowTitle: "როგორ მუშაობს კონტაქტების წიგნი?",
+  contactsFlowLeads: "საიტიდან მიღებული მოთხოვნა ჯერ ლიდებში ჩანს. ფორმის ავტორი აქ მხოლოდ ბროკერის მოქმედებით ემატება.",
+  contactsFlowManual: "სხვა არხიდან მოსული ადამიანი დაამატეთ ხელით ან ჩასვით სიიდან. წყარო აღწერს ჩანაწერის წარმომავლობას, ენა კი შეტყობინების მომზადებას ეხმარება.",
+  contactsFlowOffers: "შეთავაზება ცალკე გვერდზე მზადდება და ადრესატიც იქ ირჩევა. WhatsApp ჩატს ხსნის; ელფოსტა სისტემიდან იგზავნება.",
+  contactsOpenOffers: "შეთავაზებაზე გადასვლა",
   contactsEmpty:
     "კონტაქტები ჯერ არ არის. ისინი საიტიდან თავისით არ ჩნდება - ან ლიდიდან ერთი დაჭერით დაამატეთ, ან ხელით.",
   /* The link out of every dead end that mentions the contact book. */
@@ -270,14 +275,14 @@ export const ui = {
   contactsEmptyFiltered: "ამ ფილტრით კონტაქტი არ მოიძებნა.",
 
   contactAdd: "დამატება",
-  contactAddOne: "ერთი კონტაქტი",
+  contactAddOne: "ახალი კონტაქტი",
   /*
    * "Paste from a list" named the gesture and not the job, so it explained
    * nothing to the person reading it - paste what, from where? This names
    * what the broker has in hand: a column of numbers copied out of a chat or
    * a spreadsheet, and the intent to add all of them at once.
    */
-  contactPasteMany: "ბევრი ერთად",
+  contactPasteMany: "სიიდან დამატება",
   contactPasteManyLead:
     "გაქვთ ნომრების ან მისამართების სვეტი მიმოწერიდან, Excel-იდან ან ჩანაწერებიდან? ჩასვით აქ და ყველა ერთად დაემატება.",
   contactEmail: "ელ. ფოსტა",
@@ -290,8 +295,8 @@ export const ui = {
   contactPhone: "ტელეფონი (WhatsApp)",
   contactPhoneHint:
     "ქვეყნის კოდით: 995557624243 ან +995 557 62 42 43. აქედან შენდება WhatsApp-ის ბმული.",
-  contactPhoneLocked:
-    "ნომერი არ იცვლება. სხვა ნომერი ახალი კონტაქტია.",
+  contactPhoneRequiredOnEdit:
+    "ამ კონტაქტის ნომრის გასასწორებლად შეიყვანეთ სრული ახალი ნომერი ქვეყნის კოდით.",
   contactBadPhone: "ნომერი არასწორია. ქვეყნის კოდი აკლია?",
   contactPhoneExists: "ეს ნომერი უკვე სიაშია.",
   contactWhatsapp: "WhatsApp-ზე მიწერა",
@@ -301,7 +306,8 @@ export const ui = {
   contactLocaleNone: "არ ვიცი",
   contactLocaleHint:
     "არასავალდებულო. თუ არ იცით, ცარიელი დატოვეთ - გაგზავნისას ერთხელ გკითხავთ.",
-  contactSource: "საიდან",
+  contactSource: "ჩანაწერის წყარო",
+  contactSourceHint: "არხი ან დამატების გზა. ეს თავისთავად გაგზავნის თანხმობას არ ნიშნავს.",
   contactNote: "შენიშვნა",
   contactNoteHint: "რით დაინტერესდა, ბიუჯეტი, რომელი მიმოწერიდან მოვიდა.",
   contactEdit: "რედაქტირება",
@@ -309,11 +315,11 @@ export const ui = {
     "მისამართი არ იცვლება: გამოწერის გაუქმების ბმული ამ ჩანაწერზეა მიბმული. სხვა მისამართი ახალი კონტაქტია.",
   contactSave: "კონტაქტის შენახვა",
   contactDelete: "წაშლა",
-  contactUnsub: "გამოწერის გაუქმება",
-  contactUnsubbed: "გამოწერილი",
+  contactUnsub: "ჯგუფური გაგზავნის შეწყვეტა",
+  contactUnsubbed: "ჯგუფური გაგზავნა შეწყვეტილია",
   contactDeleteConfirm: "წავშალოთ ეს კონტაქტი?",
   contactUnsubConfirm:
-    "მოვნიშნოთ როგორც გამოწერილი? ამის შემდეგ მას წერილი აღარ გაეგზავნება.",
+    "შევწყვიტოთ ამ კონტაქტთან ჯგუფური გაგზავნა? ის ელფოსტის და WhatsApp-ის შეთავაზების სიებიდან გამოირიცხება.",
   contactExists: "ეს მისამართი უკვე სიაშია.",
   contactBadEmail: "მისამართი არასწორია.",
   contactSaveFailed: "შენახვა ვერ მოხერხდა. სცადეთ ხელახლა.",
@@ -334,18 +340,25 @@ export const ui = {
 
   colEmail: "ელ. ფოსტა",
   /* One column now, because a contact may carry either identity or both. */
-  colContact: "კონტაქტი",
+  colContact: "ადამიანი და საკონტაქტო გზები",
   colContactName: "სახელი",
   colSource: "წყარო",
-  colLastSent: "ბოლო წერილი",
+  colLastSent: "ბოლო ჯგუფური ელფოსტა",
+  contactNoBatchEmail: "არ ფიქსირდება",
+  contactNoLanguage: "ენა უცნობია",
+  contactNameMissing: "სახელი არ არის მითითებული",
+  contactSearch: "მოძებნეთ სახელი, ნომერი, ელ. ფოსტა ან შენიშვნა",
+  contactVisibleCount: "ნაჩვენებია {visible} / სულ {total}",
+  contactFilters: "ფილტრები",
+  contactPhoneCheck: "ნომრის ქვეყნის კოდი გადაამოწმეთ",
   never: "-",
 
   filterLocale: "ენა",
-  filterSource: "წყარო",
-  filterShowUnsub: "გამოწერილების ჩვენება",
+  filterSource: "ჩანაწერის წყარო",
+  filterShowUnsub: "შეწყვეტილების ჩვენება",
   filterReach: "რითი მივწვდებით",
   filterReachEmail: "ელ. ფოსტა",
-  filterReachPhone: "WhatsApp",
+  filterReachPhone: "ტელეფონი",
 
   /* ---------------------------- group sending ---------------------------- */
 

@@ -59,6 +59,10 @@ rules_version = '2';
  *    field saves nothing and the WhatsApp half of the book stays empty while
  *    looking like it merely has no rows yet.
  *
+ *    Changed again here: a broker can correct a stored phone, and a promoted
+ *    lead retains `leadId` and its recorded `consent`. Those writes also need
+ *    the rules below to be published.
+ *
  * 8. `suppressions`, written by the Resend webhook when an address bounces
  *    or its owner reports spam. Unpublished, every bounce is dropped and the
  *    list slowly rots: a dead address keeps being written to on every send,
@@ -225,6 +229,7 @@ service cloud.firestore {
       allow create: if isAdmin()
                     && request.resource.data.keys().hasOnly([
                          'email', 'phone', 'name', 'locale', 'source', 'note',
+                         'leadId', 'consent',
                          'createdAt', 'createdBy', 'lastSentAt', 'unsubscribedAt'
                        ])
                     /*
@@ -250,6 +255,13 @@ service cloud.firestore {
                     // because this value is pasted into a wa.me URL.
                     && (request.resource.data.get('phone', null) == null
                         || request.resource.data.phone.matches('^[0-9]{8,15}$'))
+                    // A promoted lead keeps its original id and the form's
+                    // answer. Null means this contact has no recorded answer.
+                    && (request.resource.data.get('leadId', null) == null
+                        || (isShortString(request.resource.data.leadId, 200)
+                            && request.resource.data.leadId.size() > 0))
+                    && (request.resource.data.get('consent', null) == null
+                        || request.resource.data.consent is bool)
                     // Optional, and null is the normal state: a broker pasting
                     // twenty addresses out of a chat is not asked to decide a
                     // language twenty times. The send screen asks once.
@@ -265,13 +277,15 @@ service cloud.firestore {
       /*
        * A broker editing the descriptive fields, or stamping a send.
        *
-       * `email` and `phone` may be *filled in* but never *changed*, and the
-       * two guards below are what separate those. Changing an address would
+       * `email` may be filled in but never changed. Changing an address would
        * silently re-point that contact's unsubscribe token at a different
        * person — the token signs the document id, not the address — so a
        * corrected address is a new contact with its own consent behind it.
        *
-       * Adding one that was never there carries none of that risk and closes
+       * A broker may correct a phone number after validating its digits. The
+       * lead id and original consent stay immutable after creation.
+       *
+       * Adding an email that was never there closes
        * a real dead end: a contact entered from a WhatsApp thread has only a
        * number, and when that person later gives an address the alternative
        * is a second document for the same human.
@@ -287,7 +301,7 @@ service cloud.firestore {
                             && request.resource.data.email.size() > 0))
                     && (request.resource.data.get('phone', null)
                           == resource.data.get('phone', null)
-                        || (resource.data.get('phone', null) == null
+                        || (request.resource.data.get('phone', null) is string
                             && request.resource.data.phone.matches('^[0-9]{8,15}$')))
                     && (request.resource.data.locale == null
                         || request.resource.data.locale in ['az', 'tr', 'en', 'ka', 'ru']);

@@ -79,6 +79,8 @@ function rowFrom(
         : null,
     source: isContactSource(data.source) ? data.source : "manual",
     note: typeof data.note === "string" && data.note ? data.note : null,
+    leadId: typeof data.leadId === "string" && data.leadId ? data.leadId : null,
+    consent: typeof data.consent === "boolean" ? data.consent : null,
     createdAt: iso(data.createdAt) ?? "",
     createdBy: typeof data.createdBy === "string" ? data.createdBy : "",
     lastSentAt: iso(data.lastSentAt),
@@ -127,6 +129,10 @@ function fieldsOf(contact: ContactInput) {
     locale: contact.locale,
     source: contact.source,
     note: contact.note,
+    // Only a promoted lead has these fields. Omitting them for manual/imported
+    // entries keeps those writes compatible with rules predating provenance.
+    ...(contact.leadId ? { leadId: contact.leadId } : {}),
+    ...(typeof contact.consent === "boolean" ? { consent: contact.consent } : {}),
   };
 }
 
@@ -207,12 +213,12 @@ export async function addContacts(
 }
 
 /**
- * Edit the descriptive fields, and fill in a missing identity.
+ * Edit the descriptive fields, correct a phone number, or fill a gap.
  *
- * Changing an address or a number is still refused, by the rules as well as
- * here: an unsubscribe token signs the document id, so re-pointing the
- * address under it would aim a live link in somebody's inbox at a different
- * person. "This is a different contact" is what the add button is for.
+ * Changing an address is still refused: an unsubscribe token signs the
+ * document id, so re-pointing the address would aim a live link in somebody's
+ * inbox at a different person. A broker can correct a mistyped phone number;
+ * that changes the WhatsApp link for this contact without changing its email.
  *
  * Adding one where there was none is a different act and is allowed, because
  * the alternative is worse. A contact entered from a WhatsApp thread has only
@@ -228,6 +234,7 @@ export async function updateContact(
   fields: Pick<ContactInput, "name" | "locale" | "source" | "note"> & {
     /** Only accepted by the rules when the stored value is null. */
     email?: string | null;
+    /** A corrected number must be nonempty and valid. */
     phone?: string | null;
   },
 ) {

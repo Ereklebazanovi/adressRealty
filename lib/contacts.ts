@@ -19,10 +19,10 @@ import { isLocale, type Locale } from "./i18n";
 /**
  * Where the address came from.
  *
- * Kept because it is the only honest record of consent this system will ever
- * have. A year from now, "did this person actually ask us to write to them?"
- * is answered by this field and the note beside it, or it is not answered at
- * all.
+ * Kept so the office can trace where an address or number came from. A source
+ * alone does not prove permission to send offers; a promoted form lead keeps
+ * its recorded consent separately, while manual entries may need the note to
+ * explain why the person expects a reply.
  */
 export const CONTACT_SOURCES = [
   "instagram",
@@ -77,6 +77,10 @@ export type ContactInput = {
   source: ContactSource;
   /** Free text: what they asked about, budget, which chat they came from. */
   note: string | null;
+  /** Set only when a broker promotes a lead; manual contacts have no lead. */
+  leadId?: string | null;
+  /** The form's recorded answer, never inferred from an email address. */
+  consent?: boolean | null;
 };
 
 export type ContactRecord = ContactInput & {
@@ -88,6 +92,8 @@ export type ContactRecord = ContactInput & {
   lastSentAt: string | null;
   /** Set once, never cleared by the panel. A person who leaves stays left. */
   unsubscribedAt: string | null;
+  leadId: string | null;
+  consent: boolean | null;
 };
 
 export const CONTACT_LIMITS = {

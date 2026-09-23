@@ -56,6 +56,11 @@ const stamp = (fields: Fields, key: string): string | null => {
   return typeof value === "string" && value ? value : null;
 };
 
+const flag = (fields: Fields, key: string): boolean | null => {
+  const value = fields[key]?.booleanValue;
+  return typeof value === "boolean" ? value : null;
+};
+
 /**
  * Read the selected contacts, as the broker.
  *
@@ -115,6 +120,8 @@ export async function readContactsByIds(
       locale: locale && isLocale(locale) ? locale : null,
       source: isContactSource(source) ? source : "manual",
       note: str(fields, "note"),
+      leadId: str(fields, "leadId"),
+      consent: flag(fields, "consent"),
       createdAt: stamp(fields, "createdAt") ?? "",
       createdBy: str(fields, "createdBy") ?? "",
       lastSentAt: stamp(fields, "lastSentAt"),
