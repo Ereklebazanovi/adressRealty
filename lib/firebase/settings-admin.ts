@@ -28,6 +28,21 @@ export type SettingsRecord = {
   /** Null until somebody saves, and on a document written before this field. */
   updatedAt: Date | null;
   updatedBy: string | null;
+  /**
+   * Which keys the stored document actually holds.
+   *
+   * `parseSettings` fills every gap from `DEFAULT_SETTINGS`, which is what
+   * keeps the form complete and the site working — and also what made the two
+   * sources indistinguishable on screen. A broker looking at a WhatsApp
+   * number had no way to tell whether they were reading what the site is
+   * serving or what the repo would serve if the document vanished, and the
+   * two are the same shape and often different numbers.
+   *
+   * So the raw key list travels alongside the parsed values, and the form
+   * marks any field not in it. Keys only, never the raw values: what is
+   * displayed is still the parsed, validated form.
+   */
+  storedKeys: ReadonlySet<string>;
 };
 
 function settingsRef() {
@@ -53,6 +68,17 @@ export async function readSettingsOnce(): Promise<SettingsRecord> {
     updatedAt:
       data.updatedAt instanceof Timestamp ? data.updatedAt.toDate() : null,
     updatedBy: typeof data.updatedBy === "string" ? data.updatedBy : null,
+    /*
+     * A key that exists but holds rubbish counts as absent, because that is
+     * what it is once `parseSettings` has been over it: a phone number the
+     * validator rejected is served from the repo exactly like one that was
+     * never saved, and the form has to say so either way.
+     */
+    storedKeys: new Set(
+      Object.entries(data)
+        .filter(([, value]) => value !== null && value !== undefined && value !== "")
+        .map(([key]) => key),
+    ),
   };
 }
 

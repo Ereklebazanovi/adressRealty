@@ -150,6 +150,18 @@ export const ui = {
   settingsWhatsappTest: "შესამოწმებლად დააჭირეთ - ნახავთ, ვის ჩატი იხსნება:",
   settingsEmail: "ელ. ფოსტა",
 
+  /*
+   * The answer to the question this screen was asked most.
+   *
+   * Every field renders identically whether its value is the one the site is
+   * serving or the one the repo holds as a fallback, because `parseSettings`
+   * fills the gaps - so "which number is actually live?" had no answer on
+   * screen. Now the exception is labelled.
+   */
+  settingsFromCode: "კოდიდან",
+  settingsFromCodeHint:
+    "ეს მნიშვნელობა ბაზაში შენახული არ არის - საიტი repo-ს ნაგულისხმევს იყენებს. შეინახეთ, რომ ცოცხალი გახდეს.",
+
   settingsPreview: "როგორც ვიზიტორი დაინახავს",
   settingsPropagation:
     "საიტზე ერთ საათში აისახება - ან მაშინვე, ხელახალი deploy-ის შემდეგ.",

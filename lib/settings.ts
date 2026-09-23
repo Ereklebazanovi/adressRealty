@@ -52,10 +52,14 @@ export const DEFAULT_SETTINGS: SiteSettings = {
    * The office line, and it stays that way.
    *
    * A tester's number was once put here instead, which looked harmless
-   * because `settings/site` overrides it. It is not: this value is what the
-   * whole site falls back to when Firestore cannot be read, and it is what
-   * `/admin/reset` writes *into* Firestore. Test a WhatsApp destination from
-   * the settings panel, where one button puts it back.
+   * because `settings/site` overrides it. It is not. This value is what the
+   * whole site falls back to whenever the stored document cannot supply one -
+   * a failed read, an unconfigured deployment, a field never saved, and
+   * `/admin/reset`, which deletes the document outright and so hands every
+   * field back to this file at once.
+   *
+   * Test a WhatsApp destination from the settings panel, where one button
+   * puts it back and where the field says which of the two it is showing.
    */
   whatsappE164: "995501000466",
   email: "info@adressrealty.com",

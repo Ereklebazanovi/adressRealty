@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   Check,
   Clock,
+  FileCode2,
   Mail,
   MessageCircle,
   Phone,
@@ -65,12 +66,48 @@ function toDraft(settings: SiteSettings): Draft {
 /** The price the preview quotes — the cheapest studio in the portfolio. */
 const SAMPLE_USD = 89_000;
 
+/**
+ * Where one field's value came from, said out loud.
+ *
+ * The whole screen reads identically whether a value is the one the site is
+ * serving or the one the repo would serve if the stored document vanished,
+ * because `parseSettings` fills the gaps and nothing marked the difference.
+ * That is the single question this screen was asked most - "which number is
+ * actually live?" - and it had no answer on it.
+ *
+ * Only the fallback is labelled. A badge on all seven would be noise, and the
+ * ordinary state is that everything is stored; the exception is what needs
+ * naming.
+ */
+function Source({ live }: { live: boolean }) {
+  if (live) return null;
+  return (
+    <span
+      title={ui.settingsFromCodeHint}
+      className="inline-flex items-center gap-1 rounded border border-amber-700/30 bg-amber-700/10 px-1.5 py-0.5 text-[0.66rem] font-medium text-amber-800 dark:border-[#e5b64a]/35 dark:bg-[#e5b64a]/12 dark:text-[#eec872]"
+    >
+      <FileCode2 className="size-3" />
+      {ui.settingsFromCode}
+    </span>
+  );
+}
+
 export function SettingsForm() {
   const { user } = useAuth();
 
   const [saved, setSaved] = useState<SiteSettings | null>(null);
   const [draft, setDraft] = useState<Draft>(toDraft(DEFAULT_SETTINGS));
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  /**
+   * Which fields the live document actually holds.
+   *
+   * Everything else on this form is a value from the repo, shown because
+   * `parseSettings` fills gaps - correct behaviour, and invisible until now.
+   * A broker could not tell the number the site is serving from the number it
+   * would serve if the document vanished, which is the confusion this screen
+   * produced most.
+   */
+  const [storedKeys, setStoredKeys] = useState<ReadonlySet<string>>(new Set());
 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -86,6 +123,7 @@ export function SettingsForm() {
         setSaved(record.settings);
         setDraft(toDraft(record.settings));
         setUpdatedAt(record.updatedAt);
+        setStoredKeys(record.storedKeys);
         setLoading(false);
       })
       .catch(() => {
@@ -131,6 +169,10 @@ export function SettingsForm() {
       setSaved(parsed);
       setDraft(toDraft(parsed));
       setUpdatedAt(new Date());
+      // A save writes every key, so nothing on this form is a fallback any
+      // more. Marking them live here rather than re-reading keeps the badges
+      // honest without a second round trip.
+      setStoredKeys(new Set(Object.keys(parsed)));
       setJustSaved(true);
       // Same reasoning as the project editor: the site is prerendered, so a
       // save is not yet a change a visitor can see.
@@ -153,6 +195,7 @@ export function SettingsForm() {
         <Field
           label={ui.settingsRateLabel}
           hint={ui.settingsRateHint}
+          aside={<Source live={storedKeys.has("usdToGel")} />}
           value={draft.usdToGel}
           onChange={(value) => set("usdToGel", value)}
           inputMode="decimal"
@@ -191,6 +234,7 @@ export function SettingsForm() {
           <Field
             label={ui.settingsPhoneE164}
             hint={ui.settingsPhoneE164Hint}
+            aside={<Source live={storedKeys.has("phoneE164")} />}
             icon={<Phone className="size-3.5" />}
             value={draft.phoneE164}
             onChange={(value) => set("phoneE164", value)}
@@ -202,6 +246,7 @@ export function SettingsForm() {
           <Field
             label={ui.settingsPhoneDisplay}
             hint={ui.settingsPhoneDisplayHint}
+            aside={<Source live={storedKeys.has("phoneDisplay")} />}
             value={draft.phoneDisplay}
             onChange={(value) => set("phoneDisplay", value)}
             placeholder="501 000 466"
@@ -211,6 +256,7 @@ export function SettingsForm() {
           <Field
             label={ui.settingsPhoneIntl}
             hint={ui.settingsPhoneIntlHint}
+            aside={<Source live={storedKeys.has("phoneIntl")} />}
             value={draft.phoneIntl}
             onChange={(value) => set("phoneIntl", value)}
             placeholder="+995 501 00 04 66"
@@ -220,6 +266,7 @@ export function SettingsForm() {
           <Field
             label={ui.settingsPhoneAlt}
             hint={ui.settingsPhoneAltHint}
+            aside={<Source live={storedKeys.has("phoneAltIntl")} />}
             icon={<Phone className="size-3.5" />}
             value={draft.phoneAltIntl}
             onChange={(value) => set("phoneAltIntl", value)}
@@ -230,6 +277,7 @@ export function SettingsForm() {
           <Field
             label={ui.settingsWhatsapp}
             hint={ui.settingsWhatsappHint}
+            aside={<Source live={storedKeys.has("whatsappE164")} />}
             icon={<MessageCircle className="size-3.5" />}
             value={draft.whatsappE164}
             onChange={(value) => set("whatsappE164", value)}
@@ -240,6 +288,7 @@ export function SettingsForm() {
           />
           <Field
             label={ui.settingsEmail}
+            aside={<Source live={storedKeys.has("email")} />}
             icon={<Mail className="size-3.5" />}
             type="email"
             value={draft.email}

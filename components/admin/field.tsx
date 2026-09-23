@@ -76,6 +76,7 @@ export function FieldHint({ children }: { children: ReactNode }) {
 export function Field({
   label,
   hint,
+  aside,
   icon,
   type = "text",
   value,
@@ -92,6 +93,8 @@ export function Field({
   label: string;
   /** A line under the field, for what a value is actually for. */
   hint?: string;
+  /** Right-aligned note on the label line, e.g. where the value came from. */
+  aside?: ReactNode;
   icon?: ReactNode;
   type?: string;
   value: string;
@@ -111,7 +114,9 @@ export function Field({
     // A wrapping `<label>`, so the caption is tied to the input without an id
     // having to be threaded through every call site.
     <label className={cn("block", className)}>
-      <FieldLabel required={required}>{label}</FieldLabel>
+      <FieldLabel required={required} aside={aside}>
+        {label}
+      </FieldLabel>
       <span
         className={cn(
           "mt-1",
