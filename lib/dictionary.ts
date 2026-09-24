@@ -213,6 +213,28 @@ export const dict = {
       "პორტფელის დათვალიერება",
       "Посмотреть портфель",
     ),
+    /**
+     * The hero's two-faced search card, `components/site/hero-engine.tsx`.
+     *
+     * Only two strings are new. The tabs say what the menu says
+     * (`nav.projects`, `nav.tour`) and the tour face is the tour section's
+     * own title and step names, so the engine can never describe the tour
+     * in words the page it links to does not use.
+     */
+    engineLabel: t(
+      "Nə axtarırsınız?",
+      "Ne arıyorsunuz?",
+      "What are you looking for?",
+      "რას ეძებთ?",
+      "Что вы ищете?",
+    ),
+    tourCta: t(
+      "VIP turu sifariş edin",
+      "VIP turu ayırtın",
+      "Book a VIP tour",
+      "დაჯავშნეთ VIP ტური",
+      "Забронируйте VIP тур",
+    ),
   },
 
   search: {

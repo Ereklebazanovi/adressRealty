@@ -9,7 +9,7 @@ import {
 } from "motion/react";
 import { ArrowDown } from "lucide-react";
 import { WordReveal } from "@/components/ui/word-reveal";
-import { SearchBar } from "./search-bar";
+import { HeroEngine } from "./hero-engine";
 import { useLocale } from "./locale-context";
 import { dict } from "@/lib/dictionary";
 import type { Locale } from "@/lib/i18n";
@@ -117,9 +117,16 @@ export function Hero() {
        * headline they left no air between any two elements, which is what
        * made the whole plate feel crowded rather than cinematic.
        */}
+      {/*
+       * `pt-32` on phones, `pt-40` above. On a desktop the content is
+       * shorter than the plate and this padding never shows; on a phone the
+       * Georgian headline and subtitle overflow it, so every pixel here is a
+       * pixel of the search card pushed below the first screen. 32px of
+       * sky is a cheaper loss than the card's top row.
+       */}
       <motion.div
         style={reduce ? undefined : { opacity: fade }}
-        className="mx-auto w-full max-w-7xl px-5 pt-40 pb-20 sm:px-6 sm:pb-24 lg:pb-28"
+        className="mx-auto w-full max-w-7xl px-5 pt-32 pb-20 sm:px-6 sm:pt-40 sm:pb-24 lg:pb-28"
       >
         <motion.div
           initial={{ opacity: 0 }}
@@ -177,7 +184,7 @@ export function Hero() {
           transition={{ duration: 0.9, delay: 0.95, ease: [0.22, 1, 0.36, 1] }}
           className="mt-12 lg:mt-16"
         >
-          <SearchBar onDark submit="navigate" />
+          <HeroEngine />
         </motion.div>
 
         <a
