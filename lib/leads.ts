@@ -60,6 +60,19 @@ export const LEAD_PLACEMENTS = [
    * it is, a tour booking is rejected with PERMISSION_DENIED.
    */
   "tour_booking",
+  /**
+   * A personal selection page, `/[locale]/s/{id}`.
+   *
+   * Every button on that page posts this, and the message says which one it
+   * was - "this apartment interests me", "something similar", a question.
+   * The lead's `path` carries the selection's id, so the broker can tell
+   * whose selection it came from without a field of its own. Of all the
+   * placements this one is the warmest: the visitor is a named client who
+   * was sent the page and is answering it.
+   *
+   * Listed in `firestore.rules` too, and dead until that is published.
+   */
+  "selection",
 ] as const;
 export type LeadPlacement = (typeof LEAD_PLACEMENTS)[number];
 

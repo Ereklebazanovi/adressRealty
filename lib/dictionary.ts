@@ -925,6 +925,215 @@ export const dict = {
       "გამარჯობა! დამაინტერესა «{unit}», დაახლოებით {area} მ², პროექტში {project} ({location}). შეგიძლიათ გამომიგზავნოთ გეგმა, თავისუფალი ბინები და გადახდის პირობები?",
       "Здравствуйте! Интересует «{unit}», около {area} м², в проекте {project} ({location}). Можете прислать план, свободные квартиры и условия оплаты?",
     ),
+    /** The stamp on an apartment the broker has marked sold. */
+    planSold: t("Satılıb", "Satıldı", "Sold", "გაყიდულია", "Продано"),
+    /**
+     * The button on a sold apartment's card.
+     *
+     * Not the same "ask on WhatsApp" as a card for sale: asking about an
+     * apartment that is gone is a question with one answer, and the visitor
+     * who liked it is really asking what else there is like it.
+     */
+    soldCta: t(
+      "Oxşar mənzil soruş",
+      "Benzer daire sor",
+      "Ask about a similar one",
+      "მსგავსი ბინის მოთხოვნა",
+      "Спросить о похожей квартире",
+    ),
+    /**
+     * The message behind `soldCta`. Same placeholders as `unitEnquiry`.
+     *
+     * The Russian says "no longer on sale" rather than "sold", because the
+     * participle would have to agree with a name the broker wrote and the
+     * sentence cannot know its gender.
+     */
+    soldEnquiry: t(
+      "Salam! {project} ({location}) layihəsində «{unit}», təxminən {area} m², artıq satılıb. Oxşar mənzil təklif edə bilərsinizmi?",
+      "Merhaba! {project} ({location}) projesindeki «{unit}», yaklaşık {area} m², satılmış. Benzer bir daire önerebilir misiniz?",
+      "Hello! I see «{unit}», about {area} m², at {project} ({location}) is sold. Could you suggest a similar apartment?",
+      "გამარჯობა! «{unit}», დაახლოებით {area} მ², პროექტში {project} ({location}) უკვე გაყიდულია. შეგიძლიათ მსგავსი ბინა შემომთავაზოთ?",
+      "Здравствуйте! «{unit}», около {area} м², в проекте {project} ({location}) уже нет в продаже. Можете предложить похожую квартиру?",
+    ),
+  },
+
+  /**
+   * The personal selection page, `/[locale]/s/{id}`.
+   *
+   * Every sentence that carries the client's name puts it in the address
+   * position - "Nino, we selected..." - and never inside the grammar. Georgian
+   * and Russian would otherwise have to decline a name the broker typed
+   * ("ნინოსთვის", "для Ивана"), which no template can do for every name.
+   * One and several apartments are separate strings for the same reason:
+   * the noun and the demonstrative both change, in every language.
+   */
+  selection: {
+    eyebrow: t(
+      "Şəxsi seçim",
+      "Size özel seçki",
+      "Personal selection",
+      "პირადი შერჩევა",
+      "Персональная подборка",
+    ),
+    /** {name} is the client, as the broker wrote it. */
+    headingManyNamed: t(
+      "{name}, bu mənzilləri sizin üçün seçdik",
+      "{name}, bu daireleri sizin için seçtik",
+      "{name}, we selected these apartments for you",
+      "{name}, ეს ბინები თქვენთვის შევარჩიეთ",
+      "{name}, мы подобрали для вас эти квартиры",
+    ),
+    headingMany: t(
+      "Bu mənzilləri sizin üçün seçdik",
+      "Bu daireleri sizin için seçtik",
+      "We selected these apartments for you",
+      "ეს ბინები თქვენთვის შევარჩიეთ",
+      "Мы подобрали для вас эти квартиры",
+    ),
+    headingOneNamed: t(
+      "{name}, bu mənzili sizin üçün seçdik",
+      "{name}, bu daireyi sizin için seçtik",
+      "{name}, we selected this apartment for you",
+      "{name}, ეს ბინა თქვენთვის შევარჩიეთ",
+      "{name}, мы подобрали для вас эту квартиру",
+    ),
+    headingOne: t(
+      "Bu mənzili sizin üçün seçdik",
+      "Bu daireyi sizin için seçtik",
+      "We selected this apartment for you",
+      "ეს ბინა თქვენთვის შევარჩიეთ",
+      "Мы подобрали для вас эту квартиру",
+    ),
+    /** {date} is already formatted in the page's language. */
+    prepared: t(
+      "Hazırlanıb: {date}",
+      "Hazırlandı: {date}",
+      "Prepared {date}",
+      "მომზადდა: {date}",
+      "Подготовлено: {date}",
+    ),
+    /**
+     * Price over area for this one apartment - not the building's rate the
+     * project page prints, which is why the label names the apartment.
+     */
+    perSqm: t(
+      "Bu mənzilin $/m²",
+      "Bu dairenin $/m²",
+      "This apartment's $/m²",
+      "ამ ბინის $/მ²",
+      "$/м² этой квартиры",
+    ),
+    ourNote: t("Qeydimiz", "Notumuz", "Our note", "ჩვენი კომენტარი", "Наш комментарий"),
+    interested: t(
+      "Bu mənzil məni maraqlandırır",
+      "Bu daire ilgimi çekiyor",
+      "I'm interested in this one",
+      "ეს ბინა მაინტერესებს",
+      "Меня интересует эта квартира",
+    ),
+    /** {link} is this page, so the office knows which selection is meant. */
+    interestEnquiry: t(
+      "Salam! Göndərdiyiniz seçimdə ({link}) {project} layihəsindəki «{unit}» məni maraqlandırır.",
+      "Merhaba! Gönderdiğiniz seçkide ({link}) {project} projesindeki «{unit}» ilgimi çekiyor.",
+      "Hello! In the selection you sent me ({link}), I'm interested in «{unit}» at {project}.",
+      "გამარჯობა! თქვენ მიერ გამოგზავნილ შერჩევაში ({link}) მაინტერესებს «{unit}», პროექტი {project}.",
+      "Здравствуйте! В подборке, которую вы прислали ({link}), меня интересует «{unit}» в проекте {project}.",
+    ),
+    /** Behind the button on a sold or withdrawn apartment. */
+    similarEnquiry: t(
+      "Salam! Göndərdiyiniz seçimdə ({link}) {project} layihəsindəki «{unit}» artıq mövcud deyil. Oxşar mənzil təklif edə bilərsinizmi?",
+      "Merhaba! Gönderdiğiniz seçkide ({link}) {project} projesindeki «{unit}» artık mevcut değil. Benzer bir daire önerebilir misiniz?",
+      "Hello! In the selection you sent me ({link}), «{unit}» at {project} is no longer available. Could you suggest something similar?",
+      "გამარჯობა! თქვენ მიერ გამოგზავნილ შერჩევაში ({link}) «{unit}», პროექტი {project}, ხელმისაწვდომი აღარ არის. შეგიძლიათ მსგავსი ბინა შემომთავაზოთ?",
+      "Здравствуйте! В подборке, которую вы прислали ({link}), «{unit}» в проекте {project} больше нет в продаже. Можете предложить что-то похожее?",
+    ),
+    viewProject: t(
+      "Layihəyə bax",
+      "Projeyi gör",
+      "View the project",
+      "პროექტის ნახვა",
+      "Смотреть проект",
+    ),
+    viewPlan: t(
+      "Plana bax",
+      "Planı gör",
+      "View the plan",
+      "გეგმის ნახვა",
+      "Смотреть планировку",
+    ),
+    /**
+     * An apartment deleted, or a project pulled back, since the link was
+     * sent. "Not on sale" in Russian avoids agreeing with a gendered noun.
+     */
+    gone: t(
+      "Artıq mövcud deyil",
+      "Artık mevcut değil",
+      "No longer available",
+      "ხელმისაწვდომი აღარ არის",
+      "Нет в продаже",
+    ),
+    compareHeading: t(
+      "Müqayisə",
+      "Karşılaştırma",
+      "Side by side",
+      "შედარება",
+      "Сравнение",
+    ),
+    rowApartment: t("Mənzil", "Daire", "Apartment", "ბინა", "Квартира"),
+    contactTitle: t(
+      "Seçimlə bağlı sualınız var?",
+      "Seçkiyle ilgili sorunuz mu var?",
+      "Questions about this selection?",
+      "შერჩევასთან დაკავშირებით კითხვები გაქვთ?",
+      "Есть вопросы по подборке?",
+    ),
+    contactText: t(
+      "WhatsApp-da yazın və ya ofisə zəng edin.",
+      "WhatsApp'tan yazın ya da ofisi arayın.",
+      "Write to us on WhatsApp or call the office.",
+      "მოგვწერეთ WhatsApp-ზე ან დარეკეთ ოფისში.",
+      "Напишите нам в WhatsApp или позвоните в офис.",
+    ),
+    contactEnquiry: t(
+      "Salam! Göndərdiyiniz seçimlə bağlı sualım var ({link}).",
+      "Merhaba! Gönderdiğiniz seçkiyle ilgili bir sorum var ({link}).",
+      "Hello! I have a question about the selection you sent me ({link}).",
+      "გამარჯობა! კითხვა მაქვს თქვენ მიერ გამოგზავნილ შერჩევასთან დაკავშირებით ({link}).",
+      "Здравствуйте! У меня вопрос по подборке, которую вы прислали ({link}).",
+    ),
+    /**
+     * Under the apartments. The prices are read live from the price list,
+     * so the page says so rather than letting a changed figure look like a
+     * mistake.
+     */
+    disclaimer: t(
+      "Qiymətlər aktualdır və developerin qiymət siyahısı ilə birlikdə dəyişir. Sahə və qiymət mərtəbəyə görə fərqlənə bilər.",
+      "Fiyatlar günceldir ve geliştiricinin fiyat listesiyle birlikte değişir. Alan ve fiyat kata göre farklılık gösterebilir.",
+      "Prices are current and follow the developer's price list. Area and price can differ by floor.",
+      "ფასები მიმდინარეა და დეველოპერის ფასების სიას მიჰყვება. ფართობი და ფასი შეიძლება სართულის მიხედვით განსხვავდებოდეს.",
+      "Цены актуальны и меняются вместе с прайсом застройщика. Площадь и цена могут отличаться в зависимости от этажа.",
+    ),
+    revokedTitle: t(
+      "Bu seçim artıq aktiv deyil",
+      "Bu seçki artık geçerli değil",
+      "This selection is no longer active",
+      "ეს შერჩევა აღარ არის აქტიური",
+      "Эта подборка больше не активна",
+    ),
+    revokedText: t(
+      "Bizə yazın, sizin üçün yenilənmiş seçim hazırlayaq.",
+      "Bize yazın, sizin için güncel bir seçki hazırlayalım.",
+      "Write to us and we will prepare an up-to-date one for you.",
+      "მოგვწერეთ და განახლებულ შერჩევას მოგიმზადებთ.",
+      "Напишите нам, и мы подготовим для вас актуальную подборку.",
+    ),
+    revokedEnquiry: t(
+      "Salam! Göndərdiyiniz seçim artıq aktiv deyil ({link}). Yenilənmiş seçim hazırlaya bilərsinizmi?",
+      "Merhaba! Gönderdiğiniz seçki artık geçerli değil ({link}). Güncel bir seçki hazırlayabilir misiniz?",
+      "Hello! The selection you sent me is no longer active ({link}). Could you prepare an up-to-date one?",
+      "გამარჯობა! თქვენ მიერ გამოგზავნილი შერჩევა აღარ არის აქტიური ({link}). შეგიძლიათ განახლებული მომიმზადოთ?",
+      "Здравствуйте! Подборка, которую вы прислали, больше не активна ({link}). Можете подготовить актуальную?",
+    ),
   },
 
   imageKinds: {

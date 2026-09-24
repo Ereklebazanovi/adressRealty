@@ -58,8 +58,11 @@ export function ProjectDetail({ project }: { project: Project }) {
   const { gel } = useSettings();
 
   // Held here rather than inside FloorPlans so the docked bar can quote the
-  // layout the visitor is currently looking at.
-  const [activePlan, setActivePlan] = useState(0);
+  // layout the visitor is currently looking at. Starts on the first one still
+  // for sale; the first row, only when every row is sold.
+  const [activePlan, setActivePlan] = useState(() =>
+    Math.max(0, project.plans.findIndex((plan) => !plan.soldOut)),
+  );
 
   const location = t(project.location);
   const handover = project.handover

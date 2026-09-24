@@ -23,6 +23,7 @@ import { readSettingsOnce } from "@/lib/firebase/settings-admin";
 import { locales, localeMeta, pick } from "@/lib/i18n";
 import {
   LOCALIZED_FIELDS,
+  headlineOf,
   projectProblems,
   type ProjectDoc,
 } from "@/lib/projects";
@@ -121,12 +122,15 @@ export function ProjectsTable() {
     setSeeding(true);
     setSeedResult(null);
     try {
-      const { imported, backfilled } = await seedProjectsFromRepo(user.uid);
+      const { imported, backfilled, planIds } = await seedProjectsFromRepo(
+        user.uid,
+      );
       const parts: string[] = [];
       if (imported) parts.push(`${ui.projectsImported}: ${imported}`);
       if (backfilled) parts.push(`${ui.projectsBackfilled}: ${backfilled}`);
+      if (planIds) parts.push(`${ui.projectsPlanIds}: ${planIds}`);
       setSeedResult(parts.length ? parts.join(" · ") : ui.projectsImportedNone);
-      if (imported || backfilled) await refreshSite(user);
+      if (imported || backfilled || planIds) await refreshSite(user);
     } catch {
       setSeedResult(ui.projectsImportError);
     } finally {
@@ -232,9 +236,9 @@ export function ProjectsTable() {
             <tbody>
               {rows.map((row) => {
                 const ready = projectProblems(row).length === 0;
-                const cheapest = row.plans.length
-                  ? Math.min(...row.plans.map((plan) => plan.priceFromUsd))
-                  : 0;
+                // The site's own "from" figure, sold apartments left out, so
+                // this column and the card on the site cannot disagree.
+                const cheapest = headlineOf(row.plans).priceUsd;
 
                 return (
                   <tr key={row.slug} className={ROW}>

@@ -1,9 +1,11 @@
 "use client";
 
-import { AlertTriangle, Info, Plus } from "lucide-react";
+import { AlertTriangle, Check, Info, Plus } from "lucide-react";
 import {
   ALL_IMAGE_KINDS,
   ALL_PLAN_BADGES,
+  headlineOf,
+  newPlanId,
   parseLocalized,
   type GalleryImage,
   type UnitPlan,
@@ -47,21 +49,39 @@ const kindChoices: Choice[] = ALL_IMAGE_KINDS.map((kind) => ({
  * four on every keystroke is exactly the bug that shape invites.
  */
 export type PlanDraft = {
+  /** Never empty on a draft: minted here, so every row saves with one. */
+  id: string;
   name: Localized;
   areaSqm: string;
   priceFromUsd: string;
   planImage: string;
   badges: string[];
+  soldOut: boolean;
 };
 
+/**
+ * The stored apartments as form rows.
+ *
+ * A row stored before ids existed arrives with an empty one, and gets it
+ * here - so opening a project and saving it is enough to backfill it, with no
+ * separate step for the broker to know about. Minted against the ids already
+ * present, so a filled-in row cannot collide with a stored one.
+ */
 export function planDraftsOf(plans: UnitPlan[]): PlanDraft[] {
-  return plans.map((plan) => ({
-    name: { ...plan.name },
-    areaSqm: String(plan.areaSqm),
-    priceFromUsd: String(plan.priceFromUsd),
-    planImage: plan.planImage,
-    badges: [...plan.badges],
-  }));
+  const taken = new Set(plans.map((plan) => plan.id).filter(Boolean));
+  return plans.map((plan) => {
+    const id = plan.id || newPlanId(taken);
+    taken.add(id);
+    return {
+      id,
+      name: { ...plan.name },
+      areaSqm: String(plan.areaSqm),
+      priceFromUsd: String(plan.priceFromUsd),
+      planImage: plan.planImage,
+      badges: [...plan.badges],
+      soldOut: plan.soldOut,
+    };
+  });
 }
 
 /**
@@ -95,13 +115,15 @@ function planRowProblem(row: PlanDraft): string | null {
   return null;
 }
 
-function blankPlanDraft(): PlanDraft {
+function blankPlanDraft(rows: PlanDraft[]): PlanDraft {
   return {
+    id: newPlanId(new Set(rows.map((row) => row.id))),
     name: parseLocalized({}),
     areaSqm: "",
     priceFromUsd: "",
     planImage: "",
     badges: [],
+    soldOut: false,
   };
 }
 
@@ -192,9 +214,10 @@ export function PlansEditor({
             const problem = planRowProblem(row);
             return (
               <div
-                // Indexed: a fresh row has nothing unique about it yet, and two
-                // apartments can legitimately be the same size at the same price.
-                key={index}
+                // By id, which every row has from the moment it is added. Keyed
+                // by index, removing a row handed the upload slot's own state
+                // (an upload in flight, its error) to the row that moved up.
+                key={row.id}
                 className={cn(
                   "rounded-md border bg-surface-2/60 p-3",
                   problem ? "border-danger/40" : "border-rule",
@@ -204,11 +227,31 @@ export function PlansEditor({
                   <span className="text-[0.72rem] font-semibold text-petrol/70">
                     {ui.planNumber} {index + 1}
                   </span>
-                  <RowRemove
-                    label={ui.remove}
-                    disabled={disabled}
-                    onClick={() => onChange(rows.filter((_, i) => i !== index))}
-                  />
+                  <span className="flex items-center gap-1.5">
+                    {/* Beside "remove" on purpose: selling a layout out is the
+                        other way a row stops being for sale, and this one keeps
+                        the row - and any link a client was sent to it. */}
+                    <button
+                      type="button"
+                      onClick={() => set(index, { soldOut: !row.soldOut })}
+                      disabled={disabled}
+                      aria-pressed={row.soldOut}
+                      className={cn(
+                        "inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[0.75rem] transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+                        row.soldOut
+                          ? "border-brand-600/50 bg-brand-600/10 text-brand-700"
+                          : "border-rule bg-surface text-petrol/70 hover:border-petrol/30 hover:text-petrol",
+                      )}
+                    >
+                      {row.soldOut && <Check className="size-3 shrink-0" />}
+                      {ui.planSoldOut}
+                    </button>
+                    <RowRemove
+                      label={ui.remove}
+                      disabled={disabled}
+                      onClick={() => onChange(rows.filter((_, i) => i !== index))}
+                    />
+                  </span>
                 </div>
 
                 <div className="mt-2.5 flex flex-col gap-3">
@@ -271,6 +314,16 @@ export function PlansEditor({
                     {problem}
                   </p>
                 )}
+
+                {/* What the toggle does on the site, said where it was
+                    pressed: the headline price moving is not something a
+                    broker would guess from a chip. */}
+                {row.soldOut && (
+                  <p className="mt-2.5 flex items-start gap-1.5 text-[0.72rem] leading-snug text-petrol/70">
+                    <Info className="mt-px size-3.5 shrink-0 text-petrol/45" />
+                    {ui.planSoldOutNote}
+                  </p>
+                )}
               </div>
             );
           })}
@@ -280,7 +333,7 @@ export function PlansEditor({
       <AddRow
         label={ui.planAdd}
         disabled={disabled}
-        onClick={() => onChange([...rows, blankPlanDraft()])}
+        onClick={() => onChange([...rows, blankPlanDraft(rows)])}
       />
     </div>
   );
@@ -380,7 +433,12 @@ export function GalleryEditor({
  *
  * These three values used to be stored beside the plans and could disagree
  * with them. They are derived now, and showing them here is how the broker
- * sees that entering a cheaper unit moved the project's headline price.
+ * sees that entering a cheaper unit - or marking one sold - moved the
+ * project's headline price.
+ *
+ * Through `headlineOf`, the function the site itself uses, and only over rows
+ * `parsePlans` would keep (both figures above zero): a row the save is going
+ * to drop cannot move a price the site will never print.
  */
 export function DerivedFromPlans({
   rows,
@@ -389,12 +447,15 @@ export function DerivedFromPlans({
   rows: PlanDraft[];
   locale: Locale;
 }) {
-  const prices = rows
-    .map((row) => Number(row.priceFromUsd))
-    .filter((value) => Number.isFinite(value) && value > 0);
-  const areas = rows
-    .map((row) => Number(row.areaSqm))
-    .filter((value) => Number.isFinite(value) && value > 0);
+  const { priceUsd, minAreaSqm } = headlineOf(
+    rows
+      .map((row) => ({
+        priceFromUsd: Number(row.priceFromUsd),
+        areaSqm: Number(row.areaSqm),
+        soldOut: row.soldOut,
+      }))
+      .filter((row) => row.priceFromUsd > 0 && row.areaSqm > 0),
+  );
 
   // "Not yet" rather than a dash: a row of dashes in a box headed "calculated
   // automatically" reads as a calculation that failed, not as one waiting for
@@ -409,11 +470,11 @@ export function DerivedFromPlans({
       <dl className="mt-1.5 grid gap-px overflow-hidden rounded-md border border-rule bg-rule sm:grid-cols-3">
         <Cell
           label={ui.derivedPrice}
-          value={prices.length ? `$${formatAmount(Math.min(...prices))}` : dash}
+          value={priceUsd ? `$${formatAmount(priceUsd)}` : dash}
         />
         <Cell
           label={ui.derivedMinArea}
-          value={areas.length ? `${Math.min(...areas)} m²` : dash}
+          value={minAreaSqm ? `${minAreaSqm} m²` : dash}
         />
         <Cell
           label={ui.derivedTypes}

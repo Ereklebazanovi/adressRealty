@@ -64,7 +64,11 @@ function decodeValue(field: unknown): unknown {
   return undefined;
 }
 
-function decodeFields(fields: unknown): Record<string, unknown> {
+/**
+ * Exported for `selections-read.ts`, the other public REST reader of a deep
+ * document. One decoder rather than two that drift apart on a value type.
+ */
+export function decodeFields(fields: unknown): Record<string, unknown> {
   if (!fields || typeof fields !== "object") return {};
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(fields)) {

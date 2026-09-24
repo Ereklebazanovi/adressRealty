@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { onAuthStateChanged, signOut, type User } from "firebase/auth";
+import { BROKER_FLAG } from "@/components/selection/view-beacon";
 import { isFirebaseConfigured } from "@/lib/firebase";
 import { getFirebaseAuth } from "@/lib/firebase/auth";
 
@@ -49,6 +50,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setState(
         user ? { status: "authed", user } : { status: "anon", user: null },
       );
+      /*
+       * Mark this browser as a broker's, so opening a client's selection
+       * here is not counted as the client opening it (see ViewBeacon).
+       *
+       * Left in place on sign-out, deliberately: it marks the device, not
+       * the session. A broker who signs out and then checks a link they sent
+       * is still not the client. Same origin as the public site, so the page
+       * can read it.
+       */
+      if (user) {
+        try {
+          window.localStorage.setItem(BROKER_FLAG, "1");
+        } catch {}
+      }
     });
   }, []);
 

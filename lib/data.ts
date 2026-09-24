@@ -80,6 +80,18 @@ export type Handover = { year: number; quarter: number } | null;
  */
 export type UnitPlan = {
   /**
+   * Which apartment this is, for anything that points at it from outside.
+   *
+   * The array index used to be the only handle, and for a message composed
+   * and sent in the same second it still is enough. A link that stays live
+   * is different: a broker reorders the rows or deletes one, and every index
+   * after it now names a different apartment - so a client would be shown
+   * another unit's price with nothing on screen to say so. Minted once when
+   * the row is created and never reused. Empty on a row stored before this
+   * field existed, until the editor or the import action fills it in.
+   */
+  id: string;
+  /**
    * What the broker calls this apartment.
    *
    * Five languages and free text, because the thing being named is not a
@@ -101,6 +113,16 @@ export type UnitPlan = {
    */
   planImage: string;
   badges: PlanBadge[];
+  /**
+   * This layout is no longer for sale.
+   *
+   * Marked rather than deleted, for two readers. A visitor sees what the
+   * building sold, which says more about it than a shorter list does. And a
+   * link already sent to a client can still say "sold" about the apartment
+   * it named, instead of pointing at nothing. A sold row does not count
+   * toward the project's "from" figures - see `headlineOf`.
+   */
+  soldOut: boolean;
 };
 
 export type Project = {
@@ -208,6 +230,7 @@ export const projects: Project[] = [
     ),
     plans: [
       {
+        id: "a9xb9xj7",
         name: l(
           "Dəniz panoramlı studiya",
           "Deniz panoramalı stüdyo",
@@ -219,8 +242,10 @@ export const projects: Project[] = [
         priceFromUsd: 89_000,
         planImage: "",
         badges: ["seaView", "panoramic", "installment"],
+        soldOut: false,
       },
       {
+        id: "uqcm5h2i",
         name: l(
           "1+1 balkonla",
           "1+1 balkonlu",
@@ -232,8 +257,10 @@ export const projects: Project[] = [
         priceFromUsd: 121_000,
         planImage: "",
         badges: ["seaView", "balcony", "installment"],
+        soldOut: false,
       },
       {
+        id: "d9kkkmzi",
         name: l(
           "2+1 künc mənzil",
           "2+1 köşe daire",
@@ -245,6 +272,7 @@ export const projects: Project[] = [
         priceFromUsd: 168_000,
         planImage: "",
         badges: ["seaView", "corner", "panoramic"],
+        soldOut: false,
       },
     ],
     priceUsd: 89_000,
@@ -292,6 +320,7 @@ export const projects: Project[] = [
     ),
     plans: [
       {
+        id: "bgnsrga3",
         name: l(
           "2+1 şəxsi həyətlə",
           "2+1 özel bahçeli",
@@ -303,8 +332,10 @@ export const projects: Project[] = [
         priceFromUsd: 165_000,
         planImage: "",
         badges: ["privateGarden", "terrace"],
+        soldOut: false,
       },
       {
+        id: "4euyfjdx",
         name: l(
           "3+1 terasa ilə",
           "3+1 teraslı",
@@ -316,8 +347,10 @@ export const projects: Project[] = [
         priceFromUsd: 232_000,
         planImage: "",
         badges: ["terrace", "cityView"],
+        soldOut: false,
       },
       {
+        id: "ygqujhcr",
         name: l(
           "Dupleks pentxaus",
           "Dubleks çatı katı",
@@ -329,6 +362,7 @@ export const projects: Project[] = [
         priceFromUsd: 358_000,
         planImage: "",
         badges: ["duplex", "terrace", "cityView", "highFloor"],
+        soldOut: false,
       },
     ],
     priceUsd: 165_000,
@@ -382,6 +416,7 @@ export const projects: Project[] = [
     ),
     plans: [
       {
+        id: "dpburtgv",
         name: l(
           "1+1 tam təmirli",
           "1+1 tam yapılı",
@@ -393,8 +428,10 @@ export const projects: Project[] = [
         priceFromUsd: 210_000,
         planImage: "",
         badges: ["furnished", "cityView"],
+        soldOut: false,
       },
       {
+        id: "sbd9si8i",
         name: l(
           "2+1 panoram şüşələnmə ilə",
           "2+1 panoramik cepheli",
@@ -406,8 +443,10 @@ export const projects: Project[] = [
         priceFromUsd: 289_000,
         planImage: "",
         badges: ["panoramic", "cityView", "smartHome"],
+        soldOut: false,
       },
       {
+        id: "3adk6htk",
         name: l(
           "3+1 yuxarı mərtəbədə",
           "3+1 üst katta",
@@ -419,6 +458,7 @@ export const projects: Project[] = [
         priceFromUsd: 398_000,
         planImage: "",
         badges: ["highFloor", "terrace", "smartHome"],
+        soldOut: false,
       },
     ],
     priceUsd: 210_000,
@@ -472,6 +512,7 @@ export const projects: Project[] = [
     ),
     plans: [
       {
+        id: "r3tac3uv",
         name: l(
           "Kompakt studiya, icarə üçün",
           "Kiralık için kompakt stüdyo",
@@ -483,8 +524,10 @@ export const projects: Project[] = [
         priceFromUsd: 72_000,
         planImage: "",
         badges: ["furnished", "installment"],
+        soldOut: false,
       },
       {
+        id: "t8c4sgwq",
         name: l(
           "1+1 dəniz mənzərəsi ilə",
           "1+1 deniz manzaralı",
@@ -496,6 +539,7 @@ export const projects: Project[] = [
         priceFromUsd: 104_000,
         planImage: "",
         badges: ["seaView", "balcony", "installment"],
+        soldOut: false,
       },
     ],
     priceUsd: 72_000,
@@ -549,6 +593,7 @@ export const projects: Project[] = [
     ),
     plans: [
       {
+        id: "jqdvgpi7",
         name: l(
           "1+1 parka baxan",
           "1+1 parka bakan",
@@ -560,8 +605,10 @@ export const projects: Project[] = [
         priceFromUsd: 118_000,
         planImage: "",
         badges: ["balcony", "installment"],
+        soldOut: false,
       },
       {
+        id: "y5iejtyd",
         name: l(
           "2+1 ailə üçün",
           "2+1 aile için",
@@ -573,8 +620,10 @@ export const projects: Project[] = [
         priceFromUsd: 159_000,
         planImage: "",
         badges: ["balcony", "cityView", "installment"],
+        soldOut: false,
       },
       {
+        id: "i788xetr",
         name: l(
           "3+1 künc mənzil",
           "3+1 köşe daire",
@@ -586,6 +635,7 @@ export const projects: Project[] = [
         priceFromUsd: 214_000,
         planImage: "",
         badges: ["corner", "cityView", "highFloor"],
+        soldOut: false,
       },
     ],
     priceUsd: 118_000,
@@ -633,6 +683,7 @@ export const projects: Project[] = [
     ),
     plans: [
       {
+        id: "5yrigg7v",
         name: l(
           "Villa, tip A",
           "Villa, tip A",
@@ -644,8 +695,10 @@ export const projects: Project[] = [
         priceFromUsd: 340_000,
         planImage: "",
         badges: ["privateGarden", "cityView", "terrace"],
+        soldOut: false,
       },
       {
+        id: "msbszyjd",
         name: l(
           "Villa, tip B - göl mənzərəsi",
           "Villa, tip B - göl manzaralı",
@@ -657,6 +710,7 @@ export const projects: Project[] = [
         priceFromUsd: 495_000,
         planImage: "",
         badges: ["privateGarden", "panoramic", "duplex", "terrace"],
+        soldOut: false,
       },
     ],
     priceUsd: 340_000,

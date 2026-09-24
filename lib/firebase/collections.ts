@@ -28,6 +28,12 @@ export const COLLECTIONS = {
    * never stored in plaintext - see lib/suppressions.ts.
    */
   suppressions: "suppressions",
+  /**
+   * Curated selections behind the personal `/[locale]/s/{id}` links.
+   * `get` is public (the id is the key), `list` is the panel's alone; the
+   * only anonymous write is one view. See lib/selections.ts.
+   */
+  selections: "selections",
 } as const;
 
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];

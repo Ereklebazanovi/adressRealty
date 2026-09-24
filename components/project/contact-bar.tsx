@@ -58,12 +58,20 @@ export function ContactBar({
 
   // Kept unencoded so the lead record stores the same sentence the broker is
   // about to read in WhatsApp, rather than a percent-escaped URL.
-  const enquiryText = fill(t(dict.detail.unitEnquiry), {
-    project: project.name,
-    location: t(project.location),
-    unit: unitLabel,
-    area: plan.areaSqm,
-  });
+  //
+  // `soldOut` only reaches here when every apartment in the project is sold -
+  // otherwise ProjectDetail never hands a sold one over - and then the bar
+  // asks what the card would: whether there is something like it.
+  const sold = plan.soldOut;
+  const enquiryText = fill(
+    t(sold ? dict.detail.soldEnquiry : dict.detail.unitEnquiry),
+    {
+      project: project.name,
+      location: t(project.location),
+      unit: unitLabel,
+      area: plan.areaSqm,
+    },
+  );
   const enquiry = wa(enquiryText);
 
   /** Both buttons record the exact unit shown in the bar at the time. */
@@ -93,14 +101,20 @@ export function ContactBar({
               <p className="truncate text-[0.75rem] text-petrol/70">
                 {project.name} · {unitLabel} · {plan.areaSqm} m²
               </p>
-              <p className="mt-1 flex items-baseline gap-2.5">
-                <span className="font-display text-[1.25rem] leading-none text-petrol tabular-nums">
-                  ${formatAmount(plan.priceFromUsd)}
-                </span>
-                <span className="text-[0.8rem] leading-none text-petrol/70 tabular-nums">
-                  ≈ ₾{formatAmount(gel(plan.priceFromUsd))}
-                </span>
-              </p>
+              {sold ? (
+                <p className="eyebrow mt-2 text-petrol">
+                  {t(dict.detail.planSold)}
+                </p>
+              ) : (
+                <p className="mt-1 flex items-baseline gap-2.5">
+                  <span className="font-display text-[1.25rem] leading-none text-petrol tabular-nums">
+                    ${formatAmount(plan.priceFromUsd)}
+                  </span>
+                  <span className="text-[0.8rem] leading-none text-petrol/70 tabular-nums">
+                    ≈ ₾{formatAmount(gel(plan.priceFromUsd))}
+                  </span>
+                </p>
+              )}
             </div>
 
             <a

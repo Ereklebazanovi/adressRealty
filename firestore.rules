@@ -7,7 +7,7 @@ rules_version = '2';
  * Re-publish after editing this file, from the console (Firestore -> Rules ->
  * paste -> Publish) or with `firebase deploy --only firestore:rules`.
  *
- * PENDING PUBLISH — AND NOW BLOCKING. Eight changes are waiting here.
+ * PENDING PUBLISH — AND NOW BLOCKING. Nine changes are waiting here.
  *
  * 1. `location`. Projects no longer carry a `city` key from a two-member
  *    union; they carry a five-language `location` a broker writes. The
@@ -70,9 +70,16 @@ rules_version = '2';
  *    domain into a spam domain. Nothing breaks visibly, which is what makes
  *    it worth naming here.
  *
- * Leads already flowing are unaffected by any of the eight, so publishing is
+ * 9. `selections`, the personal links at /[locale]/s/{id}, and the
+ *    `selection` lead placement their buttons post. Unpublished, a broker
+ *    cannot create a selection at all, and a client's "this apartment
+ *    interests me" is rejected like any unknown placement. The composite
+ *    index for the contact's history is in `firestore.indexes.json` and goes
+ *    out with the same command plus `,firestore:indexes`.
+ *
+ * Leads already flowing are unaffected by any of the nine, so publishing is
  * safe: Firestore -> Rules -> paste -> Publish, or
- * `firebase deploy --only firestore:rules`.
+ * `firebase deploy --only firestore:rules,firestore:indexes`.
  *
  * The shape of the problem: the site writes leads from a Route Handler using
  * the *web* credentials, because there is no service account in the project
@@ -170,7 +177,8 @@ service cloud.firestore {
              // there and not here is silently rejected on write.
              && lead.placement in ['header', 'project_card', 'floor_plans',
                                    'enquiry_bar', 'contact_section', 'footer',
-                                   'fab', 'not_found', 'tour_booking']
+                                   'fab', 'not_found', 'tour_booking',
+                                   'selection']
              && lead.locale in ['az', 'tr', 'en', 'ka', 'ru']
              && isShortString(lead.path, 512)
              && (lead.message == null || isShortString(lead.message, 2000))
@@ -387,6 +395,79 @@ service cloud.firestore {
        * which is the one question it exists to answer honestly.
        */
       allow update: if false;
+    }
+
+    /**
+     * Curated selections: the personal links at /[locale]/s/{id}.
+     *
+     * The id is the key. The page is read unauthenticated over REST (there is
+     * no service account), so anyone holding the link may `get` it - and only
+     * a broker may `list`, so nobody can enumerate the links that exist. That
+     * is also why the document carries no phone and no email: these rules
+     * cannot hide one field of a readable document, and a link is forwarded.
+     * See lib/selections.ts.
+     *
+     * Every key is required on create, written as null where empty, so the
+     * update rules below can compare fields without `get(key, default)`.
+     * `items` is checked shallowly, like `plans` on a project: its shape is
+     * `parseSelection`'s job, and a second copy of it here would drift.
+     */
+    match /selections/{selectionId} {
+      allow get: if true;
+      allow list, delete: if isAdmin();
+
+      allow create: if isAdmin()
+                    // The format `newSelectionId` mints: twelve base62 characters.
+                    && selectionId.matches('^[A-Za-z0-9]{12}$')
+                    && request.resource.data.keys().hasOnly([
+                         'locale', 'recipientName', 'contactId', 'intro', 'items',
+                         'createdBy', 'createdAt', 'revokedAt',
+                         'viewCount', 'firstViewedAt', 'lastViewedAt'
+                       ])
+                    && request.resource.data.locale in ['az', 'tr', 'en', 'ka', 'ru']
+                    && isShortString(request.resource.data.recipientName, 120)
+                    && (request.resource.data.contactId == null
+                        || isShortString(request.resource.data.contactId, 200))
+                    && isShortString(request.resource.data.intro, 600)
+                    && request.resource.data.items is list
+                    && request.resource.data.items.size() >= 1
+                    && request.resource.data.items.size() <= 4
+                    && request.resource.data.createdBy == request.auth.uid
+                    && request.resource.data.createdAt == request.time
+                    // Born unrevoked and unseen: a selection cannot arrive
+                    // already "opened" by somebody's bug.
+                    && request.resource.data.revokedAt == null
+                    && request.resource.data.viewCount == 0
+                    && request.resource.data.firstViewedAt == null
+                    && request.resource.data.lastViewedAt == null;
+
+      /*
+       * A broker revoking the link, once. There is no other broker update:
+       * a link shows what was sent, so changing one means duplicating it,
+       * sending the new link and revoking this one.
+       */
+      allow update: if isAdmin()
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['revokedAt'])
+                    && resource.data.revokedAt == null
+                    && request.resource.data.revokedAt == request.time;
+
+      /*
+       * Anyone holding the link: exactly one view, on the server's clock.
+       *
+       * Unauthenticated for the same reason as the unsubscribe rule above -
+       * the client has no account - and bounded the same way, by shape. The
+       * worst a forged request achieves is an inflated counter on a link the
+       * caller already holds. A revoked selection is not counted.
+       */
+      allow update: if resource.data.revokedAt == null
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['viewCount', 'firstViewedAt', 'lastViewedAt'])
+                    && request.resource.data.viewCount == resource.data.viewCount + 1
+                    && request.resource.data.lastViewedAt == request.time
+                    && (request.resource.data.firstViewedAt == resource.data.firstViewedAt
+                        || (resource.data.firstViewedAt == null
+                            && request.resource.data.firstViewedAt == request.time));
     }
 
     /**

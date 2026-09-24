@@ -30,6 +30,10 @@ import { Lightbox } from "./lightbox";
  * `activeIndex` stays because the docked enquiry bar quotes one apartment and
  * has to know which. Choosing a card sets it; the ring on the chosen card is
  * what makes the bar's figures explicable when the visitor scrolls down to it.
+ *
+ * A sold apartment keeps its card, stamped, in the broker's order - the rows
+ * are content and are never re-sorted. It cannot become the bar's apartment:
+ * a bar docked under a price nobody can pay is an enquiry that starts wrong.
  */
 export function FloorPlans({
   project,
@@ -67,7 +71,9 @@ export function FloorPlans({
             project={project}
             plan={plan}
             selected={index === activeIndex}
-            onSelect={() => onSelect(index)}
+            onSelect={() => {
+              if (!plan.soldOut) onSelect(index);
+            }}
             onZoom={
               plan.planImage ? () => setZoomed(zoomIndexOf(index)) : undefined
             }
@@ -109,26 +115,38 @@ function PlanCard({
   const { wa, gel } = useSettings();
 
   const name = t(plan.name);
+  const sold = plan.soldOut;
 
   // Unencoded, so the stored lead reads as the sentence the broker receives.
-  const enquiryText = fill(t(dict.detail.unitEnquiry), {
-    project: project.name,
-    location: t(project.location),
-    unit: name,
-    area: plan.areaSqm,
-  });
+  const enquiryText = fill(
+    t(sold ? dict.detail.soldEnquiry : dict.detail.unitEnquiry),
+    {
+      project: project.name,
+      location: t(project.location),
+      unit: name,
+      area: plan.areaSqm,
+    },
+  );
 
   return (
     <article
       onFocusCapture={onSelect}
       onMouseDown={onSelect}
       className={cn(
-        "flex flex-col overflow-hidden rounded-2xl border bg-surface transition-colors duration-500",
+        "relative flex flex-col overflow-hidden rounded-2xl border bg-surface transition-colors duration-500",
         selected
           ? "border-brand-600/45"
           : "border-rule hover:border-petrol/25",
       )}
     >
+      {/* Over the drawing's corner, so it is the first thing read about this
+          apartment rather than something found under the price. */}
+      {sold && (
+        <span className="eyebrow pointer-events-none absolute top-4 left-4 z-10 rounded-lg border border-rule bg-surface/90 px-2.5 py-1.5 text-petrol backdrop-blur-md">
+          {t(dict.detail.planSold)}
+        </span>
+      )}
+
       {/* The drawing, or an honest note that it is not published yet. */}
       {onZoom ? (
         <button
@@ -143,8 +161,12 @@ function PlanCard({
             fill
             sizes="(min-width: 640px) 50vw, 100vw"
             // A drawing is contained, never cropped: the corner of a plan is
-            // a room, not background.
-            className="object-contain p-3 transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+            // a room, not background. Faded when sold - still worth opening,
+            // no longer the thing on offer.
+            className={cn(
+              "object-contain p-3 transition-transform duration-700 ease-out group-hover:scale-[1.03]",
+              sold && "opacity-50",
+            )}
           />
           <span className="absolute right-3 bottom-3 inline-flex size-9 items-center justify-center rounded-lg border border-rule bg-surface/85 text-petrol/70 opacity-0 backdrop-blur-md transition-opacity duration-300 group-hover:opacity-100">
             <Expand className="size-4" />
@@ -182,17 +204,21 @@ function PlanCard({
               {plan.areaSqm} m²
             </dd>
           </div>
-          <div>
-            <dt className="eyebrow text-petrol/70">
-              {t(dict.card.startingPrice)}
-            </dt>
-            <dd className="mt-2 font-display text-xl text-petrol tabular-nums">
-              ${formatAmount(plan.priceFromUsd)}
-            </dd>
-            <dd className="mt-1 text-[0.78rem] text-petrol/70 tabular-nums">
-              ≈ ₾{formatAmount(gel(plan.priceFromUsd))}
-            </dd>
-          </div>
+          {/* No price on a sold card. "Starting price" over a figure nobody
+              can pay is the one line on the page that would be untrue. */}
+          {!sold && (
+            <div>
+              <dt className="eyebrow text-petrol/70">
+                {t(dict.card.startingPrice)}
+              </dt>
+              <dd className="mt-2 font-display text-xl text-petrol tabular-nums">
+                ${formatAmount(plan.priceFromUsd)}
+              </dd>
+              <dd className="mt-1 text-[0.78rem] text-petrol/70 tabular-nums">
+                ≈ ₾{formatAmount(gel(plan.priceFromUsd))}
+              </dd>
+            </div>
+          )}
         </dl>
 
         {/* The whole reason the cards exist rather than a tab strip: one
@@ -213,10 +239,18 @@ function PlanCard({
                 message: enquiryText,
               })
             }
-            className="group inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-brand-600 px-5 py-3.5 text-[0.82rem] font-medium tracking-[0.02em] text-on-brand transition-colors duration-300 hover:bg-brand-700"
+            // Outlined when sold: the filled terracotta button is the primary
+            // action on a card for sale, and a row of them would make the
+            // sold card read as just another one.
+            className={cn(
+              "group inline-flex w-full items-center justify-center gap-2.5 rounded-xl px-5 py-3.5 text-[0.82rem] font-medium tracking-[0.02em] transition-colors duration-300",
+              sold
+                ? "border border-rule text-petrol hover:border-petrol/30 hover:bg-petrol/4"
+                : "bg-brand-600 text-on-brand hover:bg-brand-700",
+            )}
           >
             <WhatsAppIcon className="size-4 shrink-0" />
-            {t(dict.detail.ctaButton)}
+            {t(sold ? dict.detail.soldCta : dict.detail.ctaButton)}
             <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </a>
         </div>

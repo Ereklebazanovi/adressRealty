@@ -28,7 +28,11 @@
     "rates. On a site carrying paid advertising the click-throughs outnumber",
     "the form enquiries by roughly ten to one, so a single shared limit filled",
     "with click-throughs and silently truncated the only list that represents",
-    "work. Filtering in the query gives each half its own window."
+    "work. Filtering in the query gives each half its own window.",
+    "",
+    "`selections` by `contactId`, newest first: the selections one contact",
+    "has been sent, for the contact's row in the panel. Equality plus an",
+    "orderBy on a different field, which is exactly what needs a composite."
   ],
   "indexes": [
     {
@@ -36,6 +40,14 @@
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "channel", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "selections",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "contactId", "order": "ASCENDING" },
         { "fieldPath": "createdAt", "order": "DESCENDING" }
       ]
     }

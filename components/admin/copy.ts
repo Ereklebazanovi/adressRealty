@@ -489,11 +489,12 @@ export const ui = {
   projectsEmpty: "პროექტები ჯერ არ არის.",
   projectsImport: "repo-დან იმპორტი",
   projectsImportHint:
-    "lib/data.ts-ის ნაკლული პროექტები ჩაიწერება და ნაკლული რიგი აღდგება. ტექსტებს არსებულ პროექტებში არ ეხება.",
+    "lib/data.ts-ის ნაკლული პროექტები ჩაიწერება, ნაკლული რიგი აღდგება და ბინებს, რომლებსაც id არ აქვთ, მიენიჭებათ. ტექსტებს არსებულ პროექტებში არ ეხება.",
   projectsImported: "დაიმპორტდა",
   projectsImportedNone: "ყველა პროექტი უკვე ბაზაშია.",
   projectsImportError: "იმპორტი ვერ მოხერხდა.",
   projectsBackfilled: "რიგი აღდგა",
+  projectsPlanIds: "ბინებს id მიენიჭა",
   siteRefreshed: "საიტის ქეში განახლდა",
   siteRefreshFailed:
     "შენახულია, მაგრამ საიტის ქეში ვერ განახლდა - ერთ საათში თვითონ განახლდება.",
@@ -573,6 +574,9 @@ export const ui = {
   planRowNeedsPrice: "ფასი შესავსებია - უამისოდ ეს ბინა არ შეინახება.",
   planRowNeedsBoth:
     "ფართობი და ფასი შესავსებია - უამისოდ ეს ბინა არ შეინახება.",
+  planSoldOut: "გაყიდულია",
+  planSoldOutNote:
+    "საიტზე ეს ბინა დარჩება წარწერით „გაყიდულია“, და პროექტის „-დან“ ფასსა და ფართობში აღარ ჩაითვლება.",
 
   galleryAdd: "სურათების დამატება",
   galleryEmpty: "გალერეა ცარიელია.",
@@ -745,6 +749,8 @@ export const PLACEMENT_LABELS: Record<LeadPlacement, string> = {
   // The one placement that asks the office for dates rather than for a price:
   // the visitor is proposing to fly in. Read it as the hottest row in the table.
   tour_booking: "ტურის ჯავშანი",
+  // A client answering a selection the office sent them - see lib/leads.ts.
+  selection: "პირადი შერჩევა",
 };
 
 /** `channel` is validated at the endpoint, but an old row could predate it. */

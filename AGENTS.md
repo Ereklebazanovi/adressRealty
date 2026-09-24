@@ -109,6 +109,15 @@ get made most often.
   `locationOptionsOf`. `locationKey` gives it a stable `?location=` identity.
 - **Floor plans carry names**, not a five-member typology. `LegacyUnitType`
   survives only so documents and leads written before the change still read.
+- **An apartment has a stable `id`.** Anything that points at one beyond a
+  single request - a selection link, anything stored - uses `UnitPlan.id`,
+  never the array index: a reorder or a deleted row repoints an index at a
+  different apartment, silently. A sold apartment is marked `soldOut`, not
+  deleted, and drops out of the "from" figures through `headlineOf`.
+- **A selection's notes are one language, not `Localized`.** `intro` and each
+  item's `note` are one message to one person, in the language they were
+  written to. A price quoted for one specific unit goes in the note; there is
+  no field for it.
 - **A contact is an email address or a phone number, and either alone is
   enough.** WhatsApp is the agency's primary channel, so most of the people
   the office talks to have given a number and nothing else; a book that
@@ -141,6 +150,12 @@ get made most often.
   3. an entry in `app/sitemap.ts` (one `<url>` per language, each carrying the
      complete alternate set)
   4. a row in `nav` in `lib/site.ts`, if it belongs in the menu
+- **Personal pages are the exception, deliberately.** `/[locale]/s/[id]` is a
+  broker's selection for one client: `noindex`, no canonical, no hreflang, no
+  sitemap entry, no nav row. It is also *not* disallowed in `robots.txt` - a
+  crawler that may not fetch it never reads its `noindex`, and the WhatsApp
+  preview has to reach it. The id is the only lock, so the document holds no
+  phone or email; see `lib/selections.ts`.
 - `proxy.ts` redirects locale-less paths to `/az`. Its matcher must keep
   excluding `api` and `admin` - without that every lead 404s.
 

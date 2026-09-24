@@ -243,7 +243,9 @@ export function OfferForm({
     { value: WHOLE_PROJECT, label: ui.offerPlanAny },
     ...(project?.plans ?? []).map((row, index) => ({
       value: String(index),
-      label: `${pick(row.name, sourceLocale)} · ${row.areaSqm} m² · $${formatAmount(row.priceFromUsd)}`,
+      // Marked, not hidden: quoting a sold layout as a reference point is a
+      // real thing to do, doing it without noticing is not.
+      label: `${pick(row.name, sourceLocale)} · ${row.areaSqm} m² · $${formatAmount(row.priceFromUsd)}${row.soldOut ? ` · ${ui.planSoldOut}` : ""}`,
     })),
   ];
 

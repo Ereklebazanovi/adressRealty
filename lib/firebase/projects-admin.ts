@@ -21,6 +21,7 @@ import { projects as repoProjects } from "../data";
 import {
   docFromProject,
   parseProjectDoc,
+  withPlanIds,
   type ProjectDoc,
 } from "../projects";
 import { locationOptionsOf, type LocationOption } from "../locations";
@@ -183,17 +184,23 @@ export async function deleteAllProjects(): Promise<number> {
 const ORDER_STEP = 10;
 
 /**
- * Import the projects from `lib/data.ts`, and backfill the display order.
+ * Import the projects from `lib/data.ts`, and backfill what later fields left
+ * missing.
  *
- * Two jobs, one button, because they are the same job from the broker's side:
- * make the database hold the portfolio the site shows.
+ * Several jobs, one button, because they are the same job from the broker's
+ * side: make the database hold the portfolio the site shows.
  *
  * **Content is never overwritten.** A project already in the database keeps
- * every word of it — running this twice must not cost a week of edits. The
- * one thing it will write to an existing document is a *missing* `order`,
- * which is filling a gap rather than replacing an answer: the field arrived
- * after the first import, and without it the showcase would fall back to
- * alphabetical instead of the curated order.
+ * every word of it — running this twice must not cost a week of edits. What it
+ * will write to an existing document is a gap being filled, never an answer
+ * being replaced:
+ *
+ *  - a missing `order`, which arrived after the first import and without which
+ *    the showcase falls back to alphabetical instead of the curated order;
+ *  - a missing apartment `id`, which arrived with links that point at one
+ *    apartment and survive a reorder. `withPlanIds` fills in the id and leaves
+ *    every other key of every row exactly as stored. Opening and saving a
+ *    project does the same one project at a time; this does the portfolio.
  *
  * Returns what it actually did, so the UI can say so rather than claim success.
  */
@@ -212,12 +219,27 @@ export async function seedProjectsFromRepo(uid: string) {
 
   // A project the broker created themselves sorts after the curated six.
   let nextOrder = (repoProjects.length + 1) * ORDER_STEP;
-  const needsOrder = snapshot.docs.filter(
-    (entry) => typeof entry.data().order !== "number",
-  );
 
-  if (missing.length === 0 && needsOrder.length === 0) {
-    return { imported: 0, backfilled: 0, skipped: existing.size };
+  /*
+   * One update per document, carrying whichever gaps it has. Two updates to
+   * the same document in one batch would each be checked against the rules
+   * separately, and each has to carry its own `updatedAt` to pass.
+   */
+  const patches = snapshot.docs.flatMap((entry) => {
+    const data = entry.data();
+    const patch: Record<string, unknown> = {};
+    if (typeof data.order !== "number") {
+      patch.order = repoOrder.get(entry.id) ?? nextOrder++;
+    }
+    const plans = withPlanIds(data.plans);
+    if (plans) patch.plans = plans;
+    return Object.keys(patch).length ? [{ id: entry.id, patch }] : [];
+  });
+  const backfilled = patches.filter(({ patch }) => "order" in patch).length;
+  const planIds = patches.filter(({ patch }) => "plans" in patch).length;
+
+  if (missing.length === 0 && patches.length === 0) {
+    return { imported: 0, backfilled: 0, planIds: 0, skipped: existing.size };
   }
 
   // One batch: either the whole import lands or none of it does, so a failure
@@ -236,9 +258,9 @@ export async function seedProjectsFromRepo(uid: string) {
     });
   }
 
-  for (const entry of needsOrder) {
-    batch.update(projectRef(entry.id), {
-      order: repoOrder.get(entry.id) ?? nextOrder++,
+  for (const { id, patch } of patches) {
+    batch.update(projectRef(id), {
+      ...patch,
       updatedAt: serverTimestamp(),
       updatedBy: uid,
     });
@@ -248,7 +270,8 @@ export async function seedProjectsFromRepo(uid: string) {
 
   return {
     imported: missing.length,
-    backfilled: needsOrder.length,
+    backfilled,
+    planIds,
     skipped: existing.size,
   };
 }

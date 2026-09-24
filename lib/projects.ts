@@ -241,12 +241,85 @@ function parsePlanName(value: unknown, legacyType: unknown): Localized {
   return legacy ? parseLocalized(legacy) : parsed;
 }
 
+/* ------------------------------ apartment ids ----------------------------- */
+
+/** What a stored apartment id must look like to be trusted as one. */
+export const PLAN_ID_PATTERN = /^[a-z0-9]{8}$/;
+
+/**
+ * Thirty-two symbols, so the low five bits of a random byte index it without
+ * bias. No `l`, `o`, `0` or `1`: an id ends up read aloud or retyped from a
+ * screenshot sooner or later, and those four are the ones that get confused.
+ */
+const PLAN_ID_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
+
+/**
+ * A fresh apartment id, unique among `taken`.
+ *
+ * Unique within the project is all that is needed, because anything pointing
+ * at an apartment also names the project. Forty random bits make a clash
+ * vanishingly rare anyway; the check makes it impossible.
+ */
+export function newPlanId(taken: ReadonlySet<string> = new Set()): string {
+  for (;;) {
+    const bytes = crypto.getRandomValues(new Uint8Array(8));
+    const id = Array.from(bytes, (byte) => PLAN_ID_ALPHABET[byte & 31]).join("");
+    if (!taken.has(id)) return id;
+  }
+}
+
+function planIdOf(value: unknown): string {
+  return typeof value === "string" && PLAN_ID_PATTERN.test(value) ? value : "";
+}
+
+/**
+ * The stored rows with every missing or duplicated id filled in, and every
+ * other key left exactly as stored. `null` when nothing needed doing.
+ *
+ * This works on the raw array rather than going through `parsePlans`, so that
+ * backfilling ids does not also normalise a document behind the broker's back:
+ * a half-typed row the parser would drop is kept, and gets an id like the
+ * rest. The duplicate rule is the same as the parser's: the first row keeps
+ * the id and any later row claiming it gets a new one.
+ */
+export function withPlanIds(value: unknown): unknown[] | null {
+  if (!Array.isArray(value)) return null;
+  const seen = new Set<string>();
+  let changed = false;
+  const rows = value.map((entry) => {
+    if (!entry || typeof entry !== "object") return entry;
+    const raw = entry as Record<string, unknown>;
+    const id = planIdOf(raw.id);
+    if (id && !seen.has(id)) {
+      seen.add(id);
+      return entry;
+    }
+    changed = true;
+    const fresh = newPlanId(seen);
+    seen.add(fresh);
+    return { ...raw, id: fresh };
+  });
+  return changed ? rows : null;
+}
+
 function parsePlans(value: unknown): UnitPlan[] {
   if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
   return value
     .map((entry): UnitPlan | null => {
       if (!entry || typeof entry !== "object") return null;
       const raw = entry as Record<string, unknown>;
+      /*
+       * A second row claiming an id already taken gives it up rather than
+       * sharing it. Two apartments behind one id would let a sent link
+       * resolve to either, which is the bug ids exist to remove. An empty id
+       * is what the editor and the import action look for to fill in.
+       * Counted before the drop below, over the same rows `withPlanIds`
+       * walks, so the two agree on which duplicate keeps it.
+       */
+      let id = planIdOf(raw.id);
+      if (id && seen.has(id)) id = "";
+      if (id) seen.add(id);
       const areaSqm = int(raw.areaSqm, 0, 1, 10_000);
       const priceFromUsd = int(raw.priceFromUsd, 0, 1);
       // An apartment with no size and no price is a blank row in the editor,
@@ -254,11 +327,15 @@ function parsePlans(value: unknown): UnitPlan[] {
       // is what decides whether an unnamed one may be published.
       if (!areaSqm || !priceFromUsd) return null;
       return {
+        id,
         name: parsePlanName(raw.name, raw.type),
         areaSqm,
         priceFromUsd,
         planImage: str(raw.planImage, LIMITS.url),
         badges: subsetOf<PlanBadge>(raw.badges, ALL_PLAN_BADGES),
+        // Strictly `true`: absent on every row stored before the field
+        // existed, and a row that cannot say it is sold is for sale.
+        soldOut: raw.soldOut === true,
       };
     })
     .filter((plan): plan is UnitPlan => plan !== null);
@@ -320,15 +397,36 @@ export function parseProjectDoc(id: string, data: unknown): ProjectDoc {
 /* ------------------------------ derivations ------------------------------ */
 
 /**
+ * The "from" price and area a project is headlined with.
+ *
+ * Read off the apartments still for sale. A card saying "from $89,000" after
+ * the $89,000 studio has gone is quoting a price nobody can pay, and the grid's
+ * price filter would file the project in a band it no longer belongs to.
+ *
+ * A project with every apartment sold falls back to all of them, so it still
+ * shows the price it sold at rather than "$0". The editor and the projects
+ * table call this too, so what the broker sees is what the site will print.
+ */
+export function headlineOf(
+  plans: readonly Pick<UnitPlan, "priceFromUsd" | "areaSqm" | "soldOut">[],
+) {
+  const forSale = plans.filter((plan) => !plan.soldOut);
+  const basis = forSale.length > 0 ? forSale : plans;
+  return {
+    priceUsd: basis.length ? Math.min(...basis.map((plan) => plan.priceFromUsd)) : 0,
+    minAreaSqm: basis.length ? Math.min(...basis.map((plan) => plan.areaSqm)) : 0,
+  };
+}
+
+/**
  * The bridge to the shape the site renders.
  *
- * `priceUsd` and `minAreaSqm` are read off the floor plans here.
- * When the site switches from `lib/data.ts` to Firestore this function is the
- * whole of the change on the read side.
+ * `priceUsd` and `minAreaSqm` are read off the floor plans here, through
+ * `headlineOf`. When the site switches from `lib/data.ts` to Firestore this
+ * function is the whole of the change on the read side.
  */
 export function toProject(doc: ProjectDoc): Project {
-  const prices = doc.plans.map((plan) => plan.priceFromUsd);
-  const areas = doc.plans.map((plan) => plan.areaSqm);
+  const { priceUsd, minAreaSqm } = headlineOf(doc.plans);
 
   return {
     slug: doc.slug,
@@ -346,11 +444,11 @@ export function toProject(doc: ProjectDoc): Project {
     about: doc.about,
     plans: doc.plans,
     // A project with no plans cannot be published — see `projectProblems` —
-    // so these zeroes are only ever seen by the editor's own preview.
-    priceUsd: prices.length ? Math.min(...prices) : 0,
+    // so a zero here is only ever seen by the editor's own preview.
+    priceUsd,
     pricePerSqmUsd: doc.pricePerSqmUsd,
     mapQuery: doc.mapQuery,
-    minAreaSqm: areas.length ? Math.min(...areas) : 0,
+    minAreaSqm,
     roi: doc.roi,
     highlight: doc.highlight,
   };
