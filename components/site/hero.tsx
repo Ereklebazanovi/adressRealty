@@ -1,12 +1,12 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import {
   motion,
-  useReducedMotion,
   useScroll,
   useTransform,
 } from "motion/react";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { ArrowDown } from "lucide-react";
 import { WordReveal } from "@/components/ui/word-reveal";
 import { HeroEngine } from "./hero-engine";
@@ -53,7 +53,17 @@ const HEADLINE: Record<Locale, string> = {
 export function Hero() {
   const { t, locale } = useLocale();
   const ref = useRef<HTMLElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
   const reduce = useReducedMotion();
+
+  // The markup always asks to autoplay: the server cannot know the
+  // preference, and the first client render has to match what it sent (see
+  // `lib/use-reduced-motion.ts`). Flipping `autoPlay` afterwards does not
+  // stop a video already running, so under reduced motion it is paused here,
+  // on the render after hydration.
+  useEffect(() => {
+    if (reduce) video.current?.pause();
+  }, [reduce]);
 
   // The plate drifts and swells very slightly as it leaves; scaling rather
   // than only translating means the frame edges can never be exposed.
@@ -81,9 +91,10 @@ export function Hero() {
         className="absolute inset-0 -z-20 bg-plate"
       >
         <video
+          ref={video}
           // Muted + playsInline are what make mobile browsers allow autoplay
-          // at all; autoplay itself is withheld under reduced motion, which
-          // leaves the poster frame standing in for the footage.
+          // at all. Under reduced motion the effect above stops it, and the
+          // still frame stands in for the footage.
           autoPlay={!reduce}
           loop
           muted

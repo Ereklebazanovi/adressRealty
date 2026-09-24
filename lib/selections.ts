@@ -31,6 +31,18 @@ export const SELECTION_ID_PATTERN = /^[A-Za-z0-9]{12}$/;
 /** One apartment is a full scenario; five stops being a selection. */
 export const MAX_SELECTION_ITEMS = 4;
 
+/**
+ * The visit at which a selection becomes a phone call.
+ *
+ * Visits, not page loads: `ViewBeacon` already drops the broker's own looks,
+ * glances under two seconds and reloads within a session. The first visit is
+ * checking what arrived; the second is often showing it to a spouse; a third,
+ * on its own, is somebody deciding - the moment a call helps rather than
+ * interrupts. One number, read by the office alert and by the panel's list,
+ * so the email and the row can never disagree about who is hot.
+ */
+export const HOT_VIEW_COUNT = 3;
+
 export const SELECTION_LIMITS = {
   recipientName: 120,
   intro: 600,

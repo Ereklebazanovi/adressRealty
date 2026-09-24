@@ -25,7 +25,7 @@ export default async function AdminSelectionNewPage({
   searchParams,
 }: PageProps<"/admin/selections/new">) {
   const { contact, from } = await searchParams;
-  const projects = await readProjects({ fresh: true });
+  const projects = await readProjects({ fresh: true, includeVip: true });
 
   return (
     <AdminShell>

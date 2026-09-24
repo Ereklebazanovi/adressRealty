@@ -231,7 +231,14 @@ export function OfferForm({
 
   const projectChoices: Choice[] = projects.map((row) => ({
     value: row.slug,
-    label: `${row.name} · ${pick(row.location, sourceLocale)}`,
+    // A native select holds text only, so VIP is said in the label.
+    label: [
+      row.name,
+      pick(row.location, sourceLocale),
+      row.visibility === "vip" ? ui.vipBadge : "",
+    ]
+      .filter(Boolean)
+      .join(" · "),
   }));
 
   const localeChoices: Choice[] = locales.map((code) => ({

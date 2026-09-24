@@ -955,12 +955,21 @@ export function SelectionBuilder({
           <div className="max-h-120 overflow-y-auto rounded-md border border-rule">
             {shownProjects.map((project) => (
               <div key={project.slug} className="border-b border-rule last:border-0">
-                <p className="sticky top-0 z-10 bg-surface-2 px-3 py-1.5 text-[0.76rem] font-semibold text-petrol">
-                  {project.name}
-                  <span className="font-normal text-petrol/70">
-                    {" · "}
-                    {pick(project.location, sourceLocale)}
+                <p className="sticky top-0 z-10 flex items-center gap-1.5 bg-surface-2 px-3 py-1.5 text-[0.76rem] font-semibold text-petrol">
+                  <span>
+                    {project.name}
+                    <span className="font-normal text-petrol/70">
+                      {" · "}
+                      {pick(project.location, sourceLocale)}
+                    </span>
                   </span>
+                  {/* This list is the one way a VIP project reaches a client,
+                      so the broker should see which ones are closed. */}
+                  {project.visibility === "vip" && (
+                    <Badge tone="purple" title={ui.vipBadgeTitle}>
+                      {ui.vipBadge}
+                    </Badge>
+                  )}
                 </p>
                 {project.plans.map((plan, index) => {
                   const on = picked.some(

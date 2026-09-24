@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Ban, Check, CopyPlus, ExternalLink, Link2, Pencil, Search } from "lucide-react";
+import { Ban, Check, CopyPlus, ExternalLink, Flame, Link2, Pencil, Search } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import type { Project } from "@/lib/data";
 import { watchContacts } from "@/lib/firebase/contacts-admin";
@@ -10,7 +10,7 @@ import { revokeSelection, watchSelections } from "@/lib/firebase/selections-admi
 import { contactWhatsappHref, type ContactRecord } from "@/lib/contacts";
 import { localeMeta, localeUrl } from "@/lib/i18n";
 import { composeWhatsappSelection } from "@/lib/selection-whatsapp";
-import { resolveItems, type SelectionDoc } from "@/lib/selections";
+import { HOT_VIEW_COUNT, resolveItems, type SelectionDoc } from "@/lib/selections";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { FIELD_INPUT, FIELD_SHELL } from "./field";
@@ -312,9 +312,25 @@ function SelectionRow({
             >
               {ui.selOpened} {formatAgo(new Date(row.lastViewedAt), now)}
             </Badge>
-            <span className="text-[0.72rem] text-petrol/70 tabular-nums">
-              {ui.selTimes(row.viewCount)}
-            </span>
+            {/*
+             * The count line itself turns, rather than a badge being added:
+             * the row already carries a green "opened" and possibly an amber
+             * price change, and a third coloured pill would make three things
+             * shout at once. Terracotta because it is the brand's "act now".
+             */}
+            {row.viewCount >= HOT_VIEW_COUNT ? (
+              <span
+                title={ui.selHotTitle}
+                className="inline-flex items-center gap-1 text-[0.72rem] font-medium text-brand-700 tabular-nums"
+              >
+                <Flame className="size-3 shrink-0" />
+                {ui.selHot(row.viewCount)}
+              </span>
+            ) : (
+              <span className="text-[0.72rem] text-petrol/70 tabular-nums">
+                {ui.selTimes(row.viewCount)}
+              </span>
+            )}
           </span>
         ) : (
           <Badge dot>{ui.selNotOpened}</Badge>

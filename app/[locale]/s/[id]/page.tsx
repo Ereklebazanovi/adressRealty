@@ -113,8 +113,12 @@ export default async function SelectionPage({
    * cannot. It is also the page least able to survive the fetch cache's
    * known failure - one empty response cached across a deploy would turn
    * every apartment on it into "no longer available".
+   *
+   * `includeVip`, because this page is the way into the VIP tier: the link
+   * is the key, and a VIP apartment on it must resolve rather than read as
+   * withdrawn.
    */
-  const projects = await readProjects({ fresh: true });
+  const projects = await readProjects({ fresh: true, includeVip: true });
   const items = resolveItems(selection, projects);
 
   // Formatted here, on one clock, so the server and the browser cannot

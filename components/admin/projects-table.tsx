@@ -254,12 +254,22 @@ export function ProjectsTable() {
                         <span className="min-w-0">
                           {/* The name is still the main way in: the pencil
                               exists for reach, not instead of this. */}
-                          <Link
-                            href={`/admin/projects/${row.slug}`}
-                            className="block font-medium text-petrol hover:text-brand-700"
-                          >
-                            {row.name || row.slug}
-                          </Link>
+                          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                            <Link
+                              href={`/admin/projects/${row.slug}`}
+                              className="font-medium text-petrol hover:text-brand-700"
+                            >
+                              {row.name || row.slug}
+                            </Link>
+                            {/* Beside the name, not in a column: the table is
+                                already seven wide, and "why is this not on the
+                                site" is a question asked of one row. */}
+                            {row.visibility === "vip" && (
+                              <Badge tone="purple" title={ui.vipBadgeTitle}>
+                                {ui.vipBadge}
+                              </Badge>
+                            )}
+                          </span>
                           <span className="mt-0.5 block truncate text-[0.72rem] text-petrol/70">
                             {row.developer || "-"} · /{row.slug}
                           </span>

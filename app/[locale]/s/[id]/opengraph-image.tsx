@@ -68,7 +68,8 @@ export default async function Image({
   if (!selection) notFound();
 
   // The cached catalogue is enough here: it is only asked for a photograph.
-  const projects = await readProjects();
+  // VIP included, or a selection of VIP apartments previews with no image.
+  const projects = await readProjects({ includeVip: true });
   const photo = selection.items
     .map((item) => projects.find((p) => p.slug === item.projectSlug)?.image)
     .find(Boolean);

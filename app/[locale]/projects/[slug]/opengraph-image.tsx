@@ -69,9 +69,14 @@ function plateSrc(url: string) {
  * the preview falls back to no image at all — with nothing in the build log
  * to say so. Verified by counting entries in `.next/prerender-manifest.json`,
  * which is the only place the difference shows.
+ *
+ * VIP projects are included, unlike on the page beside this file. WhatsApp
+ * is the only way a VIP project travels, so its card is the one that most
+ * needs to be ready, and prerendering one lists it nowhere: an image URL is
+ * referenced only from the head of the page it belongs to.
  */
 export async function generateStaticParams() {
-  const projects = await readProjects();
+  const projects = await readProjects({ includeVip: true });
   return locales.flatMap((locale) =>
     projects.map((project) => ({ locale, slug: project.slug })),
   );
@@ -85,7 +90,7 @@ export default async function Image({
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
 
-  const project = await readProjectBySlug(slug);
+  const project = await readProjectBySlug(slug, { includeVip: true });
   if (!project) notFound();
 
   const place = [

@@ -155,7 +155,21 @@ export async function readProjects(
      * the recipient cannot open.
      */
     fresh = false,
-  }: { fresh?: boolean } = {},
+    /**
+     * Include the projects kept off the public site - see `Visibility`.
+     *
+     * Opt-in, so that forgetting it is the safe mistake. Every list a
+     * visitor can reach calls this without arguments, and a public page
+     * added next year will too; the ones that pass `true` are the places a
+     * VIP project is meant to be reached - the project page by its URL, a
+     * selection link, and the panel.
+     *
+     * Filtered here rather than in the query, so it is the same one cached
+     * response either way: no second copy of the portfolio in the cache, and
+     * no composite index.
+     */
+    includeVip = false,
+  }: { fresh?: boolean; includeVip?: boolean } = {},
 ): Promise<Project[]> {
   if (!isFirebaseConfigured) return repoFallback();
 
@@ -232,7 +246,8 @@ export async function readProjects(
       // before its photography arrived took the whole catalogue down with it.
       // Held back until it has a face, like a project with no floor plans.
       doc.image &&
-      locationKey(doc.location),
+      locationKey(doc.location) &&
+      (includeVip || doc.visibility === "public"),
   );
   /*
    * Same call as the empty collection above: documents exist, none of them is
@@ -247,10 +262,10 @@ export async function readProjects(
     .map(toProject);
 }
 
-/** One project by slug, or `null`. `fresh` carries through — see `readProjects`. */
+/** One project by slug, or `null`. Both options carry through — see `readProjects`. */
 export async function readProjectBySlug(
   slug: string,
-  options?: { fresh?: boolean },
+  options?: { fresh?: boolean; includeVip?: boolean },
 ): Promise<Project | null> {
   const all = await readProjects(options);
   return all.find((project) => project.slug === slug) ?? null;

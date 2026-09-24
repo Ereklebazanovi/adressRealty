@@ -114,6 +114,14 @@ get made most often.
   never the array index: a reorder or a deleted row repoints an index at a
   different apartment, silently. A sold apartment is marked `soldOut`, not
   deleted, and drops out of the "from" figures through `headlineOf`.
+- **A project is `public` or `vip`.** VIP is the client's closed tier
+  (2026-09-24): off every list - catalogue, home page, location filter,
+  sitemap - yet it still opens by its URL, with `noindex`, because a selection
+  link is how a VIP client gets in and it links there. `readProjects()` leaves
+  VIP out unless a caller passes `includeVip`, so a new public page is safe by
+  default. There are no client accounts: the link is the key. Copy says "not
+  listed on the site", never "confidential" - `projects` is public-read, and
+  anyone with the web key can list it.
 - **A selection's notes are one language, not `Localized`.** `intro` and each
   item's `note` are one message to one person, in the language they were
   written to. A price quoted for one specific unit goes in the note; there is
@@ -228,6 +236,11 @@ wired up, not about what may be designed.
 - `--color-danger` is destructive only, and deliberately not terracotta: the
   brand accent is the primary action, so a delete button painted in it reads
   as the thing to press.
+- **Reduced motion comes from `lib/use-reduced-motion.ts`, never from
+  `motion/react`.** Motion's hook answers differently on the server and on
+  the client's first render; under the setting that left every section
+  heading masked and invisible (measured 2026-09-24). The local hook answers
+  `false` through hydration and the real preference on the render after.
 
 ## Comments
 

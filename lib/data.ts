@@ -4,6 +4,26 @@ import type { Localized } from "./i18n";
 export type ProjectStatus = "construction" | "completed";
 
 /**
+ * Who a project is shown to.
+ *
+ * `vip` is the client's closed tier (Gubi, 2026-09-24): the dearer projects a
+ * visiting investor is shown in person, kept off the public site. Off the
+ * site means off every list - catalogue, home page, location filter, sitemap -
+ * but the project page itself still opens by its URL, because the selection
+ * link a broker sends is how a VIP client gets in, and it links there.
+ *
+ * Unlisted, not secret. `projects` is public-read under the security rules,
+ * so the document is one REST call away from anyone who has the site's web
+ * key. That is the right trade for "not shown on the site" and the wrong one
+ * for "confidential": copy must say the first and never the second, unless
+ * the rules change to back it.
+ *
+ * No client accounts, on purpose. The selection link is the key: an investor
+ * in their fifties does not register on a website, they open a WhatsApp link.
+ */
+export type Visibility = "public" | "vip";
+
+/**
  * A property of one apartment, shown as a chip on its card.
  *
  * Closed and translated, unlike the location and the apartment's own name.
@@ -170,6 +190,8 @@ export type Project = {
    * empty strings to rows that are about to be replaced would be noise.
    */
   mapQuery?: string;
+  /** See `Visibility`. Optional for the same reason as `mapQuery`: absent is public. */
+  visibility?: Visibility;
 };
 
 const l = (

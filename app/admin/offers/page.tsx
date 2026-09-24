@@ -29,7 +29,7 @@ export default async function AdminOffersPage() {
   // them to a page that must exist. An hour-old catalogue is fine on the site
   // and is not fine here — see the option's own note.
   const [projects, settings] = await Promise.all([
-    readProjects({ fresh: true }),
+    readProjects({ fresh: true, includeVip: true }),
     readSiteSettings().catch(() => null),
   ]);
 

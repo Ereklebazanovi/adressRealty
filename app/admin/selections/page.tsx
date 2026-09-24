@@ -26,7 +26,7 @@ export default async function AdminSelectionsPage({
 }: PageProps<"/admin/selections">) {
   const { contact } = await searchParams;
   const contactId = typeof contact === "string" && contact ? contact : null;
-  const projects = await readProjects({ fresh: true });
+  const projects = await readProjects({ fresh: true, includeVip: true });
 
   return (
     <AdminShell>

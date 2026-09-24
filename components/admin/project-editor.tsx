@@ -9,10 +9,12 @@ import {
   Check,
   ExternalLink,
   Fingerprint,
+  Globe,
   Image as ImageIcon,
   Languages,
   LayoutGrid,
   ListChecks,
+  Lock,
   Save,
   Sparkles,
   Trash2,
@@ -56,6 +58,7 @@ import {
   Button,
   ButtonLink,
   Callout,
+  ChoiceRow,
   DOTS,
   EmptyState,
   SectionCard,
@@ -359,7 +362,13 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
     ).length;
 
     const summaries: Record<SectionId, string> = {
-      identity: [parsed.name, parsed.location[activeLocale]]
+      // VIP leads the line: it is the one fact about identity that changes
+      // who can see the project, so a closed panel must not hide it.
+      identity: [
+        parsed.visibility === "vip" ? ui.vipBadge : "",
+        parsed.name,
+        parsed.location[activeLocale],
+      ]
         .filter(Boolean)
         .join(" · "),
       facts: [
@@ -553,6 +562,11 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
         </div>
 
         <div className="flex items-center gap-2">
+          {doc.visibility === "vip" && (
+            <Badge tone="purple" dot title={ui.vipBadgeTitle}>
+              {ui.vipBadge}
+            </Badge>
+          )}
           <Badge tone={ready ? "positive" : "neutral"} dot>
             {ready ? ui.publishable : ui.notPublishable}
           </Badge>
@@ -798,6 +812,46 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
               }
               disabled={busy}
             />
+          </div>
+
+          {/*
+           * Two labelled answers rather than a checkbox, and the hint under
+           * them changes with the answer. A tick box reading "VIP" says what
+           * the project is called; this says what happens to it, which is
+           * the thing a broker gets wrong - a project ticked VIP by accident
+           * simply disappears from the site.
+           */}
+          <div className="flex flex-col gap-1.5">
+            <ChoiceRow label={ui.fieldVisibility}>
+              {(
+                [
+                  ["public", ui.visibilityPublic, Globe],
+                  ["vip", ui.visibilityVip, Lock],
+                ] as const
+              ).map(([value, label, Icon]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => patch({ visibility: value })}
+                  disabled={busy}
+                  aria-pressed={doc.visibility === value}
+                  className={cn(
+                    "inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md text-[0.8rem] transition-colors disabled:opacity-55",
+                    doc.visibility === value
+                      ? "bg-petrol/8 font-medium text-petrol"
+                      : "text-petrol/80 hover:bg-petrol/5 hover:text-petrol",
+                  )}
+                >
+                  <Icon className="size-3.5" />
+                  {label}
+                </button>
+              ))}
+            </ChoiceRow>
+            <p className="text-[0.73rem] leading-relaxed text-petrol/70">
+              {doc.visibility === "vip"
+                ? ui.visibilityVipHint
+                : ui.visibilityPublicHint}
+            </p>
           </div>
         </div>
       </SectionCard>

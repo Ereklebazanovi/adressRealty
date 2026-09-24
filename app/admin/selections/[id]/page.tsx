@@ -22,7 +22,7 @@ export default async function AdminSelectionEditPage({
   params,
 }: PageProps<"/admin/selections/[id]">) {
   const { id } = await params;
-  const projects = await readProjects({ fresh: true });
+  const projects = await readProjects({ fresh: true, includeVip: true });
 
   return (
     <AdminShell>

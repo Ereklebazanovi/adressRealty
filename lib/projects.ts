@@ -13,6 +13,7 @@ import {
   type Project,
   type ProjectStatus,
   type UnitPlan,
+  type Visibility,
 } from "./data";
 import { locales, localeMeta, sourceLocale, type Localized } from "./i18n";
 
@@ -73,6 +74,8 @@ export type ProjectDoc = {
   imageAlt: Localized;
   about: Localized;
   highlight: Localized;
+  /** Public, or kept off every list on the site. See `Visibility`. */
+  visibility: Visibility;
 };
 
 /**
@@ -391,7 +394,24 @@ export function parseProjectDoc(id: string, data: unknown): ProjectDoc {
     imageAlt: parseLocalized(raw.imageAlt),
     about: parseLocalized(raw.about),
     highlight: parseLocalized(raw.highlight),
+    visibility: parseVisibility(raw.visibility),
   };
+}
+
+/**
+ * Absent is public; anything but "public" is VIP.
+ *
+ * Absent has to be public: every project stored before the field existed is
+ * on the site today, and must still be tomorrow. Everything else fails
+ * closed, which is the one place this parser leans that way. A value it does
+ * not recognise - a typo in the console, a third tier written by a newer
+ * deploy - is far cheaper as a project missing from the grid, which the
+ * panel shows as VIP, than as a closed one quietly listed for everybody.
+ */
+function parseVisibility(value: unknown): Visibility {
+  return value === undefined || value === null || value === "public"
+    ? "public"
+    : "vip";
 }
 
 /* ------------------------------ derivations ------------------------------ */
@@ -451,6 +471,7 @@ export function toProject(doc: ProjectDoc): Project {
     minAreaSqm,
     roi: doc.roi,
     highlight: doc.highlight,
+    visibility: doc.visibility,
   };
 }
 
@@ -559,6 +580,7 @@ export function blankProjectDoc(): ProjectDoc {
     imageAlt: emptyLocalized(),
     about: emptyLocalized(),
     highlight: emptyLocalized(),
+    visibility: "public",
   };
 }
 
@@ -589,6 +611,7 @@ export function docFromProject(project: Project, order: number): ProjectDoc {
     imageAlt: project.imageAlt,
     about: project.about,
     highlight: project.highlight,
+    visibility: project.visibility ?? "public",
   };
 }
 
@@ -599,4 +622,5 @@ export type {
   PlanBadge,
   ProjectStatus,
   UnitPlan,
+  Visibility,
 };

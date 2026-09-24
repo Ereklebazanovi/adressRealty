@@ -1,5 +1,6 @@
 import { localeMeta } from "./i18n";
 import type { LeadInput, LeadRecord } from "./leads";
+import type { SelectionDoc } from "./selections";
 import { sendEmail } from "./email";
 import { site } from "./site";
 /*
@@ -215,7 +216,14 @@ function htmlOf(rows: Row[], saved: boolean): string {
 }
 
 function textOf(rows: Row[], saved: boolean): string {
-  const lines = rows.map(({ label, value }) => `${label}: ${value}`);
+  // A web link keeps its address in the plain version, or a row whose value
+  // is a caption ("შეთავაზებების სია") leaves the reader nowhere to go.
+  // `tel:` and `mailto:` are left out: their value already is the number.
+  const lines = rows.map(({ label, value, href }) =>
+    href?.startsWith("http") && href !== value
+      ? `${label}: ${value} (${href})`
+      : `${label}: ${value}`,
+  );
   return [
     ...(saved ? [] : [UNSAVED_NOTE, ""]),
     ...lines,
@@ -245,5 +253,63 @@ export async function sendLeadAlert(
     subject: subjectOf(lead, saved),
     html: htmlOf(rows, saved),
     text: textOf(rows, saved),
+  });
+}
+
+/* --------------------------- the hot-client alert -------------------------- */
+
+function formatWhen(iso: string | null): string | null {
+  if (!iso) return null;
+  return new Intl.DateTimeFormat("ka-GE", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: TIMEZONE,
+  }).format(new Date(iso));
+}
+
+/**
+ * A client opening their selection for the `HOT_VIEW_COUNT`th time.
+ *
+ * Same office, same inbox, same template as a new lead, because it asks the
+ * reader for the same thing: pick up the phone. What it cannot carry is the
+ * number. A selection holds no phone by design, and this runs from an
+ * unauthenticated route that cannot read the contact book, so the link opens
+ * the panel's list filtered to this client instead - the WhatsApp button is
+ * on that row, one tap from the email.
+ *
+ * The subject avoids putting the name in a grammatical case: Georgian would
+ * want "ალიევმა გახსნა", and a name typed by a broker cannot be declined
+ * reliably by code.
+ */
+export async function sendHotSelectionAlert(
+  selection: SelectionDoc,
+  viewCount: number,
+): Promise<void> {
+  const name = selection.recipientName || "სახელის გარეშე";
+  const panel = selection.contactId
+    ? `${site.url}/admin/selections?contact=${encodeURIComponent(selection.contactId)}`
+    : `${site.url}/admin/selections`;
+
+  const rows: Row[] = [
+    { label: "კლიენტი", value: name },
+    { label: "ენა", value: localeMeta[selection.locale].endonym },
+    ...selection.items.map((item) => ({
+      label: "ბინა",
+      value: `${item.snapshot.projectName} · ${item.snapshot.planName}`,
+    })),
+    { label: "გაიხსნა", value: `${viewCount}-ჯერ` },
+  ];
+  const first = formatWhen(selection.firstViewedAt);
+  if (first) rows.push({ label: "პირველად", value: first });
+  const created = formatWhen(selection.createdAt);
+  if (created) rows.push({ label: "შეიქმნა", value: created });
+  rows.push({ label: "პანელში", value: "შეთავაზებების სია", href: panel });
+
+  await sendEmail({
+    from: process.env.LEAD_ALERT_FROM?.trim() || DEFAULT_FROM,
+    to: recipients(),
+    subject: `ცხელი კლიენტი: ${name} - შეთავაზება გაიხსნა ${viewCount}-ჯერ`,
+    html: htmlOf(rows, true),
+    text: textOf(rows, true),
   });
 }

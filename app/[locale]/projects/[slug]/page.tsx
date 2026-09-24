@@ -37,12 +37,35 @@ export async function generateMetadata({
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
 
-  const project = await readProjectBySlug(slug);
+  const project = await readProjectBySlug(slug, { includeVip: true });
   if (!project) notFound();
 
   const path = `projects/${project.slug}`;
   const title = `${project.name} - ${pick(project.district, locale)}`;
   const description = pick(project.about, locale);
+
+  /*
+   * A VIP project opens by its URL - a broker's selection links here - and
+   * says nothing to a search engine: the same terms as `/s/[id]`. No
+   * canonical and no hreflang, because both are claims that this page is
+   * the public, indexable version of something, and it is not. Left out of
+   * `generateStaticParams` and the sitemap by `readProjects`' default.
+   */
+  if (project.visibility === "vip") {
+    return {
+      title,
+      description,
+      robots: { index: false, follow: false },
+      // The map and the developer's site are links out; a Referer on each
+      // would hand an unlisted address to whoever runs those servers.
+      referrer: "no-referrer",
+      openGraph: {
+        title,
+        description,
+        url: localeUrl(site.url, locale, path),
+      },
+    };
+  }
 
   return {
     title,
@@ -77,7 +100,7 @@ export default async function ProjectPage({
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
 
-  const project = await readProjectBySlug(slug);
+  const project = await readProjectBySlug(slug, { includeVip: true });
   if (!project) notFound();
 
   return (

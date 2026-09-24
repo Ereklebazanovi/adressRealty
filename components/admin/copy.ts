@@ -223,7 +223,7 @@ export const ui = {
    * tabs both saying "offer" made a broker click to find out which was which.
    * The screen still has a WhatsApp mode; "(Email)" names what it is for.
    */
-  offers: "დაგზავნა (Email)",
+  offers: "მესიჯების გაგზავნა",
   offersLead:
     "აირჩიეთ ადრესატი და პროექტი, შეამოწმეთ ტექსტი და გახსენით ჩატი ან გააგზავნეთ წერილი.",
   offerTo: "კლიენტის ელ. ფოსტა",
@@ -393,6 +393,9 @@ export const ui = {
   selColStatus: "სტატუსი",
   selOpened: "ნახა",
   selTimes: (count: number) => `${count}-ჯერ`,
+  /** From `HOT_VIEW_COUNT` visits on: the same line, saying what it means. */
+  selHot: (count: number) => `ცხელი · ${count}-ჯერ`,
+  selHotTitle: "ცალკე ვიზიტებით გახსნა რამდენჯერმე - დროა დარეკვის. ოფისს ამაზე მეილიც მივიდა.",
   selNotOpened: "მოლოდინში (არ გაუხსნია)",
   selRevoked: "გაუქმებული",
   selPriceChanged: "ფასი განახლდა: ბაზაში შეიცვალა ბინის ღირებულება",
@@ -695,6 +698,20 @@ export const ui = {
   fieldLocationExisting: "უკვე გამოყენებული ლოკაციები",
   fieldLocationNew: "ახალი ლოკაცია",
   fieldStatus: "სტატუსი",
+  /**
+   * Who sees the project. The hints say the consequence rather than name the
+   * setting: "not on the site" is what a broker has to know before pressing
+   * it, and "unlisted" would mean nothing to them.
+   */
+  fieldVisibility: "ვინ ხედავს",
+  visibilityPublic: "საჯარო",
+  visibilityVip: "VIP",
+  visibilityPublicHint:
+    "ჩანს საიტზე: კატალოგში, მთავარ გვერდზე და ლოკაციის ფილტრში.",
+  visibilityVipHint:
+    "საიტზე არსად ჩანს. კლიენტი ნახავს მხოლოდ პირადი ლინკით, რომელსაც შერჩევიდან გაუგზავნით.",
+  vipBadge: "VIP",
+  vipBadgeTitle: "საიტზე არ ჩანს - მხოლოდ პირადი ლინკით",
   fieldFloors: "სართული",
   fieldHandover: "ჩაბარება",
   fieldHandoverDelivered: "ჩაბარებულია",

@@ -1,7 +1,9 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
+import { isEmailConfigured } from "@/lib/email";
 import { isFirebaseConfigured } from "@/lib/firebase";
-import { recordView } from "@/lib/firebase/selection-views";
-import { SELECTION_ID_PATTERN } from "@/lib/selections";
+import { recordView, type RecordedView } from "@/lib/firebase/selection-views";
+import { sendHotSelectionAlert } from "@/lib/lead-alert";
+import { HOT_VIEW_COUNT, SELECTION_ID_PATTERN } from "@/lib/selections";
 
 /**
  * POST /api/selections/{id}/view - "the client opened the link".
@@ -24,6 +26,38 @@ function noContent() {
   return new Response(null, {
     status: 204,
     headers: { "cache-control": "no-store" },
+  });
+}
+
+/**
+ * Tell the office when this view is the one that made the client hot.
+ *
+ * `===`, not `>=`: the fourth and fifth visits are the same news, and an
+ * inbox that repeats itself is one the office learns to skip. Exactly-once
+ * comes from the transaction, not from a flag - see `recordView`.
+ *
+ * In `after()`, like the lead alert, so the send outlives the response
+ * without holding it: the beacon never reads the answer anyway.
+ */
+function scheduleHotAlert(view: RecordedView | null) {
+  if (!view || view.viewCount !== HOT_VIEW_COUNT) return;
+
+  if (!isEmailConfigured()) {
+    console.error("[selections] RESEND_API_KEY is not set - no hot alert sent", {
+      id: view.selection.id,
+    });
+    return;
+  }
+
+  after(async () => {
+    try {
+      await sendHotSelectionAlert(view.selection, view.viewCount);
+    } catch (error) {
+      console.error("[selections] hot alert failed", {
+        id: view.selection.id,
+        error: error instanceof Error ? error.message : error,
+      });
+    }
   });
 }
 
@@ -52,7 +86,7 @@ export async function POST(
   }
 
   try {
-    await recordView(id);
+    scheduleHotAlert(await recordView(id));
   } catch (error) {
     // Logged, never surfaced: a lost view costs the broker one data point,
     // and nothing on the client's side depends on it.
