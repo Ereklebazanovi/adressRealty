@@ -132,9 +132,14 @@ export const ui = {
   revert: "ცვლილებების დაბრუნება",
 
   settingsRate: "ლარის კურსი",
-  settingsRateLabel: "1 USD = ? GEL",
+  settingsRateLabel: "სარეზერვო კურსი: 1 USD = ? GEL",
   settingsRateHint:
-    "მეორადი ფასის ხაზისთვის. ყველა ფასი დოლარშია; ლარი შეფასებაა და „≈“-ით აღინიშნება.",
+    "საიტი ეროვნული ბანკის კურსს იყენებს. ეს ველი მხოლოდ მაშინ მუშაობს, თუ ეროვნული ბანკი არ პასუხობს.",
+  /** The live rate, above the fallback field, so nobody edits the wrong number. */
+  settingsNbgLive: (rate: string, day: string) =>
+    `ეროვნული ბანკი, ${day}: 1 USD = ${rate} ₾. საიტი ამ კურსს იყენებს.`,
+  settingsNbgDown:
+    "ეროვნული ბანკი ახლა არ პასუხობს. სანამ არ უპასუხებს, საიტი ქვემოთ მითითებულ კურსს იყენებს.",
 
   settingsContact: "კონტაქტი",
   settingsPhoneE164: "ტელეფონი (ბმულისთვის)",
@@ -393,6 +398,10 @@ export const ui = {
   selColStatus: "სტატუსი",
   selOpened: "ნახა",
   selTimes: (count: number) => `${count}-ჯერ`,
+  /** The requests export. The title says "all", because the table shows 250. */
+  exportRequests: "Excel-ში ჩამოტვირთვა",
+  exportRequestsTitle: "ყველა მოთხოვნა ერთ ფაილად, არა მხოლოდ ეკრანზე ნაჩვენები",
+  exportFailed: "ფაილი ვერ შეიქმნა. სცადეთ ხელახლა.",
   /** From `HOT_VIEW_COUNT` visits on: the same line, saying what it means. */
   selHot: (count: number) => `ცხელი · ${count}-ჯერ`,
   selHotTitle: "ცალკე ვიზიტებით გახსნა რამდენჯერმე - დროა დარეკვის. ოფისს ამაზე მეილიც მივიდა.",

@@ -10,6 +10,12 @@ import {
   whatsappHref,
   type SiteSettings,
 } from "@/lib/settings";
+import {
+  CURRENCY_SYMBOL,
+  estimateFromUsd,
+  type EstimateCurrency,
+  type FxRates,
+} from "@/lib/fx";
 
 /**
  * The live site settings, read on the server and handed down.
@@ -30,8 +36,20 @@ type SettingsContextValue = {
   mailto: string;
   /** wa.me, optionally carrying a prefilled message. */
   wa: (message?: string) => string;
-  /** The "≈ ₾…" figure beside a dollar price, at the current rate. */
+  /**
+   * The "≈ ₾…" figure beside a dollar price: at the National Bank's rate when
+   * it answered, at the panel's rate when it did not.
+   */
   gel: (usd: number) => number;
+  /**
+   * The same estimate in another currency, with its symbol. Falls back to
+   * the lari when NBG did not supply that rate, so a caller never has to
+   * handle a missing figure.
+   */
+  estimate: (
+    usd: number,
+    currency: EstimateCurrency,
+  ) => { symbol: string; amount: number };
 };
 
 /**
@@ -45,27 +63,43 @@ type SettingsContextValue = {
  */
 const SettingsContext = createContext<SettingsContextValue | null>(null);
 
-function derive(settings: SiteSettings): SettingsContextValue {
+function derive(
+  settings: SiteSettings,
+  fx: FxRates | null,
+): SettingsContextValue {
+  const usdToGel = fx?.gelPer.USD ?? settings.usdToGel;
+  const gel = (usd: number) => gelFromUsd(usd, usdToGel);
+
   return {
     settings,
     tel: telHref(settings),
     telAlt: telAltHref(settings),
     mailto: mailtoHref(settings),
     wa: (message?: string) => whatsappHref(settings, message),
-    gel: (usd: number) => gelFromUsd(usd, settings.usdToGel),
+    gel,
+    estimate: (usd, currency) => {
+      const amount =
+        currency === "GEL" || !fx ? null : estimateFromUsd(usd, currency, fx);
+      return amount === null
+        ? { symbol: CURRENCY_SYMBOL.GEL, amount: gel(usd) }
+        : { symbol: CURRENCY_SYMBOL[currency], amount };
+    },
   };
 }
 
-const FALLBACK = derive(DEFAULT_SETTINGS);
+const FALLBACK = derive(DEFAULT_SETTINGS, null);
 
 export function SettingsProvider({
   settings,
+  fx = null,
   children,
 }: {
   settings: SiteSettings;
+  /** Today's NBG rates, or null to use the panel's rate. See `lib/fx.ts`. */
+  fx?: FxRates | null;
   children: ReactNode;
 }) {
-  const value = useMemo(() => derive(settings), [settings]);
+  const value = useMemo(() => derive(settings, fx), [settings, fx]);
 
   return (
     <SettingsContext.Provider value={value}>

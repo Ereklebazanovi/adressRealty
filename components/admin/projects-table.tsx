@@ -63,7 +63,12 @@ import { refreshSite } from "./refresh-site";
  * site does, shown here so the effect of changing the rate in
  * /admin/settings is visible on the portfolio it actually changes.
  */
-export function ProjectsTable() {
+export function ProjectsTable({
+  liveUsdToGel,
+}: {
+  /** The National Bank's rate, read by the page; null when NBG did not answer. */
+  liveUsdToGel: number | null;
+}) {
   const { user } = useAuth();
 
   const [rows, setRows] = useState<ProjectRow[]>([]);
@@ -78,7 +83,8 @@ export function ProjectsTable() {
   const [deleting, setDeleting] = useState<string | null>(null);
 
   /**
-   * The rate, for the second price line only.
+   * The panel's fallback rate, used only when `liveUsdToGel` is null - the
+   * same order the site follows, so this column prints what a visitor sees.
    *
    * Read once and never subscribed: it changes about as often as the office
    * changes banks, and a snapshot listener here would be a second live query
@@ -299,7 +305,7 @@ export function ProjectsTable() {
                           {/* The same estimate the site prints, from the rate
                               in /admin/settings. */}
                           <span className="mt-0.5 block text-[0.72rem] text-petrol/70">
-                            ≈ ₾{formatAmount(gelFromUsd(cheapest, usdToGel))}
+                            ≈ ₾{formatAmount(gelFromUsd(cheapest, liveUsdToGel ?? usdToGel))}
                           </span>
                         </>
                       ) : (

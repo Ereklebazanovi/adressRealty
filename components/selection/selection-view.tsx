@@ -11,6 +11,7 @@ import { useSettings } from "@/components/site/settings-context";
 import { useLeadCapture } from "@/components/site/use-lead-capture";
 import { planBadgeLabels } from "@/lib/data";
 import { dict, fill } from "@/lib/dictionary";
+import { READER_CURRENCY } from "@/lib/fx";
 import { formatHandover, localeUrl, type Locale } from "@/lib/i18n";
 import { leadProjectOf, leadUnitOf, type LeadProject, type LeadUnit } from "@/lib/leads";
 import { pricePerSqmOf, type ResolvedItem } from "@/lib/selections";
@@ -383,7 +384,7 @@ function SelectionCard({
   onZoom?: () => void;
 }) {
   const { t, locale } = useLocale();
-  const { wa, gel } = useSettings();
+  const { wa, estimate } = useSettings();
   const captureLead = useLeadCapture();
 
   const { item } = entry;
@@ -393,6 +394,14 @@ function SelectionCard({
   const projectName = live ? live.project.name : item.snapshot.projectName;
   const planName = live ? t(live.plan.name) : item.snapshot.planName;
   const areaSqm = live ? live.plan.areaSqm : item.snapshot.areaSqm;
+
+  // The second price line in the reader's own currency rather than always
+  // the lari: this page is one message to one person, so it can be written
+  // in theirs. `READER_CURRENCY` says why only two languages switch.
+  const local =
+    live && forSale
+      ? estimate(live.plan.priceFromUsd, READER_CURRENCY[locale])
+      : null;
 
   // Unencoded, so the stored lead reads as the sentence the broker receives.
   const enquiryText = fill(
@@ -490,9 +499,12 @@ function SelectionCard({
             <span className="font-display text-[1.3rem] leading-none text-petrol">
               ${formatAmount(live.plan.priceFromUsd)}
             </span>
-            <span className="mt-1 block text-[0.75rem] text-petrol/70">
-              ≈ ₾{formatAmount(gel(live.plan.priceFromUsd))}
-            </span>
+            {local && (
+              <span className="mt-1 block text-[0.75rem] text-petrol/70">
+                ≈ {local.symbol}
+                {formatAmount(local.amount)}
+              </span>
+            )}
           </Figure>
         )}
         {areaSqm > 0 && (

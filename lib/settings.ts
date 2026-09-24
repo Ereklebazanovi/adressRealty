@@ -14,6 +14,10 @@ export type SiteSettings = {
   /**
    * USD -> GEL, for the secondary price line only. Every price on the site is
    * quoted in dollars; the lari figure is an estimate and is labelled "≈".
+   *
+   * The fallback, since 2026-09-25. The site prints the National Bank's rate
+   * (`lib/fx.ts`) and uses this one only when NBG does not answer, so it no
+   * longer has to be kept current by hand - just kept sane.
    */
   usdToGel: number;
   /** Digits only, no `+`. Used for `tel:` and `wa.me`. */

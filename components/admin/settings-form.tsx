@@ -15,6 +15,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { readSettingsOnce, saveSettings } from "@/lib/firebase/settings-admin";
+import type { FxRates } from "@/lib/fx";
 import {
   DEFAULT_SETTINGS,
   gelFromUsd,
@@ -92,7 +93,21 @@ function Source({ live }: { live: boolean }) {
   );
 }
 
-export function SettingsForm() {
+/** NBG's day, as the office reads a calendar. */
+const nbgDay = (iso: string) =>
+  iso
+    ? new Intl.DateTimeFormat("ka-GE", {
+        dateStyle: "medium",
+        timeZone: "Asia/Tbilisi",
+      }).format(new Date(iso))
+    : "";
+
+export function SettingsForm({
+  nbg,
+}: {
+  /** Today's National Bank rates, read by the page on the server. */
+  nbg: FxRates | null;
+}) {
   const { user } = useAuth();
 
   const [saved, setSaved] = useState<SiteSettings | null>(null);
@@ -192,6 +207,18 @@ export function SettingsForm() {
         icon={<TrendingUp className="size-3.5" />}
         title={ui.settingsRate}
       >
+        {/* Above the field, so the number the site actually uses is the
+            first one read and the fallback cannot be mistaken for it. */}
+        <Callout
+          tone={nbg ? "success" : "info"}
+          icon={nbg ? <Check className="size-3.5" /> : <AlertTriangle className="size-3.5" />}
+          className="mb-3"
+        >
+          {nbg
+            ? ui.settingsNbgLive(nbg.gelPer.USD.toFixed(4), nbgDay(nbg.validFrom))
+            : ui.settingsNbgDown}
+        </Callout>
+
         <Field
           label={ui.settingsRateLabel}
           hint={ui.settingsRateHint}
@@ -223,7 +250,8 @@ export function SettingsForm() {
               ${formatAmount(SAMPLE_USD)}
             </span>
             <span className="text-[0.82rem] leading-none text-petrol/70 tabular-nums">
-              ≈ ₾{formatAmount(gelFromUsd(SAMPLE_USD, parsed.usdToGel))}
+              {/* What a visitor sees today: the live rate while NBG answers. */}
+              ≈ ₾{formatAmount(gelFromUsd(SAMPLE_USD, nbg?.gelPer.USD ?? parsed.usdToGel))}
             </span>
           </p>
         </div>
