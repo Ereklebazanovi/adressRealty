@@ -19,6 +19,22 @@ const nextConfig: NextConfig = {
      */
     globalNotFound: true,
   },
+  redirects() {
+    return [
+      {
+        /*
+         * Personal selections moved out from under /admin/offers into a
+         * section of their own. Brokers were already bookmarking the old
+         * screens while testing, and `?contact=` / `?from=` pass straight
+         * through. Temporary rather than permanent: a 308 is cached by the
+         * browser for good, which would make this path impossible to reuse.
+         */
+        source: "/admin/offers/selections/:path*",
+        destination: "/admin/selections/:path*",
+        permanent: false,
+      },
+    ];
+  },
   images: {
     // Next.js 16 blocks every remote host that is not listed here, and
     // `search: ""` rejects query strings so the optimizer cannot be driven

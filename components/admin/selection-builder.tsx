@@ -669,17 +669,17 @@ export function SelectionBuilder({
             </Button>
           ) : (
             <ButtonLink
-              href={`/admin/offers/selections/${phase.id}`}
+              href={`/admin/selections/${phase.id}`}
               icon={<Pencil className="size-3.5" />}
             >
               {ui.selEdit}
             </ButtonLink>
           )}
-          <ButtonLink href="/admin/offers/selections" icon={<List className="size-3.5" />}>
+          <ButtonLink href="/admin/selections" icon={<List className="size-3.5" />}>
             {ui.selAllSelections}
           </ButtonLink>
           {editId ? (
-            <ButtonLink href="/admin/offers/selections/new" icon={<Plus className="size-3.5" />}>
+            <ButtonLink href="/admin/selections/new" icon={<Plus className="size-3.5" />}>
               {ui.selectionNew}
             </ButtonLink>
           ) : (
@@ -700,7 +700,7 @@ export function SelectionBuilder({
       <EmptyState
         text={loadState === "revoked" ? ui.selEditRevoked : ui.selEditNotFound}
         action={
-          <ButtonLink href="/admin/offers/selections" icon={<List className="size-3.5" />}>
+          <ButtonLink href="/admin/selections" icon={<List className="size-3.5" />}>
             {ui.selAllSelections}
           </ButtonLink>
         }

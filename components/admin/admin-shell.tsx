@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   Building2,
   Inbox,
+  ListChecks,
   LogOut,
   Mail,
   Settings2,
@@ -23,26 +24,26 @@ import { useAuth } from "./auth-provider";
  *
  * ## Why a sidebar and not a toolbar
  *
- * The five sections used to live in the top bar, and below 1280px they
- * collapsed into a dropdown that showed only the current page. On the laptops
- * this office actually uses, that meant the panel had no visible navigation
- * at all: to find out what else existed you had to open a menu, and to know
+ * The sections used to live in the top bar, and below 1280px they collapsed
+ * into a dropdown that showed only the current page. On the laptops this
+ * office actually uses, that meant the panel had no visible navigation at
+ * all: to find out what else existed you had to open a menu, and to know
  * where you were you had to read one word. A broker's report of it was "I get
  * lost", which is exactly what a hidden map produces.
  *
- * A rail fixes both at once. All five are on screen all the time, the current
- * one is marked, and moving between them costs one click from anywhere. It
- * spends 15rem of width the content was not using - the widest thing here is
- * a six-column table, and the old layout was already capped well short of the
- * viewport.
+ * A rail fixes both at once. Every section is on screen all the time, the
+ * current one is marked, and moving between them costs one click from
+ * anywhere. It spends 15rem of width the content was not using - the widest
+ * thing here is a six-column table, and the old layout was already capped
+ * well short of the viewport.
  *
  * ## Why they are in two groups
  *
- * Five flat items read as five unrelated things, and a broker asking "where
- * do I go for X" has to remember rather than reason. Split, the panel states
- * its own shape: three screens are about **people moving through a pipeline**
- * and two are about **what the site says**. Nobody has to be told that the
- * lari rate is not where enquiries live.
+ * Flat items read as unrelated things, and a broker asking "where do I go for
+ * X" has to remember rather than reason. Split, the panel states its own
+ * shape: four screens are about **people moving through a pipeline** and two
+ * are about **what the site says**. Nobody has to be told that the lari rate
+ * is not where enquiries live.
  *
  * The gate lives here rather than in `app/admin/layout.tsx` because the login
  * screen is also under /admin and must not be behind it — a layout-level gate
@@ -56,20 +57,29 @@ type Page = {
   icon: typeof Inbox;
   /** `/admin` matches exactly; every other route starts with it. */
   exact?: boolean;
+  /**
+   * On a phone, an icon in the top bar instead of a tab in the bottom one.
+   * See `MobileTabs` for why exactly one section is.
+   */
+  phoneTopBar?: boolean;
 };
 
 /**
  * The two halves of the panel, in the order a broker's day runs through them.
  *
- * Offers sits directly after leads because that is the sequence: a lead
- * arrives, somebody rings it, and the follow-up is written from the next tab
- * along. Contacts follows because that is where the call ends up.
+ * Selections sits directly after leads because that is the sequence: a lead
+ * arrives, somebody rings it, and the follow-up is a WhatsApp selection
+ * written from the next tab along. It used to be a button inside offers, and
+ * that was the wrong place for the tool a broker opens every day. Offers -
+ * the single-project email - follows, then contacts, which is where every
+ * conversation ends up.
  */
 const GROUPS: { label: string; pages: Page[] }[] = [
   {
     label: ui.navWork,
     pages: [
       { href: "/admin", label: ui.leads, icon: Inbox, exact: true },
+      { href: "/admin/selections", label: ui.selectionsNav, icon: ListChecks },
       { href: "/admin/offers", label: ui.offers, icon: Mail },
       { href: "/admin/contacts", label: ui.contacts, icon: Users },
     ],
@@ -78,12 +88,19 @@ const GROUPS: { label: string; pages: Page[] }[] = [
     label: ui.navSite,
     pages: [
       { href: "/admin/projects", label: ui.projects, icon: Building2 },
-      { href: "/admin/settings", label: ui.settings, icon: Settings2 },
+      {
+        href: "/admin/settings",
+        label: ui.settings,
+        icon: Settings2,
+        phoneTopBar: true,
+      },
     ],
   },
 ];
 
 const ALL_PAGES = GROUPS.flatMap((group) => group.pages);
+const TAB_PAGES = ALL_PAGES.filter((page) => !page.phoneTopBar);
+const TOP_BAR_PAGES = ALL_PAGES.filter((page) => page.phoneTopBar);
 
 function isActive(page: Page, pathname: string) {
   return page.exact
@@ -199,9 +216,15 @@ function Sidebar() {
 /**
  * Below lg the rail becomes a bottom bar, which is where a thumb is.
  *
- * Five labelled icons rather than a menu button: the whole reason the old
- * layout failed was that the map was behind a click, and moving that click to
- * a different corner would not have fixed it.
+ * Labelled icons rather than a menu button: the whole reason the old layout
+ * failed was that the map was behind a click, and moving that click to a
+ * different corner would not have fixed it.
+ *
+ * Five of them, and the sixth section - settings - is a gear in the top bar
+ * instead. Six labels were measured and do not fit a phone: at 360px each
+ * column gets 60px, and "პარამეტრები" alone needs 71, so the words ran into
+ * each other. Settings is the section opened least (the lari rate, the phone
+ * numbers), and a gear on screen is still on the map, not behind a click.
  */
 function MobileTabs() {
   const pathname = usePathname();
@@ -211,7 +234,7 @@ function MobileTabs() {
       aria-label={ui.panel}
       className="fixed inset-x-0 bottom-0 z-40 flex border-t border-rule bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
-      {ALL_PAGES.map((page) => {
+      {TAB_PAGES.map((page) => {
         const active = isActive(page, pathname);
         const Icon = page.icon;
         return (
@@ -233,8 +256,13 @@ function MobileTabs() {
   );
 }
 
-/** The small top bar that carries the account controls on a phone. */
+/**
+ * The small top bar that carries the account controls on a phone - and the
+ * one section that does not fit the bottom bar, marked when it is the page
+ * open, the same way a tab is.
+ */
 function MobileBar() {
+  const pathname = usePathname();
   const { user, signOutNow } = useAuth();
 
   return (
@@ -250,6 +278,27 @@ function MobileBar() {
             {user.email}
           </span>
         )}
+        {TOP_BAR_PAGES.map((page) => {
+          const active = isActive(page, pathname);
+          const Icon = page.icon;
+          return (
+            <Link
+              key={page.href}
+              href={page.href}
+              aria-label={page.label}
+              title={page.label}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "inline-flex size-8 items-center justify-center rounded-md transition-colors",
+                active
+                  ? "bg-brand-600/10 text-brand-700"
+                  : "text-petrol/80 hover:bg-petrol/5 hover:text-petrol",
+              )}
+            >
+              <Icon className="size-4" />
+            </Link>
+          );
+        })}
         <ThemeToggle className="size-8 rounded-md bg-surface-2" />
         <button
           type="button"

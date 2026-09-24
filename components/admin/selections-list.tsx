@@ -136,7 +136,7 @@ export function SelectionsList({
       {contactId && (
         <Callout>
           {ui.selFilteredByContact}{" "}
-          <Link href="/admin/offers/selections" className="font-medium underline">
+          <Link href="/admin/selections" className="font-medium underline">
             {ui.selShowAll}
           </Link>
         </Callout>
@@ -146,7 +146,7 @@ export function SelectionsList({
         <EmptyState
           text={ui.selEmpty}
           action={
-            <ButtonLink href="/admin/offers/selections/new" variant="primary">
+            <ButtonLink href="/admin/selections/new" variant="primary">
               {ui.selectionNew}
             </ButtonLink>
           }
@@ -258,7 +258,7 @@ function SelectionRow({
         {row.contactId ? (
           // One contact's history, through the index declared for exactly this.
           <Link
-            href={`/admin/offers/selections?contact=${row.contactId}`}
+            href={`/admin/selections?contact=${row.contactId}`}
             className="font-medium text-petrol hover:text-brand-700"
           >
             {name}
@@ -344,13 +344,13 @@ function SelectionRow({
             <IconNavLink
               label={ui.selEdit}
               icon={<Pencil className="size-3.5" />}
-              href={`/admin/offers/selections/${row.id}`}
+              href={`/admin/selections/${row.id}`}
             />
           )}
           <IconNavLink
             label={ui.selDuplicate}
             icon={<CopyPlus className="size-3.5" />}
-            href={`/admin/offers/selections/new?from=${row.id}`}
+            href={`/admin/selections/new?from=${row.id}`}
           />
           {!revoked && (
             <IconButton

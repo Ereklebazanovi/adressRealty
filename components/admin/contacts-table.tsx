@@ -363,7 +363,7 @@ export function ContactsTable() {
                         <IconNavLink
                           label={ui.contactSelection}
                           icon={<ListPlus className="size-3.5" />}
-                          href={`/admin/offers/selections/new?contact=${row.id}`}
+                          href={`/admin/selections/new?contact=${row.id}`}
                         />
                       )}
                       <Button

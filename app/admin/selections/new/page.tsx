@@ -7,7 +7,7 @@ import { ui } from "@/components/admin/copy";
 import { readProjects } from "@/lib/firebase/projects-read";
 
 /**
- * /admin/offers/selections/new - build one personal selection.
+ * /admin/selections/new - build one personal selection.
  *
  * `?contact=` starts from a contact (the shortcut on a contact's row);
  * `?from=` starts from an existing selection, which is how one is "edited":
@@ -23,14 +23,14 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminSelectionNewPage({
   searchParams,
-}: PageProps<"/admin/offers/selections/new">) {
+}: PageProps<"/admin/selections/new">) {
   const { contact, from } = await searchParams;
   const projects = await readProjects({ fresh: true });
 
   return (
     <AdminShell>
       <Link
-        href="/admin/offers/selections"
+        href="/admin/selections"
         className="inline-flex items-center gap-1.5 text-[0.78rem] text-petrol/60 transition-colors hover:text-petrol"
       >
         <ArrowLeft className="size-3.5" />

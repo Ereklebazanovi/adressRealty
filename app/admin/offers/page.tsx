@@ -1,4 +1,4 @@
-import { History, ListChecks } from "lucide-react";
+import { History } from "lucide-react";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { OfferForm } from "@/components/admin/offer-form";
 import { ButtonLink, PageHeader } from "@/components/admin/ui";
@@ -39,22 +39,12 @@ export default async function AdminOffersPage() {
         title={ui.offers}
         description={ui.offersLead}
         actions={
-          <>
-            {/* The multi-apartment, trackable version of a WhatsApp offer,
-                one level down like the history. */}
-            <ButtonLink
-              href="/admin/offers/selections"
-              icon={<ListChecks className="size-3.5" />}
-            >
-              {ui.selections}
-            </ButtonLink>
-            <ButtonLink
-              href="/admin/offers/history"
-              icon={<History className="size-3.5" />}
-            >
-              {ui.historyLink}
-            </ButtonLink>
-          </>
+          <ButtonLink
+            href="/admin/offers/history"
+            icon={<History className="size-3.5" />}
+          >
+            {ui.historyLink}
+          </ButtonLink>
         }
       />
       <div className="mt-4">

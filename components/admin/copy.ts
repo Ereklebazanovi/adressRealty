@@ -261,6 +261,8 @@ export const ui = {
   /* ------------------------ personal selections ------------------------ */
 
   selections: "პირადი შერჩევები",
+  /** The nav's shorter name for it: it has to fit a phone's bottom bar. */
+  selectionsNav: "შერჩევები",
   selectionsLead:
     "ბმულები, რომლებიც კლიენტებს გაეგზავნათ, და ნახა თუ არა კლიენტმა. ფასები ბმულზე ყოველთვის მიმდინარეა.",
   selectionNew: "ახალი შერჩევა",

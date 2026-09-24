@@ -7,7 +7,7 @@ import { ui } from "@/components/admin/copy";
 import { readProjects } from "@/lib/firebase/projects-read";
 
 /**
- * /admin/offers/selections/{id} - edit a selection that already exists.
+ * /admin/selections/{id} - edit a selection that already exists.
  *
  * The same form as /new, loaded with the selection. What it may change and
  * what it may not is the edit rule in `firestore.rules`; the form only
@@ -20,14 +20,14 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminSelectionEditPage({
   params,
-}: PageProps<"/admin/offers/selections/[id]">) {
+}: PageProps<"/admin/selections/[id]">) {
   const { id } = await params;
   const projects = await readProjects({ fresh: true });
 
   return (
     <AdminShell>
       <Link
-        href="/admin/offers/selections"
+        href="/admin/selections"
         className="inline-flex items-center gap-1.5 text-[0.78rem] text-petrol/60 transition-colors hover:text-petrol"
       >
         <ArrowLeft className="size-3.5" />
