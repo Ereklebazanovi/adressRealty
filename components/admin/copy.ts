@@ -40,9 +40,9 @@ export const ui = {
   /*
    * The two halves of the panel.
    *
-   * Five flat nav items read as five unrelated screens; named in two groups,
-   * the panel states its own shape - three about people moving through a
-   * pipeline, two about what the site says.
+   * Flat nav items read as unrelated screens; named in two groups, the panel
+   * states its own shape - four about people moving through a pipeline, two
+   * about what the site says.
    */
   navWork: "სამუშაო",
   navSite: "საიტი",
@@ -56,7 +56,13 @@ export const ui = {
   loginBody: "შესვლა მხოლოდ სამუშაო ექაუნთით.",
   checking: "მოწმდება…",
 
-  leads: "ლიდები",
+  /**
+   * The section's name in the nav and on its page. "მოთხოვნები" rather than
+   * the loanword "ლიდები", which the office does not say out loud. Note it is
+   * also the name of the page's first view (`viewRequests`): the section is
+   * requests, and its first view is the requests still waiting.
+   */
+  leads: "მოთხოვნები",
   /*
    * Names the page and stops. The two views underneath each carry their own
    * sentence, and a third one above them would be read as describing whichever
@@ -210,7 +216,13 @@ export const ui = {
 
   /* ------------------------------- offers -------------------------------- */
 
-  offers: "შეთავაზება",
+  /**
+   * Named for what the screen does rather than "შეთავაზება": that word now
+   * belongs to the personal offers tab beside it (`selectionsNav`), and two
+   * tabs both saying "offer" made a broker click to find out which was which.
+   * The screen still has a WhatsApp mode; "(Email)" names what it is for.
+   */
+  offers: "დაგზავნა (Email)",
   offersLead:
     "აირჩიეთ ადრესატი და პროექტი, შეამოწმეთ ტექსტი და გახსენით ჩატი ან გააგზავნეთ წერილი.",
   offerTo: "კლიენტის ელ. ფოსტა",
@@ -260,14 +272,21 @@ export const ui = {
 
   /* ------------------------ personal selections ------------------------ */
 
-  selections: "პირადი შერჩევები",
+  /*
+   * The panel calls these "offers" - a sales word, for the thing a broker
+   * sends. The code and the collection still say "selection", which is what
+   * the client's page calls it ("selected for you"); only the broker-facing
+   * copy changed.
+   */
+  selections: "პერსონალური შეთავაზებები",
   /** The nav's shorter name for it: it has to fit a phone's bottom bar. */
-  selectionsNav: "შერჩევები",
+  selectionsNav: "შეთავაზებები",
   selectionsLead:
-    "ბმულები, რომლებიც კლიენტებს გაეგზავნათ, და ნახა თუ არა კლიენტმა. ფასები ბმულზე ყოველთვის მიმდინარეა.",
-  selectionNew: "ახალი შერჩევა",
+    "კლიენტისთვის შერჩეული ბინები და ნახვის სტატუსი. გახსნის დროს ხედავთ რეალურ დროში.",
+  /** Beside a plus icon, which is the "+" of it. */
+  selectionNew: "შეთავაზების მომზადება",
   selectionNewLead:
-    "აირჩიეთ კლიენტი და 1-4 ბინა. კლიენტი მიიღებს პირად ბმულს თავის ენაზე, სადაც ბინები გვერდიგვერდ ჩანს.",
+    "აირჩიეთ კლიენტი და 1-4 ბინა. კლიენტი მიიღებს პერსონალურ ბმულს თავის ენაზე, სადაც ბინები გვერდიგვერდ ჩანს.",
 
   selStepRecipient: "ვის უგზავნით",
   selRecipientHint:
@@ -338,25 +357,25 @@ export const ui = {
   selCopied: "დაკოპირდა",
   selPreview: "გვერდის ნახვა",
   selPreviewHint: "თქვენი ნახვა გახსნად არ ჩაითვლება.",
-  selAllSelections: "ყველა შერჩევა",
+  selAllSelections: "ყველა შეთავაზება",
   selContactSaved: "კონტაქტი შეინახა",
   selContactExisted: "ეს ნომერი უკვე კონტაქტებშია - ახალი არ შექმნილა",
-  selDuplicateOf: "ასლი შერჩევიდან, რომელიც შეიქმნა",
+  selDuplicateOf: "ასლი შეთავაზებიდან, რომელიც შეიქმნა",
   selDuplicateDropped: (count: number) =>
     `${count} ბინა აღარ არის ხელმისაწვდომი და ასლში არ გადმოვიდა.`,
   selRevokeOriginal: "ძველი ბმულის გაუქმება",
   selRevokeOriginalHint:
-    "კლიენტი ძველ ბმულზე ნახავს, რომ შერჩევა აღარ არის აქტიური.",
+    "კლიენტი ძველ ბმულზე ნახავს, რომ შეთავაზება აღარ არის აქტიური.",
 
   selEdit: "რედაქტირება",
-  selEditTitle: "შერჩევის რედაქტირება",
+  selEditTitle: "შეთავაზების რედაქტირება",
   selEditLead:
-    "ცვლილება ბმულზე მაშინვე გამოჩნდება - ახალი ბმულის გაგზავნა არ სჭირდება. კლიენტი გვერდზე დაინახავს, რომ შერჩევა განახლდა.",
+    "ცვლილება ბმულზე მაშინვე გამოჩნდება - ახალი ბმულის გაგზავნა არ სჭირდება. კლიენტი გვერდზე დაინახავს, რომ შეთავაზება განახლდა.",
   selEditRecipient: "ადრესატი",
   selEditFixedHint:
     "ენა და ადრესატი ბმულის ნაწილია - მათი შეცვლა ახალ ბმულს ნიშნავს. ამისთვის სიაში გამოიყენეთ „დუბლირება“.",
-  selEditNotFound: "შერჩევა ვერ მოიძებნა.",
-  selEditRevoked: "ეს შერჩევა გაუქმებულია და მისი რედაქტირება შეუძლებელია.",
+  selEditNotFound: "შეთავაზება ვერ მოიძებნა.",
+  selEditRevoked: "ეს შეთავაზება გაუქმებულია და მისი რედაქტირება შეუძლებელია.",
   selSave: "ცვლილებების შენახვა",
   selSaved: "ცვლილებები შენახულია",
   selSavedLead:
@@ -371,27 +390,27 @@ export const ui = {
   selColRecipient: "კლიენტი",
   selColApartments: "ბინები",
   selColStatus: "სტატუსი",
-  selOpened: "გახსნა",
+  selOpened: "ნახა",
   selTimes: (count: number) => `${count}-ჯერ`,
-  selNotOpened: "ჯერ არ უნახავს",
+  selNotOpened: "მოლოდინში (არ გაუხსნია)",
   selRevoked: "გაუქმებული",
-  selPriceChanged: "ფასი შეიცვალა",
+  selPriceChanged: "ფასი განახლდა: ბაზაში შეიცვალა ბინის ღირებულება",
   selPriceChangedTitle:
     "ერთი ან მეტი ბინის ფასი გაგზავნის შემდეგ შეიცვალა. კლიენტი ბმულზე ახალ ფასს ხედავს.",
   selGone: "აღარ არის",
   selRevoke: "გაუქმება",
   selRevokeConfirm:
-    "გავაუქმოთ ეს ბმული? კლიენტი ნახავს, რომ შერჩევა აღარ არის აქტიური. დაბრუნება შეუძლებელია.",
+    "გავაუქმოთ ეს ბმული? კლიენტი ნახავს, რომ შეთავაზება აღარ არის აქტიური. დაბრუნება შეუძლებელია.",
   selDuplicate: "დუბლირება",
-  selEmpty: "ჯერ არცერთი შერჩევა არ შექმნილა.",
-  selNoMatch: "ამ ძიებით შერჩევა არ მოიძებნა.",
+  selEmpty: "ჯერ არცერთი შეთავაზება არ მომზადებულა.",
+  selNoMatch: "ამ ძიებით შეთავაზება არ მოიძებნა.",
   selSearch: "სახელი ან პროექტი",
-  selLoadError: "შერჩევების წაკითხვა ვერ მოხერხდა.",
+  selLoadError: "შეთავაზებების წაკითხვა ვერ მოხერხდა.",
   selCreateIndex: "ინდექსის შექმნა",
-  selFilteredByContact: "ნაჩვენებია ერთი კონტაქტის შერჩევები.",
+  selFilteredByContact: "ნაჩვენებია ერთი კონტაქტის შეთავაზებები.",
   selShowAll: "ყველას ჩვენება",
   selNoRecipient: "სახელის გარეშე",
-  contactSelection: "შერჩევის გაგზავნა",
+  contactSelection: "შეთავაზების მომზადება",
 
   /* ------------------------------ contacts ------------------------------- */
 
@@ -399,10 +418,10 @@ export const ui = {
   contactsLead:
     "შენახული ადამიანები, რომლებთანაც უკვე გაქვთ ურთიერთობა. კონტაქტის შენახვა შეტყობინებას არ აგზავნის.",
   contactsFlowTitle: "როგორ მუშაობს კონტაქტების წიგნი?",
-  contactsFlowLeads: "საიტიდან მიღებული მოთხოვნა ჯერ ლიდებში ჩანს. ფორმის ავტორი აქ მხოლოდ ბროკერის მოქმედებით ემატება.",
+  contactsFlowLeads: "საიტიდან მიღებული მოთხოვნა ჯერ „მოთხოვნებში“ ჩანს. ფორმის ავტორი აქ მხოლოდ ბროკერის მოქმედებით ემატება.",
   contactsFlowManual: "სხვა არხიდან მოსული ადამიანი დაამატეთ ხელით ან ჩასვით სიიდან. წყარო აღწერს ჩანაწერის წარმომავლობას, ენა კი შეტყობინების მომზადებას ეხმარება.",
-  contactsFlowOffers: "შეთავაზება ცალკე გვერდზე მზადდება და ადრესატიც იქ ირჩევა. WhatsApp ჩატს ხსნის; ელფოსტა სისტემიდან იგზავნება.",
-  contactsOpenOffers: "შეთავაზებაზე გადასვლა",
+  contactsFlowOffers: "კლიენტისთვის ბინები აქ შეირჩევა და პერსონალური ბმული WhatsApp-ით ეგზავნება. ელფოსტით გასაგზავნად გამოიყენეთ „დაგზავნა (Email)“.",
+  contactsOpenOffers: "შეთავაზების მომზადება",
   contactsEmpty:
     "კონტაქტები ჯერ არ არის. ისინი საიტიდან თავისით არ ჩნდება - ან ლიდიდან ერთი დაჭერით დაამატეთ, ან ხელით.",
   /* The link out of every dead end that mentions the contact book. */
@@ -885,7 +904,7 @@ export const PLACEMENT_LABELS: Record<LeadPlacement, string> = {
   // the visitor is proposing to fly in. Read it as the hottest row in the table.
   tour_booking: "ტურის ჯავშანი",
   // A client answering a selection the office sent them - see lib/leads.ts.
-  selection: "პირადი შერჩევა",
+  selection: "პერსონალური შეთავაზება",
 };
 
 /** `channel` is validated at the endpoint, but an old row could predate it. */

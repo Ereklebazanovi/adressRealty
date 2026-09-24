@@ -975,34 +975,41 @@ export const dict = {
       "პირადი შერჩევა",
       "Персональная подборка",
     ),
-    /** {name} is the client, as the broker wrote it. */
+    /**
+     * {name} is the client, as the broker wrote it.
+     *
+     * "Premium" is the agency's own word for itself - see AGENTS.md, which
+     * also rules out the one it replaced. The unnamed forms double as the
+     * page title and the share card's headline, so they must read as a
+     * heading with no name in front of them.
+     */
     headingManyNamed: t(
-      "{name}, bu mənzilləri sizin üçün seçdik",
-      "{name}, bu daireleri sizin için seçtik",
-      "{name}, we selected these apartments for you",
-      "{name}, ეს ბინები თქვენთვის შევარჩიეთ",
-      "{name}, мы подобрали для вас эти квартиры",
+      "{name}, sizin üçün seçilmiş premium mənzillər",
+      "{name}, sizin için seçilmiş premium daireler",
+      "{name}, premium apartments selected for you",
+      "{name}, თქვენთვის შერჩეული პრემიუმ ბინები",
+      "{name}, премиальные квартиры, подобранные для вас",
     ),
     headingMany: t(
-      "Bu mənzilləri sizin üçün seçdik",
-      "Bu daireleri sizin için seçtik",
-      "We selected these apartments for you",
-      "ეს ბინები თქვენთვის შევარჩიეთ",
-      "Мы подобрали для вас эти квартиры",
+      "Sizin üçün seçilmiş premium mənzillər",
+      "Sizin için seçilmiş premium daireler",
+      "Premium apartments selected for you",
+      "თქვენთვის შერჩეული პრემიუმ ბინები",
+      "Премиальные квартиры, подобранные для вас",
     ),
     headingOneNamed: t(
-      "{name}, bu mənzili sizin üçün seçdik",
-      "{name}, bu daireyi sizin için seçtik",
-      "{name}, we selected this apartment for you",
-      "{name}, ეს ბინა თქვენთვის შევარჩიეთ",
-      "{name}, мы подобрали для вас эту квартиру",
+      "{name}, sizin üçün seçilmiş premium mənzil",
+      "{name}, sizin için seçilmiş premium daire",
+      "{name}, a premium apartment selected for you",
+      "{name}, თქვენთვის შერჩეული პრემიუმ ბინა",
+      "{name}, премиальная квартира, подобранная для вас",
     ),
     headingOne: t(
-      "Bu mənzili sizin üçün seçdik",
-      "Bu daireyi sizin için seçtik",
-      "We selected this apartment for you",
-      "ეს ბინა თქვენთვის შევარჩიეთ",
-      "Мы подобрали для вас эту квартиру",
+      "Sizin üçün seçilmiş premium mənzil",
+      "Sizin için seçilmiş premium daire",
+      "A premium apartment selected for you",
+      "თქვენთვის შერჩეული პრემიუმ ბინა",
+      "Премиальная квартира, подобранная для вас",
     ),
     /** {date} is already formatted in the page's language. */
     prepared: t(

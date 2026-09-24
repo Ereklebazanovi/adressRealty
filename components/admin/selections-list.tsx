@@ -288,7 +288,13 @@ function SelectionRow({
           ))}
         </ul>
         {priceChanged && (
-          <Badge tone="amber" className="mt-1.5" title={ui.selPriceChangedTitle}>
+          // A sentence now, not a word, so it may wrap: the badge's own
+          // no-wrap would push the apartments column wider than the table.
+          <Badge
+            tone="amber"
+            className="mt-1.5 whitespace-normal"
+            title={ui.selPriceChangedTitle}
+          >
             {ui.selPriceChanged}
           </Badge>
         )}

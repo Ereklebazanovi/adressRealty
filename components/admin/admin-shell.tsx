@@ -6,10 +6,10 @@ import { usePathname } from "next/navigation";
 import {
   Building2,
   Inbox,
-  ListChecks,
   LogOut,
   Mail,
   Settings2,
+  Sparkles,
   Users,
 } from "lucide-react";
 import { BrandMark } from "@/components/ui/brand-mark";
@@ -67,20 +67,30 @@ type Page = {
 /**
  * The two halves of the panel, in the order a broker's day runs through them.
  *
- * Selections sits directly after leads because that is the sequence: a lead
- * arrives, somebody rings it, and the follow-up is a WhatsApp selection
- * written from the next tab along. It used to be a button inside offers, and
- * that was the wrong place for the tool a broker opens every day. Offers -
- * the single-project email - follows, then contacts, which is where every
- * conversation ends up.
+ * The personal offers (the `/admin/selections` screens) sit directly after
+ * the requests because that is the sequence: a request arrives, somebody
+ * rings it, and the follow-up is a WhatsApp offer written from the next tab
+ * along. They used to be a button inside the email screen, which was the
+ * wrong place for the tool a broker opens every day.
+ *
+ * The email screen follows, named for what it does - "დაგზავნა (Email)" -
+ * because two tabs both called "offers" is exactly the confusion a broker
+ * would otherwise have to resolve by clicking. Contacts comes last, which is
+ * where every conversation ends up. The icons keep the two apart as well:
+ * Sparkles for the curated offer, the envelope for the mailing.
  */
 const GROUPS: { label: string; pages: Page[] }[] = [
   {
     label: ui.navWork,
     pages: [
       { href: "/admin", label: ui.leads, icon: Inbox, exact: true },
-      { href: "/admin/selections", label: ui.selectionsNav, icon: ListChecks },
-      { href: "/admin/offers", label: ui.offers, icon: Mail },
+      { href: "/admin/selections", label: ui.selectionsNav, icon: Sparkles },
+      {
+        href: "/admin/offers",
+        label: ui.offers,
+        icon: Mail,
+        phoneTopBar: true,
+      },
       { href: "/admin/contacts", label: ui.contacts, icon: Users },
     ],
   },
@@ -88,12 +98,7 @@ const GROUPS: { label: string; pages: Page[] }[] = [
     label: ui.navSite,
     pages: [
       { href: "/admin/projects", label: ui.projects, icon: Building2 },
-      {
-        href: "/admin/settings",
-        label: ui.settings,
-        icon: Settings2,
-        phoneTopBar: true,
-      },
+      { href: "/admin/settings", label: ui.settings, icon: Settings2 },
     ],
   },
 ];
@@ -220,11 +225,17 @@ function Sidebar() {
  * failed was that the map was behind a click, and moving that click to a
  * different corner would not have fixed it.
  *
- * Five of them, and the sixth section - settings - is a gear in the top bar
- * instead. Six labels were measured and do not fit a phone: at 360px each
- * column gets 60px, and "პარამეტრები" alone needs 71, so the words ran into
- * each other. Settings is the section opened least (the lari rate, the phone
- * numbers), and a gear on screen is still on the map, not behind a click.
+ * Five of them, and the sixth section - the email mailing - is an envelope in
+ * the top bar instead. Six labels were measured and do not fit a phone: at
+ * 360px each column gets 60px, and "პარამეტრები" alone needs 71, so the words
+ * ran into each other. The mailing is the screen least used from a phone - a
+ * broker on the move writes on WhatsApp, which is the tab beside requests -
+ * and an envelope on screen is still on the map, not behind a click.
+ *
+ * Five labels fit, measured too, but only just: "შეთავაზებები" is 75px at the
+ * desktop size. So below 390px the type steps down to 0.6rem, which leaves at
+ * least 5px between labels at 360px, and each label may truncate rather than
+ * overflow on the rare phone narrower than that.
  */
 function MobileTabs() {
   const pathname = usePathname();
@@ -243,12 +254,12 @@ function MobileTabs() {
             href={page.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex flex-1 flex-col items-center gap-1 py-2 text-[0.64rem] transition-colors",
+              "flex min-w-0 flex-1 flex-col items-center gap-1 py-2 text-[0.6rem] transition-colors min-[390px]:text-[0.64rem]",
               active ? "font-medium text-brand-700" : "text-petrol/70",
             )}
           >
             <Icon className="size-[1.15rem]" />
-            {page.label}
+            <span className="max-w-full truncate">{page.label}</span>
           </Link>
         );
       })}
@@ -258,8 +269,8 @@ function MobileTabs() {
 
 /**
  * The small top bar that carries the account controls on a phone - and the
- * one section that does not fit the bottom bar, marked when it is the page
- * open, the same way a tab is.
+ * one section that does not fit the bottom bar (the email mailing), marked
+ * when it is the page open, the same way a tab is.
  */
 function MobileBar() {
   const pathname = usePathname();

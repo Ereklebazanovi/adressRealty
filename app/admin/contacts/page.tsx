@@ -19,8 +19,10 @@ export default function AdminContactsPage() {
         title={ui.contacts}
         description={ui.contactsLead}
         actions={
+          // The step after a contact is a personal offer, not the mailing -
+          // this used to point at the email screen when that was "the offer".
           <ButtonLink
-            href="/admin/offers"
+            href="/admin/selections/new"
             icon={<ArrowUpRight className="size-3.5" />}
           >
             {ui.contactsOpenOffers}
@@ -40,8 +42,8 @@ export default function AdminContactsPage() {
           </li>
           <li>{ui.contactsFlowManual}</li>
           <li>
-            <Link href="/admin/offers" className="text-brand-700 underline-offset-2 hover:underline">
-              {ui.offers}
+            <Link href="/admin/selections" className="text-brand-700 underline-offset-2 hover:underline">
+              {ui.selectionsNav}
             </Link>
             : {ui.contactsFlowOffers}
           </li>
