@@ -68,7 +68,7 @@ export type WhatsappOfferInput = {
  * A note that ends mid-word reads as a bug in the message the client is
  * looking at; the ellipsis reads as an abridgement, which is what it is.
  */
-function clamp(value: string, max: number): string {
+export function clamp(value: string, max: number): string {
   if (value.length <= max) return value;
   const cut = value.slice(0, max);
   const lastSpace = cut.lastIndexOf(" ");

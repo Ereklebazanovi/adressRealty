@@ -258,6 +258,119 @@ export const ui = {
   historyBy: "ვინ გაგზავნა",
   historyLoadError: "ისტორიის წაკითხვა ვერ მოხერხდა.",
 
+  /* ------------------------ personal selections ------------------------ */
+
+  selections: "პირადი შერჩევები",
+  selectionsLead:
+    "ბმულები, რომლებიც კლიენტებს გაეგზავნათ, და ნახა თუ არა კლიენტმა. ფასები ბმულზე ყოველთვის მიმდინარეა.",
+  selectionNew: "ახალი შერჩევა",
+  selectionNewLead:
+    "აირჩიეთ კლიენტი და 1-4 ბინა. კლიენტი მიიღებს პირად ბმულს თავის ენაზე, სადაც ბინები გვერდიგვერდ ჩანს.",
+
+  selStepRecipient: "ვის უგზავნით",
+  selRecipientHint:
+    "არასავალდებულო. ტელეფონი და ელფოსტა ბმულის გვერდზე არასდროს ჩანს - მხოლოდ მიმართვის სახელი.",
+  selRecipientContact: "კონტაქტებიდან",
+  selRecipientManual: "ხელით",
+  selSearchContacts: "სახელი ან ნომერი",
+  selNoContactMatch: "ასეთი კონტაქტი ვერ მოიძებნა.",
+  selChangeContact: "შეცვლა",
+  selManualName: "სახელი",
+  selManualPhone: "WhatsApp ნომერი",
+  selManualPhoneHint: "არასავალდებულო. მის გარეშე ბმულს თავად ჩასვამთ ჩატში.",
+  selSaveContact: "კონტაქტებში შენახვა",
+  selAddressAs: "როგორ მივმართოთ გვერდზე",
+  selAddressAsHint:
+    "სათაურში ჩაჯდება: „ნინო, ეს ბინები თქვენთვის შევარჩიეთ“. ცარიელი ნიშნავს სახელის გარეშე.",
+
+  selStepLanguage: "ენა",
+  selLanguageHint: "ბმულის გვერდი და WhatsApp-ის ტექსტი ამ ენაზე იქნება.",
+  selLanguageMissing: "ამ კონტაქტს ენა არ აქვს მითითებული. აირჩიეთ.",
+  selLanguagePick: "აირჩიეთ ენა",
+  selSaveLocale: "ენის კონტაქტზეც შენახვა",
+
+  selStepApartments: "ბინები",
+  selApartmentsHint:
+    "1-დან 4-მდე, შეიძლება სხვადასხვა პროექტიდან. გაყიდულს ვერ აირჩევთ.",
+  selSearchApartments: "პროექტი ან ლოკაცია",
+  selPlanNoId:
+    "ამ ბინას id ჯერ არ აქვს. გახსენით და შეინახეთ პროექტი, ან პროექტების გვერდზე დააჭირეთ „repo-დან იმპორტი“-ს.",
+  selNoApartments: "გამოქვეყნებული ბინა ვერ მოიძებნა.",
+
+  selStepNotes: "კომენტარები",
+  selNotesHint:
+    "არასავალდებულო. კლიენტის ენაზე დაწერეთ. კონკრეტული ბინის სპეციალური ფასიც აქ ჩაწერეთ.",
+  selIntro: "შესავალი ტექსტი",
+  selIntroPlaceholder: "როგორც ვისაუბრეთ, რამდენიმე ვარიანტი შეგირჩიეთ.",
+  selNote: "კომენტარი ამ ბინაზე",
+  selNotePlaceholder: "იდეალური ხედი მე-12 სართულიდან",
+  selMoveUp: "ზემოთ აწევა",
+  selRemove: "ამოღება",
+  selTranslate: "ქართულიდან თარგმნა",
+  selTranslateHint:
+    "ველებში ქართულად დაწერილ ტექსტს არჩეულ ენაზე თარგმნის და ჩაანაცვლებს. ავტომატური თარგმანია - წაიკითხეთ გაგზავნამდე.",
+
+  selStepReview: "გადახედვა",
+  selWaPreview: "WhatsApp-ის ტექსტი",
+  selWaPreviewNote:
+    "ფასები ტექსტში არ წერია: ისინი ბმულზეა და ყოველთვის მიმდინარეა.",
+  selWaTooLong:
+    "ტექსტი ძალიან გრძელია WhatsApp-ის ბმულისთვის. შეამოკლეთ შესავალი.",
+  selCreate: "ბმულის შექმნა",
+  selNeedApartment: "აირჩიეთ სულ მცირე ერთი ბინა.",
+  selNeedLocale: "აირჩიეთ ენა.",
+  selCreateFailed: "შექმნა ვერ მოხერხდა. სცადეთ ხელახლა.",
+  /**
+   * PERMISSION_DENIED on create almost always means the rules copy in the
+   * repository has not been published yet - see the header of
+   * firestore.rules. Said outright, because "try again" would be a lie.
+   */
+  selRulesMissing:
+    "Firestore-მა ჩაწერა უარყო. სავარაუდოდ firestore.rules ჯერ არ არის გამოქვეყნებული: firebase deploy --only firestore:rules,firestore:indexes",
+
+  selCreated: "ბმული მზადაა",
+  selCreatedLead:
+    "გახსენით WhatsApp და გააგზავნეთ, ან დააკოპირეთ ბმული. გახსნას სიაში დაინახავთ.",
+  selOpenWhatsapp: "WhatsApp-ის გახსნა",
+  selCopyLink: "ბმულის კოპირება",
+  selCopied: "დაკოპირდა",
+  selPreview: "გვერდის ნახვა",
+  selPreviewHint: "თქვენი ნახვა გახსნად არ ჩაითვლება.",
+  selAllSelections: "ყველა შერჩევა",
+  selContactSaved: "კონტაქტი შეინახა",
+  selContactExisted: "ეს ნომერი უკვე კონტაქტებშია - ახალი არ შექმნილა",
+  selDuplicateOf: "ასლი შერჩევიდან, რომელიც შეიქმნა",
+  selDuplicateDropped: (count: number) =>
+    `${count} ბინა აღარ არის ხელმისაწვდომი და ასლში არ გადმოვიდა.`,
+  selRevokeOriginal: "ძველი ბმულის გაუქმება",
+  selRevokeOriginalHint:
+    "კლიენტი ძველ ბმულზე ნახავს, რომ შერჩევა აღარ არის აქტიური.",
+
+  selColRecipient: "კლიენტი",
+  selColApartments: "ბინები",
+  selColStatus: "სტატუსი",
+  selOpened: "გახსნა",
+  selTimes: (count: number) => `${count}-ჯერ`,
+  selNotOpened: "ჯერ არ უნახავს",
+  selRevoked: "გაუქმებული",
+  selPriceChanged: "ფასი შეიცვალა",
+  selPriceChangedTitle:
+    "ერთი ან მეტი ბინის ფასი გაგზავნის შემდეგ შეიცვალა. კლიენტი ბმულზე ახალ ფასს ხედავს.",
+  selGone: "აღარ არის",
+  selRevoke: "გაუქმება",
+  selRevokeConfirm:
+    "გავაუქმოთ ეს ბმული? კლიენტი ნახავს, რომ შერჩევა აღარ არის აქტიური. დაბრუნება შეუძლებელია.",
+  selDuplicate: "დუბლირება",
+  selEmpty: "ჯერ არცერთი შერჩევა არ შექმნილა.",
+  selNoMatch: "ამ ძიებით შერჩევა არ მოიძებნა.",
+  selSearch: "სახელი ან პროექტი",
+  selLoadError: "შერჩევების წაკითხვა ვერ მოხერხდა.",
+  selCreateIndex: "ინდექსის შექმნა",
+  selFilteredByContact: "ნაჩვენებია ერთი კონტაქტის შერჩევები.",
+  selShowAll: "ყველას ჩვენება",
+  selNoRecipient: "სახელის გარეშე",
+  contactSelection: "შერჩევის გაგზავნა",
+
   /* ------------------------------ contacts ------------------------------- */
 
   contacts: "კონტაქტები",
@@ -810,6 +923,23 @@ export function localeEndonym(locale: string) {
 /** "az" -> "AZ". Unknown codes are shown as-is. */
 export function localeLabel(locale: string) {
   return localeMeta[locale as Locale]?.label ?? locale.toUpperCase();
+}
+
+/**
+ * "2 საათის წინ" - for a moment the broker wants to act on while it is warm.
+ *
+ * Relative rather than a timestamp, because the question it answers is "is
+ * this recent enough to call now?". Past a month it stops helping and hands
+ * over to `formatWhen`.
+ */
+export function formatAgo(date: Date, now = Date.now()) {
+  const seconds = Math.round((date.getTime() - now) / 1000);
+  const format = new Intl.RelativeTimeFormat("ka", { numeric: "auto" });
+  if (Math.abs(seconds) < 60) return format.format(0, "second");
+  if (Math.abs(seconds) < 3600) return format.format(Math.round(seconds / 60), "minute");
+  if (Math.abs(seconds) < 86_400) return format.format(Math.round(seconds / 3600), "hour");
+  if (Math.abs(seconds) < 30 * 86_400) return format.format(Math.round(seconds / 86_400), "day");
+  return formatWhen(date);
 }
 
 /** "17 სექ, 21:42" — short, and the year only when it is not this one. */

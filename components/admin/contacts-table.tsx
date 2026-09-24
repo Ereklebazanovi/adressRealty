@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ClipboardPaste,
+  ListPlus,
   Pencil,
   Search,
   Trash2,
@@ -44,6 +45,7 @@ import {
   Callout,
   EmptyState,
   IconButton,
+  IconNavLink,
   SectionCard,
   Table,
   TableFrame,
@@ -355,6 +357,15 @@ export function ContactsTable() {
                   <Td>{row.lastSentAt ? formatWhen(new Date(row.lastSentAt)) : ui.contactNoBatchEmail}</Td>
                   <Td>
                     <div className="flex items-center justify-end gap-1">
+                      {/* Straight into a personal selection for this person.
+                          Hidden for someone who asked to be left alone. */}
+                      {!row.unsubscribedAt && (
+                        <IconNavLink
+                          label={ui.contactSelection}
+                          icon={<ListPlus className="size-3.5" />}
+                          href={`/admin/offers/selections/new?contact=${row.id}`}
+                        />
+                      )}
                       <Button
                         size="sm"
                         icon={<Pencil className="size-3.5" />}
