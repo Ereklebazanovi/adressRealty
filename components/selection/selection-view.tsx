@@ -122,7 +122,7 @@ export function SelectionView({
     <>
       {/* --------------------------- Greeting --------------------------- */}
       <section className="grain relative isolate pt-24 sm:pt-28">
-        <div className="mx-auto w-full max-w-7xl px-5 pt-10 pb-12 sm:px-6 lg:pt-16 lg:pb-16">
+        <div className="mx-auto w-full max-w-7xl px-5 pt-6 pb-12 sm:px-6 lg:pt-12 lg:pb-16">
           <span className="eyebrow text-brand-600">
             {t(dict.selection.eyebrow)} · {site.name}
           </span>
