@@ -79,7 +79,8 @@ export function ProjectGrid({ projects }: { projects: Project[] }) {
                   ease: [0.22, 1, 0.36, 1],
                 }}
               >
-                <ProjectCard project={project} />
+                {/* The first row is what the catalogue opens on. */}
+                <ProjectCard project={project} eager={index < 3} />
               </motion.div>
             ))}
           </AnimatePresence>

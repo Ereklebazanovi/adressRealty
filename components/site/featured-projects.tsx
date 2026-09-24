@@ -11,8 +11,15 @@ import { cn } from "@/lib/utils";
 import { useLocale } from "./locale-context";
 import { ProjectCard } from "./project-card";
 
-/** How many projects the home page shows before sending you to the catalogue. */
-const SHOWCASE = 6;
+/**
+ * How many projects the home page shows before sending you to the catalogue.
+ *
+ * Three, one row on a desktop. It was six, and on a phone six full cards
+ * were most of an 18-screen home page (measured 2026-09-25) - a second
+ * catalogue in the middle of the pitch, with the real one a link away. The
+ * home page's job is to show the standard, not the stock.
+ */
+const SHOWCASE = 3;
 
 /**
  * The home page's selection, and the way through to the whole portfolio.
@@ -25,7 +32,7 @@ const SHOWCASE = 6;
  * each, and it left the filtered view with no address to send anybody to.
  *
  * So the filtering moved to `/[locale]/projects`, and what stays here is a
- * fixed selection of the first six in display order — the order a broker sets
+ * fixed selection of the first three in display order — the order a broker sets
  * in the panel, which is what that field is for. No filter chrome, no result
  * count, no empty state: none of them can occur in a list that never changes.
  */
@@ -73,6 +80,9 @@ export function FeaturedProjects({ projects }: { projects: Project[] }) {
         {shown.map((project, index) => (
           <motion.div
             key={project.slug}
+            // Two columns on a tablet would leave the third card alone on
+            // its own row; there the catalogue link below does its job.
+            className={index === 2 ? "sm:max-lg:hidden" : undefined}
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.15 }}

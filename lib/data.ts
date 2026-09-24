@@ -95,8 +95,8 @@ export type Handover = { year: number; quarter: number } | null;
  *
  * The lari figure used to be stored beside each one at a static ~2.70, which
  * meant two numbers that could disagree and a rate nobody could change
- * without a deploy. It is now derived at the live rate from `settings` —
- * `useSettings().gel(usd)`.
+ * without a deploy. It is now derived at the National Bank's rate, with the
+ * panel's as the fallback - `useSettings().gel(usd)`, and `lib/fx.ts`.
  */
 export type UnitPlan = {
   /**
@@ -208,8 +208,9 @@ const U = "https://images.unsplash.com/";
  * Curated showcase — the proposal calls for 4–6 featured projects.
  *
  * Every figure here is placeholder copy for the client demo. Prices, ROI,
- * handover dates and addresses must be confirmed with the client, and the
- * GEL column is a static conversion at ~2.70; the live NBG rate is Phase II.
+ * handover dates and addresses must be confirmed with the client. The lari
+ * line is not stored here at all: it is derived at the National Bank's rate,
+ * see `lib/fx.ts`.
  */
 export const projects: Project[] = [
   {
@@ -987,59 +988,6 @@ export const advantages: {
       "Full support for settling in cryptocurrency for international investors: USDT and BTC.",
       "სრული მხარდაჭერა კრიპტოვალუტით ანგარიშსწორებაზე საერთაშორისო ინვესტორებისთვის: USDT და BTC.",
       "Полная поддержка расчётов в криптовалюте для международных инвесторов: USDT и BTC.",
-    ),
-  },
-];
-
-export const metrics: { value: string; label: Localized }[] = [
-  {
-    value: "0%",
-    label: l(
-      "alıcı üçün komissiya",
-      "alıcı için komisyon",
-      "commission for the buyer",
-      "საკომისიო მყიდველისთვის",
-      "комиссия для покупателя",
-    ),
-  },
-  {
-    value: "12+",
-    label: l(
-      "tərəfdaş developer",
-      "iş ortağı geliştirici",
-      "partner developers",
-      "პარტნიორი დეველოპერი",
-      "партнёров-застройщиков",
-    ),
-  },
-  {
-    value: "150+",
-    label: l(
-      "portfeldə seçilmiş obyekt",
-      "portföyde seçkin birim",
-      "curated units in the portfolio",
-      "შერჩეული ბინა პორტფელში",
-      "отобранных квартир в портфеле",
-    ),
-  },
-  {
-    /*
-     * This slot used to read "2 · cities: Tbilisi and Batumi", which was the
-     * one figure on the page that made the agency smaller than it is. It also
-     * aged badly: the moment a chalet in Gudauri or a plot in Kakheti joins
-     * the portfolio, the number is wrong.
-     *
-     * Legal cover is the better claim for the slot. It is the thing a foreign
-     * buyer is actually nervous about, it is what the agency is paid for, and
-     * it does not change when the map does.
-     */
-    value: "100%",
-    label: l(
-      "hüquqi müdafiə və təmiz sənəd",
-      "hukuki koruma ve temiz tapu",
-      "legal protection and clean title",
-      "იურიდიული დაცვა და სისუფთავე",
-      "юридическая защита и чистота сделки",
     ),
   },
 ];

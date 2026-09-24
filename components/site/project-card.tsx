@@ -15,10 +15,19 @@ import { leadProjectOf } from "@/lib/leads";
 import { formatAmount } from "@/lib/utils";
 import { statusLabels, type Project } from "@/lib/data";
 
-/** Layout names are broker-written, so the card shows a few and counts the rest. */
-const LAYOUTS_SHOWN = 3;
-
-export function ProjectCard({ project }: { project: Project }) {
+export function ProjectCard({
+  project,
+  eager = false,
+}: {
+  project: Project;
+  /**
+   * Load the photograph at once rather than when scrolled to. For the
+   * catalogue's first row, where a card photo is the page's largest paint;
+   * `loading` rather than `preload` because which card that is depends on
+   * the viewport - Next 16's image docs draw exactly that line.
+   */
+  eager?: boolean;
+}) {
   const { t, locale } = useLocale();
   const captureLead = useLeadCapture();
   const { wa, gel } = useSettings();
@@ -60,6 +69,7 @@ export function ProjectCard({ project }: { project: Project }) {
               alt={t(project.imageAlt)}
               fill
               sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+              loading={eager ? "eager" : undefined}
               className="object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.05]"
             />
           </Parallax>
@@ -108,35 +118,34 @@ export function ProjectCard({ project }: { project: Project }) {
           </span>
         </div>
 
-        {/* Hard figures as a quiet spec table — the yield included, and the
-            per-m² line folded in, so the body reads as one block of prose and
-            one of figures rather than alternating them. */}
-        <dl className="mt-6 divide-y divide-rule border-y border-rule text-[0.78rem]">
-          <Row label={t(dict.card.roiLabel)}>
-            <span className="font-medium text-brand-700">{project.roi}</span>
-            <span className="text-petrol/70"> / {t(dict.card.roiPeriod)}</span>
-          </Row>
-          <Row label={t(dict.detail.handoverLabel)}>{handover}</Row>
-          {/*
-             Three names and a count, not the whole list. These used to be
-             five short typology words that always fitted; they are sentences
-             now ("Studio with a sea panorama"), and a villa scheme with eight
-             of them would turn one spec row into a paragraph.
-           */}
-          <Row label={t(dict.card.layouts)}>
-            {project.plans
-              .slice(0, LAYOUTS_SHOWN)
-              .map((plan) => t(plan.name))
-              .join(" · ")}
-            {project.plans.length > LAYOUTS_SHOWN &&
-              ` +${project.plans.length - LAYOUTS_SHOWN}`}
-          </Row>
-          <Row label={t(dict.card.startingPrice)}>
-            {fill(t(dict.card.perSqm), {
-              v: `$${formatAmount(project.pricePerSqmUsd)}`,
-            })}{" "}
-            · {fill(t(dict.card.minArea), { v: project.minAreaSqm })}
-          </Row>
+        {/*
+         * Four figures in a grid, a label over each, rather than a four-row
+         * spec table.
+         *
+         * The table set every fact at 0.78rem on one line with its label, so
+         * the eye had to read across each row to find the number - and the
+         * readers here are fifty and over, on a phone. Stacked, the number is
+         * the larger thing and a glance down two columns finds all four.
+         *
+         * The layouts row is gone from the card. Its values are broker-written
+         * sentences ("Studio with a sea panorama"), so even three of them and
+         * a count made one row into a paragraph, and the project page lists
+         * every layout with its drawing one tap away. The old row captioned
+         * "Starting price" also held the per-m² rate and the area, not a
+         * starting price - each now has its own label.
+         */}
+        <dl className="mt-6 grid grid-cols-2 gap-x-5 gap-y-4 border-t border-rule pt-5">
+          <Fact label={t(dict.card.roiLabel)}>
+            <span className="text-brand-700">{project.roi}</span>
+            <span className="text-[0.75rem] text-petrol/70"> / {t(dict.card.roiPeriod)}</span>
+          </Fact>
+          <Fact label={t(dict.detail.handoverLabel)}>{handover}</Fact>
+          <Fact label={t(dict.card.perSqmLabel)}>
+            ${formatAmount(project.pricePerSqmUsd)}
+          </Fact>
+          <Fact label={t(dict.detail.planArea)}>
+            {fill(t(dict.card.minArea), { v: project.minAreaSqm })}
+          </Fact>
         </dl>
 
         <div className="mt-auto flex items-stretch gap-2 pt-7">
@@ -172,11 +181,13 @@ export function ProjectCard({ project }: { project: Project }) {
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-5 py-3">
-      <dt className="shrink-0 text-petrol/70">{label}</dt>
-      <dd className="text-right text-petrol tabular-nums">{children}</dd>
+    <div className="min-w-0">
+      <dt className="text-[0.72rem] leading-snug text-petrol/70">{label}</dt>
+      <dd className="mt-1 text-[0.95rem] leading-snug text-petrol tabular-nums">
+        {children}
+      </dd>
     </div>
   );
 }

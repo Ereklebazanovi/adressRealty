@@ -1,7 +1,7 @@
 import type { Localized } from "./i18n";
 
 /**
- * UI chrome strings. Business content (projects, advantages, metrics) lives in
+ * UI chrome strings. Business content (projects, advantages) lives in
  * lib/data.ts so copy and catalogue can be edited separately.
  *
  * AZ/TR/RU copy is a first pass written for the launch demo — have a native
@@ -470,6 +470,14 @@ export const dict = {
       "от {v} м²",
     ),
     /** Row label for the yield figure. Always framed as an estimate. */
+    /** The building's market rate per square metre, as a figure's label. */
+    perSqmLabel: t(
+      "1 m² qiyməti",
+      "m² fiyatı",
+      "Price per m²",
+      "კვ.მ ფასი",
+      "Цена за м²",
+    ),
     roiLabel: t(
       "Təxmini gəlirlilik",
       "Tahmini getiri",

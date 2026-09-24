@@ -69,6 +69,12 @@ export function ProjectDetail({ project }: { project: Project }) {
     ? formatHandover(t(dict.card.handover), project.handover)
     : t(dict.card.delivered);
 
+  // The page already opens on `project.image`, full width. Brokers put the
+  // main shot first in the gallery as well - naturally - and the gallery
+  // leads with its first image at the largest size it has, so the same
+  // photograph ran twice in a row. The gallery starts on the next one.
+  const gallery = project.gallery.filter((image) => image.src !== project.image);
+
   return (
     <>
       {/* ------------------------------ Hero ------------------------------ */}
@@ -197,12 +203,12 @@ export function ProjectDetail({ project }: { project: Project }) {
        * and not a fault — it used to throw while rendering, which took the
        * whole page down over a folder nobody had sent yet.
        */}
-      {project.gallery.length > 0 && (
+      {gallery.length > 0 && (
         <section className="mx-auto w-full max-w-7xl px-5 pb-20 sm:px-6 lg:pb-24">
           <Reveal>
             <SectionLabel text={t(dict.detail.galleryHeading)} />
             <div className="mt-8">
-              <Gallery images={project.gallery} projectName={project.name} />
+              <Gallery images={gallery} projectName={project.name} />
             </div>
           </Reveal>
         </section>
@@ -241,6 +247,19 @@ export function ProjectDetail({ project }: { project: Project }) {
                   </div>
                 );
               })}
+              {/*
+               * Blank cells to finish the last row. The hairlines are the
+               * container's `bg-rule` showing through a 1px gap, so a short
+               * last row - five amenities in three columns - left a slab of
+               * rule colour where the sixth cell would be. Counted per column
+               * count, and shown only at the breakpoint that needs them.
+               */}
+              {Array.from({ length: (3 - (project.amenities.length % 3)) % 3 }, (_, i) => (
+                <div key={`fill-lg-${i}`} aria-hidden="true" className="hidden bg-surface lg:block" />
+              ))}
+              {project.amenities.length % 2 === 1 && (
+                <div aria-hidden="true" className="hidden bg-surface sm:max-lg:block" />
+              )}
             </Reveal>
           </div>
         </section>

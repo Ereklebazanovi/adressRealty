@@ -4,7 +4,7 @@ import { Bitcoin, LineChart, Percent, Scale, Tag } from "lucide-react";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Section, SectionInner } from "@/components/ui/section";
 import { Reveal } from "@/components/ui/reveal";
-import { advantages, metrics } from "@/lib/data";
+import { advantages } from "@/lib/data";
 import { dict } from "@/lib/dictionary";
 import { useLocale } from "./locale-context";
 
@@ -34,8 +34,14 @@ const icons = {
  * advantage needs no decision about spans. The eye runs down one column of
  * figures instead of scanning a grid for where to start.
  *
- * The metrics keep the same logic — rules, not cells — so the two halves of
- * the section read as one page rather than two components stacked.
+ * ## Why the figures are not here any more
+ *
+ * This section closed on four numbers - 0%, 12+, 150+, 100% - and three of
+ * them were already stated by `StatsBand`, two screens up, directly under the
+ * hero. Read twice on one page, the second set stopped being evidence and
+ * became filler. The fourth, "100% legal support", is advantage three in this
+ * very list, in words. So the band keeps the figures and this section keeps
+ * the argument, and the home page is a screen shorter on a phone.
  */
 export function WhyUs() {
   const { t } = useLocale();
@@ -90,19 +96,6 @@ export function WhyUs() {
         {/* The closing rule under the last item, so the list reads as a table
             of contents rather than as rows that ran out. */}
         <div className="border-t border-rule" />
-
-        <Reveal className="mt-12 grid grid-cols-2 gap-x-8 gap-y-10 lg:mt-14 lg:grid-cols-4">
-          {metrics.map((metric) => (
-            <div key={metric.value} className="border-l border-rule pl-5">
-              <p className="font-display text-3xl leading-none text-brand-600 sm:text-[2.6rem]">
-                {metric.value}
-              </p>
-              <p className="mt-3 text-[0.75rem] leading-relaxed tracking-[0.03em] text-petrol/70">
-                {t(metric.label)}
-              </p>
-            </div>
-          ))}
-        </Reveal>
       </SectionInner>
     </Section>
   );
