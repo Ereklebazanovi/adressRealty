@@ -225,6 +225,27 @@ export function watchLeads(
 }
 
 /**
+ * Every request, once, for the Excel export.
+ *
+ * Not the subscription's `PAGE`. An export is the one place "everything"
+ * has to mean everything - it is what the office archives and forwards - and
+ * a file that silently stopped at 250 rows would repeat the exact mistake
+ * the two-query split above was made to fix. The same filter and order as
+ * `watchLeads`' requests half, so the composite index already declared serves
+ * it and there is nothing new to deploy.
+ */
+export async function readAllRequests(): Promise<LeadRow[]> {
+  const snapshot = await getDocs(
+    query(
+      leadsRef(),
+      where("channel", "==", "form"),
+      orderBy("createdAt", "desc"),
+    ),
+  );
+  return snapshot.docs.map(leadRowFromDoc);
+}
+
+/**
  * Move a lead along the pipeline.
  *
  * Only these two fields are sent, which is also all the security rules will

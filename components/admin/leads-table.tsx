@@ -1,15 +1,20 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertTriangle, ExternalLink } from "lucide-react";
+import { AlertTriangle, Download, ExternalLink } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { dict } from "@/lib/dictionary";
-import { setLeadStatus, type LeadRow } from "@/lib/firebase/leads-admin";
+import {
+  readAllRequests,
+  setLeadStatus,
+  type LeadRow,
+} from "@/lib/firebase/leads-admin";
 import { isLocale, pick } from "@/lib/i18n";
 import { LEAD_STATUSES, type LeadStatus } from "@/lib/leads";
 import { cn, formatAmount } from "@/lib/utils";
 import {
   Badge,
+  Button,
   buttonClass,
   Callout,
   Chip,
@@ -31,6 +36,7 @@ import {
   unitLabel,
 } from "./copy";
 import { ActivityTable } from "./activity-table";
+import { downloadRequests } from "./requests-export";
 import { PromoteToContact } from "./promote-to-contact";
 import { StatusSelect } from "./status-select";
 import { useLeads } from "./use-leads";
@@ -171,6 +177,26 @@ function RequestsTable({ rows }: { rows: LeadRow[] }) {
   /** Ids with a status write in flight, so the chip can dim rather than lie. */
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
   const [writeError, setWriteError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  /*
+   * Everything, not `rows`: the table holds the newest 250, the file holds
+   * the pipeline. And every status, whatever the filter says - the file is
+   * filtered in Excel, and one that quietly left out "lost" leads would read
+   * as a complete archive when it was not.
+   */
+  async function onExport() {
+    setExporting(true);
+    setExportError(null);
+    try {
+      downloadRequests(await readAllRequests());
+    } catch {
+      setExportError(ui.exportFailed);
+    } finally {
+      setExporting(false);
+    }
+  }
 
   // The status filter stays in memory: one index per status would be five
   // more to deploy, this half already fits in one subscription, and counting
@@ -209,16 +235,28 @@ function RequestsTable({ rows }: { rows: LeadRow[] }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <FilterRow
-        filter={filter}
-        onChange={setFilter}
-        total={rows.length}
-        counts={counts}
-      />
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <FilterRow
+          filter={filter}
+          onChange={setFilter}
+          total={rows.length}
+          counts={counts}
+        />
+        <Button
+          size="sm"
+          icon={<Download className="size-3.5" />}
+          busy={exporting}
+          disabled={exporting || rows.length === 0}
+          onClick={onExport}
+          title={ui.exportRequestsTitle}
+        >
+          {ui.exportRequests}
+        </Button>
+      </div>
 
-      {writeError && (
+      {(writeError || exportError) && (
         <Callout tone="danger" icon={<AlertTriangle className="size-3.5" />}>
-          {writeError}
+          {writeError ?? exportError}
         </Callout>
       )}
 
