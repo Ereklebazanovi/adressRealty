@@ -1,0 +1,43 @@
+/**
+ * Module resolution for the unit tests, the part Next.js does for the app.
+ *
+ * Node 24 runs TypeScript itself (type stripping), so the tests need no
+ * compiler and no test framework - only two things Node will not do on its
+ * own: the `@/` alias from tsconfig, and extensionless relative imports
+ * (`./data` for `./data.ts`), which the bundler allows and Node does not.
+ * Bare package names pass through untouched.
+ *
+ * `.tsx` resolves too, but Node cannot strip JSX: a test that imports a
+ * component will fail to load. Test the logic the component calls instead.
+ */
+import { existsSync } from "node:fs";
+import { dirname, resolve as resolvePath } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const ROOT = resolvePath(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const CANDIDATES = ["", ".ts", ".tsx", "/index.ts"];
+
+export async function resolve(specifier, context, next) {
+  let base = null;
+  if (specifier.startsWith("@/")) {
+    base = resolvePath(ROOT, specifier.slice(2));
+  } else if (
+    (specifier.startsWith("./") || specifier.startsWith("../")) &&
+    context.parentURL?.startsWith("file:")
+  ) {
+    base = resolvePath(dirname(fileURLToPath(context.parentURL)), specifier);
+  }
+  if (base) {
+    for (const suffix of CANDIDATES) {
+      const candidate = base + suffix;
+      if (existsSync(candidate) && !candidate.endsWith("/")) {
+        try {
+          return await next(pathToFileURL(candidate).href, context);
+        } catch {
+          // A directory matched the bare name; keep trying the suffixes.
+        }
+      }
+    }
+  }
+  return next(specifier, context);
+}

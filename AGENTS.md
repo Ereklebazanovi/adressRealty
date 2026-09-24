@@ -250,8 +250,15 @@ editing around them, and do not replace one with a restatement of the code.
 
 ## Verifying
 
-`npm run dev`, `npm run build`, `npm run lint`. There are no tests, so a clean
-`build` plus `lint` is the gate - run both before reporting a change done.
+`npm run dev`, `npm run build`, `npm run lint`, `npm test`. A clean `build`,
+`lint` and `test` is the gate - run all three before reporting a change done.
+
+`npm test` is Node's own runner (`node:test`) on `tests/*.test.ts`, with no
+framework and no compiler: Node 24 strips the types, and
+`tests/loader/resolve.mjs` supplies the `@/` alias and extensionless imports.
+It covers logic, not components - Node cannot load JSX. Mock `fetch` rather
+than the network; set `NEXT_PUBLIC_FIREBASE_*` before importing anything
+under `lib/firebase/`, which reads them on first import.
 
 Turbopack's cache goes stale after routing changes ("Failed to write app
 endpoint"): `rm -rf .next` and restart.
@@ -267,12 +274,17 @@ endpoint"): `rm -rf .next` and restart.
   It handles Georgian, but: there is a 500-character cap per request, it can
   return a warning string in place of a translation, and its match score means
   nothing. A draft is always a draft.
+- **The lari rate comes from the National Bank** (`lib/fx.ts`, read in
+  `lib/fx-read.ts`), cached an hour like settings. The panel's `usdToGel` is
+  the fallback when NBG does not answer. The endpoint's `currencies=` filter
+  returns `[]` without a `date`, and `rate` is per `quantity` (RUB per 100) -
+  both handled there. NBG sends no CORS headers: read it on the server.
 
 ## Scope
 
 `lib/settings.ts` is not a CMS and should not drift into one on its own. It
-holds what goes stale unattended (the lari rate) or changes without a
-developer (the phone numbers). Copy, projects and prices stay in the repo or
+holds what changes without a developer (the phone numbers) and the fallback
+lari rate for when the National Bank does not answer. Copy, projects and prices stay in the repo or
 in the project documents, where they are reviewable.
 
 This is a default, not a veto: if the user asks for a field here, add it - and

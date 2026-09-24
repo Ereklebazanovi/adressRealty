@@ -1,0 +1,108 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { crc32 } from "node:zlib";
+import { buildXlsx } from "@/lib/xlsx";
+
+/**
+ * Read back a stored zip the way a spreadsheet program would: from the
+ * central directory at the end, then each local header it points to. The
+ * CRC is checked against Node's own implementation, not the file's.
+ */
+function unzip(bytes: Uint8Array): Map<string, string> {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const end = bytes.length - 22;
+  assert.equal(view.getUint32(end, true), 0x06054b50, "end of central directory");
+
+  const count = view.getUint16(end + 10, true);
+  let at = view.getUint32(end + 16, true);
+  const files = new Map<string, string>();
+  const decoder = new TextDecoder();
+
+  for (let i = 0; i < count; i++) {
+    assert.equal(view.getUint32(at, true), 0x02014b50, "central header");
+    const crc = view.getUint32(at + 16, true);
+    const size = view.getUint32(at + 20, true);
+    const nameLength = view.getUint16(at + 28, true);
+    const local = view.getUint32(at + 42, true);
+    const name = decoder.decode(bytes.subarray(at + 46, at + 46 + nameLength));
+
+    assert.equal(view.getUint32(local, true), 0x04034b50, `local header of ${name}`);
+    const start = local + 30 + view.getUint16(local + 26, true);
+    const data = bytes.subarray(start, start + size);
+    assert.equal(crc32(data), crc, `crc of ${name}`);
+
+    files.set(name, decoder.decode(data));
+    at += 46 + nameLength;
+  }
+  return files;
+}
+
+describe("buildXlsx", () => {
+  const files = unzip(
+    buildXlsx({
+      name: "მოთხოვნები",
+      widths: [18, 12],
+      rows: [
+        ["სახელი", "ფასი"],
+        ['<b>"Əli" & co</b>', 142_000],
+        ["+994501234567", null],
+        ["bell\u0007here", ""],
+      ],
+    }),
+  );
+  const sheet = files.get("xl/worksheets/sheet1.xml") ?? "";
+
+  it("contains every part a workbook needs", () => {
+    assert.deepEqual(
+      [...files.keys()].sort(),
+      [
+        "[Content_Types].xml",
+        "_rels/.rels",
+        "xl/_rels/workbook.xml.rels",
+        "xl/styles.xml",
+        "xl/workbook.xml",
+        "xl/worksheets/sheet1.xml",
+      ],
+    );
+  });
+
+  it("keeps a Georgian sheet name", () => {
+    assert.match(files.get("xl/workbook.xml") ?? "", /name="მოთხოვნები"/);
+  });
+
+  it("escapes markup in a cell", () => {
+    assert.match(sheet, /&lt;b&gt;&quot;Əli&quot; &amp; co&lt;\/b&gt;/);
+    assert.doesNotMatch(sheet, /<b>/);
+  });
+
+  it("writes numbers as numbers and a phone number as text", () => {
+    assert.match(sheet, /<c r="B2"><v>142000<\/v><\/c>/);
+    assert.match(sheet, /<c r="A3" t="inlineStr">.*\+994501234567/);
+  });
+
+  it("drops empty cells and control characters", () => {
+    assert.doesNotMatch(sheet, /r="B3"/);
+    assert.doesNotMatch(sheet, /r="B4"/);
+    assert.match(sheet, /bellhere/);
+  });
+
+  it("styles the header row and freezes it", () => {
+    assert.match(sheet, /<c r="A1" s="1" t="inlineStr">/);
+    assert.match(sheet, /state="frozen"/);
+  });
+
+  it("names columns past Z the way Excel does", () => {
+    const wide = unzip(buildXlsx({ name: "x", rows: [Array.from({ length: 28 }, (_, i) => i)] }));
+    const xml = wide.get("xl/worksheets/sheet1.xml") ?? "";
+    assert.match(xml, /r="Z1"/);
+    assert.match(xml, /r="AA1"/);
+    assert.match(xml, /r="AB1"/);
+  });
+
+  it("cleans a sheet name Excel would refuse", () => {
+    const named = unzip(buildXlsx({ name: "a/b[c]:d*e?f\\g" + "x".repeat(40), rows: [] }));
+    const name = /name="([^"]*)"/.exec(named.get("xl/workbook.xml") ?? "")?.[1] ?? "";
+    assert.doesNotMatch(name, /[[\]:*?/\\]/);
+    assert.ok(name.length <= 31);
+  });
+});
