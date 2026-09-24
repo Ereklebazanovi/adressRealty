@@ -47,7 +47,7 @@ function describe(error: Error) {
   if (code === "failed-precondition") {
     return "ბაზას ინდექსი სჭირდება - ერთხელ უნდა შეიქმნას. ბმული ქვემოთაა.";
   }
-  return "ლიდების წაკითხვა ვერ მოხერხდა.";
+  return "მოთხოვნების წაკითხვა ვერ მოხერხდა.";
 }
 
 /**

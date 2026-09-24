@@ -58,9 +58,9 @@ export const ui = {
 
   /**
    * The section's name in the nav and on its page. "მოთხოვნები" rather than
-   * the loanword "ლიდები", which the office does not say out loud. Note it is
-   * also the name of the page's first view (`viewRequests`): the section is
-   * requests, and its first view is the requests still waiting.
+   * the loanword "ლიდები", which the office does not say out loud. Its first
+   * view is "ფორმები" (`viewRequests`), so the section and the tab inside it
+   * never share a name.
    */
   leads: "მოთხოვნები",
   /*
@@ -69,8 +69,8 @@ export const ui = {
    * half happened to be open.
    */
   leadsLead: "საიტიდან შემოსული ყველაფერი, ახლიდან ძველისკენ.",
-  leadsEmpty: "ლიდები ჯერ არ არის.",
-  leadsEmptyFiltered: "ამ სტატუსით ლიდი არ არის.",
+  leadsEmpty: "მოთხოვნები ჯერ არ არის.",
+  leadsEmptyFiltered: "ამ სტატუსით მოთხოვნა არ არის.",
   filterAll: "ყველა",
   loading: "იტვირთება…",
   live: "რეალურ დროში",
@@ -81,16 +81,17 @@ export const ui = {
 
   /*
    * Two words that have to carry the whole distinction, because the panel
-   * cannot explain it twice on every row. "მოთხოვნა" is somebody asking;
-   * "აქტივობა" is somebody moving. One is a task, the other is a number.
+   * cannot explain it twice on every row. "ფორმები" is somebody who wrote and
+   * is waiting; "აქტივობა" is somebody moving. One is a task, the other is a
+   * number. Not "მოთხოვნები" for the first: that is the whole section's name.
    */
-  viewRequests: "მოთხოვნები",
+  viewRequests: "ფორმები",
   viewActivity: "აქტივობა",
   requestsLead:
     "ვიზიტორმა სახელი და ნომერი დატოვა და პასუხს ელოდება. თითოეულზე ოფისს წერილიც მოსდის.",
   activityLead:
     "ვიზიტორი საიტიდან WhatsApp-ზე, ტელეფონზე ან ფოსტაზე გადავიდა. საუბარი უკვე იქ მიდის - აქ ჩანს, რა მუშაობს.",
-  requestsEmpty: "მოთხოვნა ჯერ არ არის.",
+  requestsEmpty: "ფორმით შემოსული მოთხოვნა ჯერ არ არის.",
   activityEmpty: "გადასვლა ჯერ არ არის.",
   activityEmptyFiltered: "ამ არხით ჩანაწერი არ არის.",
   /* The strip above the table: which projects the clicks are actually about. */
@@ -203,9 +204,9 @@ export const ui = {
   resetDenied:
     "ბაზამ უარყო. სავარაუდოდ firestore.rules გამოქვეყნებული არ არის.",
 
-  resetLeadsTitle: "ლიდები (leads)",
+  resetLeadsTitle: "მოთხოვნები (leads)",
   resetLeadsBody:
-    "ყველა შემოსული მოთხოვნა. დაბრუნება შეუძლებელია - ლიდის მეორე ასლი არსად ინახება.",
+    "ყველა შემოსული მოთხოვნა. დაბრუნება შეუძლებელია - მოთხოვნის მეორე ასლი არსად ინახება.",
   resetProjectsTitle: "პროექტები (projects)",
   resetProjectsBody:
     "პორტფელის ყველა პროექტი ბაზიდან. repo-ს დემო პროექტები ადგილზე რჩება და „repo-დან იმპორტით“ ნებისმიერ დროს ბრუნდება.",
@@ -423,7 +424,7 @@ export const ui = {
   contactsFlowOffers: "კლიენტისთვის ბინები აქ შეირჩევა და პერსონალური ბმული WhatsApp-ით ეგზავნება. ელფოსტით გასაგზავნად გამოიყენეთ „დაგზავნა (Email)“.",
   contactsOpenOffers: "შეთავაზების მომზადება",
   contactsEmpty:
-    "კონტაქტები ჯერ არ არის. ისინი საიტიდან თავისით არ ჩნდება - ან ლიდიდან ერთი დაჭერით დაამატეთ, ან ხელით.",
+    "კონტაქტები ჯერ არ არის. ისინი საიტიდან თავისით არ ჩნდება - ან მოთხოვნიდან ერთი დაჭერით დაამატეთ, ან ხელით.",
   /* The link out of every dead end that mentions the contact book. */
   goToContacts: "კონტაქტებში გადასვლა",
   contactsEmptyFiltered: "ამ ფილტრით კონტაქტი არ მოიძებნა.",
@@ -625,10 +626,10 @@ export const ui = {
    * the failure nobody notices until a client rings to ask why no one called.
    */
   quotaBlocked:
-    "დღიური ლიმიტი არ იკმარებს: დარჩენილია {n} წერილი. დაელოდეთ ხვალამდე ან ნაკლები კონტაქტი აირჩიეთ. ლიმიტის ამოწურვა ლიდების შეტყობინებებსაც გააჩერებს.",
+    "დღიური ლიმიტი არ იკმარებს: დარჩენილია {n} წერილი. დაელოდეთ ხვალამდე ან ნაკლები კონტაქტი აირჩიეთ. ლიმიტის ამოწურვა მოთხოვნების შეტყობინებებსაც გააჩერებს.",
   quotaOf: "დან",
   quotaHint:
-    "Resend-ის უფასო ლიმიტია დღეში 100 წერილი. ლიდების შეტყობინებებიც იმავე ლიმიტში ჯდება.",
+    "Resend-ის უფასო ლიმიტია დღეში 100 წერილი. მოთხოვნების შეტყობინებებიც იმავე ლიმიტში ჯდება.",
   quotaTight: "დღიური ლიმიტი თითქმის ამოწურულია.",
 
   /* ------------------------------ projects ------------------------------- */

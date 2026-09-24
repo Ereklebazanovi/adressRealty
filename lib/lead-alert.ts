@@ -167,7 +167,7 @@ function rowsOf(lead: LeadInput, context: LeadRecord["context"]): Row[] {
  */
 function subjectOf(lead: LeadInput, saved: boolean): string {
   const kind =
-    lead.placement === "tour_booking" ? "ტურის ჯავშანი" : "ახალი ლიდი";
+    lead.placement === "tour_booking" ? "ტურის ჯავშანი" : "ახალი მოთხოვნა საიტიდან";
   const who = [lead.name, lead.phone].filter(Boolean).join(", ");
   const warning = saved ? "" : " (ბაზაში ვერ ჩაიწერა)";
   return `${kind}${warning}: ${who}`;
@@ -181,7 +181,7 @@ function subjectOf(lead: LeadInput, saved: boolean): string {
  * will find it there tomorrow, and this message is the only surviving copy.
  */
 const UNSAVED_NOTE =
-  "ეს ლიდი ბაზაში ვერ ჩაიწერა და პანელში არ გამოჩნდება. დაუკავშირდით კლიენტს ამ წერილის მიხედვით.";
+  "ეს მოთხოვნა ბაზაში ვერ ჩაიწერა და პანელში არ გამოჩნდება. დაუკავშირდით კლიენტს ამ წერილის მიხედვით.";
 
 function htmlOf(rows: Row[], saved: boolean): string {
   const cells = rows
