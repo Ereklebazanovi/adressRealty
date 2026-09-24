@@ -77,6 +77,11 @@ rules_version = '2';
  *    index for the contact's history is in `firestore.indexes.json` and goes
  *    out with the same command plus `,firestore:indexes`.
  *
+ *    Changed again since: a broker may now edit a sent selection (name,
+ *    intro, apartments). A ruleset published before that change refuses the
+ *    save with PERMISSION_DENIED; creating, revoking and counting views are
+ *    unaffected by it.
+ *
  * Leads already flowing are unaffected by any of the nine, so publishing is
  * safe: Firestore -> Rules -> paste -> Publish, or
  * `firebase deploy --only firestore:rules,firestore:indexes`.
@@ -442,10 +447,30 @@ service cloud.firestore {
                     && request.resource.data.lastViewedAt == null;
 
       /*
-       * A broker revoking the link, once. There is no other broker update:
-       * a link shows what was sent, so changing one means duplicating it,
-       * sending the new link and revoking this one.
+       * A broker editing a link already sent: the name it greets, the
+       * opening words and the apartments.
+       *
+       * Not the language and not the contact. The link's own URL carries
+       * the language, and the contact is who the link was made for, so
+       * changing either is a new link - duplicating is for that. Not a
+       * revoked selection either: "no longer active" must stay the answer.
+       *
+       * `editedAt` is absent until the first edit, rather than written as
+       * null on create like the other keys. That keeps create working under
+       * a ruleset published before this rule existed.
        */
+      allow update: if isAdmin()
+                    && resource.data.revokedAt == null
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['recipientName', 'intro', 'items', 'editedAt'])
+                    && isShortString(request.resource.data.recipientName, 120)
+                    && isShortString(request.resource.data.intro, 600)
+                    && request.resource.data.items is list
+                    && request.resource.data.items.size() >= 1
+                    && request.resource.data.items.size() <= 4
+                    && request.resource.data.editedAt == request.time;
+
+      /* A broker revoking the link, once, and for good. */
       allow update: if isAdmin()
                     && request.resource.data.diff(resource.data).affectedKeys()
                          .hasOnly(['revokedAt'])

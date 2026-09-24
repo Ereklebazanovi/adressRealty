@@ -119,13 +119,18 @@ export default async function SelectionPage({
 
   // Formatted here, on one clock, so the server and the browser cannot
   // disagree about the date and trip a hydration mismatch.
+  const dateFormat = new Intl.DateTimeFormat(localeMeta[locale].htmlLang, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Tbilisi",
+  });
   const prepared = selection.createdAt
-    ? new Intl.DateTimeFormat(localeMeta[locale].htmlLang, {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        timeZone: "Asia/Tbilisi",
-      }).format(new Date(selection.createdAt))
+    ? dateFormat.format(new Date(selection.createdAt))
+    : null;
+  // The client may have read the first version; an edited page says so.
+  const updated = selection.editedAt
+    ? dateFormat.format(new Date(selection.editedAt))
     : null;
 
   return (
@@ -139,6 +144,7 @@ export default async function SelectionPage({
           recipientName={selection.recipientName}
           intro={selection.intro}
           prepared={prepared}
+          updated={updated}
           items={items}
         />
       </main>

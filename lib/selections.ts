@@ -15,10 +15,14 @@ import { PLAN_ID_PATTERN } from "./projects";
  * contact book, and it is safe to expose - an unsubscribe token signs the id
  * with a server secret, so knowing it grants nothing.
  *
- * The contents are never edited after creation. A link shows what was sent;
- * changing it means duplicating, sending the new link and revoking the old
- * one. The only writes after creation are the broker's `revokedAt` and the
- * view counter - see `firestore.rules`.
+ * A broker may edit a selection after it is sent: the name it greets, the
+ * opening words, the apartments and their notes. That replaced a first rule
+ * of "never edited, duplicate instead", which turned a typo in a note into a
+ * new link, a revoked old one and a second message to the client. What stays
+ * fixed is the language and the contact - the link's URL carries the one,
+ * and the other is who the link was made for, so changing either is a new
+ * link, which is what duplicating is for. Every edit stamps `editedAt`, and
+ * the page tells the client it was updated. See `firestore.rules`.
  */
 
 /** Twelve base62 characters: about 71 bits, and short enough to read aloud. */
@@ -36,13 +40,17 @@ export const SELECTION_LIMITS = {
 } as const;
 
 /**
- * What the client was shown, frozen at creation.
+ * What the client was shown, frozen when the apartment was added.
  *
  * Never rendered as the price - the page always reads the live apartment.
  * It exists for the two cases where live data cannot answer: the apartment
  * was deleted or its project unpublished, and the card still has to say
  * which apartment it was; and the panel asking "has the price moved since
  * we sent this?". `planName` is already in the selection's language.
+ *
+ * An edit keeps the snapshot of every apartment that was already there and
+ * takes a fresh one only for an apartment it adds. Re-freezing on each edit
+ * would quietly reset "price changed" every time a broker fixed a typo.
  */
 export type SelectionSnapshot = {
   projectName: string;
@@ -79,6 +87,8 @@ export type SelectionDoc = {
   createdBy: string;
   /** ISO strings, whichever way the document was read. */
   createdAt: string | null;
+  /** The last broker edit. Absent on a selection never edited. */
+  editedAt: string | null;
   revokedAt: string | null;
   viewCount: number;
   firstViewedAt: string | null;
@@ -220,6 +230,7 @@ export function parseSelection(id: string, data: unknown): SelectionDoc | null {
     items,
     createdBy: str(raw.createdBy, 200),
     createdAt: isoOf(raw.createdAt),
+    editedAt: isoOf(raw.editedAt),
     revokedAt: isoOf(raw.revokedAt),
     viewCount: count(raw.viewCount),
     firstViewedAt: isoOf(raw.firstViewedAt),

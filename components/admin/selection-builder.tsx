@@ -8,7 +8,9 @@ import {
   ExternalLink,
   Languages,
   List,
+  Pencil,
   Plus,
+  RotateCcw,
   Search,
   User,
   X,
@@ -24,6 +26,7 @@ import {
   createSelection,
   readSelectionAdmin,
   revokeSelection,
+  updateSelection,
 } from "@/lib/firebase/selections-admin";
 import {
   contactWhatsappHref,
@@ -46,6 +49,8 @@ import {
   MAX_SELECTION_ITEMS,
   SELECTION_LIMITS,
   type SelectionDoc,
+  type SelectionItem,
+  type SelectionSnapshot,
 } from "@/lib/selections";
 import { site } from "@/lib/site";
 import { cn, formatAmount } from "@/lib/utils";
@@ -55,6 +60,7 @@ import { Field, FieldHint, FieldLabel, FIELD_INPUT, FIELD_SHELL } from "./field"
 import { PhoneField } from "./phone-field";
 import { useTranslate } from "./use-translate";
 import {
+  Badge,
   Button,
   ButtonLink,
   Callout,
@@ -84,9 +90,25 @@ import { formatWhen, ui } from "./copy";
  * The phone number never goes into the selection. The page is readable by
  * anyone holding the link, so the number stays in the contact book, and the
  * chat is opened from here with it.
+ *
+ * With `editId` the same form edits a selection already created. The
+ * language and the contact are shown but fixed (see the edit rule in
+ * `firestore.rules`), an apartment that has since sold or left the portfolio
+ * stays in the list until the broker removes it, and every apartment already
+ * there keeps the snapshot it was sent with.
  */
 
-type Picked = { projectSlug: string; planId: string; note: string };
+type Picked = {
+  projectSlug: string;
+  planId: string;
+  note: string;
+  /**
+   * The snapshot this apartment was sent with, when it was already in the
+   * selection being edited. Absent for one added now, which takes a fresh
+   * snapshot on save - see `SelectionSnapshot` for why the two differ.
+   */
+  snapshot?: SelectionSnapshot;
+};
 
 type Phase =
   | { at: "idle" }
@@ -94,6 +116,8 @@ type Phase =
   | { at: "error"; message: string }
   | {
       at: "created";
+      /** An edit saved, rather than a new link made. */
+      saved: boolean;
       id: string;
       locale: Locale;
       link: string;
@@ -101,6 +125,9 @@ type Phase =
       phone: string | null;
       contactNote: string | null;
     };
+
+/** Where an edit stands before the form can be shown. */
+type LoadState = "pending" | "ready" | "missing" | "revoked";
 
 const keyOf = (item: { projectSlug: string; planId: string }) =>
   `${item.projectSlug}/${item.planId}`;
@@ -144,12 +171,15 @@ export function SelectionBuilder({
   projects,
   initialContactId,
   fromId,
+  editId = null,
 }: {
   /** The published portfolio, read fresh on the server. */
   projects: Project[];
   initialContactId: string | null;
   /** Duplicate this selection's contents into the form. */
   fromId: string | null;
+  /** Edit this selection in place instead of making a new one. */
+  editId?: string | null;
 }) {
   const { user } = useAuth();
   const { state: translateState, run: runTranslate } = useTranslate();
@@ -172,6 +202,14 @@ export function SelectionBuilder({
   const [revokeOriginal, setRevokeOriginal] = useState(true);
   const [phase, setPhase] = useState<Phase>({ at: "idle" });
   const [copied, setCopied] = useState(false);
+  const [loadState, setLoadState] = useState<LoadState>(editId ? "pending" : "ready");
+  /** The selection being edited, as it was loaded. */
+  const [editing, setEditing] = useState<SelectionDoc | null>(null);
+  /**
+   * The broker's own version of the chat message, once they have touched it.
+   * `null` means "the composed one", so a reset is setting it back to null.
+   */
+  const [waDraft, setWaDraft] = useState<string | null>(null);
 
   /** A prefill from the URL happens once, whenever the book first arrives. */
   const prefilled = useRef(false);
@@ -216,14 +254,30 @@ export function SelectionBuilder({
     [],
   );
 
-  /** Duplicating: copy what still exists, say what no longer does. */
+  /**
+   * Loading an existing selection, for one of two jobs.
+   *
+   * Editing keeps every apartment, sold or gone ones included - removing an
+   * apartment from a client's page is the broker's decision, not a side
+   * effect of opening the form - and keeps each one's snapshot. Duplicating
+   * makes a new link, so it copies only what can still be offered and says
+   * what it left behind.
+   */
   useEffect(() => {
-    if (!fromId) return;
+    const sourceId = editId ?? fromId;
+    if (!sourceId) return;
     let alive = true;
-    readSelectionAdmin(fromId)
+    readSelectionAdmin(sourceId)
       .then((found) => {
-        if (!alive || !found) return;
-        setOriginal(found);
+        if (!alive) return;
+        if (!found) {
+          if (editId) setLoadState("missing");
+          return;
+        }
+        if (editId && found.revokedAt) {
+          setLoadState("revoked");
+          return;
+        }
         setLocale(found.locale);
         setRecipientName(found.recipientName);
         setIntro(found.intro);
@@ -231,6 +285,22 @@ export function SelectionBuilder({
           setMode("contact");
           setContactId(found.contactId);
         }
+
+        if (editId) {
+          setEditing(found);
+          setPicked(
+            found.items.map((item) => ({
+              projectSlug: item.projectSlug,
+              planId: item.planId,
+              note: item.note,
+              snapshot: item.snapshot,
+            })),
+          );
+          setLoadState("ready");
+          return;
+        }
+
+        setOriginal(found);
         const still = found.items.filter((item) => {
           const entry = catalogue.get(keyOf(item));
           return entry && !entry.plan.soldOut;
@@ -244,11 +314,13 @@ export function SelectionBuilder({
         );
         setDropped(found.items.length - still.length);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (alive && editId) setLoadState("missing");
+      });
     return () => {
       alive = false;
     };
-  }, [fromId, catalogue]);
+  }, [editId, fromId, catalogue]);
 
   const contact = contacts?.find((row) => row.id === contactId) ?? null;
 
@@ -256,24 +328,49 @@ export function SelectionBuilder({
     mode === "manual" && isPhoneish(manualPhone) ? normalizePhone(manualPhone) : null;
   const phone = mode === "contact" ? (contact?.phone ?? null) : phoneDigits;
 
-  const resolved = picked.flatMap((item) => {
-    const entry = catalogue.get(keyOf(item));
-    return entry ? [{ ...item, ...entry }] : [];
+  /**
+   * Every picked apartment, joined to the live portfolio. `entry` is null
+   * for one that has left it since it was sent - only possible when editing -
+   * and then its snapshot is what names it.
+   */
+  const rows = picked.map((item) => ({
+    ...item,
+    entry: catalogue.get(keyOf(item)) ?? null,
+  }));
+  const atLimit = picked.length >= MAX_SELECTION_ITEMS;
+
+  const namesOf = (row: (typeof rows)[number], lang: Locale) => ({
+    project: row.entry?.project.name ?? row.snapshot?.projectName ?? "",
+    apartment: row.entry ? pick(row.entry.plan.name, lang) : (row.snapshot?.planName ?? ""),
   });
-  const atLimit = resolved.length >= MAX_SELECTION_ITEMS;
+
+  /** What is written: the kept snapshot, or a fresh one for a new apartment. */
+  const itemsFor = (lang: Locale): SelectionItem[] =>
+    rows.flatMap((row) => {
+      const snapshot =
+        row.snapshot ??
+        (row.entry
+          ? {
+              projectName: row.entry.project.name,
+              planName: pick(row.entry.plan.name, lang),
+              areaSqm: row.entry.plan.areaSqm,
+              priceFromUsd: row.entry.plan.priceFromUsd,
+            }
+          : null);
+      return snapshot
+        ? [{ projectSlug: row.projectSlug, planId: row.planId, note: row.note.trim(), snapshot }]
+        : [];
+    });
 
   const compose = (id: string, lang: Locale) =>
     composeWhatsappSelection({
       locale: lang,
       recipientName,
       intro,
-      apartments: resolved.map(({ project, plan }) => ({
-        project: project.name,
-        apartment: pick(plan.name, lang),
-      })),
+      apartments: rows.map((row) => namesOf(row, lang)),
       link: localeUrl(site.url, lang, `s/${id}`),
     });
-  const preview = locale ? compose(PLACEHOLDER_ID, locale) : "";
+  const preview = locale ? compose(editId ?? PLACEHOLDER_ID, locale) : "";
   const tooLong = preview.length > WHATSAPP_LIMIT;
 
   const togglePick = (project: Project, plan: UnitPlan) => {
@@ -286,6 +383,10 @@ export function SelectionBuilder({
           : [...current, { projectSlug: project.slug, planId: plan.id, note: "" }],
     );
   };
+
+  /** By key, because an apartment gone from the portfolio has no plan to pass. */
+  const removeKey = (key: string) =>
+    setPicked((current) => current.filter((item) => keyOf(item) !== key));
 
   const setNote = (key: string, note: string) =>
     setPicked((current) =>
@@ -332,15 +433,42 @@ export function SelectionBuilder({
     });
   };
 
-  async function onCreate() {
+  async function onSubmit() {
     if (!user || phase.at === "busy") return;
     if (!locale) return setPhase({ at: "error", message: ui.selNeedLocale });
-    if (resolved.length === 0) {
+    if (rows.length === 0) {
       return setPhase({ at: "error", message: ui.selNeedApartment });
     }
 
     setPhase({ at: "busy" });
     try {
+      // An edit writes three fields and nothing else - no contact is made
+      // and nothing is revoked, whatever the form's other state says.
+      if (editId && editing) {
+        const items = itemsFor(locale);
+        await updateSelection(editId, {
+          recipientName: recipientName.trim().slice(0, SELECTION_LIMITS.recipientName),
+          intro: intro.trim().slice(0, SELECTION_LIMITS.intro),
+          items,
+        });
+        // What was just written becomes the form's own state, snapshots
+        // included - so an apartment added in this edit is frozen once, now,
+        // and not again on the next save.
+        setPicked(items.map((item) => ({ ...item })));
+        setWaDraft(null);
+        setPhase({
+          at: "created",
+          saved: true,
+          id: editId,
+          locale,
+          link: localeUrl(site.url, locale, `s/${editId}`),
+          message: compose(editId, locale),
+          phone: contact?.phone ?? null,
+          contactNote: null,
+        });
+        return;
+      }
+
       let linkedContactId = mode === "contact" ? contactId : null;
       let contactNote: string | null = null;
 
@@ -373,17 +501,7 @@ export function SelectionBuilder({
           recipientName: recipientName.trim().slice(0, SELECTION_LIMITS.recipientName),
           contactId: linkedContactId,
           intro: intro.trim().slice(0, SELECTION_LIMITS.intro),
-          items: resolved.map(({ projectSlug, planId, note, project, plan }) => ({
-            projectSlug,
-            planId,
-            note: note.trim(),
-            snapshot: {
-              projectName: project.name,
-              planName: pick(plan.name, locale),
-              areaSqm: plan.areaSqm,
-              priceFromUsd: plan.priceFromUsd,
-            },
-          })),
+          items: itemsFor(locale),
         },
         user.uid,
       );
@@ -403,8 +521,10 @@ export function SelectionBuilder({
       }
 
       void warmShareCard(locale, id);
+      setWaDraft(null);
       setPhase({
         at: "created",
+        saved: false,
         id,
         locale,
         link: localeUrl(site.url, locale, `s/${id}`),
@@ -435,30 +555,85 @@ export function SelectionBuilder({
     setDropped(0);
     setPhase({ at: "idle" });
     setCopied(false);
+    setWaDraft(null);
   }
 
   /* ------------------------------ created ------------------------------ */
 
   if (phase.at === "created") {
+    /*
+     * The message, as the broker last left it. Editable here and not in the
+     * review step, because this is the first moment the real link exists -
+     * and the last moment before WhatsApp, which is where a broker notices
+     * the sentence they want to change.
+     */
+    const text = waDraft ?? phase.message;
+    const textTooLong = text.length > WHATSAPP_LIMIT;
+    const linkMissing = !text.includes(phase.link);
+    const canOpen = text.trim().length > 0 && !textTooLong;
     const waHref = phase.phone
-      ? contactWhatsappHref(phase.phone, phase.message)
-      : `https://wa.me/?text=${encodeURIComponent(phase.message)}`;
+      ? contactWhatsappHref(phase.phone, text)
+      : `https://wa.me/?text=${encodeURIComponent(text)}`;
+
     return (
-      <SectionCard title={ui.selCreated} icon={<Check className="size-4 text-brand-600" />}>
-        <p className="text-[0.8rem] text-petrol/80">{ui.selCreatedLead}</p>
+      <SectionCard
+        title={phase.saved ? ui.selSaved : ui.selCreated}
+        icon={<Check className="size-4 text-brand-600" />}
+      >
+        <p className="text-[0.8rem] text-petrol/80">
+          {phase.saved ? ui.selSavedLead : ui.selCreatedLead}
+        </p>
         <p className="rounded-md border border-rule bg-surface-2 px-3 py-2 font-mono text-[0.8rem] break-all text-petrol">
           {phase.link}
         </p>
-        <div className="flex flex-wrap gap-2">
-          <a
-            href={waHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-9 items-center gap-2 rounded-md bg-brand-600 px-3.5 text-[0.82rem] font-medium text-on-brand transition-colors hover:bg-brand-700"
+
+        <label className="block">
+          <FieldLabel
+            aside={
+              waDraft !== null && (
+                <button
+                  type="button"
+                  onClick={() => setWaDraft(null)}
+                  className="inline-flex items-center gap-1 text-[0.72rem] font-medium text-petrol/70 hover:text-brand-700"
+                >
+                  <RotateCcw className="size-3" />
+                  {ui.waResetTemplate}
+                </button>
+              )
+            }
           >
-            <WhatsAppIcon className="size-4" />
-            {ui.selOpenWhatsapp}
-          </a>
+            {ui.selWaPreview}
+          </FieldLabel>
+          <textarea
+            value={text}
+            onChange={(event) => setWaDraft(event.target.value)}
+            rows={9}
+            lang={localeMeta[phase.locale].htmlLang}
+            className={TEXTAREA}
+          />
+          <FieldHint>
+            {ui.selWaEditHint} {text.length} / {WHATSAPP_LIMIT}
+          </FieldHint>
+          {textTooLong && <p className="mt-1 text-[0.76rem] text-danger">{ui.selWaTooLong}</p>}
+          {linkMissing && <p className="mt-1 text-[0.76rem] text-danger">{ui.selWaNoLink}</p>}
+        </label>
+
+        <div className="flex flex-wrap gap-2">
+          {canOpen ? (
+            <a
+              href={waHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-9 items-center gap-2 rounded-md bg-brand-600 px-3.5 text-[0.82rem] font-medium text-on-brand transition-colors hover:bg-brand-700"
+            >
+              <WhatsAppIcon className="size-4" />
+              {ui.selOpenWhatsapp}
+            </a>
+          ) : (
+            <Button variant="primary" disabled icon={<WhatsAppIcon className="size-4" />}>
+              {ui.selOpenWhatsapp}
+            </Button>
+          )}
           <Button
             icon={copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
             onClick={() => {
@@ -485,12 +660,33 @@ export function SelectionBuilder({
           <p className="text-[0.76rem] text-petrol/70">{phase.contactNote}</p>
         )}
         <div className="flex flex-wrap gap-2 border-t border-rule pt-3">
+          {/* Back into the form. On the edit screen the form is still here,
+              filled in; after a create, the link now has an edit screen of
+              its own, and a reload there reopens this selection. */}
+          {editId ? (
+            <Button icon={<Pencil className="size-3.5" />} onClick={() => setPhase({ at: "idle" })}>
+              {ui.selKeepEditing}
+            </Button>
+          ) : (
+            <ButtonLink
+              href={`/admin/offers/selections/${phase.id}`}
+              icon={<Pencil className="size-3.5" />}
+            >
+              {ui.selEdit}
+            </ButtonLink>
+          )}
           <ButtonLink href="/admin/offers/selections" icon={<List className="size-3.5" />}>
             {ui.selAllSelections}
           </ButtonLink>
-          <Button icon={<Plus className="size-3.5" />} onClick={reset}>
-            {ui.selectionNew}
-          </Button>
+          {editId ? (
+            <ButtonLink href="/admin/offers/selections/new" icon={<Plus className="size-3.5" />}>
+              {ui.selectionNew}
+            </ButtonLink>
+          ) : (
+            <Button icon={<Plus className="size-3.5" />} onClick={reset}>
+              {ui.selectionNew}
+            </Button>
+          )}
         </div>
       </SectionCard>
     );
@@ -498,7 +694,23 @@ export function SelectionBuilder({
 
   /* -------------------------------- form ------------------------------- */
 
+  if (loadState === "pending") return <EmptyState text={ui.loading} />;
+  if (loadState !== "ready") {
+    return (
+      <EmptyState
+        text={loadState === "revoked" ? ui.selEditRevoked : ui.selEditNotFound}
+        action={
+          <ButtonLink href="/admin/offers/selections" icon={<List className="size-3.5" />}>
+            {ui.selAllSelections}
+          </ButtonLink>
+        }
+      />
+    );
+  }
+
   const busy = phase.at === "busy";
+  /** The edit screen has no language step, so the steps after it move up. */
+  const step = (n: number) => (editId && n > 1 ? n - 1 : n);
   const needle = contactSearch.trim().toLowerCase();
   // Numbers are stored as digits, so "+995 555" is searched as "995555".
   const needleDigits = needle.replace(/\D/g, "");
@@ -531,7 +743,28 @@ export function SelectionBuilder({
       )}
 
       {/* 1. Who */}
-      <Step n={1} title={ui.selStepRecipient} hint={ui.selRecipientHint}>
+      <Step
+        n={1}
+        title={ui.selStepRecipient}
+        hint={editId ? ui.selEditFixedHint : ui.selRecipientHint}
+      >
+        {editId && editing ? (
+          // Fixed on the edit screen: shown, so the broker knows whose link
+          // this is, and not a control, for the reason in the hint above.
+          <p className="flex items-center gap-2.5 rounded-md border border-rule bg-surface-2 px-3 py-2 text-[0.82rem] text-petrol">
+            <User className="size-4 shrink-0 text-petrol/70" />
+            <span className="min-w-0 flex-1 truncate">
+              {contact?.name || editing.recipientName || ui.selNoRecipient}
+              {contact?.phone && (
+                <span className="text-petrol/70"> · +{contact.phone}</span>
+              )}
+            </span>
+            <span className="shrink-0 text-[0.74rem] font-medium text-petrol/80">
+              {localeMeta[editing.locale].endonym}
+            </span>
+          </p>
+        ) : (
+        <>
         {/* The step title already asks the question, so the switch carries no
             label of its own - a second "who" over it read as a stutter. */}
         <div
@@ -653,6 +886,8 @@ export function SelectionBuilder({
             )}
           </div>
         )}
+        </>
+        )}
 
         <Field
           label={ui.selAddressAs}
@@ -663,7 +898,8 @@ export function SelectionBuilder({
         />
       </Step>
 
-      {/* 2. Language */}
+      {/* 2. Language - not on the edit screen, where it is fixed. */}
+      {!editId && (
       <Step n={2} title={ui.selStepLanguage} hint={ui.selLanguageHint}>
         <div className="max-w-xs">
           <SelectField
@@ -692,9 +928,10 @@ export function SelectionBuilder({
           </>
         )}
       </Step>
+      )}
 
       {/* 3. Apartments */}
-      <Step n={3} title={ui.selStepApartments} hint={ui.selApartmentsHint}>
+      <Step n={step(3)} title={ui.selStepApartments} hint={ui.selApartmentsHint}>
         <div className="flex flex-wrap items-center gap-3">
           <label className={cn(FIELD_SHELL, "max-w-sm flex-1 border-rule")}>
             <Search className="size-3.5 shrink-0 text-petrol/70" />
@@ -708,7 +945,7 @@ export function SelectionBuilder({
             />
           </label>
           <span className="text-[0.78rem] font-medium text-petrol tabular-nums">
-            {resolved.length} / {MAX_SELECTION_ITEMS}
+            {picked.length} / {MAX_SELECTION_ITEMS}
           </span>
         </div>
 
@@ -730,21 +967,24 @@ export function SelectionBuilder({
                     (item) => item.projectSlug === project.slug && item.planId === plan.id,
                   );
                   const blocked = plan.soldOut || !plan.id;
+                  // A sold apartment already in a selection being edited can
+                  // still be unticked; it just cannot be ticked anew.
+                  const locked = !on && (blocked || atLimit);
                   return (
                     <label
                       key={plan.id || `row-${index}`}
                       className={cn(
                         "flex items-start gap-2.5 border-t border-rule/60 px-3 py-2 transition-colors",
                         on ? "bg-brand-600/6" : "hover:bg-petrol/3",
-                        (blocked || (!on && atLimit)) && "opacity-55",
-                        blocked ? "cursor-not-allowed" : "cursor-pointer",
+                        locked && "opacity-55",
+                        locked ? "cursor-not-allowed" : "cursor-pointer",
                       )}
                     >
                       <input
                         type="checkbox"
                         checked={on}
                         onChange={() => togglePick(project, plan)}
-                        disabled={busy || blocked || (!on && atLimit)}
+                        disabled={busy || locked}
                         className="mt-0.5 size-3.5 shrink-0 accent-brand-600"
                       />
                       <span className="min-w-0 flex-1">
@@ -772,7 +1012,7 @@ export function SelectionBuilder({
       </Step>
 
       {/* 4. Notes */}
-      <Step n={4} title={ui.selStepNotes} hint={ui.selNotesHint}>
+      <Step n={step(4)} title={ui.selStepNotes} hint={ui.selNotesHint}>
         <label className="block">
           <FieldLabel>{ui.selIntro}</FieldLabel>
           <textarea
@@ -789,14 +1029,20 @@ export function SelectionBuilder({
           </FieldHint>
         </label>
 
-        {resolved.map(({ project, plan, note, projectSlug, planId }, index) => {
-          const key = keyOf({ projectSlug, planId });
+        {rows.map((row, index) => {
+          const key = keyOf(row);
+          const { project, apartment } = namesOf(row, sourceLocale);
+          const note = row.note;
           return (
             <div key={key} className="rounded-md border border-rule bg-surface-2/60 p-3">
               <div className="flex items-center gap-2">
                 <span className="min-w-0 flex-1 truncate text-[0.8rem] font-medium text-petrol">
-                  {index + 1}. {project.name} · {pick(plan.name, sourceLocale)}
+                  {index + 1}. {project} · {apartment}
                 </span>
+                {/* What the client now sees on this card, said here too, so
+                    keeping or removing it is a decision made knowingly. */}
+                {row.entry?.plan.soldOut && <Badge>{ui.planSoldOut}</Badge>}
+                {!row.entry && <Badge tone="amber">{ui.selNoLongerThere}</Badge>}
                 <IconButton
                   variant="ghost"
                   label={ui.selMoveUp}
@@ -808,7 +1054,7 @@ export function SelectionBuilder({
                   variant="ghost"
                   label={ui.selRemove}
                   icon={<X className="size-3.5" />}
-                  onClick={() => togglePick(project, plan)}
+                  onClick={() => removeKey(key)}
                   disabled={busy}
                 />
               </div>
@@ -858,8 +1104,8 @@ export function SelectionBuilder({
       </Step>
 
       {/* 5. Review */}
-      <Step n={5} title={ui.selStepReview}>
-        {locale && resolved.length > 0 && (
+      <Step n={step(5)} title={ui.selStepReview}>
+        {locale && rows.length > 0 && (
           <div>
             <FieldLabel>{ui.selWaPreview}</FieldLabel>
             <pre
@@ -898,13 +1144,15 @@ export function SelectionBuilder({
         {phase.at === "error" && <Callout tone="danger">{phase.message}</Callout>}
 
         <div>
+          {/* Not held back by a message that is too long: the text is
+              editable on the next screen, before anything is sent. */}
           <Button
             variant="primary"
-            onClick={() => void onCreate()}
+            onClick={() => void onSubmit()}
             busy={busy}
-            disabled={busy || !locale || resolved.length === 0 || tooLong}
+            disabled={busy || !locale || rows.length === 0}
           >
-            {ui.selCreate}
+            {editId ? ui.selSave : ui.selCreate}
           </Button>
         </div>
       </Step>

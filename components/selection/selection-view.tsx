@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Building2, Expand, Phone } from "lucide-react";
+import { ArrowUpRight, Building2, ChevronDown, Expand, Phone } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { Lightbox, type LightboxImage } from "@/components/project/lightbox";
 import { useLocale } from "@/components/site/locale-context";
@@ -20,13 +20,23 @@ import { cn, formatAmount } from "@/lib/utils";
 /**
  * The personal selection page, below the header.
  *
- * Read on a phone, nearly always: the link arrives in WhatsApp. So the
- * apartments are a swipeable row there - one card and the edge of the next,
- * which is what tells a thumb there is more - and become columns only where
- * columns fit. On a desktop the columns are a CSS subgrid: every card's rows
- * share tracks, so a long project name or a three-line note in one card does
- * not push its price out of line with its neighbours'. That alignment is the
- * comparison; without it the eye has to hunt.
+ * Read on a phone, nearly always: the link arrives in WhatsApp. So on a phone
+ * nothing is hidden to the side. The first version was a swipeable row of
+ * cards with a comparison table under it, and both failed the same way on a
+ * real screen: a sideways row does not announce that it scrolls, and a
+ * four-column table at 390px shows two columns and a frozen label smeared
+ * over the rest.
+ *
+ * What replaced them is one direction of travel. "At a glance" comes first -
+ * a row per apartment with the three figures a buyer compares, in aligned
+ * columns, so the comparison is made before any scrolling - and each row is
+ * also the way to that apartment's card below. The cards stack, numbered
+ * "2 / 3", so the reader always knows where they are.
+ *
+ * On a desktop the cards stand side by side on a CSS subgrid: every card's
+ * rows share tracks, so a long project name or a three-line note in one card
+ * does not push its price out of line with its neighbours'. Side by side and
+ * aligned, the cards are the comparison, and the glance list is not shown.
  *
  * Every figure is live - `ResolvedItem` carries the project as the site
  * publishes it now - and a sold or withdrawn apartment keeps its card with a
@@ -40,16 +50,34 @@ export type SelectionViewProps = {
   intro: string;
   /** Already formatted in the page's language, on the server's clock. */
   prepared: string | null;
+  /** The last edit, formatted the same way. `null` when never edited. */
+  updated: string | null;
   items: ResolvedItem[];
 };
 
-/** Static class names, so Tailwind can see them. */
-const DESKTOP_COLUMNS: Record<number, string> = {
-  1: "lg:mx-auto lg:max-w-md lg:grid-cols-1",
-  2: "lg:grid-cols-2",
-  3: "lg:grid-cols-3",
-  4: "lg:grid-cols-4",
+/**
+ * Columns per count, as static class names so Tailwind can see them.
+ *
+ * One column on a phone, two on a tablet, and every apartment in one row on a
+ * desktop - the only width where the subgrid alignment applies, because a
+ * wrapped second row would need gaps the shared row template does not have.
+ */
+const COLUMNS: Record<number, string> = {
+  1: "mx-auto max-w-md",
+  2: "sm:grid-cols-2",
+  3: "sm:grid-cols-2 lg:grid-cols-3",
+  4: "sm:grid-cols-2 lg:grid-cols-4",
 };
+
+/** The anchor a glance row jumps to. An element id, never a URL fragment. */
+const cardId = (index: number) => `apartment-${index + 1}`;
+
+function jumpTo(index: number) {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document
+    .getElementById(cardId(index))
+    ?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+}
 
 /** The link to this page, which every message carries so the office knows. */
 function selectionLink(locale: Locale, id: string) {
@@ -87,6 +115,7 @@ export function SelectionView({
   recipientName,
   intro,
   prepared,
+  updated,
   items,
 }: SelectionViewProps) {
   const { t } = useLocale();
@@ -98,6 +127,25 @@ export function SelectionView({
         { name: recipientName },
       )
     : t(one ? dict.selection.headingOne : dict.selection.headingMany);
+
+  /*
+   * "3 ბინა · ბათუმი · თბილისი" - the scope of the page in one line, before
+   * any of it is read. Places from live projects only; a withdrawn one has
+   * no place to name.
+   */
+  const places = [
+    ...new Set(
+      items.flatMap((entry) =>
+        entry.state === "gone" ? [] : [t(entry.project.location)],
+      ),
+    ),
+  ];
+  const summary = [
+    fill(t(one ? dict.selection.countOne : dict.selection.countMany), {
+      n: items.length,
+    }),
+    ...places,
+  ].join(" · ");
 
   /*
    * One viewer for every drawing on the page, numbered over the drawings that
@@ -129,17 +177,22 @@ export function SelectionView({
           <h1 className="mt-6 max-w-4xl font-display text-[2.1rem] leading-[1.12] font-medium tracking-[-0.015em] text-balance text-petrol sm:text-[2.8rem] lg:text-[3.4rem]">
             {heading}
           </h1>
+          <p className="mt-4 text-[0.88rem] text-petrol/70">{summary}</p>
           {/* The broker's own words, as they wrote them - line breaks kept,
               because a note typed into a panel is a small letter, not a
-              paragraph of copy. */}
+              paragraph of copy. The rule beside it is what says "a person
+              wrote this", as it does on each card's note. */}
           {intro && (
-            <p className="mt-7 max-w-2xl text-[1rem] leading-[1.75] whitespace-pre-line text-petrol/80">
+            <p className="mt-7 max-w-2xl border-l-2 border-brand-600/45 pl-4 text-[1rem] leading-[1.75] whitespace-pre-line text-petrol/85">
               {intro}
             </p>
           )}
           {prepared && (
             <p className="mt-6 text-[0.78rem] text-petrol/70">
               {fill(t(dict.selection.prepared), { date: prepared })}
+              {updated &&
+                updated !== prepared &&
+                ` · ${fill(t(dict.selection.updated), { date: updated })}`}
             </p>
           )}
         </div>
@@ -147,6 +200,7 @@ export function SelectionView({
 
       {/* -------------------------- Apartments -------------------------- */}
       <section className="mx-auto w-full max-w-7xl px-5 pb-16 sm:px-6 lg:pb-24">
+        {!one && <Glance items={items} />}
         <Cards
           id={id}
           items={items}
@@ -160,8 +214,6 @@ export function SelectionView({
         </p>
       </section>
 
-      {!one && <Compare items={items} />}
-
       <ContactPanel id={id} />
 
       <Lightbox
@@ -171,6 +223,112 @@ export function SelectionView({
         label={t(dict.detail.plansHeading)}
       />
     </>
+  );
+}
+
+/* --------------------------------- cards --------------------------------- */
+
+/* -------------------------------- glance --------------------------------- */
+
+/**
+ * Every apartment in one screenful, before the cards.
+ *
+ * A row each, with the three figures a buyer actually compares - price,
+ * area, and this apartment's price per square metre - in columns that line up
+ * from row to row, so reading down a column is the comparison. The units are
+ * the labels ("$", "m²", "/ m²"), which is what lets it fit a phone without a
+ * header row.
+ *
+ * Each row is a button to its card, not a link: the page keeps one address,
+ * and a campaign or a forwarded link never lands on a fragment.
+ *
+ * Hidden on a desktop, where the cards themselves stand side by side; shown
+ * on paper, where it makes a printed selection start with its summary.
+ */
+function Glance({ items }: { items: ResolvedItem[] }) {
+  const { t } = useLocale();
+
+  return (
+    <div className="mb-10 lg:hidden print:mb-8 print:block">
+      <h2 className="eyebrow text-brand-600">{t(dict.selection.glanceHeading)}</h2>
+      {/* Capped on a tablet: at full width the three figure columns drift
+          so far apart that reading across a row stops being one glance. */}
+      <ol className="mt-4 max-w-xl overflow-hidden rounded-2xl border border-rule bg-surface">
+        {items.map((entry, index) => {
+          const live = entry.state !== "gone" ? entry : null;
+          const projectName = live ? live.project.name : entry.item.snapshot.projectName;
+          const planName = live ? t(live.plan.name) : entry.item.snapshot.planName;
+          const areaSqm = live ? live.plan.areaSqm : entry.item.snapshot.areaSqm;
+
+          return (
+            <li
+              key={`${entry.item.projectSlug}/${entry.item.planId}`}
+              className="border-b border-rule last:border-0"
+            >
+              <button
+                type="button"
+                onClick={() => jumpTo(index)}
+                className="flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:bg-petrol/3"
+              >
+                <span className="relative size-14 shrink-0 overflow-hidden rounded-lg border border-rule bg-surface-2">
+                  {live ? (
+                    <Image
+                      src={live.project.image}
+                      alt=""
+                      fill
+                      sizes="56px"
+                      className={cn("object-cover", entry.state !== "available" && "opacity-50")}
+                    />
+                  ) : (
+                    <Building2 className="absolute inset-0 m-auto size-5 text-petrol/30" />
+                  )}
+                </span>
+
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline gap-2">
+                    <span className="shrink-0 text-[0.72rem] font-semibold text-brand-700 tabular-nums">
+                      {index + 1}
+                    </span>
+                    <span className="truncate font-display text-[1.02rem] leading-tight text-petrol">
+                      {projectName}
+                    </span>
+                  </span>
+                  <span className="mt-0.5 block truncate text-[0.78rem] text-petrol/80">
+                    {planName}
+                  </span>
+
+                  {/* Three equal columns in every row, so the figures line
+                      up down the list. An apartment no longer for sale has
+                      nothing to compare, so its state takes the whole row -
+                      squeezed into the price column it ran into the area. */}
+                  <span className="mt-2 grid grid-cols-3 gap-2 text-[0.8rem] text-petrol tabular-nums">
+                    {entry.state === "available" ? (
+                      <>
+                        <span className="font-semibold">
+                          ${formatAmount(entry.plan.priceFromUsd)}
+                        </span>
+                        <span>{areaSqm > 0 ? `${areaSqm} m²` : ""}</span>
+                        <span className="text-petrol/80">
+                          ${formatAmount(pricePerSqmOf(entry.plan))} / m²
+                        </span>
+                      </>
+                    ) : (
+                      <span className="col-span-3 text-[0.76rem] text-petrol/70">
+                        {entry.state === "soldOut"
+                          ? t(dict.detail.planSold)
+                          : t(dict.selection.gone)}
+                      </span>
+                    )}
+                  </span>
+                </span>
+
+                <ChevronDown className="size-4 shrink-0 text-petrol/45 print:hidden" />
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
 
@@ -187,80 +345,42 @@ function Cards({
   onZoom: (index: number) => void;
   hasDrawing: (index: number) => boolean;
 }) {
-  const scroller = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(0);
-  const many = items.length > 1;
-
-  /** Which card the swipe row has come to rest on, for the "2 / 3" under it. */
-  const onScroll = () => {
-    const row = scroller.current;
-    if (!row) return;
-    const cards = Array.from(row.children) as HTMLElement[];
-    let nearest = 0;
-    cards.forEach((card, index) => {
-      if (
-        Math.abs(card.offsetLeft - row.offsetLeft - row.scrollLeft) <
-        Math.abs(cards[nearest].offsetLeft - row.offsetLeft - row.scrollLeft)
-      ) {
-        nearest = index;
-      }
-    });
-    setActive(nearest);
-  };
-
   return (
-    <>
-      <div
-        ref={scroller}
-        onScroll={many ? onScroll : undefined}
-        className={cn(
-          // Phone: a snapping row that runs to the screen's edges, so the
-          // next card shows at the side. Desktop: the columns, on a shared
-          // row template the cards subgrid into.
-          many &&
-            "-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 [&::-webkit-scrollbar]:hidden",
-          "lg:mx-0 lg:grid lg:grid-rows-[repeat(6,auto)] lg:gap-x-6 lg:gap-y-0 lg:overflow-visible lg:px-0 lg:pb-0",
-          DESKTOP_COLUMNS[items.length],
-          // Paper has no swipe: every card, one under the other.
-          "print:mx-0 print:block print:overflow-visible print:px-0",
-        )}
-      >
-        {items.map((entry, index) => (
-          <SelectionCard
-            key={`${entry.item.projectSlug}/${entry.item.planId}`}
-            id={id}
-            entry={entry}
-            onZoom={hasDrawing(index) ? () => onZoom(index) : undefined}
-            className={cn(
-              many && "w-[84%] shrink-0 snap-start sm:w-[58%]",
-              "lg:w-auto",
-            )}
-          />
-        ))}
-      </div>
-
-      {many && (
-        <p
-          aria-hidden
-          className="mt-4 text-center text-[0.75rem] text-petrol/70 tabular-nums lg:hidden print:hidden"
-        >
-          {active + 1} / {items.length}
-        </p>
+    <div
+      className={cn(
+        "grid gap-5",
+        // The shared row template the cards subgrid into, on a desktop only.
+        "lg:grid-rows-[repeat(6,auto)] lg:gap-x-6 lg:gap-y-0",
+        COLUMNS[items.length],
+        "print:block",
       )}
-    </>
+    >
+      {items.map((entry, index) => (
+        <SelectionCard
+          key={`${entry.item.projectSlug}/${entry.item.planId}`}
+          id={id}
+          entry={entry}
+          index={index}
+          total={items.length}
+          onZoom={hasDrawing(index) ? () => onZoom(index) : undefined}
+        />
+      ))}
+    </div>
   );
 }
 
 function SelectionCard({
   id,
   entry,
+  index,
+  total,
   onZoom,
-  className,
 }: {
   id: string;
   entry: ResolvedItem;
+  index: number;
+  total: number;
   onZoom?: () => void;
-  className?: string;
 }) {
   const { t, locale } = useLocale();
   const { wa, gel } = useSettings();
@@ -290,25 +410,27 @@ function SelectionCard({
 
   return (
     <article
+      id={cardId(index)}
       className={cn(
-        "relative flex flex-col overflow-hidden rounded-2xl border border-rule bg-surface",
+        // `scroll-mt` clears the fixed header when a glance row jumps here.
+        "relative flex scroll-mt-24 flex-col overflow-hidden rounded-2xl border border-rule bg-surface",
         // Six rows - photo, heading, figures, chips, note, actions - and the
         // parent template is `repeat(6,auto)`. The two must change together.
         "lg:row-span-6 lg:grid lg:grid-rows-subgrid",
-        "print:mb-8 print:w-full print:break-inside-avoid",
-        className,
+        "print:mb-8 print:break-inside-avoid",
       )}
     >
-      {/* 1. The photograph, or an honest blank when the project is gone. */}
-      {/* Shorter on paper: at a full page width a 4:3 photograph is most of
-          the sheet, and the figures are what a printed copy is kept for. */}
-      <div className="relative aspect-4/3 overflow-hidden border-b border-rule bg-surface-2 print:aspect-[5/2]">
+      {/* 1. The photograph, or an honest blank when the project is gone.
+          Wider than tall on a phone, where a 4:3 plate is most of the screen
+          before a single figure; 4:3 again in the desktop columns. Shorter
+          still on paper, which is kept for the figures. */}
+      <div className="relative aspect-16/10 overflow-hidden border-b border-rule bg-surface-2 lg:aspect-4/3 print:aspect-5/2">
         {live ? (
           <Image
             src={live.project.image}
             alt={t(live.project.imageAlt)}
             fill
-            sizes="(min-width: 1024px) 25vw, 84vw"
+            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
             className={cn("object-cover", !forSale && "opacity-50")}
           />
         ) : (
@@ -317,11 +439,23 @@ function SelectionCard({
           </span>
         )}
 
-        {stamp && (
-          <span className="eyebrow absolute top-4 left-4 rounded-lg border border-rule bg-surface/90 px-2.5 py-1.5 text-petrol backdrop-blur-md">
-            {stamp}
-          </span>
-        )}
+        {/* Where this card sits in the set - the glance list numbers the
+            same way - and, when it is no longer for sale, why. */}
+        <span className="absolute top-4 right-4 left-4 flex items-start gap-2">
+          {total > 1 && (
+            <span className="shrink-0 rounded-lg border border-rule bg-surface/90 px-2.5 py-1 text-[0.74rem] font-semibold whitespace-nowrap text-petrol tabular-nums backdrop-blur-md">
+              {index + 1} / {total}
+            </span>
+          )}
+          {/* Plain letters, not the letter-spaced eyebrow: in Georgian
+              capitals "no longer available" is twice as wide, and a desktop
+              column of four cannot hold it on one line. */}
+          {stamp && (
+            <span className="rounded-lg border border-rule bg-surface/90 px-2.5 py-1 text-[0.74rem] leading-snug font-medium text-petrol backdrop-blur-md">
+              {stamp}
+            </span>
+          )}
+        </span>
 
         {onZoom && (
           <button
@@ -410,9 +544,10 @@ function SelectionCard({
       </div>
 
       {/* 6. What to do about it. Pushed to the foot of the card while the
-          cards are a flex row; on the desktop subgrid it sits at the top of
-          its shared track instead, or a card with no "view the project" link
-          would drop its button below its neighbours'. */}
+          cards are flex columns (so two tablet cards of unequal length still
+          end level); on the desktop subgrid it sits at the top of its shared
+          track instead, or a card with no "view the project" link would drop
+          its button below its neighbours'. */}
       <div className="mt-auto flex flex-col gap-2.5 px-6 pt-7 pb-6 lg:mt-0 print:hidden">
         <a
           href={wa(enquiryText)}
@@ -459,133 +594,6 @@ function Figure({ label, children }: { label: string; children: ReactNode }) {
       <dt className="text-petrol/70">{label}</dt>
       <dd className="text-right text-petrol tabular-nums">{children}</dd>
     </div>
-  );
-}
-
-/* -------------------------------- compare -------------------------------- */
-
-/**
- * The same figures as a table, apartments across and facts down.
- *
- * On a phone it is the one place all of them are on screen at once - the
- * cards above are a row you swipe through. The label column stays put while
- * the rest scrolls sideways, so a figure never loses its name.
- */
-function Compare({ items }: { items: ResolvedItem[] }) {
-  const { t } = useLocale();
-  const { gel } = useSettings();
-
-  const stateLabel = (entry: ResolvedItem) =>
-    entry.state === "soldOut"
-      ? t(dict.detail.planSold)
-      : t(dict.selection.gone);
-
-  const rows: { label: string; cell: (entry: ResolvedItem) => ReactNode }[] = [
-    {
-      label: t(dict.card.startingPrice),
-      cell: (entry) =>
-        entry.state === "available" ? (
-          <>
-            <span className="block text-petrol">
-              ${formatAmount(entry.plan.priceFromUsd)}
-            </span>
-            <span className="block text-[0.72rem] text-petrol/70">
-              ≈ ₾{formatAmount(gel(entry.plan.priceFromUsd))}
-            </span>
-          </>
-        ) : (
-          <span className="eyebrow text-petrol/70">{stateLabel(entry)}</span>
-        ),
-    },
-    {
-      label: t(dict.detail.planArea),
-      cell: (entry) => {
-        const area =
-          entry.state === "gone" ? entry.item.snapshot.areaSqm : entry.plan.areaSqm;
-        return area > 0 ? `${area} m²` : "-";
-      },
-    },
-    {
-      label: t(dict.selection.perSqm),
-      cell: (entry) =>
-        entry.state === "available"
-          ? `$${formatAmount(pricePerSqmOf(entry.plan))}`
-          : "-",
-    },
-    {
-      label: t(dict.detail.handoverLabel),
-      cell: (entry) =>
-        entry.state === "gone"
-          ? "-"
-          : entry.project.handover
-            ? formatHandover(t(dict.card.handover), entry.project.handover)
-            : t(dict.card.delivered),
-    },
-    {
-      label: t(dict.search.location),
-      cell: (entry) =>
-        entry.state === "gone"
-          ? "-"
-          : `${t(entry.project.location)} · ${t(entry.project.district)}`,
-    },
-  ];
-
-  return (
-    <section className="mx-auto w-full max-w-7xl px-5 pb-16 sm:px-6 lg:pb-24 print:break-before-page">
-      <h2 className="eyebrow text-brand-600">{t(dict.selection.compareHeading)}</h2>
-      <div className="-mx-5 mt-6 overflow-x-auto px-5 sm:mx-0 sm:px-0">
-        <table className="w-full min-w-[34rem] border-collapse text-left text-[0.84rem]">
-          <thead>
-            <tr className="border-b border-rule">
-              <th
-                scope="col"
-                className="sticky left-0 z-10 bg-ivory py-3 pr-4 align-bottom text-[0.72rem] font-normal text-petrol/70"
-              >
-                {t(dict.selection.rowApartment)}
-              </th>
-              {items.map((entry) => (
-                <th
-                  key={`${entry.item.projectSlug}/${entry.item.planId}`}
-                  scope="col"
-                  className="py-3 pr-4 align-bottom font-normal"
-                >
-                  <span className="block font-display text-[1.05rem] leading-tight text-petrol">
-                    {entry.state === "gone"
-                      ? entry.item.snapshot.projectName
-                      : entry.project.name}
-                  </span>
-                  <span className="mt-0.5 block text-[0.78rem] text-petrol/80">
-                    {entry.state === "gone"
-                      ? entry.item.snapshot.planName
-                      : t(entry.plan.name)}
-                  </span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.label} className="border-b border-rule">
-                <th
-                  scope="row"
-                  className="sticky left-0 z-10 bg-ivory py-3.5 pr-4 align-top font-normal whitespace-nowrap text-petrol/70"
-                >
-                  {row.label}
-                </th>
-                {items.map((entry) => (
-                  <td
-                    key={`${entry.item.projectSlug}/${entry.item.planId}`}
-                    className="py-3.5 pr-4 align-top text-petrol tabular-nums"
-                  >
-                    {row.cell(entry)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
   );
 }
 

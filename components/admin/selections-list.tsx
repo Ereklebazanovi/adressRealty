@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Ban, Check, CopyPlus, ExternalLink, Link2, Search } from "lucide-react";
+import { Ban, Check, CopyPlus, ExternalLink, Link2, Pencil, Search } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import type { Project } from "@/lib/data";
 import { watchContacts } from "@/lib/firebase/contacts-admin";
@@ -242,6 +242,16 @@ function SelectionRow({
     <tr className={ROW}>
       <Td className="whitespace-nowrap tabular-nums">
         {formatWhen(row.createdAt ? new Date(row.createdAt) : null)}
+        {/* Said on the row, because the page the client opens is no longer
+            the one the chat message described. */}
+        {row.editedAt && (
+          <span
+            className="mt-0.5 block text-[0.72rem] text-petrol/70"
+            title={formatWhen(new Date(row.editedAt))}
+          >
+            {ui.selEdited}
+          </span>
+        )}
       </Td>
 
       <Td>
@@ -330,6 +340,13 @@ function SelectionRow({
             target="_blank"
             rel="noopener noreferrer"
           />
+          {!revoked && (
+            <IconNavLink
+              label={ui.selEdit}
+              icon={<Pencil className="size-3.5" />}
+              href={`/admin/offers/selections/${row.id}`}
+            />
+          )}
           <IconNavLink
             label={ui.selDuplicate}
             icon={<CopyPlus className="size-3.5" />}

@@ -80,7 +80,31 @@ export async function createSelection(
   return id;
 }
 
-/** One selection, for duplicating it. `null` when it is gone or unreadable. */
+/**
+ * Save a broker's edit to a selection already created, and stamp it.
+ *
+ * Only the three keys the edit rule accepts, plus `editedAt` from the server
+ * clock. The language and the contact are not in the argument at all - see
+ * the rule for why they are fixed.
+ */
+export async function updateSelection(
+  id: string,
+  input: Pick<NewSelection, "recipientName" | "intro" | "items">,
+) {
+  await updateDoc(doc(selectionsRef(), id), {
+    recipientName: input.recipientName,
+    intro: input.intro,
+    items: input.items.map((item) => ({
+      projectSlug: item.projectSlug,
+      planId: item.planId,
+      note: item.note,
+      snapshot: { ...item.snapshot },
+    })),
+    editedAt: serverTimestamp(),
+  });
+}
+
+/** One selection, for editing or duplicating it. `null` when it is gone or unreadable. */
 export async function readSelectionAdmin(
   id: string,
 ): Promise<SelectionDoc | null> {

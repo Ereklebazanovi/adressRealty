@@ -1013,6 +1013,18 @@ export const dict = {
       "Подготовлено: {date}",
     ),
     /**
+     * Beside `prepared` once the broker has edited the selection. The client
+     * may have read the earlier version, and a page that changed without
+     * saying so reads as a page that cannot be trusted.
+     */
+    updated: t(
+      "yenilənib: {date}",
+      "güncellendi: {date}",
+      "updated {date}",
+      "განახლდა: {date}",
+      "обновлено: {date}",
+    ),
+    /**
      * Price over area for this one apartment - not the building's rate the
      * project page prints, which is why the label names the apartment.
      */
@@ -1072,14 +1084,21 @@ export const dict = {
       "ხელმისაწვდომი აღარ არის",
       "Нет в продаже",
     ),
-    compareHeading: t(
-      "Müqayisə",
-      "Karşılaştırma",
-      "Side by side",
-      "შედარება",
-      "Сравнение",
+    /** Over the one-row-per-apartment summary that opens the list. */
+    glanceHeading: t("Qısaca", "Özetle", "At a glance", "მოკლედ", "Коротко"),
+    /**
+     * "{n} apartments", under the greeting. Two forms are enough because a
+     * selection holds one to four: Russian 2-4 all take "квартиры", and
+     * Georgian, Azerbaijani and Turkish keep the noun singular after a number.
+     */
+    countOne: t("1 mənzil", "1 daire", "1 apartment", "1 ბინა", "1 квартира"),
+    countMany: t(
+      "{n} mənzil",
+      "{n} daire",
+      "{n} apartments",
+      "{n} ბინა",
+      "{n} квартиры",
     ),
-    rowApartment: t("Mənzil", "Daire", "Apartment", "ბინა", "Квартира"),
     contactTitle: t(
       "Seçimlə bağlı sualınız var?",
       "Seçkiyle ilgili sorunuz mu var?",
