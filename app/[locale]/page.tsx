@@ -16,6 +16,7 @@ import { FilterProvider } from "@/components/site/filter-context";
 import { readProjects } from "@/lib/firebase/projects-read";
 import { hreflangAlternates, isLocale, localeUrl, pick } from "@/lib/i18n";
 import { locationOptionsOf } from "@/lib/locations";
+import { developersOf } from "@/lib/developers";
 import { site, siteMeta } from "@/lib/site";
 
 export async function generateMetadata({
@@ -81,7 +82,7 @@ export default async function Home() {
           <FeaturedProjects projects={projects} />
 
           <WhyUs />
-          <DevelopersStrip />
+          <DevelopersStrip developers={developersOf(projects)} />
           {/* Directly before the contact section on purpose: these four
               questions are the objections that stop an enquiry being sent,
               so they are answered in the last screen before it is asked for. */}

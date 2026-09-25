@@ -992,15 +992,3 @@ export const advantages: {
   },
 ];
 
-/**
- * Placeholder partner wordmarks for the demo. Confirm every name with the
- * client before the public launch — the strip asserts a business relationship.
- */
-export const developers = [
-  "ORBI GROUP",
-  "ARCHI",
-  "LISI DEVELOPMENT",
-  "M2",
-  "AXIS",
-  "DIRSI",
-] as const;

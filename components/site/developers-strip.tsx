@@ -2,7 +2,7 @@
 
 import { Reveal } from "@/components/ui/reveal";
 import { Section } from "@/components/ui/section";
-import { developers } from "@/lib/data";
+import { MIN_DEVELOPERS_SHOWN } from "@/lib/developers";
 import { dict } from "@/lib/dictionary";
 import { useLocale } from "./locale-context";
 
@@ -18,12 +18,19 @@ import { useLocale } from "./locale-context";
  * bordered cells in four screens.
  *
  * One rule above and below, names spaced along it. Nothing else: no
- * background, no cell borders, no hover fill. The names are placeholders until
- * the agency confirms each partnership (see `lib/data.ts`), and set like this
- * they read as a list of companies rather than as logos the site does not have.
+ * background, no cell borders, no hover fill.
+ *
+ * ## Where the names come from
+ *
+ * The portfolio, through `developersOf` - see `lib/developers.ts` for why the
+ * hardcoded list went. The rail wraps, so a longer portfolio adds a line of
+ * names rather than a scrollbar. Set in capitals by CSS, not in the data, so
+ * a broker types the name as the company writes it.
  */
-export function DevelopersStrip() {
+export function DevelopersStrip({ developers }: { developers: string[] }) {
   const { t } = useLocale();
+
+  if (developers.length < MIN_DEVELOPERS_SHOWN) return null;
 
   return (
     <Section id="developers">
@@ -43,7 +50,7 @@ export function DevelopersStrip() {
         {developers.map((name) => (
           <span
             key={name}
-            className="text-[0.74rem] font-medium tracking-[0.2em] text-petrol/55 transition-colors duration-500 hover:text-petrol"
+            className="text-[0.74rem] font-medium tracking-[0.2em] text-petrol/55 uppercase transition-colors duration-500 hover:text-petrol"
           >
             {name}
           </span>
