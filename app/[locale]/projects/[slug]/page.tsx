@@ -6,7 +6,7 @@ import { SiteFooter } from "@/components/site/footer";
 import { ProjectDetail } from "@/components/project/project-detail";
 import { readProjectBySlug, readProjects } from "@/lib/firebase/projects-read";
 import { hreflangAlternates, isLocale, localeUrl, pick } from "@/lib/i18n";
-import { site } from "@/lib/site";
+import { shareMetadata, site } from "@/lib/site";
 
 /**
  * The parent [locale] segment already enumerates the languages, so this only
@@ -59,11 +59,13 @@ export async function generateMetadata({
       // The map and the developer's site are links out; a Referer on each
       // would hand an unlisted address to whoever runs those servers.
       referrer: "no-referrer",
-      openGraph: {
+      // The card is `opengraph-image.tsx` beside this file - see below.
+      ...shareMetadata(locale, {
         title,
         description,
         url: localeUrl(site.url, locale, path),
-      },
+        image: "own",
+      }),
     };
   }
 
@@ -74,13 +76,14 @@ export async function generateMetadata({
       canonical: localeUrl(site.url, locale, path),
       languages: hreflangAlternates(site.url, path),
     },
-    openGraph: {
+    ...shareMetadata(locale, {
       title,
       description,
       url: localeUrl(site.url, locale, path),
+      image: "own",
       /*
-       * No `images` here on purpose — `opengraph-image.tsx` beside this file
-       * supplies it.
+       * `own`, so no `images` here on purpose — `opengraph-image.tsx` beside
+       * this file supplies it.
        *
        * This used to hand over `project.image`, the raw building photograph,
        * and that had to be deleted rather than left to be overridden: the
@@ -90,7 +93,7 @@ export async function generateMetadata({
        * `og:image:width`/`height`, which is what leaves a WhatsApp preview
        * guessing at the crop.
        */
-    },
+    }),
   };
 }
 

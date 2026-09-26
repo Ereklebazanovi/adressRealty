@@ -10,7 +10,7 @@ import { readProjects } from "@/lib/firebase/projects-read";
 import { readSelection } from "@/lib/firebase/selections-read";
 import { isLocale, localeMeta, localeUrl, pick } from "@/lib/i18n";
 import { resolveItems } from "@/lib/selections";
-import { site } from "@/lib/site";
+import { shareMetadata, site } from "@/lib/site";
 
 /**
  * A personal selection: `/[locale]/s/{id}`.
@@ -69,14 +69,15 @@ export async function generateMetadata({
     // every click out - to Google Maps, to a developer's site - would hand
     // it to whoever runs those servers.
     referrer: "no-referrer",
-    openGraph: {
+    // `own`: no `images`, because `opengraph-image.tsx` beside this file
+    // supplies the card. The helper also restores what writing these objects
+    // by hand had dropped - og:type, og:site_name and the X card's size.
+    ...shareMetadata(locale, {
       title,
       description,
       url: localeUrl(site.url, locale, `s/${id}`),
-      locale: localeMeta[locale].htmlLang,
-      // No `images`: `opengraph-image.tsx` beside this file supplies the card.
-    },
-    twitter: { title, description },
+      image: "own",
+    }),
   };
 }
 

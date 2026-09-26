@@ -8,7 +8,7 @@ import { Catalogue, CatalogueFromQuery } from "@/components/site/catalogue";
 import { readProjects } from "@/lib/firebase/projects-read";
 import { hreflangAlternates, isLocale, localeUrl, pick } from "@/lib/i18n";
 import { dict } from "@/lib/dictionary";
-import { site } from "@/lib/site";
+import { shareMetadata, site } from "@/lib/site";
 
 const PATH = "projects";
 
@@ -41,11 +41,12 @@ export async function generateMetadata({
       canonical: localeUrl(site.url, locale, PATH),
       languages: hreflangAlternates(site.url, PATH),
     },
-    openGraph: {
+    // Open Graph and the X card together - see `shareMetadata`.
+    ...shareMetadata(locale, {
       title,
       description,
       url: localeUrl(site.url, locale, PATH),
-    },
+    }),
   };
 }
 

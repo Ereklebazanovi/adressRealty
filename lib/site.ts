@@ -1,5 +1,6 @@
+import type { Metadata } from "next";
 import { dict } from "./dictionary";
-import type { Locale, Localized } from "./i18n";
+import { localeMeta, type Locale, type Localized } from "./i18n";
 
 export {
   locales,
@@ -103,15 +104,66 @@ export const shareHeadline: Localized = {
 export const shareImageAlt = `${site.name} - premium real estate and investment agency in Georgia, 0% buyer commission`;
 
 /**
- * The locale's share card, for a page that sets its own `openGraph`.
+ * Every share tag a page needs: Open Graph and the X card, together.
  *
- * Metadata merges shallowly (Next's generate-metadata docs, "Merging"): a page
- * that writes `openGraph: { title, description, url }` replaces the layout's
- * whole object, and the image the `[locale]` segment generates goes with it.
- * Measured 2026-09-27: the home page carried an og:image and /contact, /tour
- * and /projects carried none, so a WhatsApp preview of an ad's landing page
- * had no picture. Passing this in `openGraph.images` puts it back; the
- * relative URL resolves against the layout's `metadataBase`.
+ * Metadata merges shallowly (Next's generate-metadata docs, "Merging"). The
+ * layout sets a complete `openGraph` - type, locale, site name, image - and a
+ * page that writes its own `openGraph: { title, description, url }` does not
+ * add to it, it replaces it. Measured 2026-09-27: /projects, /tour and
+ * /contact had no og:image, and every page but the home page had no og:type,
+ * og:locale or og:site_name and a `twitter:title` that still read as the home
+ * page. A WhatsApp or Facebook preview of an ad's landing page had no
+ * picture. So pages call this instead of writing either object by hand;
+ * `tests/share.test.ts` fails if one does.
+ *
+ * `image: "own"` is for a route with an `opengraph-image.tsx` of its own (a
+ * project, a selection). It passes no `images` at all, because an explicit
+ * array beats the generated card - measured on the project page, where the
+ * card was then never referenced. The card reaches `twitter:image` by itself.
+ *
+ * The title carries the brand, as `<title>` does through the layout's
+ * template: "კონტაქტი" alone is a thin headline for a forwarded link.
+ */
+export function shareMetadata(
+  locale: Locale,
+  {
+    title,
+    description,
+    url,
+    image = "locale",
+  }: {
+    title: string;
+    description: string;
+    url: string;
+    image?: "locale" | "own";
+  },
+): Pick<Metadata, "openGraph" | "twitter"> {
+  const headline = `${title} · ${site.name}`;
+  const images = image === "locale" ? [localeShareImage(locale)] : null;
+
+  return {
+    openGraph: {
+      type: "website",
+      locale: localeMeta[locale].htmlLang,
+      siteName: site.name,
+      title: headline,
+      description,
+      url,
+      ...(images ? { images } : {}),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: headline,
+      description,
+      ...(images ? { images } : {}),
+    },
+  };
+}
+
+/**
+ * The locale's share card - `app/[locale]/opengraph-image.tsx` - for a page
+ * that has none of its own. The relative URL resolves against the layout's
+ * `metadataBase`. Used through `shareMetadata`.
  */
 export function localeShareImage(locale: Locale) {
   return {

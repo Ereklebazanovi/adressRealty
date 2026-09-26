@@ -8,7 +8,7 @@ import { WhyUs } from "@/components/site/why-us";
 import { ContactCta } from "@/components/site/contact-cta";
 import { hreflangAlternates, isLocale, localeUrl, pick } from "@/lib/i18n";
 import { dict } from "@/lib/dictionary";
-import { localeShareImage, site } from "@/lib/site";
+import { shareMetadata, site } from "@/lib/site";
 
 const PATH = "about";
 
@@ -46,14 +46,12 @@ export async function generateMetadata({
       canonical: localeUrl(site.url, locale, PATH),
       languages: hreflangAlternates(site.url, PATH),
     },
-    openGraph: {
+    // Open Graph and the X card together - see `shareMetadata`.
+    ...shareMetadata(locale, {
       title,
       description,
       url: localeUrl(site.url, locale, PATH),
-      // Without it this object replaces the layout's and the card is lost -
-      // see `localeShareImage`.
-      images: [localeShareImage(locale)],
-    },
+    }),
   };
 }
 
