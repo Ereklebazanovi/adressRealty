@@ -89,7 +89,17 @@ export function InvestmentTour({
   ];
 
   return (
-    <Section id="tour" bleed className="border-t border-rule">
+    /*
+     * The top rule separates this section from the one above it on the home
+     * page. On /tour nothing is above it but the header, whose own bottom
+     * rule sat 25px higher - two hairlines stacked under the bar of an ad's
+     * landing page.
+     */
+    <Section
+      id="tour"
+      bleed
+      className={headingAs === "h1" ? undefined : "border-t border-rule"}
+    >
       <SectionInner>
         <SectionHeading
           eyebrow={t(dict.tour.eyebrow)}
