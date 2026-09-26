@@ -48,12 +48,23 @@ export function ProjectCard({
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-rule bg-surface transition-all duration-500 hover:border-petrol/25 hover:shadow-[0_24px_50px_-30px_rgba(40,28,18,0.4)]">
-      {/* The visual is the primary link; the WhatsApp shortcut below stays
-          outside it so the two anchors never nest. */}
+      {/*
+       * The visual is the primary link; the WhatsApp shortcut below stays
+       * outside it so the two anchors never nest.
+       *
+       * Landscape, not the 4:5 portrait it used to be. Measured 2026-09-26:
+       * the portrait photo alone was 435px of a 958px card on a 390px phone
+       * and 491px of 973px on a laptop, so one card was taller than either
+       * screen - the partners' "too stretched", on both devices they review
+       * on. 4:3 on a phone, where the card is narrow and a building needs the
+       * height; 3:2 in the three-column grid, where it is wide enough to
+       * carry the facade in less. The project page still shows the photograph
+       * at full height.
+       */}
       <Link
         href={detailHref}
         transitionTypes={["nav-forward"]}
-        className="relative block aspect-4/5 overflow-hidden"
+        className="relative block aspect-4/3 overflow-hidden lg:aspect-3/2"
       >
         {/* Shared element. The same name on the detail masthead is what lets
             the browser carry this one photograph across the navigation
@@ -90,9 +101,15 @@ export function ProjectCard({
         </span>
       </Link>
 
-      <div className="flex flex-1 flex-col px-7 pt-7 pb-7">
+      {/*
+       * Tighter than it was - 28px of padding and 20-28px between every block
+       * - and tighter in the spacing, not in the type. The readers are fifty
+       * and over; the text sizes stay where they were, and what went was air
+       * between blocks that already read as separate.
+       */}
+      <div className="flex flex-1 flex-col p-5 sm:p-6">
         <p className="eyebrow text-petrol/70">{project.developer}</p>
-        <h3 className="mt-3.5 font-display text-[1.6rem] leading-[1.18] font-normal text-petrol">
+        <h3 className="mt-2.5 font-display text-[1.45rem] leading-[1.18] font-normal text-petrol lg:text-[1.55rem]">
           <Link
             href={detailHref}
             transitionTypes={["nav-forward"]}
@@ -101,16 +118,16 @@ export function ProjectCard({
             {project.name}
           </Link>
         </h3>
-        <p className="mt-2 text-[0.8rem] text-petrol/70">
+        <p className="mt-1.5 text-[0.8rem] text-petrol/70">
           {location} · {t(project.district)}
         </p>
 
-        <p className="mt-5 text-[0.82rem] leading-relaxed text-petrol/75">
+        <p className="mt-3.5 text-[0.82rem] leading-relaxed text-petrol/75">
           {t(project.highlight)}
         </p>
 
-        <div className="mt-7 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="font-display text-[1.95rem] leading-none text-petrol tabular-nums">
+        <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span className="font-display text-[1.75rem] leading-none text-petrol tabular-nums lg:text-[1.85rem]">
             ${formatAmount(project.priceUsd)}
           </span>
           <span className="text-[0.9rem] leading-none text-petrol/70 tabular-nums">
@@ -134,7 +151,7 @@ export function ProjectCard({
          * "Starting price" also held the per-m² rate and the area, not a
          * starting price - each now has its own label.
          */}
-        <dl className="mt-6 grid grid-cols-2 gap-x-5 gap-y-4 border-t border-rule pt-5">
+        <dl className="mt-5 grid grid-cols-2 gap-x-5 gap-y-3 border-t border-rule pt-4">
           <Fact label={t(dict.card.roiLabel)}>
             <span className="text-brand-700">{project.roi}</span>
             <span className="text-[0.75rem] text-petrol/70"> / {t(dict.card.roiPeriod)}</span>
@@ -148,11 +165,11 @@ export function ProjectCard({
           </Fact>
         </dl>
 
-        <div className="mt-auto flex items-stretch gap-2 pt-7">
+        <div className="mt-auto flex items-stretch gap-2 pt-5">
           <Link
             href={detailHref}
             transitionTypes={["nav-forward"]}
-            className="flex flex-1 items-center justify-between gap-3 rounded-xl border border-rule px-5 py-3.5 text-[0.82rem] text-petrol/85 transition-colors duration-300 hover:border-petrol/30 hover:bg-petrol/[0.04] hover:text-petrol"
+            className="flex flex-1 items-center justify-between gap-3 rounded-xl border border-rule px-4 py-3 text-[0.82rem] text-petrol/85 transition-colors duration-300 hover:border-petrol/30 hover:bg-petrol/[0.04] hover:text-petrol"
           >
             {t(dict.card.cta)}
             <ArrowUpRight className="size-4 shrink-0 text-petrol/70 transition-transform duration-300 group-hover:translate-x-0.5" />

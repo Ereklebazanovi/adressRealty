@@ -73,7 +73,7 @@ export function FeaturedProjects({ projects }: { projects: Project[] }) {
 
       <div
         className={cn(
-          "mt-12 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3",
+          "mt-12 grid gap-x-6 gap-y-8 sm:grid-cols-2 sm:gap-y-10 lg:grid-cols-3",
           shown.length === 0 && "hidden",
         )}
       >
