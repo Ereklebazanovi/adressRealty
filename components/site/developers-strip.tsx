@@ -50,7 +50,7 @@ export function DevelopersStrip({ developers }: { developers: string[] }) {
         {developers.map((name) => (
           <span
             key={name}
-            className="text-[0.74rem] font-medium tracking-[0.2em] text-petrol/55 uppercase transition-colors duration-500 hover:text-petrol"
+            className="text-[0.74rem] font-medium tracking-[0.2em] text-petrol/70 uppercase transition-colors duration-500 hover:text-petrol"
           >
             {name}
           </span>

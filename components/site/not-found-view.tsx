@@ -94,7 +94,7 @@ function NotFoundBody({ pathname }: { pathname: string }) {
         {/* The address that failed, quoted back. It tells a visitor they are
             not lost, and gives them something exact to paste to the broker if
             they close the page instead of writing. */}
-        <p className="mt-8 truncate font-mono text-[0.78rem] text-petrol/45">
+        <p className="mt-8 truncate font-mono text-[0.78rem] text-petrol/70">
           {pathname}
         </p>
 

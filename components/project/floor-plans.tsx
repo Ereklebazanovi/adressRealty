@@ -173,7 +173,7 @@ function PlanCard({
           </span>
         </button>
       ) : (
-        <p className="flex aspect-4/3 w-full flex-col items-center justify-center gap-3 border-b border-dashed border-rule bg-surface-2 px-6 text-center text-[0.78rem] leading-relaxed text-petrol/55">
+        <p className="flex aspect-4/3 w-full flex-col items-center justify-center gap-3 border-b border-dashed border-rule bg-surface-2 px-6 text-center text-[0.78rem] leading-relaxed text-petrol/70">
           <Ruler className="size-5 text-petrol/30" />
           {t(dict.detail.planNoImage)}
         </p>

@@ -109,7 +109,7 @@ export function UnsubscribePanel({
       <p className="text-[0.95rem] leading-relaxed text-petrol/75">
         {say(copy.body)}
       </p>
-      <p className="mt-2 text-[0.85rem] leading-relaxed text-petrol/55">
+      <p className="mt-2 text-[0.85rem] leading-relaxed text-petrol/70">
         {say(copy.keepsDirect)}
       </p>
 

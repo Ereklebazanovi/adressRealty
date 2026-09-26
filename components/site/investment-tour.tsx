@@ -498,7 +498,7 @@ function TourForm({
           {busy ? t(dict.form.sending) : t(dict.tour.submit)}
         </button>
 
-        <p className="text-[0.74rem] leading-relaxed text-petrol/55">
+        <p className="text-[0.74rem] leading-relaxed text-petrol/70">
           {t(dict.form.note)}
         </p>
       </div>

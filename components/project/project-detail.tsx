@@ -172,7 +172,7 @@ export function ProjectDetail({ project }: { project: Project }) {
             <Bitcoin className="size-3.5 shrink-0 text-brand-600" />
             {t(dict.detail.crypto)}
             <span className="text-petrol/30">·</span>
-            <span className="tabular-nums text-petrol/65">
+            <span className="tabular-nums text-petrol/70">
               {t(dict.detail.cryptoTickers)}
             </span>
           </p>

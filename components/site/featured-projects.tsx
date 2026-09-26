@@ -124,7 +124,7 @@ export function FeaturedProjects({ projects }: { projects: Project[] }) {
               "found", which is the answer to a search nobody ran. A numeral
               needs no translation and reads the same in five languages. */}
           {more && (
-            <span className="text-[0.78rem] tabular-nums text-petrol/55">
+            <span className="text-[0.78rem] tabular-nums text-petrol/70">
               {projects.length}
             </span>
           )}

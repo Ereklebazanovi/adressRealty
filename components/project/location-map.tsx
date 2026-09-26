@@ -86,7 +86,7 @@ export function LocationMap({ project }: { project: Project }) {
       {!pinned && (
         // Said out loud rather than quietly implied. A pin on the wrong block
         // of a $200,000 purchase is worse than an admitted approximation.
-        <p className="mt-4 text-[0.78rem] leading-relaxed text-petrol/60">
+        <p className="mt-4 text-[0.78rem] leading-relaxed text-petrol/70">
           {t(dict.detail.mapApproximate)}
         </p>
       )}
