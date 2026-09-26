@@ -4,6 +4,7 @@ import { isFirebaseConfigured } from "@/lib/firebase/config";
 import { verifyAdmin } from "@/lib/firebase/verify-admin";
 import { PROJECTS_TAG } from "@/lib/firebase/projects-read";
 import { SETTINGS_TAG } from "@/lib/firebase/settings-read";
+import { PAGES_TAG } from "@/lib/firebase/pages-read";
 
 /**
  * POST /api/revalidate — drop the site's cached reads, now.
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
     }
 
     /*
-     * Both tags, always. The two reads share one ISR window anyway, so
+     * Every tag, always. The two reads share one ISR window anyway, so
      * purging only one would leave the pages holding the other's stale copy
      * until the hour was up — which would look exactly like a bug.
      *
@@ -57,8 +58,10 @@ export async function POST(request: NextRequest) {
      */
     revalidateTag(PROJECTS_TAG, { expire: 0 });
     revalidateTag(SETTINGS_TAG, { expire: 0 });
+    // Page content and uploaded files (2026-09-27), on the same window.
+    revalidateTag(PAGES_TAG, { expire: 0 });
 
-    return json({ ok: true, revalidated: [PROJECTS_TAG, SETTINGS_TAG] }, 200);
+    return json({ ok: true, revalidated: [PROJECTS_TAG, SETTINGS_TAG, PAGES_TAG] }, 200);
   } catch (error) {
     console.error("[revalidate] failed", {
       error: error instanceof Error ? error.message : error,

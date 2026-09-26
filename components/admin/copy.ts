@@ -435,6 +435,7 @@ export const ui = {
   selShowAll: "ყველას ჩვენება",
   selNoRecipient: "სახელის გარეშე",
   contactSelection: "შეთავაზების მომზადება",
+  contactVip: "VIP ბმულის შექმნა",
 
   /* ------------------------------ contacts ------------------------------- */
 
@@ -943,6 +944,10 @@ export const PLACEMENT_LABELS: Record<LeadPlacement, string> = {
   tour_booking: "ტურის ჯავშანი",
   // A client answering a selection the office sent them - see lib/leads.ts.
   selection: "პერსონალური შეთავაზება",
+  // The VIP page's form. "Paid" is the one to act on today: check the
+  // transfer, then send the personal link from /admin/vip.
+  vip_request: "VIP: წვდომის მოთხოვნა",
+  vip_paid: "VIP: გადახდილია",
 };
 
 /** `channel` is validated at the endpoint, but an old row could predate it. */
@@ -1061,3 +1066,93 @@ export function formatWhen(date: Date | null) {
     minute: "2-digit",
   }).format(date);
 }
+
+/**
+ * The VIP screen, /admin/vip (2026-09-27): members' links, the page's words
+ * and the bank-details PDF. Its own object rather than more keys on `ui`,
+ * because the three tabs are one feature and read better together.
+ */
+export const vipUi = {
+  title: "VIP",
+  lead: "წევრების პერსონალური ბმულები, VIP გვერდის ტექსტი და საბანკო რეკვიზიტები. ფასი და პირობები საიტზე არ იწერება: მათ ზარზე ათანხმებთ.",
+  tabLinks: "ბმულები",
+  tabPage: "გვერდის ტექსტი",
+  tabBank: "რეკვიზიტები (PDF)",
+  openPublic: "VIP გვერდის ნახვა",
+
+  /* links */
+  newLink: "ახალი ბმული",
+  newLinkHint:
+    "ბმული ხსნის მთელ VIP კოლექციას ისე, როგორც დღეს არის. პროექტი, რომელსაც მოგვიანებით VIP-ად მონიშნავთ, ყველა წევრს ავტომატურად გამოუჩნდება.",
+  recipient: "სახელი მისალმებისთვის",
+  recipientHint: "გვერდზე ასე მიესალმება: „{name}, თქვენი VIP კოლექცია“. შეიძლება ცარიელი დარჩეს.",
+  language: "ბმულის ენა",
+  languagePick: "აირჩიეთ ენა",
+  languageRequired: "აირჩიეთ ენა: ბმული ამ ენაზე გაიხსნება და მოგვიანებით ვერ შეიცვლება.",
+  fromContact: (name: string) => `კონტაქტიდან: ${name}`,
+  create: "ბმულის შექმნა",
+  created: "ბმული შეიქმნა. გაუგზავნეთ წევრს:",
+  copy: "კოპირება",
+  copied: "დაკოპირდა",
+  whatsapp: "WhatsApp-ით გაგზავნა",
+  open: "გახსნა",
+  revoke: "გაუქმება",
+  revokeConfirm: "ბმული სამუდამოდ გაუქმდება და წევრი კოლექციას ვეღარ ნახავს. გავაგრძელო?",
+  revoked: "გაუქმებული",
+  active: "აქტიური",
+  notOpened: "ჯერ არ გაუხსნია",
+  views: (count: number) => `ნახვა: ${count}`,
+  empty: "ჯერ არც ერთი ბმული არ შექმნილა.",
+  colName: "წევრი",
+  colLanguage: "ენა",
+  colCreated: "შეიქმნა",
+  colViews: "ნახვები",
+  colStatus: "სტატუსი",
+  noName: "სახელის გარეშე",
+
+  /* page text */
+  pageNote:
+    "ქართული სავალდებულოა, დანარჩენი ენები არა: ცარიელი ენის ადგილას საიტი სხვა ენის ტექსტს აჩვენებს (ბოლოს ქართულს). „თარგმნა“ ცარიელ ენებს ავტომატურად ავსებს - შეამოწმეთ შენახვამდე.",
+  pageDefault: "ეს ტექსტი ჯერ არ შენახულა: საიტზე ნაგულისხმევი ტექსტი ჩანს. შენახვის შემდეგ საიტი ამ ფორმას აჩვენებს.",
+  pageSaved: (when: string) => `ბოლოს შენახულია: ${when}`,
+  fieldEyebrow: "ზედა წარწერა",
+  fieldTitle: "მთავარი სათაური",
+  fieldLead: "შესავალი აბზაცი",
+  fieldBenefits: "რას იღებს წევრი",
+  fieldCollectionTitle: "კოლექციის სათაური",
+  fieldCollectionLead: "კოლექციის ტექსტი (ბლარული ბარათების ზემოთ)",
+  fieldAccessTitle: "„როგორ გავხდე წევრი“ - სათაური",
+  fieldAccessLead: "„როგორ გავხდე წევრი“ - ტექსტი",
+  fieldSteps: "ნაბიჯები",
+  itemTitle: "სათაური",
+  itemBody: "ტექსტი",
+  addItem: "პუნქტის დამატება",
+  removeItem: "წაშლა",
+  moveUp: "ზემოთ",
+  moveDown: "ქვემოთ",
+  save: "გვერდის შენახვა",
+  saving: "ინახება…",
+  savedLive: "შენახულია. საიტი განახლდა.",
+  savedDelayed: "შენახულია. საიტი ერთ საათში განახლდება.",
+  missingSource: "ქართული ტექსტი აკლია ყველა სათაურს და ყველა პუნქტის სათაურს. შეავსეთ და სცადეთ ხელახლა.",
+  reset: "ნაგულისხმევ ტექსტზე დაბრუნება",
+  resetConfirm: "შენახული ტექსტი წაიშლება და საიტი ნაგულისხმევ ტექსტს აჩვენებს. გავაგრძელო?",
+  saveFailed: "ვერ შეინახა. შეამოწმეთ, შესული ხართ თუ არა ადმინის ანგარიშით, და სცადეთ ხელახლა.",
+
+  /* bank details */
+  bankNone: "რეკვიზიტები ჯერ არ არის ატვირთული. სანამ არ ატვირთავთ, ჩამოტვირთვის ღილაკი საიტზე არ ჩანს.",
+  bankCurrent: (name: string, size: string) => `ატვირთულია: ${name} (${size})`,
+  bankHint: "მხოლოდ PDF, მაქსიმუმ 700 KB. იგივე ფაილი გამოიყენება VIP-ისთვისაც და ტურის პაკეტებისთვისაც.",
+  bankUpload: "PDF-ის ატვირთვა",
+  bankReplace: "ფაილის ჩანაცვლება",
+  bankDownload: "ჩამოტვირთვა",
+  bankDelete: "წაშლა",
+  bankDeleteConfirm: "ფაილი წაიშლება და ჩამოტვირთვის ღილაკი საიტიდან გაქრება. გავაგრძელო?",
+  bankUploading: "იტვირთება…",
+  bankUploaded: "ატვირთულია. საიტი განახლდა.",
+  bankErrors: {
+    empty: "ფაილი ცარიელია.",
+    tooLarge: "ფაილი 700 KB-ზე დიდია. შეამცირეთ (მაგ. ხელახლა შეინახეთ PDF-ად დაბალი ხარისხით) და სცადეთ ხელახლა.",
+    notPdf: "ეს PDF არ არის. ატვირთეთ .pdf ფაილი.",
+  },
+} as const;

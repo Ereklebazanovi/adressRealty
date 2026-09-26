@@ -34,6 +34,25 @@ export const COLLECTIONS = {
    * only anonymous write is one view. See lib/selections.ts.
    */
   selections: "selections",
+  /**
+   * Page content the office edits: `pages/vip` and, later, others. Public
+   * read, panel write. Absent documents fall back to the repo's copy - see
+   * lib/pages.ts.
+   */
+  pages: "pages",
+  /**
+   * Small files the office uploads for visitors to download - today the
+   * bank-details PDF, `files/bank-details`. Stored in the document itself,
+   * base64, because the project has no Storage bucket and adding one needs
+   * a paid plan. Public read. See lib/files.ts.
+   */
+  files: "files",
+  /**
+   * VIP members' personal links, `/[locale]/vip/{id}`. The selection model:
+   * `get` is public (the id is the key), `list` is the panel's alone, and
+   * the only anonymous write is one view. See lib/vip.ts.
+   */
+  vipAccess: "vipAccess",
 } as const;
 
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];

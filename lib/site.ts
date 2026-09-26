@@ -50,8 +50,10 @@ export const site = {
 export const nav: { href: string; label: Localized; accent?: boolean }[] = [
   { href: "/projects", label: dict.nav.projects },
   // Accented because it is the offer with the highest value and the least
-  // recognition: nobody arrives knowing the agency runs tours.
-  { href: "/tour", label: dict.nav.tour, accent: true },
+  // recognition. The accent was the tour's until 2026-09-27, when VIP became
+  // its own product and the tour an ordinary trip - see `dict.nav.tour`.
+  { href: "/vip", label: dict.nav.vip, accent: true },
+  { href: "/tour", label: dict.nav.tour },
   // Asked for on the 2026-09-26 call. Before Contact, which stays last: it is
   // where every other row of the menu eventually leads.
   { href: "/about", label: dict.nav.about },

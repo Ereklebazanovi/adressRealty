@@ -315,8 +315,11 @@ export function LeadForm({
  * Local rather than shared with `components/admin/phone-field.tsx`: that one
  * carries the panel's hints, counters and error slots, and none of it belongs
  * on a public form whose whole argument is that it asks for two things.
+ *
+ * Exported (2026-09-27) for the VIP form, which is drawn to the same metrics:
+ * the tour form keeps its own copy because it lines up with `Select`.
  */
-function PhoneField({
+export function PhoneField({
   id,
   label,
   onChange,
@@ -413,9 +416,9 @@ function PhoneField({
  * the panel's hints, error slots and monospace numerics, and none of it
  * belongs on a public form whose whole argument is that it asks for two
  * things. Two components that look alike and answer to different briefs is
- * the cheaper mistake here.
+ * the cheaper mistake here. Exported with `PhoneField`, for the VIP form.
  */
-function Field({
+export function Field({
   id,
   label,
   value,

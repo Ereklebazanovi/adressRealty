@@ -1,0 +1,73 @@
+import {
+  collection,
+  doc,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from "firebase/firestore";
+import { COLLECTIONS } from "./collections";
+import { getDb } from "./app";
+import type { Locale } from "../i18n";
+import { newVipAccessId, parseVipAccess, type VipAccessDoc } from "../vip";
+
+/**
+ * The panel's side of the VIP links: create, watch, revoke. There is no edit:
+ * a link carries only a greeting and a language, and a wrong one is revoked
+ * and made again, which is two clicks and leaves no doubt about which URL
+ * works.
+ */
+
+const LIST_LIMIT = 200;
+
+function linksRef() {
+  return collection(getDb(), COLLECTIONS.vipAccess);
+}
+
+export type NewVipAccess = {
+  locale: Locale;
+  recipientName: string;
+  contactId: string | null;
+};
+
+export async function createVipAccess(input: NewVipAccess, uid: string): Promise<string> {
+  const id = newVipAccessId();
+  await setDoc(doc(linksRef(), id), {
+    locale: input.locale,
+    recipientName: input.recipientName,
+    contactId: input.contactId,
+    createdBy: uid,
+    createdAt: serverTimestamp(),
+    revokedAt: null,
+    viewCount: 0,
+    firstViewedAt: null,
+    lastViewedAt: null,
+  });
+  return id;
+}
+
+export function watchVipAccess(
+  onRows: (rows: VipAccessDoc[]) => void,
+  onError: (error: Error) => void,
+) {
+  return onSnapshot(
+    query(linksRef(), orderBy("createdAt", "desc"), limit(LIST_LIMIT)),
+    (snapshot) => {
+      const rows: VipAccessDoc[] = [];
+      for (const entry of snapshot.docs) {
+        // "estimate", so a link made this second lists with a time.
+        const row = parseVipAccess(entry.id, entry.data({ serverTimestamps: "estimate" }));
+        if (row) rows.push(row);
+      }
+      onRows(rows);
+    },
+    onError,
+  );
+}
+
+export async function revokeVipAccess(id: string) {
+  await updateDoc(doc(linksRef(), id), { revokedAt: serverTimestamp() });
+}

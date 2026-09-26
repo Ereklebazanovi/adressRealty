@@ -58,6 +58,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
      */
     { path: "projects", changeFrequency: "weekly" as const, priority: 0.9 },
     { path: "tour", changeFrequency: "monthly" as const, priority: 0.9 },
+    // The public VIP page. A member's personal link, /vip/{id}, is never here.
+    { path: "vip", changeFrequency: "weekly" as const, priority: 0.9 },
     { path: "contact", changeFrequency: "yearly" as const, priority: 0.6 },
     // Placeholder copy for now, but the URL is permanent: it is in the menu.
     { path: "about", changeFrequency: "yearly" as const, priority: 0.6 },

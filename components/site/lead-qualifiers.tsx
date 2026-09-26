@@ -86,6 +86,14 @@ const BUDGETS: readonly { value: LeadBudget; label: Localized }[] = [
   { value: "over_5m", label: dict.form.budgetOver5m },
 ];
 
+/**
+ * A band by key - for the VIP cards, which show the band a project's
+ * price falls in using exactly the words a visitor picked it by.
+ */
+export const BUDGET_LABEL = Object.fromEntries(
+  BUDGETS.map((band) => [band.value, band.label]),
+) as Record<LeadBudget, Localized>;
+
 export function LeadQualifiers({
   value,
   onChange,

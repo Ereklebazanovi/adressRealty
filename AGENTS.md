@@ -123,6 +123,14 @@ get made most often.
   default. There are no client accounts: the link is the key. Copy says "not
   listed on the site", never "confidential" - `projects` is public-read, and
   anyone with the web key can list it.
+- **The public `/vip` page shows VIP projects only as `VipTeaser`s**
+  (client decision, 2026-09-27): location, district, status, handover and a
+  price band - never the name, developer, slug, exact price or photo URL. The
+  photo is reduced to 48x36 pixels on the server (`/api/vip-cover/[key]`,
+  keyed by an HMAC, not the slug); CSS blur alone does not count.
+  `vipTeasersOf` in `lib/vip.ts` is the only way VIP data reaches that page,
+  and `tests/vip.test.ts` pins its fields. VIP has no public price: terms are
+  agreed on the phone.
 - **A selection's notes are one language, not `Localized`.** `intro` and each
   item's `note` are one message to one person, in the language they were
   written to. A price quoted for one specific unit goes in the note; there is
@@ -165,6 +173,9 @@ get made most often.
   crawler that may not fetch it never reads its `noindex`, and the WhatsApp
   preview has to reach it. The id is the only lock, so the document holds no
   phone or email; see `lib/selections.ts`.
+  `/[locale]/vip/[id]`, a VIP member's link, follows the same terms. It opens
+  the whole VIP collection as it is today, so nothing is resent when a project
+  is marked VIP; see `lib/vip.ts`.
 - `proxy.ts` redirects locale-less paths to `/en`. Its matcher must keep
   excluding `api` and `admin` - without that every lead 404s.
 
@@ -194,8 +205,14 @@ get made most often.
   `LEAD_CHANNELS`, `LEAD_PLACEMENTS`, `LEAD_STATUSES`,
   `LEAD_PREFERRED_CHANNELS`, `LEAD_PURPOSES`, `LEAD_BUDGETS` in `lib/leads.ts`
   and the same lists in `firestore.rules`; the settings keys in
-  `lib/settings.ts` and the `hasOnly` list in the `settings/{settingId}` rule.
-  `tests/leads.test.ts` reads `isValidLead` and fails when a lead list drifts.
+  `lib/settings.ts` and the `hasOnly` list in the `settings/{settingId}` rule;
+  `PAGE_IDS` (`lib/pages.ts`), `FILE_IDS` (`lib/files.ts`) and the id lists
+  in the `pages` and `files` rules. `tests/leads.test.ts` reads `isValidLead`
+  and fails when a lead list drifts; `tests/vip.test.ts` does the same for
+  pages and files.
+- Files visitors download (the bank-details PDF) live base64 in `files/{id}`,
+  capped at 700 KB, and are served by `/api/files/[id]`: the project has no
+  Storage bucket, and one now needs Firebase's paid plan.
 - `leads` accepts an unauthenticated create, because the site writes them from
   a Route Handler with web credentials and there is no service account. The
   rules are the only gate on that. Do not loosen `isValidLead`.
@@ -287,8 +304,14 @@ endpoint"): `rm -rf .next` and restart.
 
 `lib/settings.ts` is not a CMS and should not drift into one on its own. It
 holds what changes without a developer (the phone numbers) and the fallback
-lari rate for when the National Bank does not answer. Copy, projects and prices stay in the repo or
-in the project documents, where they are reviewable.
+lari rate for when the National Bank does not answer.
+
+**Business parameters are edited in the panel** (the user's decision,
+2026-09-27): a page's selling copy, prices, packages, brokers, partners and
+PDFs, so that changing them needs no developer. Page copy lives in
+`pages/{id}` with a fixed shape per page (`lib/pages.ts`), falls back field
+by field to the repo's words, and is five-language like everything else.
+Interface text - buttons, labels, errors - stays in `lib/dictionary.ts`.
 
 This is a default, not a veto: if the user asks for a field here, add it - and
 remember it also needs its key in `firestore.rules`, published.

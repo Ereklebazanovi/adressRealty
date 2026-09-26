@@ -35,8 +35,15 @@ export const dict = {
       "Инвестиции",
     ),
     contact: t("Əlaqə", "İletişim", "Contact", "კონტაქტი", "Контакты"),
-    tour: t("VIP tur", "VIP tur", "VIP Tour", "VIP ტური", "VIP тур"),
+    /*
+     * "Tour", no longer "VIP Tour" (2026-09-27). VIP is its own product now,
+     * with its own page and the accent in the menu, and the 2026-09-26 call
+     * was explicit that on the tour "VIP is just a word". Two menu items
+     * both saying VIP would send a membership buyer to a travel page.
+     */
+    tour: t("Tur", "Tur", "Tour", "ტური", "Тур"),
     about: t("Haqqımızda", "Hakkımızda", "About us", "ჩვენ შესახებ", "О нас"),
+    vip: t("VIP", "VIP", "VIP", "VIP", "VIP"),
   },
 
   /**
@@ -90,6 +97,20 @@ export const dict = {
       "The Tbilisi office, our phone lines, WhatsApp and a call-back form. We answer within one working day and the consultation is free.",
       "თბილისის ოფისი, ტელეფონები, WhatsApp და დარეკვის ფორმა. ვპასუხობთ ერთ სამუშაო დღეში, კონსულტაცია უფასოა.",
       "Офис в Тбилиси, телефоны, WhatsApp и форма обратного звонка. Отвечаем в течение рабочего дня, консультация бесплатна.",
+    ),
+    vipTitle: t(
+      "VIP: açıq bazara çıxmayan layihələr",
+      "VIP: açık piyasaya çıkmayan projeler",
+      "VIP: projects that never reach the open market",
+      "VIP: პროექტები, რომლებიც ღია ბაზარზე არ გამოდის",
+      "VIP: проекты, которые не выходят на открытый рынок",
+    ),
+    vipDescription: t(
+      "İnvestorlar üçün şəxsi üzvlük: fərdi menecer, ilkin satışlara ilk giriş və saytda dərc olunmayan layihələr. Batumi və bütün Gürcüstan.",
+      "Yatırımcılar için özel üyelik: kişisel yönetici, ön satışlara ilk erişim ve sitede yayınlanmayan projeler. Batum ve tüm Gürcistan.",
+      "A private membership for investors: a personal manager, first access to pre-sales and projects not listed on the site. Batumi and the whole of Georgia.",
+      "პირადი წევრობა ინვესტორებისთვის: პერსონალური მენეჯერი, პირველი წვდომა წინასწარ გაყიდვებზე და საიტზე გამოუქვეყნებელი პროექტები. ბათუმი და მთელი საქართველო.",
+      "Закрытое членство для инвесторов: персональный менеджер, первый доступ к предпродажам и проекты, не опубликованные на сайте. Батуми и вся Грузия.",
     ),
     aboutTitle: t("Haqqımızda", "Hakkımızda", "About us", "ჩვენ შესახებ", "О нас"),
     /*
@@ -561,6 +582,200 @@ export const dict = {
       "We have no building of our own that we need to sell. So we pick what is soundest for the investor, not what happens to be in our inventory.",
       "ჩვენ არ გვაქვს საკუთარი კორპუსი, რომელიც უნდა გავყიდოთ. ამიტომ ვირჩევთ იმას, რაც ინვესტორისთვის ყველაზე ჯანსაღია, და არა იმას, რაც ჩვენს საწყობშია.",
       "У нас нет собственного корпуса, который надо продать. Поэтому мы выбираем то, что здоровее для инвестора, а не то, что лежит у нас на складе.",
+    ),
+  },
+
+  /**
+   * The VIP page's interface: buttons, labels, the form and the personal
+   * link's greeting. The page's own words - title, benefits, steps - are
+   * panel content with their defaults in `lib/pages.ts`.
+   */
+  vip: {
+    requestAccess: t(
+      "Giriş istə",
+      "Erişim iste",
+      "Request access",
+      "წვდომის მოთხოვნა",
+      "Запросить доступ",
+    ),
+    bankDetails: t(
+      "Bank rekvizitləri (PDF)",
+      "Banka bilgileri (PDF)",
+      "Bank details (PDF)",
+      "საბანკო რეკვიზიტები (PDF)",
+      "Банковские реквизиты (PDF)",
+    ),
+    /** Beside the number of VIP projects - phrased so no plural is needed. */
+    inCollection: t(
+      "Kolleksiyada",
+      "Koleksiyonda",
+      "In the collection",
+      "კოლექციაში",
+      "В коллекции",
+    ),
+    priceRange: t(
+      "Qiymət diapazonu",
+      "Fiyat aralığı",
+      "Price range",
+      "ფასის დიაპაზონი",
+      "Диапазон цен",
+    ),
+    /** On every blurred card, where the name would be. */
+    locked: t(
+      "Şəxsi linklə açılır",
+      "Kişisel bağlantıyla açılır",
+      "Opens with your personal link",
+      "იხსნება პერსონალური ბმულით",
+      "Открывается по персональной ссылке",
+    ),
+    /** When no project is marked VIP yet. No count, no promise of a date. */
+    collectionEmpty: t(
+      "Yeni layihələr kolleksiyaya şəxsi qaydada əlavə olunur. Hazırda nəyin açıq olduğunu menecerinizdən soruşun.",
+      "Yeni projeler koleksiyona özel olarak eklenir. Şu anda neyin açık olduğunu yöneticinize sorun.",
+      "New projects are added to the collection privately. Ask your manager what is open right now.",
+      "ახალი პროექტები კოლექციას პირადად ემატება. ჰკითხეთ მენეჯერს, რა არის ახლა ღია.",
+      "Новые проекты добавляются в коллекцию закрыто. Спросите менеджера, что открыто сейчас.",
+    ),
+    formTitle: t(
+      "Giriş istəyin və ya ödənişi təsdiqləyin",
+      "Erişim isteyin ya da ödemeyi bildirin",
+      "Request access or confirm your payment",
+      "მოითხოვეთ წვდომა ან დაადასტურეთ გადახდა",
+      "Запросите доступ или подтвердите оплату",
+    ),
+    intentLabel: t("Siz", "Siz", "You", "თქვენ", "Вы"),
+    intentRequest: t(
+      "Giriş istəyirəm",
+      "Erişim istiyorum",
+      "I want access",
+      "მინდა წვდომა",
+      "Хочу доступ",
+    ),
+    intentPaid: t(
+      "Ödəniş etmişəm",
+      "Ödeme yaptım",
+      "I have paid",
+      "გადავიხადე",
+      "Я оплатил(а)",
+    ),
+    payerName: t(
+      "Ödənişin təyinatındakı ad",
+      "Ödeme açıklamasındaki ad",
+      "Name in the payment purpose",
+      "სახელი გადარიცხვის დანიშნულებაში",
+      "Имя в назначении платежа",
+    ),
+    payerNameHint: t(
+      "Köçürməni tapmağımız üçün, bankda yazdığınız kimi",
+      "Havaleyi bulabilmemiz için, bankada yazdığınız gibi",
+      "As you wrote it at the bank, so we can find the transfer",
+      "როგორც ბანკში დაწერეთ, რომ გადარიცხვა ვიპოვოთ",
+      "Как вы указали в банке, чтобы мы нашли перевод",
+    ),
+    successRequest: t(
+      "Menecer bir iş günü ərzində sizinlə əlaqə saxlayacaq və üzvlüyü izah edəcək.",
+      "Yöneticiniz bir iş günü içinde size ulaşacak ve üyeliği anlatacak.",
+      "Your manager will be in touch within one working day to explain the membership.",
+      "მენეჯერი ერთ სამუშაო დღეში დაგიკავშირდებათ და წევრობას აგიხსნით.",
+      "Менеджер свяжется с вами в течение рабочего дня и расскажет о членстве.",
+    ),
+    successPaid: t(
+      "Təşəkkür edirik. Köçürməni yoxlayıb bir iş günü ərzində şəxsi linkinizi göndərəcəyik.",
+      "Teşekkürler. Havaleyi kontrol edip bir iş günü içinde kişisel bağlantınızı göndereceğiz.",
+      "Thank you. We will check the transfer and send your personal link within one working day.",
+      "გმადლობთ. გადარიცხვას შევამოწმებთ და პერსონალურ ბმულს ერთ სამუშაო დღეში გამოგიგზავნით.",
+      "Спасибо. Мы проверим перевод и пришлём вашу персональную ссылку в течение рабочего дня.",
+    ),
+    /** What the office reads, in the visitor's language, beside the placement. */
+    messageRequest: t(
+      "VIP: giriş istəyirəm.",
+      "VIP: erişim istiyorum.",
+      "VIP: I would like access.",
+      "VIP: მინდა წვდომა.",
+      "VIP: хочу получить доступ.",
+    ),
+    messagePaid: t(
+      "VIP: ödəniş etmişəm. Təyinatdakı ad: {name}.",
+      "VIP: ödeme yaptım. Açıklamadaki ad: {name}.",
+      "VIP: I have paid. Name in the payment purpose: {name}.",
+      "VIP: გადავიხადე. სახელი დანიშნულებაში: {name}.",
+      "VIP: я оплатил(а). Имя в назначении платежа: {name}.",
+    ),
+    /* The member's personal link, /[locale]/vip/{id}. */
+    personalEyebrow: t(
+      "Address Realty VIP",
+      "Address Realty VIP",
+      "Address Realty VIP",
+      "Address Realty VIP",
+      "Address Realty VIP",
+    ),
+    personalTitle: t(
+      "{name}, VIP kolleksiyanız",
+      "{name}, VIP koleksiyonunuz",
+      "{name}, your VIP collection",
+      "{name}, თქვენი VIP კოლექცია",
+      "{name}, ваша VIP-коллекция",
+    ),
+    personalTitleAnon: t(
+      "VIP kolleksiyanız",
+      "VIP koleksiyonunuz",
+      "Your VIP collection",
+      "თქვენი VIP კოლექცია",
+      "Ваша VIP-коллекция",
+    ),
+    personalLead: t(
+      "Kolleksiyadakı hər layihə adı, qiymətləri və planları ilə. Yeni layihələr əlavə olunduqca burada görünür.",
+      "Koleksiyondaki her proje adı, fiyatları ve planlarıyla. Yeni projeler eklendikçe burada görünür.",
+      "Every project in the collection, with its name, prices and floor plans. New projects appear here as they are added.",
+      "კოლექციის ყველა პროექტი სახელით, ფასებით და გეგმებით. ახალი პროექტები აქ დამატებისთანავე გამოჩნდება.",
+      "Все проекты коллекции с названиями, ценами и планировками. Новые проекты появляются здесь по мере добавления.",
+    ),
+    personalEmpty: t(
+      "Kolleksiya yenilənir. Yeni layihələr açılanda menecer sizə xəbər verəcək.",
+      "Koleksiyon güncelleniyor. Yeni projeler açıldığında yöneticiniz size haber verecek.",
+      "The collection is being refreshed. Your manager will let you know when new projects open.",
+      "კოლექცია ახლდება. ახალი პროექტების გახსნისას მენეჯერი შეგატყობინებთ.",
+      "Коллекция обновляется. Менеджер сообщит, когда откроются новые проекты.",
+    ),
+    managerCta: t(
+      "Menecerə yazın",
+      "Yöneticinize yazın",
+      "Write to your manager",
+      "მისწერეთ მენეჯერს",
+      "Написать менеджеру",
+    ),
+    managerMessage: t(
+      "Salam, VIP kolleksiyama baxıram.",
+      "Merhaba, VIP koleksiyonuma bakıyorum.",
+      "Hello, I am looking at my VIP collection.",
+      "გამარჯობა, ჩემს VIP კოლექციას ვათვალიერებ.",
+      "Здравствуйте, я смотрю свою VIP-коллекцию.",
+    ),
+    /**
+     * What the panel puts in the WhatsApp message with a new member link, in
+     * the member's language. No price and no project names: the link is
+     * the whole message.
+     */
+    invite: t(
+      "Salam{name}! Address Realty VIP kolleksiyanıza şəxsi link: {link}",
+      "Merhaba{name}! Address Realty VIP koleksiyonunuza kişisel bağlantınız: {link}",
+      "Hello{name}! Here is your personal link to the Address Realty VIP collection: {link}",
+      "გამარჯობა{name}! თქვენი პერსონალური ბმული Address Realty-ის VIP კოლექციაზე: {link}",
+      "Здравствуйте{name}! Ваша персональная ссылка на VIP-коллекцию Address Realty: {link}",
+    ),
+    revokedTitle: t(
+      "Bu link artıq aktiv deyil",
+      "Bu bağlantı artık geçerli değil",
+      "This link is no longer active",
+      "ეს ბმული აღარ არის აქტიური",
+      "Эта ссылка больше не действует",
+    ),
+    revokedText: t(
+      "Yeni link üçün menecerinizə yazın.",
+      "Yeni bir bağlantı için yöneticinize yazın.",
+      "Write to your manager for a new one.",
+      "ახალი ბმულისთვის მისწერეთ მენეჯერს.",
+      "Напишите менеджеру, чтобы получить новую.",
     ),
   },
 

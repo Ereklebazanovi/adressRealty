@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ClipboardPaste,
+  Crown,
   ListPlus,
   Pencil,
   Search,
@@ -364,6 +365,15 @@ export function ContactsTable() {
                           label={ui.contactSelection}
                           icon={<ListPlus className="size-3.5" />}
                           href={`/admin/selections/new?contact=${row.id}`}
+                        />
+                      )}
+                      {/* A VIP member link for this person, name and language
+                          filled in (2026-09-27). */}
+                      {!row.unsubscribedAt && (
+                        <IconNavLink
+                          label={ui.contactVip}
+                          icon={<Crown className="size-3.5" />}
+                          href={`/admin/vip?contact=${row.id}`}
                         />
                       )}
                       <Button

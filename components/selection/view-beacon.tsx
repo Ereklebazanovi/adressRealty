@@ -43,19 +43,29 @@ function isBrokerOrSeen(id: string): boolean {
   return false;
 }
 
-function send(id: string) {
+function send(id: string, url: string) {
   try {
     window.sessionStorage.setItem(seenKey(id), "1");
   } catch {}
 
   // Same delivery as a lead: handed to the browser so it survives the tab
   // closing, with `keepalive` fetch as the fallback when a beacon is refused.
-  const url = `/api/selections/${id}/view`;
   if (navigator.sendBeacon?.(url)) return;
   void fetch(url, { method: "POST", keepalive: true }).catch(() => {});
 }
 
-export function ViewBeacon({ id }: { id: string }) {
+export function ViewBeacon({
+  id,
+  endpoint = `/api/selections/${id}/view`,
+}: {
+  id: string;
+  /**
+   * Where the view is posted. A selection by default; a VIP member link
+   * passes its own (2026-09-27). The dwell, broker and reload rules above
+   * are the same for both.
+   */
+  endpoint?: string;
+}) {
   useEffect(() => {
     if (isBrokerOrSeen(id)) return;
 
@@ -69,7 +79,7 @@ export function ViewBeacon({ id }: { id: string }) {
       if (done || document.visibilityState !== "visible") return;
       timer = setTimeout(() => {
         done = true;
-        send(id);
+        send(id, endpoint);
       }, DWELL_MS);
     };
 
@@ -79,7 +89,7 @@ export function ViewBeacon({ id }: { id: string }) {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", arm);
     };
-  }, [id]);
+  }, [id, endpoint]);
 
   return null;
 }

@@ -4,6 +4,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   limit,
   onSnapshot,
@@ -86,6 +87,18 @@ function rowFrom(
     lastSentAt: iso(data.lastSentAt),
     unsubscribedAt: iso(data.unsubscribedAt),
   };
+}
+
+/**
+ * One contact, or `null` - for a screen opened from a contact row with
+ * `?contact=`, such as a VIP link (2026-09-27), which needs the name and the
+ * language to fill in and the phone to offer WhatsApp.
+ */
+export async function readContactOnce(id: string): Promise<ContactRecord | null> {
+  const snapshot = await getDoc(doc(contactsRef(), id));
+  return snapshot.exists()
+    ? rowFrom(snapshot as QueryDocumentSnapshot<DocumentData>)
+    : null;
 }
 
 /**

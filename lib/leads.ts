@@ -73,6 +73,21 @@ export const LEAD_PLACEMENTS = [
    * Listed in `firestore.rules` too, and dead until that is published.
    */
   "selection",
+  /**
+   * The VIP page's form, in its two meanings (2026-09-27).
+   *
+   * Two placements rather than one with a flag, because they are two
+   * different jobs for the office. `vip_request` is somebody asking what
+   * membership is - a sales call. `vip_paid` is somebody saying they have
+   * already transferred money - a bank statement to check and a personal
+   * link to send, today. A broker has to tell them apart from the row and
+   * the email subject alone, without opening the message. The name the
+   * payer wrote in the transfer's purpose travels in `message`.
+   *
+   * Both in `firestore.rules`, and refused until that is published.
+   */
+  "vip_request",
+  "vip_paid",
 ] as const;
 export type LeadPlacement = (typeof LEAD_PLACEMENTS)[number];
 

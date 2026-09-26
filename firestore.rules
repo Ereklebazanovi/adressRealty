@@ -198,7 +198,7 @@ service cloud.firestore {
              && lead.placement in ['header', 'project_card', 'floor_plans',
                                    'enquiry_bar', 'contact_section', 'footer',
                                    'fab', 'not_found', 'tour_booking',
-                                   'selection']
+                                   'selection', 'vip_request', 'vip_paid']
              && lead.locale in ['az', 'tr', 'en', 'ka', 'ru']
              && isShortString(lead.path, 512)
              && (lead.message == null || isShortString(lead.message, 2000))
@@ -597,6 +597,91 @@ service cloud.firestore {
        * guards a save would fail to evaluate rather than pass.
        */
       allow delete: if isAdmin();
+    }
+
+    /*
+     * Page content the office edits in the panel (2026-09-27) - lib/pages.ts.
+     * Public read, because the site reads it unauthenticated over REST. The
+     * page ids are a closed set so a buggy client cannot scatter documents;
+     * the shape is checked by `parseVipPage` on the way out, which falls back
+     * to the repo's copy field by field, so the rule only bounds size.
+     */
+    match /pages/{pageId} {
+      allow read: if true;
+      allow write: if isAdmin()
+                   && pageId in ['vip']
+                   && request.resource.data.updatedAt == request.time
+                   && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+
+    /*
+     * Files visitors download - today the bank-details PDF (lib/files.ts).
+     * Public read: bank details are printed so people can pay. Stored as
+     * base64 in the document; the cap keeps it inside Firestore's 1 MiB.
+     */
+    match /files/{fileId} {
+      allow read: if true;
+      allow write: if isAdmin()
+                   && fileId in ['bank-details']
+                   && request.resource.data.keys().hasOnly([
+                        'name', 'contentType', 'data', 'size',
+                        'updatedAt', 'updatedBy'
+                      ])
+                   && request.resource.data.contentType == 'application/pdf'
+                   && isShortString(request.resource.data.name, 200)
+                   && isShortString(request.resource.data.data, 960000)
+                   && request.resource.data.size is int
+                   && request.resource.data.size > 0
+                   && request.resource.data.size <= 716800
+                   && request.resource.data.updatedAt == request.time
+                   && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+
+    /*
+     * VIP members' personal links, /[locale]/vip/{id} - lib/vip.ts. The
+     * selection model above, minus the contents: a link holds a greeting and
+     * a language and opens whatever the VIP collection is today.
+     */
+    match /vipAccess/{accessId} {
+      allow get: if true;
+      allow list, delete: if isAdmin();
+
+      allow create: if isAdmin()
+                    && accessId.matches('^[A-Za-z0-9]{12}$')
+                    && request.resource.data.keys().hasOnly([
+                         'locale', 'recipientName', 'contactId',
+                         'createdBy', 'createdAt', 'revokedAt',
+                         'viewCount', 'firstViewedAt', 'lastViewedAt'
+                       ])
+                    && request.resource.data.locale in ['az', 'tr', 'en', 'ka', 'ru']
+                    && isShortString(request.resource.data.recipientName, 120)
+                    && (request.resource.data.contactId == null
+                        || isShortString(request.resource.data.contactId, 200))
+                    && request.resource.data.createdBy == request.auth.uid
+                    && request.resource.data.createdAt == request.time
+                    && request.resource.data.revokedAt == null
+                    && request.resource.data.viewCount == 0
+                    && request.resource.data.firstViewedAt == null
+                    && request.resource.data.lastViewedAt == null;
+
+      /* A broker revoking the link, once, and for good. */
+      allow update: if isAdmin()
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['revokedAt'])
+                    && resource.data.revokedAt == null
+                    && request.resource.data.revokedAt == request.time;
+
+      /* Anyone holding the link: exactly one view, on the server's clock. */
+      allow update: if resource.data.revokedAt == null
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['viewCount', 'firstViewedAt', 'lastViewedAt'])
+                    && request.resource.data.viewCount == resource.data.viewCount + 1
+                    && request.resource.data.lastViewedAt == request.time
+                    && (request.resource.data.firstViewedAt == resource.data.firstViewedAt
+                        || (resource.data.firstViewedAt == null
+                            && request.resource.data.firstViewedAt == request.time));
     }
 
     /** Anything not named above does not exist as far as clients go. */

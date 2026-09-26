@@ -10,6 +10,7 @@ import {
   Mail,
   Settings2,
   Sparkles,
+  Crown,
   Users,
 } from "lucide-react";
 import { BrandMark } from "@/components/ui/brand-mark";
@@ -85,6 +86,13 @@ const GROUPS: { label: string; pages: Page[] }[] = [
     pages: [
       { href: "/admin", label: ui.leads, icon: Inbox, exact: true },
       { href: "/admin/selections", label: ui.selectionsNav, icon: Sparkles },
+      /*
+       * VIP (2026-09-27): members' links, the page's words, the bank PDF.
+       * In the top bar on a phone: the bottom one already holds the five
+       * tabs that fit 360px, and this is visited when a payment arrives,
+       * not every hour.
+       */
+      { href: "/admin/vip", label: "VIP", icon: Crown, phoneTopBar: true },
       {
         href: "/admin/offers",
         label: ui.offers,

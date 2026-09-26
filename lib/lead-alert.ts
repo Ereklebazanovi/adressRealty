@@ -190,8 +190,16 @@ function rowsOf(lead: LeadInput, context: LeadRecord["context"]): Row[] {
  * A call, or no answer, adds nothing - calling is what happens anyway.
  */
 function subjectOf(lead: LeadInput, saved: boolean): string {
+  // A VIP payment leads the subject: it means money has moved and somebody
+  // is waiting for their link, which outranks every other kind of request.
   const kind =
-    lead.placement === "tour_booking" ? "ტურის ჯავშანი" : "ახალი მოთხოვნა საიტიდან";
+    lead.placement === "vip_paid"
+      ? "VIP გადახდა - შეამოწმეთ გადარიცხვა"
+      : lead.placement === "vip_request"
+        ? "VIP წვდომის მოთხოვნა"
+        : lead.placement === "tour_booking"
+          ? "ტურის ჯავშანი"
+          : "ახალი მოთხოვნა საიტიდან";
   const who = [lead.name, lead.phone].filter(Boolean).join(", ");
   const warning = saved ? "" : " (ბაზაში ვერ ჩაიწერა)";
   const via =
