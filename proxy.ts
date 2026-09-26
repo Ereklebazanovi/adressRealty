@@ -29,5 +29,12 @@ export const config = {
   // redirected to /en/api/leads and every lead would 404, and /admin to
   // /en/admin, which does not exist either. The panel is single-language by
   // design — it lives outside /[locale] entirely.
-  matcher: ["/((?!api|admin|_next|favicon.ico|icon.svg|.*\..*).*)"],
+  //
+  // The backslash is doubled because this is an ordinary string, not a regex
+  // literal. With one, `\.` reached the matcher as a bare `.`, the last
+  // alternative read "any path at all", and the proxy ran for `/` and nothing
+  // else: /projects and /tour, as a Meta ad or a shared link would write them,
+  // answered 404 in production until 2026-09-26. `tests/i18n.test.ts` checks
+  // the pattern itself, not only what `proxy()` does once it runs.
+  matcher: ["/((?!api|admin|_next|favicon.ico|icon.svg|.*\\..*).*)"],
 };

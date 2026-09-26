@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
-import { proxy } from "@/proxy";
+import { config, proxy } from "@/proxy";
 import {
   defaultLocale,
   hreflangAlternates,
@@ -44,6 +44,46 @@ describe("default locale", () => {
     assert.equal(localeFromPath("/no-such-page"), "en");
     assert.equal(localeFromPath(null), "en");
     assert.equal(localeFromPath("/az/projects/x"), "az");
+  });
+});
+
+/**
+ * The matcher as Next.js applies it, near enough: the pattern anchored at both
+ * ends. Calling `proxy()` directly skips this step entirely, which is how a
+ * matcher that let nothing but `/` through went unnoticed while the function
+ * itself was correct.
+ */
+const proxyRunsOn = (path: string) =>
+  config.matcher.some((pattern) => new RegExp(`^${pattern}$`).test(path));
+
+describe("proxy matcher", () => {
+  it("runs for every page a link or an ad might name without a language", () => {
+    for (const path of [
+      "/",
+      "/projects",
+      "/tour",
+      "/contact",
+      "/projects/next-address-batumi",
+      "/en",
+      "/az/projects",
+    ]) {
+      assert.ok(proxyRunsOn(path), `${path} should reach the proxy`);
+    }
+  });
+
+  it("stays out of the API, the panel, Next internals and files", () => {
+    for (const path of [
+      "/api/leads",
+      "/admin",
+      "/admin/selections/new",
+      "/_next/static/chunks/app.js",
+      "/sitemap.xml",
+      "/robots.txt",
+      "/icon.svg",
+      "/favicon.ico",
+    ]) {
+      assert.ok(!proxyRunsOn(path), `${path} should not reach the proxy`);
+    }
   });
 });
 
