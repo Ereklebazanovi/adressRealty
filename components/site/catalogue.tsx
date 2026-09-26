@@ -50,6 +50,8 @@ export function Catalogue({
           eyebrow={t(dict.projects.eyebrow)}
           title={t(dict.projects.catalogueTitle)}
           description={t(dict.projects.catalogueDescription)}
+          // The catalogue is only ever the /projects page, and this its title.
+          as="h1"
         />
 
         <Reveal className="mt-10">

@@ -84,7 +84,7 @@ export default async function TourPage({
           {/* The form is here rather than on the home page's copy of this
               section: somebody on this route has already decided to read
               about a tour. */}
-          <InvestmentTour />
+          <InvestmentTour headingAs="h1" />
           <WhyUs />
           <Faq />
         </main>

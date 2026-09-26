@@ -20,11 +20,19 @@ export function SectionHeading({
   eyebrow,
   title,
   description,
+  as: Title = "h2",
   className,
 }: {
   eyebrow: string;
   title: string;
   description?: string;
+  /**
+   * `h1` when this is the first heading of a page of its own - the
+   * catalogue, the tour, contact. Those pages had no h1 at all until
+   * 2026-09-27, because this component only ever drew an h2, and they are
+   * the pages the advertising lands on. Same look either way.
+   */
+  as?: "h1" | "h2";
   className?: string;
 }) {
   const reduce = useReducedMotion();
@@ -51,9 +59,9 @@ export function SectionHeading({
         </motion.span>
       </div>
 
-      <h2 className="mt-5 font-display text-[1.9rem] leading-[1.18] font-medium tracking-[-0.01em] text-balance text-petrol sm:text-4xl lg:text-[2.75rem]">
+      <Title className="mt-5 font-display text-[1.9rem] leading-[1.18] font-medium tracking-[-0.01em] text-balance text-petrol sm:text-4xl lg:text-[2.75rem]">
         <WordReveal text={title} delay={0.18} />
-      </h2>
+      </Title>
 
       {description && (
         <motion.p

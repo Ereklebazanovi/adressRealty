@@ -59,8 +59,14 @@ export function InvestmentTour({
    * closes the section — a booking form, or a link to the page that has one.
    */
   withForm = true,
+  /**
+   * "h1" on /tour, where this is the page. On the home page the hero holds
+   * the h1 and this stays one section among several.
+   */
+  headingAs = "h2",
 }: {
   withForm?: boolean;
+  headingAs?: "h1" | "h2";
 }) {
   const { t, locale } = useLocale();
 
@@ -89,6 +95,7 @@ export function InvestmentTour({
           eyebrow={t(dict.tour.eyebrow)}
           title={t(dict.tour.title)}
           description={t(dict.tour.description)}
+          as={headingAs}
         />
 
         <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_1fr] lg:gap-14">

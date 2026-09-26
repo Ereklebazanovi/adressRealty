@@ -37,6 +37,8 @@ export function ContactDetails() {
         eyebrow={t(dict.contact.eyebrow)}
         title={t(dict.contact.pageTitle)}
         description={t(dict.contact.pageDescription)}
+        // Only ever the /contact page, and this its title.
+        as="h1"
       />
 
       <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
