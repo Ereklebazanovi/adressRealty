@@ -48,8 +48,8 @@ export const OG_SANS = "OG-Sans";
  *
  * **Bodoni Moda has no ə (U+0259).** Nothing says so — the subsetter returns
  * a font either way — but asking it for "aə" yields a file byte-identical to
- * asking for "a", which is a glyph that does not exist. Azerbaijani is the
- * default locale and the word for real estate is *əmlak*, so without this the
+ * asking for "a", which is a glyph that does not exist. Azerbaijani is one of
+ * the five cards and the word for real estate is *əmlak*, so without this the
  * headline breaks into two typefaces mid-word, and it breaks *into the sans*,
  * because Archivo was the only other font on offer.
  *

@@ -11,7 +11,7 @@ import "./globals.css";
 
 /**
  * The 404 page, for the whole application.
- * ასდასდასდ სად
+ *
  * ## Why this file and not `app/[locale]/not-found.tsx`
  *
  * The obvious version was written first and never rendered — not once, for
@@ -49,7 +49,7 @@ import "./globals.css";
  * In the default locale, necessarily.
  *
  * Metadata is generated on the server, which is the one place the language is
- * unknown — so the `<title>` of a 404 is Azerbaijani whoever asks. It is a
+ * unknown — so the `<title>` of a 404 is English whoever asks. It is a
  * tab label on a page search engines are told to skip, and the body it labels
  * is in the right language; buying five titles would mean giving up the
  * server render of everything else on the page.

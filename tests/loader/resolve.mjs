@@ -39,5 +39,21 @@ export async function resolve(specifier, context, next) {
       }
     }
   }
-  return next(specifier, context);
+  try {
+    return await next(specifier, context);
+  } catch (error) {
+    // `next/server` names a file, not an export: the `next` package has no
+    // `exports` map, so the bundler finds `next/server.js` and Node's ESM
+    // resolver, which never guesses an extension, does not. Retrying with
+    // `.js` is what lets `proxy.ts` be tested at all.
+    if (
+      error?.code === "ERR_MODULE_NOT_FOUND" &&
+      !specifier.startsWith(".") &&
+      !specifier.startsWith("@/") &&
+      !specifier.endsWith(".js")
+    ) {
+      return next(`${specifier}.js`, context);
+    }
+    throw error;
+  }
 }

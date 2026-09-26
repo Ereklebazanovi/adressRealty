@@ -1,6 +1,6 @@
 # Address Realty — Showcase Platform
 
-პრემიუმ საინვესტიციო უძრავი ქონების ვიტრინა (Boutique Real Estate Showcase &
+პრემიუმ საინვესტიციო უძრავი ქონების ვიტრინა (Premium Real Estate Showcase &
 Lead Generation Platform).
 Next.js 16 (App Router, Turbopack) · React 19 · Tailwind CSS v4 · Motion.
 
@@ -11,7 +11,7 @@ Next.js 16 (App Router, Turbopack) · React 19 · Tailwind CSS v4 · Motion.
 ```bash
 npm install
 cp .env.example .env.local   # და შეივსოს Firebase-ის მნიშვნელობებით
-npm run dev      # http://localhost:3000  →  რედირექტი /az-ზე
+npm run dev      # http://localhost:3000  →  რედირექტი /en-ზე
 npm run build    # production build
 npm run lint
 ```
@@ -33,13 +33,15 @@ npm run lint
 
 ## მარშრუტიზაცია და მრავალენოვნება
 
-**5 ენა, URL-დონეზე. Default: აზერბაიჯანული (`az`)** — დამკვეთის სამიზნე
-აუდიტორია აზერბაიჯანელი და თურქი ინვესტორებია.
+**5 ენა, URL-დონეზე. Default: ინგლისური (`en`)** — დამკვეთის გადაწყვეტილება
+2026-09-26 (მანამდე `az` იყო). აუდიტორია აზერბაიჯანელი და თურქი ინვესტორებით
+აღარ შემოიფარგლება, და ვიზიტორი, რომლის ენაც უცნობია, ყველაზე სავარაუდოდ
+ინგლისურს წაიკითხავს. ბროკერი კვლავ ქართულად წერს (`sourceLocale` = `ka`).
 
 ```
-/                                  → 307 რედირექტი /az-ზე  (proxy.ts)
+/                                  → 307 რედირექტი /en-ზე  (proxy.ts)
 /az  /tr  /en  /ka  /ru            → მთავარი გვერდი
-/az/projects/next-address-batumi   → პროექტის შიდა გვერდი
+/en/projects/next-address-batumi   → პროექტის შიდა გვერდი
 ```
 
 ყველა მარშრუტი **build-ზე იგება** (35 გვერდი: 5 ენა + 5×6 პროექტი; ამას
@@ -137,7 +139,7 @@ Satori-ს `ttf` სჭირდება, `next/font/google` კი ფაი�
 კითხულობს — ამიტომ იქ User-Agent განზრახ ძველია.
 
 **`Bodoni Moda`-ს `ə` არ აქვს.** ეს არსად წერია; `"aə"`-ს სუბსეტი ბაიტ-ბაიტ
-იგივეა, რაც `"a"`-სი. აზერბაიჯანული კი default ენაა და `əmlak` მასში
+იგივეა, რაც `"a"`-სი. აზერბაიჯანული კი ხუთი ბარათიდან ერთ-ერთია და `əmlak` მასში
 ყოველდღიური სიტყვაა, ამიტომ ბარათი Playfair-ს ტვირთავს სერიფულ fallback-ად —
 იმავე შრიფტს, რომელსაც `--font-display` მეორედ ასახელებს `globals.css`-ში.
 
@@ -368,7 +370,7 @@ Firebase-ის გარეშეც იგება. მხოლოდ `/api/
 | `502` | Firestore-ის ჩაწერა ჩავარდა — ლიდი payload-ითვე ლოგშია |
 
 > `proxy.ts`-ის matcher-ს **`api` გამორიცხული აქვს**. ამის გარეშე
-> `/api/leads` `/az/api/leads`-ზე გადამისამართდებოდა და ყველა ლიდი 404-ით
+> `/api/leads` `/en/api/leads`-ზე გადამისამართდებოდა და ყველა ლიდი 404-ით
 > დაიკარგებოდა.
 
 ### Security Rules — გამოქვეყნებულია
@@ -401,7 +403,7 @@ account გვექნება — ტოკენშივე ზის დ�
 პანელი **`[locale]`-ის გარეთ** ცხოვრობს, საკუთარი root layout-ით: ერთენოვანია
 (ქართული), არ მემკვიდრეობს საიტის intro-ანიმაციას, scroll rail-ს და hreflang
 ნაკრებს. `proxy.ts`-ის matcher-ში `admin` იმავე მიზეზით არის გამორიცხული,
-რითაც `api` — თორემ `/admin` → `/az/admin` გადამისამართდებოდა.
+რითაც `api` — თორემ `/admin` → `/en/admin` გადამისამართდებოდა.
 
 ### დაცვის ორი დონე — და რომელია ნამდვილი
 
@@ -889,7 +891,7 @@ deploy-ის გარეშე.
 ## სტრუქტურა
 
 ```
-proxy.ts                          / → /az რედირექტი
+proxy.ts                          / → /en რედირექტი
 app/
   globals.css                     დიზაინ-სისტემა (@theme)
   icon.svg                        favicon ბრენდის მარკით

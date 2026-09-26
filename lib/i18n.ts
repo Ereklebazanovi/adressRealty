@@ -15,17 +15,21 @@ export type Locale = (typeof locales)[number];
  * Where a visitor with no locale in the URL is sent, and the `x-default`
  * hreflang.
  *
- * Azerbaijani investors are the primary audience, so they land on `az`. This
- * is a fact about who is *reading* the site and it has not changed.
+ * English, by the client's decision of 2026-09-26. It was `az` while the
+ * audience was taken to be Azerbaijani and Turkish investors; the buyers now
+ * being courted also come from Israel and further afield, and a visitor whose
+ * language is unknown is likelier to read English than any one of the other
+ * four. Still a fact about who is *reading* the site, and nothing to do with
+ * who writes it - that is `sourceLocale`, below, and it did not move.
  */
-export const defaultLocale: Locale = "az";
+export const defaultLocale: Locale = "en";
 
 /**
  * The language the portfolio is *written* in.
  *
  * A separate constant from `defaultLocale`, because the two answer different
  * questions and the answers are no longer the same. The audience is
- * Azerbaijani; the person filling in the panel is a Georgian broker in a
+ * foreign; the person filling in the panel is a Georgian broker in a
  * Georgian office. Requiring Azerbaijani of them was requiring the one
  * language they were least able to write, at the very first field on the
  * form.

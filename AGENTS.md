@@ -101,8 +101,9 @@ get made most often.
 - Every translatable value is `Localized<T>` - all five locales - resolved
   through `pick()` in `lib/i18n.ts`. Never read a locale key directly.
 - `sourceLocale` is `ka` (what the broker writes and what closes every
-  fallback chain). `defaultLocale` is `az` (where a visitor with no locale in
-  the URL lands). They answer different questions and are different on purpose.
+  fallback chain). `defaultLocale` is `en` (where a visitor with no locale in
+  the URL lands; the client's call of 2026-09-26, it was `az` before). They
+  answer different questions and are different on purpose.
 - **Locations are an open set.** A location is a five-language name a broker
   types into `ProjectDoc.location`. There is no `City` union and there must
   never be one again; the filter is derived from the published portfolio by
@@ -164,7 +165,7 @@ get made most often.
   crawler that may not fetch it never reads its `noindex`, and the WhatsApp
   preview has to reach it. The id is the only lock, so the document holds no
   phone or email; see `lib/selections.ts`.
-- `proxy.ts` redirects locale-less paths to `/az`. Its matcher must keep
+- `proxy.ts` redirects locale-less paths to `/en`. Its matcher must keep
   excluding `api` and `admin` - without that every lead 404s.
 
 ## Firestore

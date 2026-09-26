@@ -9,7 +9,7 @@ import {
   setLeadStatus,
   type LeadRow,
 } from "@/lib/firebase/leads-admin";
-import { isLocale, pick } from "@/lib/i18n";
+import { defaultLocale, isLocale, pick } from "@/lib/i18n";
 import { LEAD_STATUSES, type LeadStatus } from "@/lib/leads";
 import { cn, formatAmount } from "@/lib/utils";
 import {
@@ -336,7 +336,9 @@ function RequestsTable({ rows }: { rows: LeadRow[] }) {
                                 href={`https://wa.me/${row.phone.replace(/\D/g, "")}?text=${encodeURIComponent(
                                   pick(
                                     dict.contact.whatsappReply,
-                                    isLocale(row.locale) ? row.locale : "az",
+                                    isLocale(row.locale)
+                                      ? row.locale
+                                      : defaultLocale,
                                   ),
                                 )}`}
                                 target="_blank"

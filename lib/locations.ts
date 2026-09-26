@@ -37,8 +37,8 @@ const TRANSLITERATION: Record<string, string> = {
    * their own — ş, ç, ö, ü, ğ all reduce to a bare Latin letter. These two do
    * not: schwa and the dotless i are letters in their own right, not a base
    * plus a mark, so without them "Şəki" keyed as "s-ki" and "Şıxov" as
-   * "s-xov". Azerbaijani is the primary language of this site, so that was
-   * the common case, not the edge one.
+   * "s-xov". Azerbaijani-speaking buyers are a core part of this audience, so
+   * that was a common case, not the edge one.
    */
   ə: "e", ı: "i",
   // Mkhedruli
