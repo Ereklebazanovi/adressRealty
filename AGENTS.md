@@ -191,9 +191,11 @@ get made most often.
   is reviewable and so a fresh environment does not have to hit the error
   first.
 - Closed sets mirrored in two places that must always change together:
-  `LEAD_CHANNELS`, `LEAD_PLACEMENTS`, `LEAD_STATUSES` in `lib/leads.ts` and
-  the same lists in `firestore.rules`; the settings keys in `lib/settings.ts`
-  and the `hasOnly` list in the `settings/{settingId}` rule.
+  `LEAD_CHANNELS`, `LEAD_PLACEMENTS`, `LEAD_STATUSES`,
+  `LEAD_PREFERRED_CHANNELS`, `LEAD_PURPOSES`, `LEAD_BUDGETS` in `lib/leads.ts`
+  and the same lists in `firestore.rules`; the settings keys in
+  `lib/settings.ts` and the `hasOnly` list in the `settings/{settingId}` rule.
+  `tests/leads.test.ts` reads `isValidLead` and fails when a lead list drifts.
 - `leads` accepts an unauthenticated create, because the site writes them from
   a Route Handler with web credentials and there is no service account. The
   rules are the only gate on that. Do not loosen `isValidLead`.

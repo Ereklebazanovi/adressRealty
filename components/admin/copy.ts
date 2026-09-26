@@ -11,7 +11,14 @@ import {
   type ProjectStatus,
 } from "@/lib/data";
 import { localeMeta, pick, type Locale } from "@/lib/i18n";
-import type { LeadChannel, LeadPlacement, LeadStatus } from "@/lib/leads";
+import type {
+  LeadBudget,
+  LeadChannel,
+  LeadPlacement,
+  LeadPreferredChannel,
+  LeadPurpose,
+  LeadStatus,
+} from "@/lib/leads";
 import type { ContactSource } from "@/lib/contacts";
 // Type-only, and deliberately: this module is imported by the admin *pages*,
 // which are server components. A value import from `./ui` would pull that
@@ -120,6 +127,10 @@ export const ui = {
   leadInContacts: "უკვე კონტაქტებშია",
 
   whatsappReply: "WhatsApp-ზე პასუხი",
+  viberReply: "Viber-ზე პასუხი",
+  telegramReply: "Telegram-ზე პასუხი",
+  /** The tooltip on a lead's "Viber · ინვესტიცია · $1M-5M" line. */
+  leadAnswersTitle: "ვიზიტორის პასუხები ფორმაში: დაკავშირების გზა, მიზანი, ბიუჯეტი",
 
   /* ------------------------------ settings ------------------------------- */
 
@@ -942,6 +953,34 @@ export function channelLabel(channel: string) {
 export function placementLabel(placement: string) {
   return PLACEMENT_LABELS[placement as LeadPlacement] ?? placement;
 }
+
+/*
+ * A form visitor's own answers (lib/leads.ts), as the office reads them - in
+ * the table, the new-lead email and the spreadsheet alike, so one lead never
+ * reads as two. Not the site's labels resolved into Georgian: those are
+ * written to be tapped by a visitor ("საცხოვრებლად"), these to be scanned in
+ * a column.
+ */
+
+export const PREFERRED_CHANNEL_LABELS: Record<LeadPreferredChannel, string> = {
+  call: "ზარი",
+  whatsapp: "WhatsApp",
+  viber: "Viber",
+  telegram: "Telegram",
+};
+
+export const PURPOSE_LABELS: Record<LeadPurpose, string> = {
+  residence: "საცხოვრებლად",
+  investment: "ინვესტიცია",
+};
+
+export const BUDGET_LABELS: Record<LeadBudget, string> = {
+  under_100k: "$100K-მდე",
+  "100k_250k": "$100K-250K",
+  "250k_1m": "$250K-1M",
+  "1m_5m": "$1M-5M",
+  over_5m: "$5M+",
+};
 
 /**
  * What one apartment is called, in the leads table.

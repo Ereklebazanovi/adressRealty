@@ -120,4 +120,53 @@ describe("new-lead alert", () => {
     );
     assert.ok(sent[0].text.includes("/ka/tour (https://adressrealty.com/ka/tour)"));
   });
+
+  const context = { country: "IL", referer: null, userAgent: null };
+  const formLead = {
+    channel: "form" as const,
+    placement: "contact_section" as const,
+    locale: "en" as const,
+    path: "/en/contact",
+    name: "Dana Levi",
+    phone: "972501234567",
+  };
+
+  it("lists the visitor's answers under the number, in Georgian", async () => {
+    await alerts.sendLeadAlert(
+      { ...formLead, preferredChannel: "viber", purpose: "investment", budget: "1m_5m" },
+      context,
+      true,
+    );
+    const lines = sent[0].text.split("\n");
+    const phone = lines.indexOf("ტელეფონი: 972501234567");
+    assert.ok(phone >= 0, "the phone row");
+    assert.deepEqual(lines.slice(phone + 1, phone + 4), [
+      "დაკავშირება: Viber",
+      "მიზანი: ინვესტიცია",
+      "ბიუჯეტი: $1M-5M",
+    ]);
+  });
+
+  it("names a messenger in the subject, where a locked phone shows it", async () => {
+    await alerts.sendLeadAlert({ ...formLead, preferredChannel: "telegram" }, context, true);
+    assert.equal(
+      sent[0].subject,
+      "ახალი მოთხოვნა საიტიდან: Dana Levi, 972501234567 · Telegram",
+    );
+  });
+
+  it("adds nothing to the subject for a call, or for no answer", async () => {
+    await alerts.sendLeadAlert({ ...formLead, preferredChannel: "call" }, context, true);
+    await alerts.sendLeadAlert(formLead, context, true);
+    for (const mail of sent) {
+      assert.equal(mail.subject, "ახალი მოთხოვნა საიტიდან: Dana Levi, 972501234567");
+    }
+  });
+
+  it("prints no empty rows for questions left unanswered", async () => {
+    await alerts.sendLeadAlert(formLead, context, true);
+    assert.ok(!sent[0].text.includes("დაკავშირება"));
+    assert.ok(!sent[0].text.includes("მიზანი"));
+    assert.ok(!sent[0].text.includes("ბიუჯეტი"));
+  });
 });

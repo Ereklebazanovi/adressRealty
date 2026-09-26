@@ -6,6 +6,12 @@ import { ArrowUpRight, Check } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { useLocale } from "./locale-context";
 import { useSettings } from "./settings-context";
+import {
+  LeadQualifiers,
+  NO_QUALIFIERS,
+  qualifierPayload,
+  type LeadQualifierValues,
+} from "./lead-qualifiers";
 import { dict } from "@/lib/dictionary";
 import type { LeadInput, LeadPlacement, LeadProject } from "@/lib/leads";
 import type { Locale } from "@/lib/i18n";
@@ -81,6 +87,8 @@ export function LeadForm({
    */
   const [consent, setConsent] = useState(false);
   const [message, setMessage] = useState("");
+  const [qualifiers, setQualifiers] =
+    useState<LeadQualifierValues>(NO_QUALIFIERS);
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -92,6 +100,7 @@ export function LeadForm({
 
     // Checked here as well as at the endpoint, so the visitor is told what is
     // missing without a round trip. The endpoint is what actually enforces it.
+    // The three questions are not part of it: every one of them is optional.
     if (!name.trim() || !phone.trim()) {
       setError(t(dict.form.errorRequired));
       return;
@@ -113,6 +122,7 @@ export function LeadForm({
       email: email.trim() || null,
       consent,
       message: message.trim() || null,
+      ...qualifierPayload(qualifiers),
     };
 
     try {
@@ -135,7 +145,7 @@ export function LeadForm({
 
   if (state === "sent") {
     return (
-      <div className={cn("rounded-2xl border border-rule bg-surface p-8 sm:p-10", className)}>
+      <div className={cn("rounded-2xl border border-rule bg-surface p-6 sm:p-10", className)}>
         <span className="inline-flex size-11 items-center justify-center rounded-full border border-brand-600/30 bg-brand-600/10 text-brand-600">
           <Check className="size-5" />
         </span>
@@ -163,7 +173,7 @@ export function LeadForm({
     <form
       onSubmit={onSubmit}
       noValidate
-      className={cn("rounded-2xl border border-rule bg-surface p-8 sm:p-10", className)}
+      className={cn("rounded-2xl border border-rule bg-surface p-6 sm:p-10", className)}
     >
       <span className="eyebrow text-brand-600">{t(dict.form.eyebrow)}</span>
       <h3 className="mt-5 font-display text-[1.5rem] leading-tight font-medium text-petrol sm:text-[1.9rem]">
@@ -193,6 +203,18 @@ export function LeadForm({
       </div>
 
       {/*
+       * Directly under the number, because the first of them is about the
+       * number: how to use it. Above the address, which is the one extra the
+       * office may never need.
+       */}
+      <LeadQualifiers
+        value={qualifiers}
+        onChange={setQualifiers}
+        disabled={busy}
+        className="mt-6"
+      />
+
+      {/*
        * The address sits on its own row below the pair, not beside them.
        *
        * Name and phone are what the office acts on, and putting a third
@@ -200,7 +222,7 @@ export function LeadForm({
        * underneath, carrying its own "optional" in the label, it reads as
        * what it is: an extra the visitor may give.
        */}
-      <div className="mt-4">
+      <div className="mt-5">
         <Field
           id={`${fieldId}-email`}
           label={t(dict.form.email)}

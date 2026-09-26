@@ -1307,15 +1307,78 @@ export const dict = {
       "ჩვენ დაგირეკავთ",
       "Мы перезвоним вам",
     ),
+    /*
+     * No longer "the route if you would rather not use WhatsApp": the visitor
+     * now picks the channel, WhatsApp among them, so the copy says that and
+     * stops arguing against one of its own options.
+     */
     description: t(
-      "Nömrənizi qoyun - bir iş günü ərzində zəng edib sizə uyğun layihələri göndərək. WhatsApp istəmirsinizsə, bu ən sadə yoldur.",
-      "Numaranızı bırakın - bir iş günü içinde arayıp size uygun projeleri gönderelim. WhatsApp kullanmak istemiyorsanız en kolay yol bu.",
-      "Leave your number and we will call within one working day and send the projects that fit. The simplest route if you would rather not use WhatsApp.",
-      "დატოვეთ ნომერი - ერთ სამუშაო დღეში დაგირეკავთ და გამოგიგზავნით თქვენზე მორგებულ პროექტებს. თუ WhatsApp არ გირჩევნიათ, ეს ყველაზე მარტივი გზაა.",
-      "Оставьте номер - перезвоним в течение рабочего дня и пришлём подходящие проекты. Самый простой путь, если не хотите писать в WhatsApp.",
+      "Nömrənizi qoyun və sizinlə necə əlaqə saxlayaq, seçin. Bir iş günü ərzində cavab veririk.",
+      "Numaranızı bırakın ve size nasıl ulaşalım, seçin. Bir iş günü içinde dönüyoruz.",
+      "Leave your number and choose how we should reach you. We reply within one working day.",
+      "დატოვეთ ნომერი და აირჩიეთ, როგორ დაგიკავშირდეთ. ერთ სამუშაო დღეში გიპასუხებთ.",
+      "Оставьте номер и выберите, как с вами связаться. Ответим в течение рабочего дня.",
     ),
     name: t("Adınız", "Adınız", "Your name", "სახელი", "Ваше имя"),
     phone: t("Telefon", "Telefon", "Phone", "ტელეფონი", "Телефон"),
+    /*
+     * The three optional questions - `components/site/lead-qualifiers.tsx`.
+     * Kept to a word or two each: they are tapped, not read, and on a phone
+     * five budget bands already take two rows.
+     */
+    preferredChannel: t(
+      "Sizinlə necə əlaqə saxlayaq?",
+      "Size nasıl ulaşalım?",
+      "How should we reach you?",
+      "როგორ დაგიკავშირდეთ?",
+      "Как с вами связаться?",
+    ),
+    /** The one channel that has a word; the other three are brand names. */
+    channelCall: t("Zəng", "Arama", "Call", "ზარი", "Звонок"),
+    purpose: t("Məqsəd", "Amaç", "Purpose", "მიზანი", "Цель"),
+    purposeResidence: t(
+      "Yaşamaq üçün",
+      "Oturmak için",
+      "To live in",
+      "საცხოვრებლად",
+      "Для жизни",
+    ),
+    purposeInvestment: t(
+      "İnvestisiya üçün",
+      "Yatırım için",
+      "As an investment",
+      "ინვესტიციისთვის",
+      "Для инвестиций",
+    ),
+    budget: t("Büdcə", "Bütçe", "Budget", "ბიუჯეტი", "Бюджет"),
+    /*
+     * Only the first band has words in it. The rest are figures, identical in
+     * every language, and repeated five times so every band resolves the same
+     * way instead of two of them being special.
+     */
+    budgetUnder100k: t(
+      "$100K-dək",
+      "$100K'ya kadar",
+      "Under $100K",
+      "$100K-მდე",
+      "до $100K",
+    ),
+    budget100kTo250k: t(
+      "$100K-250K",
+      "$100K-250K",
+      "$100K-250K",
+      "$100K-250K",
+      "$100K-250K",
+    ),
+    budget250kTo1m: t(
+      "$250K-1M",
+      "$250K-1M",
+      "$250K-1M",
+      "$250K-1M",
+      "$250K-1M",
+    ),
+    budget1mTo5m: t("$1M-5M", "$1M-5M", "$1M-5M", "$1M-5M", "$1M-5M"),
+    budgetOver5m: t("$5M+", "$5M+", "$5M+", "$5M+", "$5M+"),
     /**
      * Optional, and labelled as optional.
      *
@@ -1353,12 +1416,14 @@ export const dict = {
       "რას ეძებთ? (სურვილისამებრ)",
       "Что вы ищете? (необязательно)",
     ),
+    // Budget has its own question now, and "city" was one of the words the
+    // agency stopped using: it covers the whole country.
     messageHint: t(
-      "Büdcə, otaq sayı, şəhər - nə bilirsinizsə",
-      "Bütçe, oda sayısı, şehir - ne biliyorsanız",
-      "Budget, number of rooms, city - whatever you already know",
-      "ბიუჯეტი, ოთახების რაოდენობა, ქალაქი - რაც იცით",
-      "Бюджет, количество комнат, город - что уже знаете",
+      "Otaq sayı, yer - nə bilirsinizsə",
+      "Oda sayısı, konum - ne biliyorsanız",
+      "Number of rooms, location - whatever you already know",
+      "ოთახების რაოდენობა, ლოკაცია - რაც იცით",
+      "Количество комнат, локация - что уже знаете",
     ),
     submit: t("Göndər", "Gönder", "Send", "გაგზავნა", "Отправить"),
     sending: t(
@@ -1375,12 +1440,14 @@ export const dict = {
       "მივიღეთ, გმადლობთ",
       "Получили, спасибо",
     ),
+    // "We will be in touch", not "we will call": the visitor may have just
+    // asked for Telegram.
     successBody: t(
-      "Bir iş günü ərzində zəng edəcəyik. Tələsirsinizsə, WhatsApp-a yazın - daha tez cavab verərik.",
-      "Bir iş günü içinde arayacağız. Acele ediyorsanız WhatsApp'tan yazın - daha hızlı dönüş yaparız.",
-      "We will call within one working day. If it is urgent, write on WhatsApp - the answer comes faster there.",
-      "ერთ სამუშაო დღეში დაგირეკავთ. თუ სასწრაფოა, მოგვწერეთ WhatsApp-ზე - იქ უფრო სწრაფად გიპასუხებთ.",
-      "Перезвоним в течение рабочего дня. Если срочно - напишите в WhatsApp, там ответим быстрее.",
+      "Bir iş günü ərzində sizinlə əlaqə saxlayacağıq. Tələsirsinizsə, WhatsApp-a yazın - daha tez cavab verərik.",
+      "Bir iş günü içinde size ulaşacağız. Acele ediyorsanız WhatsApp'tan yazın - daha hızlı dönüş yaparız.",
+      "We will be in touch within one working day. If it is urgent, write on WhatsApp - the answer comes faster there.",
+      "ერთ სამუშაო დღეში დაგიკავშირდებით. თუ სასწრაფოა, მოგვწერეთ WhatsApp-ზე - იქ უფრო სწრაფად გიპასუხებთ.",
+      "Свяжемся с вами в течение рабочего дня. Если срочно - напишите в WhatsApp, там ответим быстрее.",
     ),
     errorRequired: t(
       "Adınızı və telefon nömrənizi yazın.",
@@ -1532,7 +1599,6 @@ export const dict = {
       "ჯერ ვგეგმავ",
       "Пока планирую",
     ),
-    budgetLabel: t("Büdcə", "Bütçe", "Budget", "ბიუჯეტი", "Бюджет"),
     submit: t(
       "Tur sorğusu göndər",
       "Tur talebi gönder",

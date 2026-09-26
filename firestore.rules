@@ -163,7 +163,12 @@ service cloud.firestore {
                // for the same reason. `consent` is only ever written
                // alongside `email`: a tick with nowhere to write to is not
                // consent to anything.
-               'email', 'consent'
+               'email', 'consent',
+               // A form visitor's own answers (2026-09-26), each optional
+               // and omitted when not chosen. See LEAD_PREFERRED_CHANNELS in
+               // lib/leads.ts. Publish this before deploying the form that
+               // sends them, or every form lead is refused.
+               'preferredChannel', 'purpose', 'budget'
              ])
              // Mirrors LEAD_CHANNELS in lib/leads.ts.
              && lead.channel in ['whatsapp', 'call', 'email', 'form']
@@ -173,6 +178,16 @@ service cloud.firestore {
              && isShortString(lead.get('phone', ''), 40)
              && isShortString(lead.get('email', ''), 254)
              && lead.get('consent', false) is bool
+             // Mirror LEAD_PREFERRED_CHANNELS, LEAD_PURPOSES and LEAD_BUDGETS.
+             // Checked only when present: absent is "did not say".
+             && (!('preferredChannel' in lead)
+                 || lead.preferredChannel in ['call', 'whatsapp', 'viber',
+                                              'telegram'])
+             && (!('purpose' in lead)
+                 || lead.purpose in ['residence', 'investment'])
+             && (!('budget' in lead)
+                 || lead.budget in ['under_100k', '100k_250k', '250k_1m',
+                                    '1m_5m', 'over_5m'])
              // A form lead with nobody to call is not a lead. The endpoint
              // enforces this too; this is the copy that cannot be bypassed.
              && (lead.channel != 'form'

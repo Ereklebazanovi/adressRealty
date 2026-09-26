@@ -18,8 +18,14 @@ import { COLLECTIONS } from "./collections";
 import { getDb } from "./app";
 import {
   isLeadStatus,
+  LEAD_BUDGETS,
   LEAD_CHANNELS,
+  LEAD_PREFERRED_CHANNELS,
+  LEAD_PURPOSES,
+  type LeadBudget,
+  type LeadPreferredChannel,
   type LeadProject,
+  type LeadPurpose,
   type LeadStatus,
   type LeadUnit,
 } from "../leads";
@@ -74,6 +80,15 @@ export type LeadRow = {
   email: string | null;
   /** Whether the visitor ticked the box. Never inferred from `email`. */
   consent: boolean;
+  /**
+   * The visitor's own answers, null when not given - which every lead before
+   * 2026-09-26 is. Null never means "call", even though calling is what the
+   * broker then does: the table shows nothing rather than an answer nobody
+   * gave.
+   */
+  preferredChannel: LeadPreferredChannel | null;
+  purpose: LeadPurpose | null;
+  budget: LeadBudget | null;
   country: string | null;
 };
 
@@ -94,6 +109,16 @@ function toDate(value: unknown): Date | null {
 
 function toText(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+/** A closed-set value, or null for anything the set does not hold. */
+function toOneOf<T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+): T | null {
+  return typeof value === "string" && (allowed as readonly string[]).includes(value)
+    ? (value as T)
+    : null;
 }
 
 function toProject(value: unknown): LeadProject | null {
@@ -158,6 +183,9 @@ export function leadRowFromDoc(
     phone: toText(data.phone),
     email: toText(data.email),
     consent: data.consent === true,
+    preferredChannel: toOneOf(data.preferredChannel, LEAD_PREFERRED_CHANNELS),
+    purpose: toOneOf(data.purpose, LEAD_PURPOSES),
+    budget: toOneOf(data.budget, LEAD_BUDGETS),
     country: toText(context.country),
   };
 }

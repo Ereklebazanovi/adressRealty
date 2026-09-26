@@ -1,6 +1,14 @@
 import type { LeadRow } from "@/lib/firebase/leads-admin";
 import { buildXlsx, XLSX_MIME, type Cell } from "@/lib/xlsx";
-import { STATUS_META, localeLabel, placementLabel, unitLabel } from "./copy";
+import {
+  BUDGET_LABELS,
+  PREFERRED_CHANNEL_LABELS,
+  PURPOSE_LABELS,
+  STATUS_META,
+  localeLabel,
+  placementLabel,
+  unitLabel,
+} from "./copy";
 
 /**
  * The requests as a spreadsheet: every column a broker reads in the table,
@@ -11,11 +19,22 @@ import { STATUS_META, localeLabel, placementLabel, unitLabel } from "./copy";
  * placement is never the raw `tour_booking`.
  */
 
-const COLUMNS: { header: string; width: number }[] = [
+/*
+ * The visitor's three answers sit right after the phone, as they do in the
+ * table: they say how to use the number and whether to use it first.
+ *
+ * Exported with `rowOf` for `tests/requests-export.test.ts`, which holds the
+ * two to the same length - a column added to one and not the other shifts
+ * every value after it under the wrong header, silently.
+ */
+export const COLUMNS: { header: string; width: number }[] = [
   { header: "თარიღი", width: 17 },
   { header: "სტატუსი", width: 15 },
   { header: "სახელი", width: 22 },
   { header: "ტელეფონი", width: 17 },
+  { header: "დაკავშირება", width: 13 },
+  { header: "მიზანი", width: 14 },
+  { header: "ბიუჯეტი", width: 12 },
   { header: "ელ. ფოსტა", width: 26 },
   { header: "თანხმობა", width: 10 },
   { header: "ენა", width: 6 },
@@ -52,12 +71,15 @@ const stamp = new Intl.DateTimeFormat("sv-SE", {
 const phoneCell = (phone: string | null) =>
   phone ? (phone.startsWith("+") ? phone : `+${phone}`) : null;
 
-function rowOf(lead: LeadRow): Cell[] {
+export function rowOf(lead: LeadRow): Cell[] {
   return [
     lead.createdAt ? stamp.format(lead.createdAt) : null,
     STATUS_META[lead.status].label,
     lead.contactName,
     phoneCell(lead.phone),
+    lead.preferredChannel ? PREFERRED_CHANNEL_LABELS[lead.preferredChannel] : null,
+    lead.purpose ? PURPOSE_LABELS[lead.purpose] : null,
+    lead.budget ? BUDGET_LABELS[lead.budget] : null,
     lead.email,
     // Only meaningful beside an address: a tick with nothing to consent to.
     lead.email ? (lead.consent ? "კი" : "არა") : null,

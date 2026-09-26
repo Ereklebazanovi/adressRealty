@@ -24,6 +24,12 @@ import {
 import { cn } from "@/lib/utils";
 import { useLocale } from "./locale-context";
 import { useSettings } from "./settings-context";
+import {
+  LeadQualifiers,
+  NO_QUALIFIERS,
+  qualifierPayload,
+  type LeadQualifierValues,
+} from "./lead-qualifiers";
 
 /**
  * The investment tour: what it is, and a form to book one.
@@ -166,9 +172,8 @@ export function InvestmentTour({
   );
 }
 
-/** The four values a booking carries, as stored in the lead's message. */
+/** When the visitor means to come, as stored in the lead's message. */
 type When = "soon" | "month" | "quarter" | "planning";
-type Budget = "under-100" | "100-200" | "over-200";
 
 /**
  * The booking form.
@@ -180,11 +185,17 @@ type Budget = "under-100" | "100-200" | "over-200";
  * form holding a mode — the same call `components/site/lead-form.tsx` makes
  * about not sharing the admin panel's field component.
  *
- * `when` and `budget` are folded into `message` rather than sent as their own
- * fields. The security rules gate the public create with `keys().hasOnly([…])`
- * evaluated against the *published* ruleset, so two new keys would reject
- * every tour booking until somebody opened the Firebase console — and the
- * broker reads them as a sentence either way. See the note in `lib/leads.ts`.
+ * `when` is folded into `message` rather than sent as its own field. The
+ * security rules gate the public create with `keys().hasOnly([…])` evaluated
+ * against the *published* ruleset, so a new key rejects every tour booking
+ * until somebody opens the Firebase console — and the broker reads it as a
+ * sentence either way. See the note in `lib/leads.ts`.
+ *
+ * The budget used to be folded in the same way, in three bands of its own.
+ * Since 2026-09-26 it is the shared `budget` field instead, asked through
+ * `LeadQualifiers` with the call-back form's five bands: a figure the office
+ * sorts by has to mean the same thing whichever form it came from, and the
+ * old top band, "over $200K", filed a $3M buyer beside a $210K one.
  */
 function TourForm() {
   const { t, locale } = useLocale();
@@ -197,7 +208,8 @@ function TourForm() {
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [when, setWhen] = useState<When>("soon");
-  const [budget, setBudget] = useState<Budget>("100-200");
+  const [qualifiers, setQualifiers] =
+    useState<LeadQualifierValues>(NO_QUALIFIERS);
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -208,12 +220,6 @@ function TourForm() {
     { value: "month", label: t(dict.tour.whenMonth) },
     { value: "quarter", label: t(dict.tour.whenQuarter) },
     { value: "planning", label: t(dict.tour.whenPlanning) },
-  ];
-
-  const budgetOptions: readonly SelectOption[] = [
-    { value: "under-100", label: t(dict.filters.under100) },
-    { value: "100-200", label: t(dict.filters.between) },
-    { value: "over-200", label: t(dict.filters.over200) },
   ];
 
   const labelOf = (options: readonly SelectOption[], value: string) =>
@@ -240,7 +246,6 @@ function TourForm() {
     const message = [
       `${t(dict.tour.eyebrow)}.`,
       `${t(dict.tour.whenLabel)}: ${labelOf(whenOptions, when)}.`,
-      `${t(dict.tour.budgetLabel)}: ${labelOf(budgetOptions, budget)}.`,
     ].join(" ");
 
     const payload: LeadInput = {
@@ -256,6 +261,7 @@ function TourForm() {
       email: email.trim() || null,
       consent,
       message,
+      ...qualifierPayload(qualifiers),
     };
 
     try {
@@ -274,7 +280,7 @@ function TourForm() {
 
   if (state === "sent") {
     return (
-      <div className="rounded-2xl border border-rule bg-surface p-8 sm:p-10">
+      <div className="rounded-2xl border border-rule bg-surface p-6 sm:p-10">
         <span className="inline-flex size-11 items-center justify-center rounded-full border border-brand-600/30 bg-brand-600/10 text-brand-600">
           <Check className="size-5" />
         </span>
@@ -302,7 +308,7 @@ function TourForm() {
     <form
       onSubmit={onSubmit}
       noValidate
-      className="rounded-2xl border border-rule bg-surface p-8 sm:p-10"
+      className="rounded-2xl border border-rule bg-surface p-6 sm:p-10"
     >
       <h3 className="font-display text-[1.5rem] leading-tight font-medium text-petrol sm:text-[1.8rem]">
         {t(dict.tour.formTitle)}
@@ -351,20 +357,14 @@ function TourForm() {
           disabled={busy}
           className="sm:col-span-2"
         />
-        <div className="rounded-xl border border-rule bg-ivory">
+        {/* Full width now that the budget select beside it has become the
+            chips below: half a row with nothing next to it reads as a gap. */}
+        <div className="rounded-xl border border-rule bg-ivory sm:col-span-2">
           <Select
             label={t(dict.tour.whenLabel)}
             value={when}
             options={whenOptions}
             onChange={setWhen}
-          />
-        </div>
-        <div className="rounded-xl border border-rule bg-ivory">
-          <Select
-            label={t(dict.tour.budgetLabel)}
-            value={budget}
-            options={budgetOptions}
-            onChange={setBudget}
           />
         </div>
       </div>
@@ -384,6 +384,15 @@ function TourForm() {
           </span>
         </label>
       )}
+
+      {/* Below the consent tick rather than between it and the address it
+          belongs to. */}
+      <LeadQualifiers
+        value={qualifiers}
+        onChange={setQualifiers}
+        disabled={busy}
+        className="mt-6"
+      />
 
       {error && (
         <p

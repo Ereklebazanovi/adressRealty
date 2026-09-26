@@ -12,7 +12,12 @@ import { site } from "./site";
  * no "use client" and imports `./ui` type-only — it was written to be legible
  * to server code, and this is server code.
  */
-import { placementLabel } from "@/components/admin/copy";
+import {
+  BUDGET_LABELS,
+  PREFERRED_CHANNEL_LABELS,
+  PURPOSE_LABELS,
+  placementLabel,
+} from "@/components/admin/copy";
 
 /**
  * The new-lead alert.
@@ -117,6 +122,20 @@ function rowsOf(lead: LeadInput, context: LeadRecord["context"]): Row[] {
   if (lead.phone) {
     rows.push({ label: "ტელეფონი", value: lead.phone, href: telHref(lead.phone) });
   }
+  // Under the number, because the first says how to use it. Same labels as
+  // the leads table, so the email and the row read as one lead.
+  if (lead.preferredChannel) {
+    rows.push({
+      label: "დაკავშირება",
+      value: PREFERRED_CHANNEL_LABELS[lead.preferredChannel],
+    });
+  }
+  if (lead.purpose) {
+    rows.push({ label: "მიზანი", value: PURPOSE_LABELS[lead.purpose] });
+  }
+  if (lead.budget) {
+    rows.push({ label: "ბიუჯეტი", value: BUDGET_LABELS[lead.budget] });
+  }
   if (lead.email) {
     /*
      * Marked when the visitor agreed to be written to, because that is what
@@ -165,13 +184,21 @@ function rowsOf(lead: LeadInput, context: LeadRecord["context"]): Row[] {
  * broker only to go and look. A tour booking is called out by name because it
  * is a different ask answered by a different person — that visitor is
  * proposing to fly in, and the office has to reserve dates before it replies.
+ *
+ * A messenger the visitor asked for goes on the end, because it changes the
+ * first thing the broker does: someone who wrote "Viber" is not to be rung.
+ * A call, or no answer, adds nothing - calling is what happens anyway.
  */
 function subjectOf(lead: LeadInput, saved: boolean): string {
   const kind =
     lead.placement === "tour_booking" ? "ტურის ჯავშანი" : "ახალი მოთხოვნა საიტიდან";
   const who = [lead.name, lead.phone].filter(Boolean).join(", ");
   const warning = saved ? "" : " (ბაზაში ვერ ჩაიწერა)";
-  return `${kind}${warning}: ${who}`;
+  const via =
+    lead.preferredChannel && lead.preferredChannel !== "call"
+      ? ` · ${PREFERRED_CHANNEL_LABELS[lead.preferredChannel]}`
+      : "";
+  return `${kind}${warning}: ${who}${via}`;
 }
 
 /**

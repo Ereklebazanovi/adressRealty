@@ -10,7 +10,12 @@ import {
   type LeadRow,
 } from "@/lib/firebase/leads-admin";
 import { defaultLocale, isLocale, pick } from "@/lib/i18n";
-import { LEAD_STATUSES, type LeadStatus } from "@/lib/leads";
+import {
+  LEAD_STATUSES,
+  messengerHref,
+  type LeadPreferredChannel,
+  type LeadStatus,
+} from "@/lib/leads";
 import { cn, formatAmount } from "@/lib/utils";
 import {
   Badge,
@@ -28,6 +33,9 @@ import {
   Th,
 } from "./ui";
 import {
+  BUDGET_LABELS,
+  PREFERRED_CHANNEL_LABELS,
+  PURPOSE_LABELS,
   STATUS_META,
   formatWhen,
   localeLabel,
@@ -43,6 +51,34 @@ import { useLeads } from "./use-leads";
 
 type Filter = LeadStatus | "all";
 type View = "requests" | "activity";
+
+/**
+ * The reply button for a visitor who asked for Viber or Telegram, or null
+ * when WhatsApp's stays: they chose it, chose a call, or did not say.
+ */
+function otherApp(
+  preferred: LeadPreferredChannel | null,
+  phone: string,
+): { href: string; label: string; title: string } | null {
+  if (preferred !== "viber" && preferred !== "telegram") return null;
+  const href = messengerHref(preferred, phone);
+  if (!href) return null;
+  return {
+    href,
+    label: PREFERRED_CHANNEL_LABELS[preferred],
+    title: preferred === "viber" ? ui.viberReply : ui.telegramReply,
+  };
+}
+
+/** "Viber · ინვესტიცია · $1M-5M", or null for a lead that answered nothing. */
+function answersOf(row: LeadRow): string | null {
+  const parts = [
+    row.preferredChannel && PREFERRED_CHANNEL_LABELS[row.preferredChannel],
+    row.purpose && PURPOSE_LABELS[row.purpose],
+    row.budget && BUDGET_LABELS[row.budget],
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
 
 /**
  * The panel's home screen, and the one place the word "lead" had to stop
@@ -287,6 +323,10 @@ function RequestsTable({ rows }: { rows: LeadRow[] }) {
                 const identified = Boolean(
                   row.contactName || row.phone || row.email,
                 );
+                const other = row.phone
+                  ? otherApp(row.preferredChannel, row.phone)
+                  : null;
+                const answers = answersOf(row);
                 return (
                 <tr key={row.id} className={ROW}>
                   <Td className="text-[0.76rem] whitespace-nowrap text-petrol/70 tabular-nums">
@@ -331,7 +371,7 @@ function RequestsTable({ rows }: { rows: LeadRow[] }) {
                                 was the single biggest source of the clutter.
                                 The glyph alone says "reply in WhatsApp"
                                 beside a phone number without repeating it. */}
-                            {row.phone && (
+                            {row.phone && !other && (
                               <a
                                 href={`https://wa.me/${row.phone.replace(/\D/g, "")}?text=${encodeURIComponent(
                                   pick(
@@ -349,7 +389,36 @@ function RequestsTable({ rows }: { rows: LeadRow[] }) {
                                 <WhatsAppIcon className="size-3.5" />
                               </a>
                             )}
+                            {/*
+                             * In WhatsApp's place, not beside it, when the
+                             * visitor named Viber or Telegram: the button
+                             * that sits by the number is the one the broker
+                             * presses, and it has to be the app this person
+                             * asked for. Named rather than drawn - neither
+                             * mark is in the icon set, and a guessed one is
+                             * worse than the word.
+                             */}
+                            {other && (
+                              <a
+                                href={other.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={other.title}
+                                className="inline-flex h-6 shrink-0 items-center rounded-md px-1.5 text-[0.72rem] font-medium text-brand-700 transition-colors hover:bg-brand-600/10"
+                              >
+                                {other.label}
+                              </a>
+                            )}
                           </div>
+
+                          {answers && (
+                            <p
+                              title={ui.leadAnswersTitle}
+                              className="text-[0.74rem] text-petrol/80"
+                            >
+                              {answers}
+                            </p>
+                          )}
 
                           {row.email && (
                             <div className="flex flex-wrap items-center gap-1.5">

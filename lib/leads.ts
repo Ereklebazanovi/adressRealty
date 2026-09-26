@@ -93,6 +93,84 @@ export const LEAD_STATUSES = [
 ] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
 
+/*
+ * The three answers a form visitor may give about themselves.
+ *
+ * Asked for on 2026-09-26: how the office should reply, what the apartment is
+ * for, and roughly how much. All three are optional and none is pre-selected.
+ * The form's whole argument is that it requires two things, and a default the
+ * visitor never touched would be worse than a gap - a broker would open
+ * WhatsApp for an Israeli investor who only uses Viber, because the record
+ * said so and nobody had said so.
+ *
+ * Stored as their own fields rather than folded into `message`, the call the
+ * tour form once made the other way. Folded, they would be a sentence in the
+ * visitor's language that no column can sort; as fields they read in Georgian
+ * in the panel, the email and the spreadsheet, and "every lead over $1M" is a
+ * filter rather than a search.
+ *
+ * Each list is mirrored in `firestore.rules`, like the channels above, and a
+ * value added here is dead until the rules are published.
+ */
+
+/**
+ * How the visitor wants to be answered.
+ *
+ * Not `channel`: that is how the lead *arrived*, and on a form it is always
+ * `form`. This is how the office should *reply*. Viber is here for the Israeli
+ * buyers, who are on it rather than on WhatsApp.
+ */
+export const LEAD_PREFERRED_CHANNELS = [
+  "call",
+  "whatsapp",
+  "viber",
+  "telegram",
+] as const;
+export type LeadPreferredChannel = (typeof LEAD_PREFERRED_CHANNELS)[number];
+
+export const LEAD_PURPOSES = ["residence", "investment"] as const;
+export type LeadPurpose = (typeof LEAD_PURPOSES)[number];
+
+/**
+ * Budget bands, in US dollars, in ascending order - the display order too.
+ *
+ * Bands rather than a number: nobody types their budget into a stranger's
+ * form, and five taps say enough for a broker to choose which projects to
+ * open the call with. The top two exist because the VIP buyers are spending
+ * in millions and must not be filed under "over $250K".
+ */
+export const LEAD_BUDGETS = [
+  "under_100k",
+  "100k_250k",
+  "250k_1m",
+  "1m_5m",
+  "over_5m",
+] as const;
+export type LeadBudget = (typeof LEAD_BUDGETS)[number];
+
+/**
+ * A link that opens a chat with this number in Viber or Telegram.
+ *
+ * Built from digits only, with the `+` both apps want in front. Viber's is an
+ * app link (`viber://`) and does nothing on a machine without Viber, which is
+ * why the panel only offers it to a visitor who asked for Viber. Telegram's
+ * `t.me/+…` opens the account behind a number unless that person has hidden
+ * it from strangers. Then the broker falls back to the number, which is
+ * always on the row beside it.
+ *
+ * Null for a number too short to be one - see `MIN_PHONE_DIGITS`.
+ */
+export function messengerHref(
+  app: "viber" | "telegram",
+  phone: string,
+): string | null {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < MIN_PHONE_DIGITS) return null;
+  return app === "viber"
+    ? `viber://chat?number=%2B${digits}`
+    : `https://t.me/+${digits}`;
+}
+
 export function isLeadStatus(value: unknown): value is LeadStatus {
   return (
     typeof value === "string" &&
@@ -189,6 +267,14 @@ export type LeadInput = {
    * evidence the agency will have of which one it was.
    */
   consent?: boolean;
+  /**
+   * `form` only, and each one optional - see `LEAD_PREFERRED_CHANNELS`.
+   * Absent means the visitor did not choose, never a default: with no
+   * `preferredChannel` the office calls, which is what the form promised.
+   */
+  preferredChannel?: LeadPreferredChannel;
+  purpose?: LeadPurpose;
+  budget?: LeadBudget;
 };
 
 /** What the endpoint stores. Server-owned fields are not accepted from input. */
@@ -344,6 +430,17 @@ export function parseLeadInput(body: unknown): ParseResult {
   const consent = email !== null && raw.consent === true;
 
   /*
+   * Dropped when unrecognised, never a reason to refuse the lead - unlike
+   * `channel` and `placement` above. Those say what the record *is*; these
+   * are extra detail about a person who has already given a name and a
+   * number, and a stale page posting last month's budget band must not cost
+   * the office the call.
+   */
+  const preferredChannel = oneOf(raw.preferredChannel, LEAD_PREFERRED_CHANNELS);
+  const purpose = oneOf(raw.purpose, LEAD_PURPOSES);
+  const budget = oneOf(raw.budget, LEAD_BUDGETS);
+
+  /*
    * A form lead without a name and a number is not a lead.
    *
    * Checked here rather than only in the form, because the form is the one
@@ -393,6 +490,11 @@ export function parseLeadInput(body: unknown): ParseResult {
       // shape the published ruleset already accepts.
       ...(email ? { email } : {}),
       ...(consent ? { consent } : {}),
+      // Omitted when not chosen, for the same reason again: every document
+      // that does not carry them keeps a shape the published rules accept.
+      ...(preferredChannel ? { preferredChannel } : {}),
+      ...(purpose ? { purpose } : {}),
+      ...(budget ? { budget } : {}),
     },
   };
 }
