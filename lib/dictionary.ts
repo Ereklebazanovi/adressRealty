@@ -36,6 +36,7 @@ export const dict = {
     ),
     contact: t("Əlaqə", "İletişim", "Contact", "კონტაქტი", "Контакты"),
     tour: t("VIP tur", "VIP tur", "VIP Tour", "VIP ტური", "VIP тур"),
+    about: t("Haqqımızda", "Hakkımızda", "About us", "ჩვენ შესახებ", "О нас"),
   },
 
   /**
@@ -89,6 +90,19 @@ export const dict = {
       "The Tbilisi office, our phone lines, WhatsApp and a call-back form. We answer within one working day and the consultation is free.",
       "თბილისის ოფისი, ტელეფონები, WhatsApp და დარეკვის ფორმა. ვპასუხობთ ერთ სამუშაო დღეში, კონსულტაცია უფასოა.",
       "Офис в Тбилиси, телефоны, WhatsApp и форма обратного звонка. Отвечаем в течение рабочего дня, консультация бесплатна.",
+    ),
+    aboutTitle: t("Haqqımızda", "Hakkımızda", "About us", "ჩვენ შესახებ", "О нас"),
+    /*
+     * Placeholder, like the page it describes: every claim here is one the
+     * site's own description already makes (`siteMeta` in lib/site.ts). The
+     * client's About text replaces it - see app/[locale]/about/page.tsx.
+     */
+    aboutDescription: t(
+      "Address Realty - bütün Gürcüstan üzrə premium daşınmaz əmlak və investisiya agentliyi: seçilmiş layihələr, developerlərdən birbaşa qiymətlər, alıcı üçün 0% komissiya və tam hüquqi dəstək.",
+      "Address Realty - tüm Gürcistan'da premium gayrimenkul ve yatırım ajansı: seçkin projeler, geliştiricilerden doğrudan fiyatlar, alıcı için %0 komisyon ve eksiksiz hukuki destek.",
+      "Address Realty is a premium real estate and investment agency working across Georgia: curated projects, direct developer prices, 0% commission for the buyer and full legal support.",
+      "Address Realty - პრემიუმ უძრავი ქონების და საინვესტიციო სააგენტო მთელ საქართველოში: შერჩეული პროექტები, პირდაპირი ფასები დეველოპერებისგან, 0% საკომისიო მყიდველისთვის და სრული იურიდიული მხარდაჭერა.",
+      "Address Realty - премиальное агентство недвижимости и инвестиций по всей Грузии: отобранные проекты, прямые цены от застройщиков, 0% комиссии для покупателя и полное юридическое сопровождение.",
     ),
   },
 
@@ -547,6 +561,22 @@ export const dict = {
       "We have no building of our own that we need to sell. So we pick what is soundest for the investor, not what happens to be in our inventory.",
       "ჩვენ არ გვაქვს საკუთარი კორპუსი, რომელიც უნდა გავყიდოთ. ამიტომ ვირჩევთ იმას, რაც ინვესტორისთვის ყველაზე ჯანსაღია, და არა იმას, რაც ჩვენს საწყობშია.",
       "У нас нет собственного корпуса, который надо продать. Поэтому мы выбираем то, что здоровее для инвестора, а не то, что лежит у нас на складе.",
+    ),
+  },
+
+  /**
+   * The About page. Only its heading lives here for now: the rest of the page
+   * is the hero's and Why Us's copy, reused until the client's text arrives.
+   */
+  about: {
+    title: t(
+      "Address Realty haqqında",
+      "Address Realty hakkında",
+      "About Address Realty",
+      // A word joiner after the hyphen: without it a phone broke the heading
+      // as "Address Realty-" / "ის შესახებ", the case ending alone on a line.
+      "Address Realty-⁠ის შესახებ",
+      "Об Address Realty",
     ),
   },
 

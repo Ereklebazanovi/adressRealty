@@ -48,16 +48,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const paths = [
     { path: "", changeFrequency: "weekly" as const, priority: 1 },
     /*
-     * The three standalone routes, above the individual projects.
+     * The standalone routes, above the individual projects.
      *
      * The catalogue ranks with the home page rather than below it: it is the
      * page the advertising points at and the one that changes whenever the
-     * portfolio does. The tour and contact routes are stable pages that earn
-     * their place by being linkable at all — as anchors they had none.
+     * portfolio does. The tour, contact and about routes are stable pages
+     * that earn their place by being linkable at all — as anchors they had
+     * none. `tests/sitemap.test.ts` fails if a menu row is missing here.
      */
     { path: "projects", changeFrequency: "weekly" as const, priority: 0.9 },
     { path: "tour", changeFrequency: "monthly" as const, priority: 0.9 },
     { path: "contact", changeFrequency: "yearly" as const, priority: 0.6 },
+    // Placeholder copy for now, but the URL is permanent: it is in the menu.
+    { path: "about", changeFrequency: "yearly" as const, priority: 0.6 },
     ...projects.map((project) => ({
       path: `projects/${project.slug}`,
       changeFrequency: "monthly" as const,

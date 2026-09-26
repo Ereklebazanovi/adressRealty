@@ -1,5 +1,5 @@
 import { dict } from "./dictionary";
-import type { Localized } from "./i18n";
+import type { Locale, Localized } from "./i18n";
 
 export {
   locales,
@@ -51,6 +51,9 @@ export const nav: { href: string; label: Localized; accent?: boolean }[] = [
   // Accented because it is the offer with the highest value and the least
   // recognition: nobody arrives knowing the agency runs tours.
   { href: "/tour", label: dict.nav.tour, accent: true },
+  // Asked for on the 2026-09-26 call. Before Contact, which stays last: it is
+  // where every other row of the menu eventually leads.
+  { href: "/about", label: dict.nav.about },
   { href: "/contact", label: dict.nav.contact },
 ];
 
@@ -91,3 +94,30 @@ export const shareHeadline: Localized = {
   ka: "შემოსავლიანი უძრავი ქონება და ინვესტიცია საქართველოში",
   ru: "Высокодоходная недвижимость и инвестиции в Грузии",
 };
+
+/**
+ * What the share card shows, for screen readers and for a preview that does
+ * not load images. One string for all five languages - see the note on the
+ * `alt` export in `app/[locale]/opengraph-image.tsx`, which reads it from here.
+ */
+export const shareImageAlt = `${site.name} - premium real estate and investment agency in Georgia, 0% buyer commission`;
+
+/**
+ * The locale's share card, for a page that sets its own `openGraph`.
+ *
+ * Metadata merges shallowly (Next's generate-metadata docs, "Merging"): a page
+ * that writes `openGraph: { title, description, url }` replaces the layout's
+ * whole object, and the image the `[locale]` segment generates goes with it.
+ * Measured 2026-09-27: the home page carried an og:image and /contact, /tour
+ * and /projects carried none, so a WhatsApp preview of an ad's landing page
+ * had no picture. Passing this in `openGraph.images` puts it back; the
+ * relative URL resolves against the layout's `metadataBase`.
+ */
+export function localeShareImage(locale: Locale) {
+  return {
+    url: `/${locale}/opengraph-image`,
+    width: 1200,
+    height: 630,
+    alt: shareImageAlt,
+  };
+}

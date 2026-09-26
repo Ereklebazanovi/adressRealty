@@ -4,7 +4,7 @@ import { INK, Rule, Wordmark } from "@/components/og/brand";
 import { dict } from "@/lib/dictionary";
 import { isLocale, locales, pick } from "@/lib/i18n";
 import { OG_DISPLAY, OG_SANS, ogFonts } from "@/lib/og-fonts";
-import { shareHeadline, site } from "@/lib/site";
+import { shareHeadline, shareImageAlt } from "@/lib/site";
 
 /**
  * The share card for the home page — what a link to the site looks like when
@@ -36,7 +36,7 @@ import { shareHeadline, site } from "@/lib/site";
  * generated per locale. So it describes the card rather than repeating its
  * headline — which is what an alt is for.
  */
-export const alt = `${site.name} - premium real estate and investment agency in Georgia, 0% buyer commission`;
+export const alt = shareImageAlt;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

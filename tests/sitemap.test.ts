@@ -1,0 +1,67 @@
+import { before, describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+/*
+ * A public section needs a route, metadata, a sitemap entry and a menu row
+ * (AGENTS.md, Routing). The first two fail loudly when missing; the sitemap
+ * entry fails silently - the page works, it is just never discovered. So:
+ * every page in the menu must be in the sitemap, in every language, each
+ * entry carrying the complete alternate set.
+ *
+ * The sitemap reads the portfolio, so Firestore's REST answer is mocked with
+ * an empty collection, and the config the reader needs is set before import.
+ */
+for (const key of [
+  "API_KEY",
+  "AUTH_DOMAIN",
+  "PROJECT_ID",
+  "STORAGE_BUCKET",
+  "MESSAGING_SENDER_ID",
+  "APP_ID",
+]) {
+  process.env[`NEXT_PUBLIC_FIREBASE_${key}`] = "test";
+}
+
+type Entry = { url: string; alternates?: { languages?: Record<string, string> } };
+let entries: Entry[];
+let nav: { href: string }[];
+let locales: readonly string[];
+let site: { url: string };
+
+before(async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async () =>
+    new Response(JSON.stringify({ documents: [] }), { status: 200 })) as typeof fetch;
+  try {
+    const sitemap = (await import("@/app/sitemap")).default;
+    entries = (await sitemap()) as Entry[];
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  ({ nav, site } = await import("@/lib/site"));
+  ({ locales } = await import("@/lib/i18n"));
+});
+
+describe("sitemap", () => {
+  it("lists every menu page in every language", () => {
+    const urls = new Set(entries.map((entry) => entry.url));
+    for (const item of nav) {
+      for (const locale of locales) {
+        const url = `${site.url}/${locale}${item.href}`;
+        assert.ok(urls.has(url), `${url} should be in the sitemap`);
+      }
+    }
+  });
+
+  it("lists the About page", () => {
+    assert.ok(entries.some((entry) => entry.url === `${site.url}/ka/about`));
+  });
+
+  it("gives every entry all five languages plus x-default", () => {
+    for (const entry of entries) {
+      const languages = entry.alternates?.languages ?? {};
+      assert.equal(Object.keys(languages).length, locales.length + 1, entry.url);
+      assert.ok(languages["x-default"]?.startsWith(`${site.url}/en`), entry.url);
+    }
+  });
+});

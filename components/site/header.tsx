@@ -78,7 +78,15 @@ export function SiteHeader() {
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-3.5 sm:gap-6 sm:px-6">
           <Logo markSize={38} />
 
-          <nav className="hidden items-center gap-7 lg:flex">
+          {/*
+           * Four items since the About page (2026-09-26), and at 1024px the
+           * Georgian labels broke onto two lines each - "VIP ტური" and
+           * "ჩვენ შესახებ" stacked, the bar doubled in height. Labels never
+           * wrap now, and the room comes from the band where the bar is
+           * tightest: 20px between items and an icon-only WhatsApp button
+           * from lg to xl, the full label again from 1280px up.
+           */}
+          <nav className="hidden items-center gap-5 lg:flex xl:gap-7">
             {nav.map((item) => {
               const href = `/${locale}${item.href}`;
               const active = isActive(pathname, href);
@@ -96,7 +104,7 @@ export function SiteHeader() {
                     href={href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "rounded-xl border px-4 py-2 text-[0.82rem] tracking-[0.06em] transition-colors duration-300",
+                      "rounded-xl border px-4 py-2 text-[0.82rem] tracking-[0.06em] whitespace-nowrap transition-colors duration-300",
                       active
                         ? "border-brand-600 bg-brand-600/10 text-brand-700"
                         : "border-brand-600/35 text-brand-700 hover:border-brand-600 hover:bg-brand-600/[0.07]",
@@ -113,7 +121,7 @@ export function SiteHeader() {
                   href={href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "group relative text-[0.82rem] tracking-[0.06em] transition-colors duration-300",
+                    "group relative text-[0.82rem] tracking-[0.06em] whitespace-nowrap transition-colors duration-300",
                     active ? "text-petrol" : "text-petrol/80 hover:text-petrol",
                   )}
                 >
@@ -146,7 +154,9 @@ export function SiteHeader() {
               className="hidden items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-[0.8rem] font-medium tracking-[0.03em] text-on-brand transition-colors duration-300 hover:bg-brand-700 sm:inline-flex"
             >
               <WhatsAppIcon className="size-4" />
-              WhatsApp
+              {/* Hidden from sight, not from a screen reader, in the one band
+                  where the bar needs the room - see the note on the nav. */}
+              <span className="lg:sr-only xl:not-sr-only">WhatsApp</span>
             </a>
 
             <button
