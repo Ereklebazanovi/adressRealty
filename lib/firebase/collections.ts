@@ -53,6 +53,12 @@ export const COLLECTIONS = {
    * the only anonymous write is one view. See lib/vip.ts.
    */
   vipAccess: "vipAccess",
+  /**
+   * Tour packages, edited in the panel and listed on /tour when active.
+   * Public read (list too: the site lists them), panel write. See
+   * lib/tour-packages.ts.
+   */
+  tourPackages: "tourPackages",
 } as const;
 
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];

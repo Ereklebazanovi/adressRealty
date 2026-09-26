@@ -7,7 +7,12 @@ rules_version = '2';
  * Re-publish after editing this file, from the console (Firestore -> Rules ->
  * paste -> Publish) or with `firebase deploy --only firestore:rules`.
  *
- * PENDING PUBLISH — AND NOW BLOCKING. Nine changes are waiting here.
+ * HISTORY. The nine changes below once waited here unpublished and broke the
+ * panel while they did. All of them were live by 2026-09-27, when this file
+ * started being deployed with `firebase deploy --only firestore:rules`
+ * (firebase.json) as part of every release that changes it. The list stays
+ * because each entry says what an unpublished ruleset looks like from the
+ * outside - the symptom to recognise if it ever happens again.
  *
  * 1. `location`. Projects no longer carry a `city` key from a two-member
  *    union; they carry a five-language `location` a broker writes. The
@@ -168,7 +173,11 @@ service cloud.firestore {
                // and omitted when not chosen. See LEAD_PREFERRED_CHANNELS in
                // lib/leads.ts. Publish this before deploying the form that
                // sends them, or every form lead is refused.
-               'preferredChannel', 'purpose', 'budget'
+               'preferredChannel', 'purpose', 'budget',
+               // The tour package a booking asked for (2026-09-27): its id
+               // and its Georgian name at the moment of booking, so the row
+               // still says which package it was after the package changes.
+               'tourPackage'
              ])
              // Mirrors LEAD_CHANNELS in lib/leads.ts.
              && lead.channel in ['whatsapp', 'call', 'email', 'form']
@@ -185,6 +194,11 @@ service cloud.firestore {
                                               'telegram'])
              && (!('purpose' in lead)
                  || lead.purpose in ['residence', 'investment'])
+             && (!('tourPackage' in lead)
+                 || (lead.tourPackage is map
+                     && lead.tourPackage.keys().hasOnly(['id', 'name'])
+                     && isShortString(lead.tourPackage.id, 40)
+                     && isShortString(lead.tourPackage.name, 120)))
              && (!('budget' in lead)
                  || lead.budget in ['under_100k', '100k_250k', '250k_1m',
                                     '1m_5m', 'over_5m'])
@@ -682,6 +696,37 @@ service cloud.firestore {
                     && (request.resource.data.firstViewedAt == resource.data.firstViewedAt
                         || (resource.data.firstViewedAt == null
                             && request.resource.data.firstViewedAt == request.time));
+    }
+
+    /*
+     * Tour packages (2026-09-27) - lib/tour-packages.ts. Public read, list
+     * included, because /tour lists the active ones. Bounded by shape; the
+     * content is parsed defensively on the way out.
+     */
+    match /tourPackages/{packageId} {
+      allow read: if true;
+      allow write: if isAdmin()
+                   && packageId.matches('^[A-Za-z0-9]{1,40}$')
+                   && request.resource.data.keys().hasOnly([
+                        'name', 'summary', 'includes', 'days', 'priceUsd',
+                        'order', 'active', 'updatedAt', 'updatedBy'
+                      ])
+                   && request.resource.data.name is map
+                   && request.resource.data.summary is map
+                   && request.resource.data.includes is list
+                   && request.resource.data.includes.size() <= 20
+                   && request.resource.data.days is int
+                   && request.resource.data.days >= 1
+                   && request.resource.data.days <= 60
+                   && (request.resource.data.priceUsd == null
+                       || (request.resource.data.priceUsd is number
+                           && request.resource.data.priceUsd > 0
+                           && request.resource.data.priceUsd < 10000000))
+                   && request.resource.data.order is number
+                   && request.resource.data.active is bool
+                   && request.resource.data.updatedAt == request.time
+                   && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if isAdmin();
     }
 
     /** Anything not named above does not exist as far as clients go. */

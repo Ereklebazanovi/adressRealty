@@ -167,6 +167,9 @@ function rowsOf(lead: LeadInput, context: LeadRecord["context"]): Row[] {
       value: `${lead.unit.name} · ${lead.unit.areaSqm} მ² · $${lead.unit.priceFromUsd.toLocaleString("en-US")}-დან`,
     });
   }
+  if (lead.tourPackage) {
+    rows.push({ label: "ტურის პაკეტი", value: lead.tourPackage.name });
+  }
   if (lead.message) rows.push({ label: "წერილი", value: lead.message });
 
   rows.push({ label: "საიდან", value: placementLabel(lead.placement) });

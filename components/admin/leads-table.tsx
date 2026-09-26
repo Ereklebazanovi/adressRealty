@@ -460,7 +460,9 @@ function RequestsTable({ rows }: { rows: LeadRow[] }) {
                         )}
                       >
                         <p className="font-medium text-petrol/90">
-                          {row.project?.name ?? ui.noProject}
+                          {row.tourPackage
+                            ? `${ui.tourPackage}: ${row.tourPackage.name}`
+                            : (row.project?.name ?? ui.noProject)}
                         </p>
                         {/* The sentence the visitor actually sent is the
                             single most useful thing on the row. */}

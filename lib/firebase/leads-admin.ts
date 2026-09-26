@@ -27,6 +27,7 @@ import {
   type LeadProject,
   type LeadPurpose,
   type LeadStatus,
+  type LeadTourPackage,
   type LeadUnit,
 } from "../leads";
 
@@ -89,6 +90,8 @@ export type LeadRow = {
   preferredChannel: LeadPreferredChannel | null;
   purpose: LeadPurpose | null;
   budget: LeadBudget | null;
+  /** The package a tour booking asked for; null everywhere else. */
+  tourPackage: LeadTourPackage | null;
   country: string | null;
 };
 
@@ -119,6 +122,14 @@ function toOneOf<T extends string>(
   return typeof value === "string" && (allowed as readonly string[]).includes(value)
     ? (value as T)
     : null;
+}
+
+function toTourPackage(value: unknown): LeadTourPackage | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  const id = toText(raw.id);
+  const name = toText(raw.name);
+  return id && name ? { id, name } : null;
 }
 
 function toProject(value: unknown): LeadProject | null {
@@ -186,6 +197,7 @@ export function leadRowFromDoc(
     preferredChannel: toOneOf(data.preferredChannel, LEAD_PREFERRED_CHANNELS),
     purpose: toOneOf(data.purpose, LEAD_PURPOSES),
     budget: toOneOf(data.budget, LEAD_BUDGETS),
+    tourPackage: toTourPackage(data.tourPackage),
     country: toText(context.country),
   };
 }

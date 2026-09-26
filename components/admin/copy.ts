@@ -127,6 +127,8 @@ export const ui = {
   leadInContacts: "უკვე კონტაქტებშია",
 
   whatsappReply: "WhatsApp-ზე პასუხი",
+  /** Where a tour booking names a package, in place of a project. */
+  tourPackage: "ტურის პაკეტი",
   viberReply: "Viber-ზე პასუხი",
   telegramReply: "Telegram-ზე პასუხი",
   /** The tooltip on a lead's "Viber · ინვესტიცია · $1M-5M" line. */
@@ -1155,4 +1157,36 @@ export const vipUi = {
     tooLarge: "ფაილი 700 KB-ზე დიდია. შეამცირეთ (მაგ. ხელახლა შეინახეთ PDF-ად დაბალი ხარისხით) და სცადეთ ხელახლა.",
     notPdf: "ეს PDF არ არის. ატვირთეთ .pdf ფაილი.",
   },
+} as const;
+
+/** /admin/tour - the tour packages (2026-09-27). */
+export const tourUi = {
+  title: "ტურის პაკეტები",
+  lead: "პაკეტები /tour გვერდზე ჩანს, თუ აქტიურია. თუ აქტიური პაკეტი არ არის, გვერდი ისე მუშაობს, როგორც აქამდე. გადახდა ოფლაინ, იმავე რეკვიზიტების PDF-ით, რომელიც VIP განყოფილებაში იტვირთება.",
+  add: "ახალი პაკეტი",
+  empty: "ჯერ არც ერთი პაკეტი არ არის.",
+  edit: "რედაქტირება",
+  remove: "წაშლა",
+  removeConfirm: "პაკეტი სამუდამოდ წაიშლება. ძველ მოთხოვნებში მისი სახელი დარჩება. გავაგრძელო?",
+  moveUp: "ზემოთ",
+  moveDown: "ქვემოთ",
+  active: "აქტიური",
+  hidden: "დამალული",
+  onRequest: "ფასი მოთხოვნით",
+  days: (n: number) => `${n} დღე`,
+  fieldName: "სახელი",
+  fieldSummary: "მოკლე აღწერა (ერთი წინადადება)",
+  fieldIncludes: "რა შედის",
+  fieldInclude: "პუნქტი",
+  addInclude: "პუნქტის დამატება",
+  fieldDays: "დღეების რაოდენობა",
+  fieldPrice: "ფასი, USD",
+  fieldPriceHint: "ცარიელი = „ფასი მოთხოვნით“.",
+  fieldActive: "ჩანს საიტზე",
+  save: "პაკეტის შენახვა",
+  cancel: "გაუქმება",
+  saved: "შენახულია. საიტი განახლდა.",
+  savedDelayed: "შენახულია. საიტი ერთ საათში განახლდება.",
+  invalid: "შეავსეთ სახელი ქართულად და დღეების რაოდენობა (1-60). ფასი, თუ მიუთითეთ, დადებითი რიცხვი უნდა იყოს.",
+  failed: "ვერ შეინახა. შეამოწმეთ, შესული ხართ თუ არა ადმინის ანგარიშით.",
 } as const;

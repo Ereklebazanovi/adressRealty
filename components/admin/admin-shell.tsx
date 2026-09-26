@@ -11,6 +11,7 @@ import {
   Settings2,
   Sparkles,
   Crown,
+  Plane,
   Users,
 } from "lucide-react";
 import { BrandMark } from "@/components/ui/brand-mark";
@@ -106,6 +107,9 @@ const GROUPS: { label: string; pages: Page[] }[] = [
     label: ui.navSite,
     pages: [
       { href: "/admin/projects", label: ui.projects, icon: Building2 },
+      // Tour packages (2026-09-27). Top bar on a phone, like VIP: edited
+      // when the offer changes, not daily.
+      { href: "/admin/tour", label: "ტური", icon: Plane, phoneTopBar: true },
       { href: "/admin/settings", label: ui.settings, icon: Settings2 },
     ],
   },

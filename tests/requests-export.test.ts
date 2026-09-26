@@ -22,6 +22,7 @@ const lead = (overrides: Partial<LeadRow> = {}): LeadRow => ({
   preferredChannel: null,
   purpose: null,
   budget: null,
+  tourPackage: null,
   country: "IL",
   ...overrides,
 });
@@ -46,6 +47,12 @@ describe("requests export", () => {
     // And nothing after them moved.
     assert.equal(cell(row, "ტელეფონი"), "+972501234567");
     assert.equal(cell(row, "ქვეყანა"), "IL");
+  });
+
+  it("names the tour package a booking asked for", () => {
+    const row = lead({ placement: "tour_booking", tourPackage: { id: "abc123", name: "ბათუმის ტური" } });
+    assert.equal(cell(row, "ტურის პაკეტი"), "ბათუმის ტური");
+    assert.equal(cell(lead(), "ტურის პაკეტი"), null);
   });
 
   it("leaves the three cells empty for a lead that answered nothing", () => {

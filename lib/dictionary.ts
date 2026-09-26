@@ -1858,6 +1858,49 @@ export const dict = {
       "ტურის პროგრამას და თარიღებს ერთ სამუშაო დღეში გამოგიგზავნით. თუ სასწრაფოა, მოგვწერეთ WhatsApp-ზე.",
       "Программу тура и даты пришлём в течение рабочего дня. Если срочно, напишите в WhatsApp.",
     ),
+    /*
+     * Tour packages (2026-09-27): their contents are panel data; these are
+     * only the words around them.
+     */
+    packagesTitle: t("Paketlər", "Paketler", "Packages", "პაკეტები", "Пакеты"),
+    packagesLead: t(
+      "Paket seçin və ya tarixlərinizi yazın, proqramı sizin üçün hazırlayaq.",
+      "Bir paket seçin ya da tarihlerinizi yazın, programı size göre hazırlayalım.",
+      "Choose a package, or tell us your dates and we will put a programme together for you.",
+      "აირჩიეთ პაკეტი, ან მოგვწერეთ თარიღები და პროგრამას თქვენზე მოვარგებთ.",
+      "Выберите пакет или напишите даты, и мы соберём программу под вас.",
+    ),
+    included: t("Daxildir", "Dahil", "Included", "შედის", "Входит"),
+    priceOnRequest: t(
+      "Qiymət sorğu ilə",
+      "Fiyat talep üzerine",
+      "Price on request",
+      "ფასი მოთხოვნით",
+      "Цена по запросу",
+    ),
+    choosePackage: t(
+      "Bu paketi seçin",
+      "Bu paketi seç",
+      "Choose this package",
+      "ამ პაკეტის არჩევა",
+      "Выбрать пакет",
+    ),
+    packageChosen: t("Seçildi", "Seçildi", "Chosen", "არჩეულია", "Выбран"),
+    packageLabel: t("Paket", "Paket", "Package", "პაკეტი", "Пакет"),
+    packageUndecided: t(
+      "Hələ qərar verməmişəm",
+      "Henüz karar vermedim",
+      "Not decided yet",
+      "ჯერ არ გადამიწყვეტია",
+      "Ещё не решил(а)",
+    ),
+    paymentNote: t(
+      "Ödəniş proqram sizinlə razılaşdırıldıqdan sonra bank köçürməsi ilə edilir. Onlayn ödəniş yoxdur.",
+      "Ödeme, program sizinle netleştikten sonra banka havalesiyle yapılır. Çevrimiçi ödeme yoktur.",
+      "Payment is by bank transfer, once the programme is agreed with you. There is no online payment.",
+      "გადახდა საბანკო გადარიცხვით ხდება, როცა პროგრამას შეგითანხმებთ. ონლაინ გადახდა არ არის.",
+      "Оплата банковским переводом, после того как программа согласована с вами. Онлайн-оплаты нет.",
+    ),
     /** On the home page, where the section shows the steps and not the form. */
     readMore: t(
       "Tur haqqında ətraflı",

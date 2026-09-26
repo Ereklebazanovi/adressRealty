@@ -10,6 +10,8 @@ import { Faq } from "@/components/site/faq";
 import { hreflangAlternates, isLocale, localeUrl, pick } from "@/lib/i18n";
 import { dict } from "@/lib/dictionary";
 import { shareMetadata, site } from "@/lib/site";
+import { readFileMeta } from "@/lib/firebase/pages-read";
+import { readTourPackages } from "@/lib/firebase/tour-packages-read";
 
 const PATH = "tour";
 
@@ -63,6 +65,12 @@ export default async function TourPage({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
+  // Both empty-safe: no packages and no PDF is the page as it always was.
+  const [packages, bankDetails] = await Promise.all([
+    readTourPackages(),
+    readFileMeta("bank-details"),
+  ]);
+
   return (
     <>
       <SiteHeader />
@@ -84,7 +92,11 @@ export default async function TourPage({
           {/* The form is here rather than on the home page's copy of this
               section: somebody on this route has already decided to read
               about a tour. */}
-          <InvestmentTour headingAs="h1" />
+          <InvestmentTour
+            headingAs="h1"
+            packages={packages}
+            bankDetailsHref={bankDetails ? "/api/files/bank-details" : null}
+          />
           <WhyUs />
           <Faq />
         </main>

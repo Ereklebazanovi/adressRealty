@@ -290,7 +290,16 @@ export type LeadInput = {
   preferredChannel?: LeadPreferredChannel;
   purpose?: LeadPurpose;
   budget?: LeadBudget;
+  /**
+   * The tour package a booking asked for (2026-09-27), as it was named at
+   * that moment - in Georgian, the office's language, whatever the visitor
+   * read. The id finds the package; the name keeps the row legible after
+   * the package is renamed or deleted.
+   */
+  tourPackage?: LeadTourPackage;
 };
+
+export type LeadTourPackage = { id: string; name: string };
 
 /** What the endpoint stores. Server-owned fields are not accepted from input. */
 export type LeadRecord = LeadInput & {
@@ -396,6 +405,15 @@ function leadUnit(value: unknown): LeadUnit | null {
   return { name, areaSqm, priceFromUsd };
 }
 
+/** Dropped, never refused, when it does not parse - like the answers above. */
+function leadTourPackage(value: unknown): LeadTourPackage | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  const id = typeof raw.id === "string" && /^[A-Za-z0-9]{1,40}$/.test(raw.id) ? raw.id : null;
+  const name = text(raw.name, 120);
+  return id && name ? { id, name } : null;
+}
+
 export type ParseResult =
   | { ok: true; lead: LeadInput }
   | { ok: false; error: string };
@@ -454,6 +472,7 @@ export function parseLeadInput(body: unknown): ParseResult {
   const preferredChannel = oneOf(raw.preferredChannel, LEAD_PREFERRED_CHANNELS);
   const purpose = oneOf(raw.purpose, LEAD_PURPOSES);
   const budget = oneOf(raw.budget, LEAD_BUDGETS);
+  const tourPackage = leadTourPackage(raw.tourPackage);
 
   /*
    * A form lead without a name and a number is not a lead.
@@ -510,6 +529,7 @@ export function parseLeadInput(body: unknown): ParseResult {
       ...(preferredChannel ? { preferredChannel } : {}),
       ...(purpose ? { purpose } : {}),
       ...(budget ? { budget } : {}),
+      ...(tourPackage ? { tourPackage } : {}),
     },
   };
 }

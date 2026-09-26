@@ -24,6 +24,8 @@ import {
 import { cn } from "@/lib/utils";
 import { useLocale } from "./locale-context";
 import { useSettings } from "./settings-context";
+import { TourPackages } from "./tour-packages";
+import type { TourPackage } from "@/lib/tour-packages";
 import {
   LeadQualifiers,
   NO_QUALIFIERS,
@@ -64,11 +66,28 @@ export function InvestmentTour({
    * the h1 and this stays one section among several.
    */
   headingAs = "h2",
+  /**
+   * The active packages (2026-09-27), on /tour only. None means the page as
+   * it was before packages existed: the steps and the form.
+   */
+  packages = [],
+  /** The bank-details PDF, when the office has uploaded one. */
+  bankDetailsHref = null,
 }: {
   withForm?: boolean;
   headingAs?: "h1" | "h2";
+  packages?: TourPackage[];
+  bankDetailsHref?: string | null;
 }) {
   const { t, locale } = useLocale();
+  // Owned here, above both the cards and the form, so choosing a card is
+  // choosing it in the form - one decision, not two.
+  const [chosen, setChosen] = useState<string | null>(null);
+
+  function choose(id: string) {
+    setChosen(id);
+    document.getElementById(FORM_ID)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   const steps = [
     {
@@ -108,6 +127,15 @@ export function InvestmentTour({
           as={headingAs}
         />
 
+        {withForm && packages.length > 0 && (
+          <TourPackages
+            packages={packages}
+            chosen={chosen}
+            onChoose={choose}
+            bankDetailsHref={bankDetailsHref}
+          />
+        )}
+
         <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_1fr] lg:gap-14">
           {/*
            * The three steps as a numbered spine.
@@ -138,7 +166,7 @@ export function InvestmentTour({
                   </div>
 
                   <div className={last ? "pb-0" : "pb-10"}>
-                    <span className="eyebrow text-[0.625rem] tabular-nums text-petrol/50">
+                    <span className="eyebrow text-[0.625rem] tabular-nums text-petrol/70">
                       {String(index + 1).padStart(2, "0")}
                     </span>
                     <h3 className="mt-2.5 font-display text-[1.3rem] leading-snug text-petrol">
@@ -155,7 +183,9 @@ export function InvestmentTour({
 
           {withForm ? (
             <Reveal delay={1}>
-              <TourForm />
+              <div id={FORM_ID} className="scroll-mt-24">
+                <TourForm packages={packages} chosen={chosen} onChoose={setChosen} />
+              </div>
             </Reveal>
           ) : (
             /*
@@ -189,6 +219,9 @@ export function InvestmentTour({
   );
 }
 
+/** Where a chosen package scrolls to. */
+const FORM_ID = "tour-form";
+
 /** When the visitor means to come, as stored in the lead's message. */
 type When = "soon" | "month" | "quarter" | "planning";
 
@@ -214,7 +247,15 @@ type When = "soon" | "month" | "quarter" | "planning";
  * sorts by has to mean the same thing whichever form it came from, and the
  * old top band, "over $200K", filed a $3M buyer beside a $210K one.
  */
-function TourForm() {
+function TourForm({
+  packages,
+  chosen,
+  onChoose,
+}: {
+  packages: TourPackage[];
+  chosen: string | null;
+  onChoose: (id: string | null) => void;
+}) {
   const { t, locale } = useLocale();
   const { wa } = useSettings();
   const pathname = usePathname();
@@ -231,6 +272,12 @@ function TourForm() {
   const [error, setError] = useState<string | null>(null);
 
   const busy = state === "sending";
+  const chosenPackage = packages.find((entry) => entry.id === chosen) ?? null;
+
+  const packageOptions: readonly SelectOption[] = [
+    { value: "", label: t(dict.tour.packageUndecided) },
+    ...packages.map((entry) => ({ value: entry.id, label: t(entry.name) })),
+  ];
 
   const whenOptions: readonly SelectOption[] = [
     { value: "soon", label: t(dict.tour.whenSoon) },
@@ -279,6 +326,16 @@ function TourForm() {
       consent,
       message,
       ...qualifierPayload(qualifiers),
+      // The package in Georgian, the office's language, whatever the visitor
+      // read - see `LeadInput.tourPackage`.
+      ...(chosenPackage
+        ? {
+            tourPackage: {
+              id: chosenPackage.id,
+              name: chosenPackage.name.ka || t(chosenPackage.name),
+            },
+          }
+        : {}),
     };
 
     try {
@@ -374,6 +431,18 @@ function TourForm() {
           disabled={busy}
           className="sm:col-span-2"
         />
+        {/* Only when there is something to choose; chosen from a card above,
+            it arrives here already set. */}
+        {packages.length > 0 && (
+          <div className="rounded-xl border border-rule bg-ivory sm:col-span-2">
+            <Select
+              label={t(dict.tour.packageLabel)}
+              value={chosen ?? ""}
+              options={packageOptions}
+              onChange={(value) => onChoose(value || null)}
+            />
+          </div>
+        )}
         {/* Full width now that the budget select beside it has become the
             chips below: half a row with nothing next to it reads as a gap. */}
         <div className="rounded-xl border border-rule bg-ivory sm:col-span-2">

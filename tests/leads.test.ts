@@ -174,6 +174,7 @@ describe("firestore.rules mirrors lib/leads.ts", () => {
         preferredChannel: "viber",
         purpose: "investment",
         budget: "over_5m",
+        tourPackage: { id: "abc123", name: "ბათუმის ტური" },
       }),
     );
     // The server adds these three to what the endpoint parsed.
