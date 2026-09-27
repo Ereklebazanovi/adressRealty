@@ -599,6 +599,42 @@ export const dict = {
   },
 
   /**
+   * The partners strip (2026-09-27). Who the partners are is panel data
+   * (`lib/partners.ts`); these are the heading and the five type names.
+   */
+  partners: {
+    eyebrow: t("Tərəfdaşlar", "İş ortakları", "Partners", "პარტნიორები", "Партнёры"),
+    description: t(
+      "Tur, hüquq və maliyyə üzrə birlikdə işlədiyimiz şirkətlər.",
+      "Tur, hukuk ve finans alanında birlikte çalıştığımız şirketler.",
+      "The companies we work with on tours, legal matters and finance.",
+      "კომპანიები, რომლებთანაც ტურებზე, იურიდიულ და ფინანსურ საკითხებზე ვმუშაობთ.",
+      "Компании, с которыми мы работаем по турам, юридическим и финансовым вопросам.",
+    ),
+    /** On /tour, above the tour operators. */
+    tourTitle: t(
+      "Turu birlikdə təşkil edirik",
+      "Turu birlikte düzenliyoruz",
+      "The tour is run together with",
+      "ტურს ერთად ვაწყობთ",
+      "Тур мы организуем вместе с",
+    ),
+    types: {
+      tour: t("Tur", "Tur", "Tours", "ტური", "Туры"),
+      legal: t("Hüquq", "Hukuk", "Legal", "იურიდიული", "Юридические услуги"),
+      finance: t("Maliyyə", "Finans", "Finance", "ფინანსები", "Финансы"),
+      management: t(
+        "Əmlakın idarəsi",
+        "Mülk yönetimi",
+        "Property management",
+        "ქონების მართვა",
+        "Управление недвижимостью",
+      ),
+      other: t("Tərəfdaş", "Ortak", "Partner", "პარტნიორი", "Партнёр"),
+    },
+  },
+
+  /**
    * The brokers (2026-09-27): the words around them. Who they are is panel
    * data (`lib/brokers.ts`). Phrased so no count is needed - a project may
    * have one broker or three.

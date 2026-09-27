@@ -64,6 +64,11 @@ export const COLLECTIONS = {
    * call-back form. Public read (list too), panel write. See lib/brokers.ts.
    */
   brokers: "brokers",
+  /**
+   * Partners that are not developers - tour operator, law firm, bank. Public
+   * read (list too), panel write. See lib/partners.ts.
+   */
+  partners: "partners",
 } as const;
 
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];

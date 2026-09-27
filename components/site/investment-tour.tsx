@@ -25,7 +25,9 @@ import { cn } from "@/lib/utils";
 import { useLocale } from "./locale-context";
 import { useSettings } from "./settings-context";
 import { TourPackages } from "./tour-packages";
+import { PartnersStrip } from "./partners-strip";
 import type { TourPackage } from "@/lib/tour-packages";
+import type { Partner } from "@/lib/partners";
 import {
   LeadQualifiers,
   NO_QUALIFIERS,
@@ -73,11 +75,14 @@ export function InvestmentTour({
   packages = [],
   /** The bank-details PDF, when the office has uploaded one. */
   bankDetailsHref = null,
+  /** The tour-type partners (2026-09-27), on /tour; none hides the line. */
+  partners = [],
 }: {
   withForm?: boolean;
   headingAs?: "h1" | "h2";
   packages?: TourPackage[];
   bankDetailsHref?: string | null;
+  partners?: Partner[];
 }) {
   const { t, locale } = useLocale();
   // Owned here, above both the cards and the form, so choosing a card is
@@ -214,6 +219,8 @@ export function InvestmentTour({
             </Reveal>
           )}
         </div>
+
+        {withForm && <PartnersStrip partners={partners} heading="inline" />}
       </SectionInner>
     </Section>
   );

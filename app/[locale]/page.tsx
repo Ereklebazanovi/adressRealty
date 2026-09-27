@@ -15,6 +15,8 @@ import { WhatsAppFab } from "@/components/site/whatsapp-fab";
 import { FilterProvider } from "@/components/site/filter-context";
 import { readProjects } from "@/lib/firebase/projects-read";
 import { readVipPage } from "@/lib/firebase/pages-read";
+import { readPartners } from "@/lib/firebase/partners-read";
+import { PartnersStrip } from "@/components/site/partners-strip";
 import { vipGlanceOf } from "@/lib/vip";
 import { hreflangAlternates, isLocale, localeUrl, pick } from "@/lib/i18n";
 import { locationOptionsOf } from "@/lib/locations";
@@ -51,10 +53,11 @@ export default async function Home() {
    * needs only how many there are and where - `vipGlanceOf`, nothing that
    * names a project.
    */
-  const [projects, withVip, vipPage] = await Promise.all([
+  const [projects, withVip, vipPage, partners] = await Promise.all([
     readProjects(),
     readProjects({ includeVip: true }),
     readVipPage(),
+    readPartners(),
   ]);
   const vip = {
     ...vipGlanceOf(withVip),
@@ -100,6 +103,9 @@ export default async function Home() {
 
           <WhyUs />
           <DevelopersStrip developers={developersOf(projects)} />
+          {/* The other half of "who we work with": from the panel, hidden
+              while there is nobody in it. */}
+          <PartnersStrip partners={partners} />
           {/* Directly before the contact section on purpose: these four
               questions are the objections that stop an enquiry being sent,
               so they are answered in the last screen before it is asked for. */}

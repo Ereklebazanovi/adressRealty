@@ -12,6 +12,7 @@ import { dict } from "@/lib/dictionary";
 import { shareMetadata, site } from "@/lib/site";
 import { readFileMeta } from "@/lib/firebase/pages-read";
 import { readTourPackages } from "@/lib/firebase/tour-packages-read";
+import { readPartners } from "@/lib/firebase/partners-read";
 
 const PATH = "tour";
 
@@ -66,9 +67,10 @@ export default async function TourPage({
   if (!isLocale(locale)) notFound();
 
   // Both empty-safe: no packages and no PDF is the page as it always was.
-  const [packages, bankDetails] = await Promise.all([
+  const [packages, bankDetails, partners] = await Promise.all([
     readTourPackages(),
     readFileMeta("bank-details"),
+    readPartners(),
   ]);
 
   return (
@@ -96,6 +98,8 @@ export default async function TourPage({
             headingAs="h1"
             packages={packages}
             bankDetailsHref={bankDetails ? "/api/files/bank-details" : null}
+            // The companies the tour is run with (the call named "Alliance").
+            partners={partners.filter((partner) => partner.type === "tour")}
           />
           <WhyUs />
           <Faq />
