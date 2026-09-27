@@ -744,13 +744,7 @@ service cloud.firestore {
     match /brokers/{brokerId} {
       allow read: if true;
       allow write: if isAdmin()
-                   && brokerId.matches('^[A-Za-z0-9]{1,40}
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
-}
-)
+                   && brokerId.matches('^[A-Za-z0-9]{1,40}$')
                    && request.resource.data.keys().hasOnly([
                         'name', 'role', 'photo', 'languages', 'allProjects',
                         'projects', 'order', 'active', 'updatedAt', 'updatedBy'
