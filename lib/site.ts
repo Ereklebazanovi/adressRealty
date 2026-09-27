@@ -56,6 +56,9 @@ export const nav: { href: string; label: Localized; accent?: boolean }[] = [
   { href: "/tour", label: dict.nav.tour },
   // Asked for on the 2026-09-26 call. Before Contact, which stays last: it is
   // where every other row of the menu eventually leads.
+  // The country, then the agency: a visitor from abroad asks "why here"
+  // before "why you". Added 2026-09-27.
+  { href: "/why-georgia", label: dict.nav.whyGeorgia },
   { href: "/about", label: dict.nav.about },
   { href: "/contact", label: dict.nav.contact },
 ];

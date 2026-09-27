@@ -1,7 +1,15 @@
 import { COLLECTIONS } from "./collections";
 import { firebaseConfig, isFirebaseConfigured } from "./config";
 import { decodeFields } from "./projects-read";
-import { DEFAULT_VIP_PAGE, parseVipPage, type VipPageContent } from "../pages";
+import {
+  DEFAULT_VIP_PAGE,
+  DEFAULT_WHY_GEORGIA_PAGE,
+  parseVipPage,
+  parseWhyGeorgiaPage,
+  type PageId,
+  type VipPageContent,
+  type WhyGeorgiaContent,
+} from "../pages";
 import { type FileId, type StoredFileMeta } from "../files";
 
 /**
@@ -26,22 +34,34 @@ function documentUrl(path: string, query = "") {
 }
 
 /**
- * The VIP page's words. Never throws and never returns less than a page: a
+ * One page's words. Never throws and never returns less than a page: a
  * missing document (404, before the first save), a failed read and a
  * malformed field all come back as the repo's copy - see `parseVipPage`.
  */
-export async function readVipPage(): Promise<VipPageContent> {
-  if (!isFirebaseConfigured) return DEFAULT_VIP_PAGE;
+async function readPage<T>(
+  id: PageId,
+  parse: (data: unknown) => T,
+  fallback: T,
+): Promise<T> {
+  if (!isFirebaseConfigured) return fallback;
   try {
-    const response = await fetch(documentUrl(`${COLLECTIONS.pages}/vip`), {
+    const response = await fetch(documentUrl(`${COLLECTIONS.pages}/${id}`), {
       next: { revalidate: REVALIDATE_SECONDS, tags: [PAGES_TAG] },
     });
-    if (!response.ok) return DEFAULT_VIP_PAGE;
+    if (!response.ok) return fallback;
     const body = (await response.json()) as { fields?: unknown };
-    return parseVipPage(decodeFields(body.fields));
+    return parse(decodeFields(body.fields));
   } catch {
-    return DEFAULT_VIP_PAGE;
+    return fallback;
   }
+}
+
+export function readVipPage(): Promise<VipPageContent> {
+  return readPage("vip", parseVipPage, DEFAULT_VIP_PAGE);
+}
+
+export function readWhyGeorgiaPage(): Promise<WhyGeorgiaContent> {
+  return readPage("why-georgia", parseWhyGeorgiaPage, DEFAULT_WHY_GEORGIA_PAGE);
 }
 
 /**

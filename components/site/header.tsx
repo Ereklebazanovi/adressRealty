@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Menu, Phone, X } from "lucide-react";
+import { ChevronDown, Menu, Phone, X } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { ThemeToggle } from "./theme-toggle";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
@@ -85,6 +85,12 @@ export function SiteHeader() {
            * wrap now, and the room comes from the band where the bar is
            * tightest: 20px between items and an icon-only WhatsApp button
            * from lg to xl, the full label again from 1280px up.
+           *
+           * Six since Why Georgia (2026-09-27), and at 1024px the Georgian
+           * bar ran 136px past the window, the theme toggle and WhatsApp off
+           * screen. The language switcher gave the room back: in the same
+           * lg-to-xl band it folds into a menu (`LocaleMenu`), the five
+           * pills again from 1280px up.
            */}
           <nav className="hidden items-center gap-5 lg:flex xl:gap-7">
             {nav.map((item) => {
@@ -142,7 +148,8 @@ export function SiteHeader() {
           <div className="flex items-center gap-2 sm:gap-3">
             {/* Five locales are too wide for the bar below lg, where the same
                 switcher sits inside the overlay menu instead. */}
-            <LocaleSwitcher className="hidden lg:flex" />
+            <LocaleMenu className="hidden lg:block xl:hidden" />
+            <LocaleSwitcher className="hidden xl:flex" />
 
             <ThemeToggle />
 
@@ -256,6 +263,72 @@ export function SiteHeader() {
         )}
       </AnimatePresence>
     </>
+  );
+}
+
+/**
+ * The switcher folded into one button, for the lg-to-xl band where the bar
+ * has no room for five pills (see the note on the nav). Closes on a choice,
+ * on Escape and on a click anywhere else.
+ */
+function LocaleMenu({ className }: { className?: string }) {
+  const { t, locale } = useLocale();
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={root} className={cn("relative", className)}>
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        aria-haspopup="true"
+        aria-label={`${t(dict.header.language)}: ${localeMeta[locale].endonym}`}
+        className="inline-flex h-9 items-center gap-1 rounded-lg border border-rule px-3 text-[0.7rem] font-medium tracking-[0.1em] text-petrol transition-colors hover:border-petrol/30"
+      >
+        {localeMeta[locale].label}
+        <ChevronDown className={cn("size-3.5 text-petrol/70 transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div className="absolute right-0 z-10 mt-2 flex min-w-40 flex-col rounded-xl border border-rule bg-ivory p-1 shadow-[0_14px_34px_-18px_rgba(40,28,18,0.35)]">
+          {locales.map((code) => (
+            <Link
+              key={code}
+              href={localizePath(pathname, code)}
+              hrefLang={localeMeta[code].htmlLang}
+              aria-current={code === locale ? "true" : undefined}
+              onClick={() => setOpen(false)}
+              className={cn(
+                "flex items-center justify-between gap-4 rounded-lg px-3 py-2 text-[0.8rem] transition-colors",
+                code === locale ? "bg-petrol/8 text-petrol" : "text-petrol/80 hover:bg-petrol/5 hover:text-petrol",
+              )}
+            >
+              {localeMeta[code].endonym}
+              <span className="text-[0.68rem] font-medium tracking-[0.1em] text-petrol/70">
+                {localeMeta[code].label}
+              </span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

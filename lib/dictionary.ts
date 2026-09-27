@@ -44,6 +44,7 @@ export const dict = {
     tour: t("Tur", "Tur", "Tour", "ტური", "Тур"),
     about: t("Haqqımızda", "Hakkımızda", "About us", "ჩვენ შესახებ", "О нас"),
     vip: t("VIP", "VIP", "VIP", "VIP", "VIP"),
+    whyGeorgia: t("Niyə Gürcüstan", "Neden Gürcistan", "Why Georgia", "რატომ საქართველო", "Почему Грузия"),
   },
 
   /**
@@ -113,6 +114,21 @@ export const dict = {
       "Закрытое членство для инвесторов: персональный менеджер, первый доступ к предпродажам и проекты, не опубликованные на сайте. Батуми и вся Грузия.",
     ),
     aboutTitle: t("Haqqımızda", "Hakkımızda", "About us", "ჩვენ შესახებ", "О нас"),
+    whyGeorgiaTitle: t(
+      "Niyə Gürcüstan: Tbilisi, Batumi və bütün ölkə",
+      "Neden Gürcistan: Tiflis, Batum ve tüm ülke",
+      "Why Georgia: Tbilisi, Batumi and the whole country",
+      "რატომ საქართველო: თბილისი, ბათუმი და მთელი ქვეყანა",
+      "Почему Грузия: Тбилиси, Батуми и вся страна",
+    ),
+    // The page's own lead, shortened; as qualitative as the page itself.
+    whyGeorgiaDescription: t(
+      "Gürcüstanda ev harada almalı: il boyu yaşayan paytaxt Tbilisi, dəniz şəhəri Batumi, dağlar və şərab bölgəsi. Hər yerin kimə uyğun olduğunu danışırıq.",
+      "Gürcistan'da nereden ev alınır: yıl boyu yaşayan başkent Tiflis, sahil şehri Batum, dağlar ve şarap bölgesi. Her yerin kime uyduğunu anlatıyoruz.",
+      "Where to buy a home in Georgia: Tbilisi, the capital that lives all year, Batumi on the Black Sea, the mountains and the wine country. Which place suits which buyer.",
+      "სად ვიყიდოთ სახლი საქართველოში: თბილისი, დედაქალაქი, რომელიც მთელი წელი ცოცხლობს, ზღვისპირა ბათუმი, მთა და ღვინის მხარე. რომელი ადგილი რომელ მყიდველს უხდება.",
+      "Где купить жильё в Грузии: Тбилиси, столица, которая живёт круглый год, приморский Батуми, горы и винный край. Какое место какому покупателю подходит.",
+    ),
     /*
      * Placeholder, like the page it describes: every claim here is one the
      * site's own description already makes (`siteMeta` in lib/site.ts). The
@@ -867,6 +883,22 @@ export const dict = {
       "Address Realty-⁠ის შესახებ",
       "Об Address Realty",
     ),
+  },
+
+  /** "Why Georgia" (2026-09-27): the words that are interface, not copy - see lib/pages.ts. */
+  whyGeorgia: {
+    places: {
+      georgia: t("Gürcüstan", "Gürcistan", "Georgia", "საქართველო", "Грузия"),
+      tbilisi: t("Tbilisi", "Tiflis", "Tbilisi", "თბილისი", "Тбилиси"),
+      batumi: t("Batumi", "Batum", "Batumi", "ბათუმი", "Батуми"),
+    },
+    /** The link under each place; the count is set beside it. */
+    projectsIn: {
+      georgia: t("Bütün layihələr", "Tüm projeler", "All projects", "ყველა პროექტი", "Все проекты"),
+      tbilisi: t("Tbilisidəki layihələr", "Tiflis'teki projeler", "Projects in Tbilisi", "პროექტები თბილისში", "Проекты в Тбилиси"),
+      batumi: t("Batumidəki layihələr", "Batum'daki projeler", "Projects in Batumi", "პროექტები ბათუმში", "Проекты в Батуми"),
+    },
+    facts: t("Rəqəmlərlə", "Rakamlarla", "In figures", "ციფრებში", "В цифрах"),
   },
 
   developers: {

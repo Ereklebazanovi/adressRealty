@@ -1,31 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertTriangle,
-  ArrowDown,
-  ArrowUp,
   Check,
   Copy,
   ExternalLink,
   FileDown,
   Link2,
   Plus,
-  RotateCcw,
-  Save,
   Trash2,
   Upload,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { readContactOnce } from "@/lib/firebase/contacts-admin";
-import {
-  deleteFile,
-  readFileMetaOnce,
-  readVipPageOnce,
-  resetVipPage,
-  saveVipPage,
-  uploadPdf,
-} from "@/lib/firebase/pages-admin";
+import { deleteFile, readFileMetaOnce, uploadPdf } from "@/lib/firebase/pages-admin";
 import {
   createVipAccess,
   revokeVipAccess,
@@ -38,23 +27,17 @@ import {
   locales,
   localeMeta,
   pick,
-  sourceLocale,
   type Locale,
-  type Localized,
 } from "@/lib/i18n";
-import {
-  DEFAULT_VIP_PAGE,
-  type LocalizedBlock,
-  type VipPageContent,
-} from "@/lib/pages";
+import { DEFAULT_VIP_PAGE, parseVipPage, type VipPageContent } from "@/lib/pages";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { vipAccessPath, type VipAccessDoc } from "@/lib/vip";
 import { useAuth } from "./auth-provider";
-import { LocaleSwitch, SelectField } from "./controls";
-import { Field, FieldLabel, FIELD_SHELL } from "./field";
+import { SelectField } from "./controls";
+import { Field } from "./field";
+import { PageEditor, type EditorEntry } from "./page-editor";
 import { refreshSite } from "./refresh-site";
-import { TranslateButton } from "./translate-button";
 import {
   Badge,
   Button,
@@ -377,22 +360,8 @@ function LinkRow({ row }: { row: VipAccessDoc }) {
 
 /* ---------------------------------- page --------------------------------- */
 
-type TextKey =
-  | "eyebrow"
-  | "title"
-  | "lead"
-  | "collectionTitle"
-  | "collectionLead"
-  | "accessTitle"
-  | "accessLead";
-
-type ListKey = "benefits" | "steps";
-
 /** The page top to bottom, in the order a visitor reads it. */
-const LAYOUT: (
-  | { kind: "text"; key: TextKey; label: string; rows: number }
-  | { kind: "list"; key: ListKey; label: string }
-)[] = [
+const LAYOUT: EditorEntry<VipPageContent>[] = [
   { kind: "text", key: "eyebrow", label: vipUi.fieldEyebrow, rows: 1 },
   { kind: "text", key: "title", label: vipUi.fieldTitle, rows: 2 },
   { kind: "text", key: "lead", label: vipUi.fieldLead, rows: 4 },
@@ -404,275 +373,8 @@ const LAYOUT: (
   { kind: "list", key: "steps", label: vipUi.fieldSteps },
 ];
 
-const EMPTY: Localized = { az: "", tr: "", en: "", ka: "", ru: "" };
-
-function TextArea({
-  label,
-  value,
-  onChange,
-  rows,
-  required,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  rows: number;
-  required?: boolean;
-}) {
-  return (
-    <label className="block">
-      <FieldLabel required={required}>{label}</FieldLabel>
-      <textarea
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        rows={rows}
-        className={cn(
-          FIELD_SHELL,
-          "mt-1 h-auto w-full resize-y border-rule py-2 text-[0.83rem] leading-relaxed text-petrol outline-none",
-        )}
-      />
-    </label>
-  );
-}
-
 function PageTab() {
-  const { user } = useAuth();
-  const [draft, setDraft] = useState<VipPageContent | null>(null);
-  const [savedAt, setSavedAt] = useState<Date | null>(null);
-  const [active, setActive] = useState<Locale>(sourceLocale);
-  const [status, setStatus] = useState<
-    { kind: "idle" } | { kind: "busy" } | { kind: "ok"; text: string } | { kind: "error"; text: string }
-  >({ kind: "idle" });
-
-  useEffect(() => {
-    void readVipPageOnce().then((record) => {
-      setDraft(record.content);
-      setSavedAt(record.updatedAt);
-    });
-  }, []);
-
-  const targets = useMemo(() => {
-    if (!draft) return [];
-    const out: { id: string; value: Localized }[] = [];
-    for (const entry of LAYOUT) {
-      if (entry.kind === "text") out.push({ id: entry.key, value: draft[entry.key] });
-      else
-        draft[entry.key].forEach((block, index) => {
-          out.push({ id: `${entry.key}.${index}.title`, value: block.title });
-          out.push({ id: `${entry.key}.${index}.body`, value: block.body });
-        });
-    }
-    return out;
-  }, [draft]);
-
-  if (!draft) return null;
-
-  const setText = (key: TextKey, value: string) =>
-    setDraft((prev) => (prev ? { ...prev, [key]: { ...prev[key], [active]: value } } : prev));
-
-  const setBlocks = (key: ListKey, next: (blocks: LocalizedBlock[]) => LocalizedBlock[]) =>
-    setDraft((prev) => (prev ? { ...prev, [key]: next(prev[key]) } : prev));
-
-  function applyTranslation(filled: { id: string; locale: Locale; text: string }[]) {
-    setDraft((prev) => {
-      if (!prev) return prev;
-      const next: VipPageContent = structuredClone(prev);
-      for (const { id, locale, text } of filled) {
-        const [key, index, part] = id.split(".");
-        if (index === undefined) {
-          (next[key as TextKey] as Localized)[locale] = text;
-        } else {
-          const block = next[key as ListKey][Number(index)];
-          if (block) block[part as "title" | "body"][locale] = text;
-        }
-      }
-      return next;
-    });
-  }
-
-  async function onSave() {
-    if (!draft || !user) return;
-    const missing =
-      LAYOUT.some((entry) => entry.kind === "text" && !draft[entry.key][sourceLocale].trim()) ||
-      [...draft.benefits, ...draft.steps].some((block) => !block.title[sourceLocale].trim());
-    if (missing) {
-      setStatus({ kind: "error", text: vipUi.missingSource });
-      return;
-    }
-    setStatus({ kind: "busy" });
-    try {
-      await saveVipPage(draft, user.uid);
-      const refreshed = await refreshSite(user);
-      setSavedAt(new Date());
-      setStatus({ kind: "ok", text: refreshed === "refreshed" ? vipUi.savedLive : vipUi.savedDelayed });
-    } catch {
-      setStatus({ kind: "error", text: vipUi.saveFailed });
-    }
-  }
-
-  async function onReset() {
-    if (!user || !confirm(vipUi.resetConfirm)) return;
-    setStatus({ kind: "busy" });
-    try {
-      await resetVipPage();
-      await refreshSite(user);
-      setDraft(structuredClone(DEFAULT_VIP_PAGE));
-      setSavedAt(null);
-      setStatus({ kind: "ok", text: vipUi.savedLive });
-    } catch {
-      setStatus({ kind: "error", text: vipUi.saveFailed });
-    }
-  }
-
-  return (
-    <div className="flex flex-col gap-4">
-      <Callout>{savedAt ? vipUi.pageSaved(formatWhen(savedAt)) : vipUi.pageDefault}</Callout>
-      <Callout>{vipUi.pageNote}</Callout>
-
-      {/* Sticky, so the language and the save are where the broker's hand is
-          however far down the page they have scrolled. */}
-      <div className="sticky top-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface-2/95 px-1 py-2 backdrop-blur">
-        <LocaleSwitch active={active} onChange={setActive} />
-        <div className="flex flex-wrap items-center gap-2">
-          <TranslateButton targets={targets} source={active} onApply={applyTranslation} />
-          <Button
-            variant="primary"
-            icon={<Save className="size-3.5" />}
-            busy={status.kind === "busy"}
-            onClick={() => void onSave()}
-          >
-            {status.kind === "busy" ? vipUi.saving : vipUi.save}
-          </Button>
-        </div>
-      </div>
-
-      {status.kind === "ok" && (
-        <Callout tone="success" icon={<Check className="size-3.5" />}>
-          {status.text}
-        </Callout>
-      )}
-      {status.kind === "error" && (
-        <Callout tone="danger" icon={<AlertTriangle className="size-3.5" />}>
-          {status.text}
-        </Callout>
-      )}
-
-      <div className="flex flex-col gap-5 rounded-lg border border-rule bg-surface p-4 sm:p-5">
-        {LAYOUT.map((entry) =>
-          entry.kind === "text" ? (
-            <TextArea
-              key={entry.key}
-              label={`${entry.label} · ${localeMeta[active].label}`}
-              rows={entry.rows}
-              required={active === sourceLocale}
-              value={draft[entry.key][active]}
-              onChange={(value) => setText(entry.key, value)}
-            />
-          ) : (
-            <BlockList
-              key={entry.key}
-              label={entry.label}
-              locale={active}
-              blocks={draft[entry.key]}
-              onChange={(next) => setBlocks(entry.key, next)}
-            />
-          ),
-        )}
-      </div>
-
-      <div>
-        <Button variant="ghost" icon={<RotateCcw className="size-3.5" />} onClick={() => void onReset()}>
-          {vipUi.reset}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function BlockList({
-  label,
-  locale,
-  blocks,
-  onChange,
-}: {
-  label: string;
-  locale: Locale;
-  blocks: LocalizedBlock[];
-  onChange: (next: (blocks: LocalizedBlock[]) => LocalizedBlock[]) => void;
-}) {
-  const move = (from: number, to: number) =>
-    onChange((list) => {
-      if (to < 0 || to >= list.length) return list;
-      const next = [...list];
-      const [item] = next.splice(from, 1);
-      next.splice(to, 0, item);
-      return next;
-    });
-
-  return (
-    <div>
-      <FieldLabel>{label}</FieldLabel>
-      <ol className="mt-1.5 flex flex-col gap-3">
-        {blocks.map((block, index) => (
-          <li key={index} className="rounded-md border border-rule bg-surface-2 p-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[0.72rem] font-semibold text-petrol/80 tabular-nums">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <div className="flex items-center gap-1">
-                <Button size="sm" variant="ghost" icon={<ArrowUp className="size-3.5" />} onClick={() => move(index, index - 1)} disabled={index === 0} title={vipUi.moveUp} />
-                <Button size="sm" variant="ghost" icon={<ArrowDown className="size-3.5" />} onClick={() => move(index, index + 1)} disabled={index === blocks.length - 1} title={vipUi.moveDown} />
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon={<Trash2 className="size-3.5" />}
-                  disabled={blocks.length === 1}
-                  onClick={() => onChange((list) => list.filter((_, at) => at !== index))}
-                  title={vipUi.removeItem}
-                />
-              </div>
-            </div>
-            <div className="mt-2 grid gap-2">
-              <Field
-                label={`${vipUi.itemTitle} · ${localeMeta[locale].label}`}
-                required={locale === sourceLocale}
-                value={block.title[locale]}
-                onChange={(value) =>
-                  onChange((list) =>
-                    list.map((entry, at) =>
-                      at === index ? { ...entry, title: { ...entry.title, [locale]: value } } : entry,
-                    ),
-                  )
-                }
-              />
-              <TextArea
-                label={`${vipUi.itemBody} · ${localeMeta[locale].label}`}
-                rows={2}
-                value={block.body[locale]}
-                onChange={(value) =>
-                  onChange((list) =>
-                    list.map((entry, at) =>
-                      at === index ? { ...entry, body: { ...entry.body, [locale]: value } } : entry,
-                    ),
-                  )
-                }
-              />
-            </div>
-          </li>
-        ))}
-      </ol>
-      {blocks.length < 8 && (
-        <Button
-          size="sm"
-          className="mt-2"
-          icon={<Plus className="size-3.5" />}
-          onClick={() => onChange((list) => [...list, { title: { ...EMPTY }, body: { ...EMPTY } }])}
-        >
-          {vipUi.addItem}
-        </Button>
-      )}
-    </div>
-  );
+  return <PageEditor id="vip" parse={parseVipPage} defaults={DEFAULT_VIP_PAGE} layout={LAYOUT} />;
 }
 
 /* ---------------------------------- bank --------------------------------- */

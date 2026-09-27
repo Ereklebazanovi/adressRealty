@@ -63,6 +63,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "contact", changeFrequency: "yearly" as const, priority: 0.6 },
     // Placeholder copy for now, but the URL is permanent: it is in the menu.
     { path: "about", changeFrequency: "yearly" as const, priority: 0.6 },
+    // Why Georgia (2026-09-27): editorial, and in the menu.
+    { path: "why-georgia", changeFrequency: "monthly" as const, priority: 0.7 },
     ...projects.map((project) => ({
       path: `projects/${project.slug}`,
       changeFrequency: "monthly" as const,

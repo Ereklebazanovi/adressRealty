@@ -14,13 +14,14 @@ import {
   Plane,
   UserRound,
   Handshake,
+  FileText,
   LayoutList,
   Users,
 } from "lucide-react";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { cn } from "@/lib/utils";
-import { brokersUi, contentUi, partnersUi, ui } from "./copy";
+import { brokersUi, contentUi, pagesUi, partnersUi, ui } from "./copy";
 import { AuthGate } from "./auth-gate";
 import { useAuth } from "./auth-provider";
 
@@ -117,11 +118,12 @@ const GROUPS: { label: string; pages: Page[] }[] = [
     label: ui.navSite,
     pages: [
       { href: "/admin/projects", label: ui.projects, icon: Building2 },
-      // Tour packages, brokers and partners (2026-09-27): edited when the
-      // offer changes, not daily, so on a phone they share the content hub.
+      // Tour packages, brokers, partners and page text (2026-09-27): edited
+      // when the offer changes, not daily, so on a phone they share the hub.
       { href: "/admin/tour", label: "ტური", icon: Plane, phoneHub: true },
       { href: "/admin/brokers", label: brokersUi.title, icon: UserRound, phoneHub: true },
       { href: "/admin/partners", label: partnersUi.title, icon: Handshake, phoneHub: true },
+      { href: "/admin/pages", label: pagesUi.title, icon: FileText, phoneHub: true },
       { href: "/admin/settings", label: ui.settings, icon: Settings2 },
     ],
   },

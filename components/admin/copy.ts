@@ -1072,6 +1072,32 @@ export function formatWhen(date: Date | null) {
 }
 
 /**
+ * The page editor (`page-editor.tsx`), shared by every page the office
+ * edits - VIP, Why Georgia, About. What each page's fields are called lives
+ * with that page's own copy.
+ */
+export const pageUi = {
+  pageNote:
+    "ქართული სავალდებულოა, დანარჩენი ენები არა: ცარიელი ენის ადგილას საიტი სხვა ენის ტექსტს აჩვენებს (ბოლოს ქართულს). „თარგმნა“ ცარიელ ენებს ავტომატურად ავსებს - შეამოწმეთ შენახვამდე.",
+  pageDefault: "ეს ტექსტი ჯერ არ შენახულა: საიტზე ნაგულისხმევი ტექსტი ჩანს. შენახვის შემდეგ საიტი ამ ფორმას აჩვენებს.",
+  pageSaved: (when: string) => `ბოლოს შენახულია: ${when}`,
+  itemTitle: "სათაური",
+  itemBody: "ტექსტი",
+  addItem: "პუნქტის დამატება",
+  removeItem: "წაშლა",
+  moveUp: "ზემოთ",
+  moveDown: "ქვემოთ",
+  save: "გვერდის შენახვა",
+  saving: "ინახება…",
+  savedLive: "შენახულია. საიტი განახლდა.",
+  savedDelayed: "შენახულია. საიტი ერთ საათში განახლდება.",
+  missingSource: "ქართული ტექსტი აკლია ყველა სათაურს და ყველა პუნქტის სათაურს. შეავსეთ და სცადეთ ხელახლა.",
+  reset: "ნაგულისხმევ ტექსტზე დაბრუნება",
+  resetConfirm: "შენახული ტექსტი წაიშლება და საიტი ნაგულისხმევ ტექსტს აჩვენებს. გავაგრძელო?",
+  saveFailed: "ვერ შეინახა. შეამოწმეთ, შესული ხართ თუ არა ადმინის ანგარიშით, და სცადეთ ხელახლა.",
+} as const;
+
+/**
  * The VIP screen, /admin/vip (2026-09-27): members' links, the page's words
  * and the bank-details PDF. Its own object rather than more keys on `ui`,
  * because the three tabs are one feature and read better together.
@@ -1115,10 +1141,6 @@ export const vipUi = {
   noName: "სახელის გარეშე",
 
   /* page text */
-  pageNote:
-    "ქართული სავალდებულოა, დანარჩენი ენები არა: ცარიელი ენის ადგილას საიტი სხვა ენის ტექსტს აჩვენებს (ბოლოს ქართულს). „თარგმნა“ ცარიელ ენებს ავტომატურად ავსებს - შეამოწმეთ შენახვამდე.",
-  pageDefault: "ეს ტექსტი ჯერ არ შენახულა: საიტზე ნაგულისხმევი ტექსტი ჩანს. შენახვის შემდეგ საიტი ამ ფორმას აჩვენებს.",
-  pageSaved: (when: string) => `ბოლოს შენახულია: ${when}`,
   fieldEyebrow: "ზედა წარწერა",
   fieldTitle: "მთავარი სათაური",
   fieldLead: "შესავალი აბზაცი",
@@ -1128,19 +1150,6 @@ export const vipUi = {
   fieldAccessTitle: "„როგორ გავხდე წევრი“ - სათაური",
   fieldAccessLead: "„როგორ გავხდე წევრი“ - ტექსტი",
   fieldSteps: "ნაბიჯები",
-  itemTitle: "სათაური",
-  itemBody: "ტექსტი",
-  addItem: "პუნქტის დამატება",
-  removeItem: "წაშლა",
-  moveUp: "ზემოთ",
-  moveDown: "ქვემოთ",
-  save: "გვერდის შენახვა",
-  saving: "ინახება…",
-  savedLive: "შენახულია. საიტი განახლდა.",
-  savedDelayed: "შენახულია. საიტი ერთ საათში განახლდება.",
-  missingSource: "ქართული ტექსტი აკლია ყველა სათაურს და ყველა პუნქტის სათაურს. შეავსეთ და სცადეთ ხელახლა.",
-  reset: "ნაგულისხმევ ტექსტზე დაბრუნება",
-  resetConfirm: "შენახული ტექსტი წაიშლება და საიტი ნაგულისხმევ ტექსტს აჩვენებს. გავაგრძელო?",
   saveFailed: "ვერ შეინახა. შეამოწმეთ, შესული ხართ თუ არა ადმინის ანგარიშით, და სცადეთ ხელახლა.",
 
   /* bank details */
@@ -1227,7 +1236,7 @@ export const brokersUi = {
 /** The phone hub for the site-content screens, /admin/content. */
 export const contentUi = {
   title: "საიტის შიგთავსი",
-  lead: "ის, რაც საიტზე ჩანს და ბიზნესის გადაწყვეტილებაა: ტურის პაკეტები, ბროკერები, პარტნიორები.",
+  lead: "ის, რაც საიტზე ჩანს და ბიზნესის გადაწყვეტილებაა: ტურის პაკეტები, ბროკერები, პარტნიორები, გვერდების ტექსტი.",
   nav: "შიგთავსი",
 } as const;
 
@@ -1265,4 +1274,33 @@ export const partnersUi = {
     management: "ქონების მართვა",
     other: "სხვა",
   },
+} as const;
+
+/**
+ * /admin/pages (2026-09-27): the pages whose words are the office's -
+ * Why Georgia first, then About. VIP's page text stays on the VIP screen,
+ * beside the links and the bank sheet it is sold with.
+ */
+export const pagesUi = {
+  title: "გვერდები",
+  lead: "საიტის გვერდების ტექსტი და ფოტოები, ხუთ ენაზე. ღილაკები და ფორმის ველები აქ არ იცვლება.",
+  tabWhyGeorgia: "რატომ საქართველო",
+  openPublic: "გვერდის ნახვა",
+
+  top: "გვერდის თავი",
+  eyebrow: "ზედა წარწერა",
+  fieldTitle: "მთავარი სათაური",
+  fieldLead: "შესავალი აბზაცი",
+  facts: "ციფრები",
+  factsHint:
+    "მხოლოდ ციფრი, რომელიც წყაროთი დასტურდება. სათაურში ციფრი (მაგ. 12%), ტექსტში რას ზომავს. სანამ სია ცარიელია, ეს ბლოკი საიტზე არ ჩანს.",
+  factValue: "ციფრი",
+  factLabel: "რას ზომავს",
+  places: { georgia: "საქართველო", tbilisi: "თბილისი", batumi: "ბათუმი" },
+  placeTitle: "სათაური",
+  placeBody: "ტექსტი",
+  placePoints: "პუნქტები",
+  placeImage: "ფოტო",
+  placeImageHint:
+    "ცარიელი: დროებითი ფოტო (Unsplash). ატვირთეთ საკუთარი: ჰორიზონტალური, მინიმუმ 1600px სიგანით.",
 } as const;

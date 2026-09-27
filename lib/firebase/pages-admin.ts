@@ -8,7 +8,7 @@ import {
 } from "firebase/firestore";
 import { COLLECTIONS } from "./collections";
 import { getDb } from "./app";
-import { parseVipPage, type VipPageContent } from "../pages";
+import { type PageId } from "../pages";
 import { PDF_TYPE, type FileId, type StoredFileMeta } from "../files";
 
 /**
@@ -23,13 +23,16 @@ export type PageRecord<T> = {
   updatedAt: Date | null;
 };
 
-export async function readVipPageOnce(): Promise<PageRecord<VipPageContent>> {
-  const snapshot = await getDoc(doc(getDb(), COLLECTIONS.pages, "vip"));
+export async function readPageOnce<T>(
+  id: PageId,
+  parse: (data: unknown) => T,
+): Promise<PageRecord<T>> {
+  const snapshot = await getDoc(doc(getDb(), COLLECTIONS.pages, id));
   const data = snapshot.exists() ? snapshot.data() : {};
   return {
     // Filled from the defaults wherever the document is silent, so the first
     // save writes exactly what the site was already showing.
-    content: parseVipPage(data),
+    content: parse(data),
     updatedAt: data.updatedAt instanceof Timestamp ? data.updatedAt.toDate() : null,
   };
 }
@@ -39,8 +42,8 @@ export async function readVipPageOnce(): Promise<PageRecord<VipPageContent>> {
  * the stored version and half from the form; writing the complete object is
  * what the form shows and what the site will then serve.
  */
-export async function saveVipPage(content: VipPageContent, uid: string) {
-  await setDoc(doc(getDb(), COLLECTIONS.pages, "vip"), {
+export async function savePage<T extends object>(id: PageId, content: T, uid: string) {
+  await setDoc(doc(getDb(), COLLECTIONS.pages, id), {
     ...content,
     updatedAt: serverTimestamp(),
     updatedBy: uid,
@@ -48,8 +51,8 @@ export async function saveVipPage(content: VipPageContent, uid: string) {
 }
 
 /** Back to the repo's copy: an absent document *is* the default page. */
-export async function resetVipPage() {
-  await deleteDoc(doc(getDb(), COLLECTIONS.pages, "vip"));
+export async function resetPage(id: PageId) {
+  await deleteDoc(doc(getDb(), COLLECTIONS.pages, id));
 }
 
 /* --------------------------------- files --------------------------------- */

@@ -268,6 +268,239 @@ export function parseVipPage(data: unknown): VipPageContent {
   };
 }
 
+/* ------------------------------ Why Georgia ------------------------------ */
+
+/**
+ * A photo the office uploaded, or empty for the page's own temporary one.
+ * Only the panel's Cloudinary uploads are accepted - the same host and path
+ * `next.config.ts` lets the optimizer serve - and a URL too long to store is
+ * refused rather than cut into a broken one.
+ */
+export function parsePageImage(value: unknown): string {
+  if (typeof value !== "string" || value.length > 500) return "";
+  return /^https:\/\/res\.cloudinary\.com\/[^\s]+\/image\/upload\//.test(value) ? value : "";
+}
+
+export const WHY_GEORGIA_PLACES = ["georgia", "tbilisi", "batumi"] as const;
+export type WhyGeorgiaPlace = (typeof WHY_GEORGIA_PLACES)[number];
+
+export type WhyGeorgiaContent = {
+  eyebrow: Localized;
+  title: Localized;
+  lead: Localized;
+  /**
+   * Figures, each a number (`title`) and what it counts (`body`). Empty by
+   * default and hidden while empty: every figure on this page is one the
+   * client has supplied and can source, never one written here.
+   */
+  facts: LocalizedBlock[];
+} & {
+  [P in WhyGeorgiaPlace as `${P}Title` | `${P}Body`]: Localized;
+} & {
+  [P in WhyGeorgiaPlace as `${P}Points`]: LocalizedBlock[];
+} & {
+  [P in WhyGeorgiaPlace as `${P}Image`]: string;
+};
+
+/**
+ * The first version of "Why Georgia", written 2026-09-27 for the page asked
+ * for on the 2026-09-26 call (Georgia, Tbilisi and Batumi, with photos).
+ *
+ * Deliberately qualitative. There is no statistic, no law and no tax in it:
+ * nothing a reader could check and find wrong. Where a figure would make the
+ * case stronger - growth, tourist numbers, rental returns, prices per square
+ * metre - the copy says what the place is like instead, and the `facts` list
+ * is where the figure goes once the client supplies it with its source.
+ * Place names (Kakheti, Gudauri, Vake) are geography, not claims.
+ */
+export const DEFAULT_WHY_GEORGIA_PAGE: WhyGeorgiaContent = {
+  eyebrow: t("Niyə Gürcüstan", "Neden Gürcistan", "Why Georgia", "რატომ საქართველო", "Почему Грузия"),
+  title: t(
+    "Dağlarla dəniz arasında",
+    "Dağlarla deniz arasında",
+    "Between the mountains and the sea",
+    "მთებსა და ზღვას შორის",
+    "Между горами и морем",
+  ),
+  lead: t(
+    "Gürcüstan ev almaq üçün bir-birindən çox fərqli yerlər təklif edən kiçik bir ölkədir: il boyu yaşayan paytaxt, yay üçün qurulmuş dəniz şəhəri, onların arasında isə dağlar, kurortlar və şərab bölgələri. Hər birini necə gördüyümüzü və hansının hansı alıcıya uyğun olduğunu danışırıq.",
+    "Gürcistan, ev sahibi olmak için birbirinden çok farklı yerler sunan küçük bir ülke: yıl boyu yaşayan bir başkent, yaz için kurulmuş bir sahil şehri ve aralarında dağlar, tatil beldeleri ve şarap bölgeleri. Her birini nasıl gördüğümüzü ve hangisinin hangi alıcıya uyduğunu anlatıyoruz.",
+    "Georgia is a small country with very different places to own a home: a capital that lives all year round, a seaside city built for summer, and mountains, resorts and wine country in between. Here is how we see each of them, and which buyer each one suits.",
+    "საქართველო პატარა ქვეყანაა, სადაც სახლის შეძენა ძალიან განსხვავებულ ადგილებშია შესაძლებელი: დედაქალაქი, რომელიც მთელი წელი ცოცხლობს, ზღვისპირა ქალაქი, რომელიც ზაფხულისთვის შეიქმნა, და მათ შორის მთები, კურორტები და ღვინის მხარე. აქ მოგიყვებით, როგორ ვხედავთ თითოეულს და რომელი რომელ მყიდველს უხდება.",
+    "Грузия - небольшая страна с очень разными местами для покупки жилья: столица, которая живёт круглый год, приморский город, созданный для лета, а между ними горы, курорты и винодельческие края. Рассказываем, как мы видим каждое из них и какому покупателю что подходит.",
+  ),
+  // კლიენტის ფაქტს ელოდება: figures (growth, visitors, rental returns, price
+  // per square metre) go here only with the client's number and its source.
+  facts: [],
+
+  georgiaTitle: t(
+    "Bir ölkə, bir neçə bazar",
+    "Tek ülke, birden fazla pazar",
+    "One country, several markets",
+    "ერთი ქვეყანა, რამდენიმე ბაზარი",
+    "Одна страна, несколько рынков",
+  ),
+  georgiaBody: t(
+    "Gürcüstanda məsafələr qısadır, amma yerlər bir-birinə bənzəmir. Paytaxtın, Qara dəniz sahilinin, Qafqazın xizək kurortlarının və Kaxetiyanın şərab bölgəsinin hər birinin öz alıcısı, öz mövsümü və öz layihə növü var. Biz bütün ölkədə işləyirik, ona görə də söhbətə əlimizdə nə olduğundan yox, əmlakın sizə nə üçün lazım olduğundan başlayırıq.",
+    "Gürcistan'da mesafeler kısa ama yerler birbirine benzemiyor. Başkentin, Karadeniz kıyısının, Kafkas kayak merkezlerinin ve Kaheti şarap bölgesinin her birinin kendi alıcısı, kendi sezonu ve kendi proje türü var. Tüm ülkede çalışıyoruz; bu yüzden işe elimizde ne olduğundan değil, mülkü ne için istediğinizden başlıyoruz.",
+    "Distances in Georgia are short, but the places are not alike. The capital, the Black Sea coast, the ski resorts of the Caucasus and the wine country of Kakheti each have their own buyers, their own season and their own kind of project. We work across the whole country, so we start not with what we have on offer but with what you want the property for.",
+    "საქართველოში მანძილები მოკლეა, ადგილები კი ერთმანეთს არ ჰგავს. დედაქალაქს, შავი ზღვის სანაპიროს, კავკასიონის სათხილამურო კურორტებს და კახეთის ღვინის მხარეს თავისი მყიდველი, თავისი სეზონი და თავისი ტიპის პროექტი აქვს. ჩვენ მთელ ქვეყანაში ვმუშაობთ, ამიტომ საუბარს იმით ვიწყებთ, რისთვის გჭირდებათ ქონება, და არა იმით, რა გვაქვს შეთავაზებაში.",
+    "Расстояния в Грузии небольшие, но места не похожи друг на друга. У столицы, черноморского побережья, горнолыжных курортов Кавказа и винной Кахетии свой покупатель, свой сезон и свой тип проектов. Мы работаем по всей стране, поэтому начинаем не с того, что у нас есть, а с того, для чего вам нужна недвижимость.",
+  ),
+  georgiaPoints: [
+    {
+      title: t("Dağlar və şərab bölgəsi", "Dağlar ve şarap bölgesi", "Mountains and wine country", "მთა და ღვინის მხარე", "Горы и винный край"),
+      body: t(
+        "Qış üçün Qudauri və Bakuriani, şərab və sakit həyat üçün Kaxetiya: yalnız investisiya üçün deyil, ikinci ev üçün də yerlər.",
+        "Kış için Gudauri ve Bakuriani, şarap ve sakin bir yaşam için Kaheti: yalnızca yatırım için değil, ikinci bir ev için de yerler.",
+        "Gudauri and Bakuriani for winter, Kakheti for wine and a quieter life: places for a second home, not only for an investment.",
+        "გუდაური და ბაკურიანი ზამთრისთვის, კახეთი ღვინისა და მშვიდი ცხოვრებისთვის: ადგილები მეორე სახლისთვის და არა მხოლოდ ინვესტიციისთვის.",
+        "Гудаури и Бакуриани для зимы, Кахетия для вина и спокойной жизни: места для второго дома, а не только для инвестиций.",
+      ),
+    },
+    {
+      title: t("Bütün alış bir komanda ilə", "Tüm alım tek ekiple", "One team for the whole purchase", "ერთი გუნდი მთელ შენაძენზე", "Одна команда на всю покупку"),
+      body: t(
+        "Baxış, sənədlərin yoxlanılması və qeydiyyat bir agentliklə, layihə harada olursa olsun.",
+        "Gezinti, belgelerin kontrolü ve tescil tek bir ajansla, proje nerede olursa olsun.",
+        "Viewings, checking the documents and registration with one agency, wherever the project is.",
+        "დათვალიერება, საბუთების შემოწმება და რეგისტრაცია ერთ სააგენტოსთან, სადაც არ უნდა იყოს პროექტი.",
+        "Просмотры, проверка документов и регистрация с одним агентством, где бы ни находился проект.",
+      ),
+    },
+    {
+      title: t("Uzaqdan da", "Uzaktan da", "From a distance, too", "დისტანციურადაც", "И на расстоянии"),
+      body: t(
+        "Gələ bilmirsinizsə, alışı uzaqdan tamamlamaq olar və biz hər şeyi buradan idarə edirik.",
+        "Gelemiyorsanız alım uzaktan tamamlanabilir; her şeyi buradan biz yürütüyoruz.",
+        "If you cannot travel, the purchase can be completed remotely, and we handle it from here.",
+        "თუ ჩამოსვლა ვერ ხერხდება, შენაძენი დისტანციურად სრულდება და ყველაფერს აქედან ჩვენ ვაგვარებთ.",
+        "Если вы не можете приехать, покупку можно оформить удалённо, а всё на месте мы берём на себя.",
+      ),
+    },
+  ],
+  // Temporary photos, 2026-09-27, from Unsplash (free licence, no credit
+  // required): the empty string means the page's own placeholder, which
+  // `lib/why-georgia.ts` supplies. Replaced from the panel with the client's.
+  georgiaImage: "",
+
+  tbilisiTitle: t(
+    "İl boyu yaşayan paytaxt",
+    "Yıl boyu yaşayan başkent",
+    "A capital that lives all year",
+    "დედაქალაქი, რომელიც მთელი წელი ცოცხლობს",
+    "Столица, которая живёт круглый год",
+  ),
+  tbilisiBody: t(
+    "Tbilisi Gürcüstanın biznesi, universitetləri və mədəni həyatıdır və qışda boşalmır. Köhnə Tbilisi eyvanlarını və həyətlərini qoruyur, Vake və Saburtalo köklü yaşayış rayonlarıdır, yeni layihələr isə göllərin ətrafında və şəhərin kənarlarında ucalır. Burada tələb şəhərdə yaşayanlardan gəlir: ailələrdən, mütəxəssislərdən və uzunmüddətli kirayəçilərdən.",
+    "Tiflis, Gürcistan'ın iş dünyası, üniversiteleri ve kültür hayatıdır; kışın boşalmaz. Eski Tiflis balkonlarını ve avlularını koruyor, Vake ve Saburtalo köklü konut semtleri, yeni projeler ise göllerin çevresinde ve şehrin kenarlarında yükseliyor. Buradaki talep şehirde yaşayanlardan geliyor: aileler, profesyoneller ve uzun dönem kiracılar.",
+    "Tbilisi is where Georgia's business, universities and cultural life are, and it does not empty out in winter. Old Tbilisi keeps its balconies and courtyards, Vake and Saburtalo are the established residential districts, and new projects are rising around the lakes and at the edges of the city. Demand here comes from people who live in the city: families, professionals and long-term tenants.",
+    "თბილისი საქართველოს ბიზნესის, უნივერსიტეტებისა და კულტურული ცხოვრების ცენტრია, და ზამთარში არ იცლება. ძველი თბილისი თავის აივნებსა და ეზოებს ინარჩუნებს, ვაკე და საბურთალო დამკვიდრებული საცხოვრებელი უბნებია, ახალი პროექტები კი ტბების გარშემო და ქალაქის განაპირას შენდება. აქ მოთხოვნა ქალაქში მცხოვრებთაგან მოდის: ოჯახებისგან, პროფესიონალებისა და გრძელვადიანი დამქირავებლებისგან.",
+    "Тбилиси - это деловая, университетская и культурная жизнь Грузии, и зимой он не пустеет. Старый Тбилиси хранит свои балконы и дворики, Ваке и Сабуртало - сложившиеся жилые районы, а новые проекты растут у озёр и на окраинах города. Спрос здесь создают те, кто живёт в городе: семьи, специалисты и долгосрочные арендаторы.",
+  ),
+  tbilisiPoints: [
+    {
+      title: t("Uzunmüddətli kirayə", "Uzun dönem kira", "Long-term rent", "გრძელვადიანი გაქირავება", "Долгосрочная аренда"),
+      body: t(
+        "Kirayəçilər gecələrlə deyil, aylarla və illərlə qalır: gəlir daha sabit, idarəetmə isə daha sadə olur.",
+        "Kiracılar geceler değil, aylar ve yıllar boyunca kalıyor: gelir daha istikrarlı, yönetim daha basit.",
+        "Tenants stay for months and years rather than nights, which makes the income steadier and the management simpler.",
+        "დამქირავებლები ღამეებით კი არა, თვეებითა და წლებით რჩებიან: შემოსავალი უფრო სტაბილურია, მართვა კი უფრო მარტივი.",
+        "Арендаторы живут месяцами и годами, а не ночами: доход стабильнее, а управление проще.",
+      ),
+    },
+    {
+      title: t("Xarakterli rayonlar", "Karakterli semtler", "Districts with a character", "უბნები თავისი ხასიათით", "Районы со своим характером"),
+      body: t(
+        "Köhnə şəhərdən Vakenin yaşıl təpələrinə və yeni göl kənarı məhəllələrə qədər hər rayon başqa alıcıya uyğundur.",
+        "Eski şehirden Vake'nin yeşil tepelerine ve yeni göl kenarı mahallelere kadar her semt farklı bir alıcıya uyar.",
+        "From the old town to the green hills of Vake and the new lakeside neighbourhoods, each district suits a different buyer.",
+        "ძველი ქალაქიდან ვაკის მწვანე ფერდობებამდე და ახალ ტბისპირა უბნებამდე, ყოველი უბანი სხვა მყიდველს უხდება.",
+        "От старого города до зелёных холмов Ваке и новых кварталов у озёр: каждый район подходит своему покупателю.",
+      ),
+    },
+    {
+      title: t("Yaşamaq və ya kirayə vermək üçün", "Yaşamak ya da kiraya vermek için", "To live in or to let", "საცხოვრებლად ან გასაქირავებლად", "Для жизни или для аренды"),
+      body: t(
+        "Tbilisidə mənzil həm ailəniz üçün ev, həm də kirayə verilən əmlak ola bilər, qərarınızı sonra dəyişə bilərsiniz.",
+        "Tiflis'te bir daire hem aileniz için bir ev hem de kiraya verilecek bir mülk olabilir; kararınızı sonra değiştirebilirsiniz.",
+        "An apartment in Tbilisi works both as a home for your family and as a property to let, and you can change your mind later.",
+        "ბინა თბილისში შეიძლება იყოს როგორც თქვენი ოჯახის სახლი, ისე გასაქირავებელი ქონება, და გადაწყვეტილების შეცვლა მოგვიანებითაც შეგიძლიათ.",
+        "Квартира в Тбилиси может быть и домом для вашей семьи, и объектом для аренды, а решение можно поменять позже.",
+      ),
+    },
+  ],
+  tbilisiImage: "",
+
+  batumiTitle: t("Qara dəniz sahili", "Karadeniz kıyısı", "The Black Sea coast", "შავი ზღვის სანაპირო", "Черноморское побережье"),
+  batumiBody: t(
+    "Batumi Gürcüstanın dəniz şəhəridir: bulvar, sahil boyu qüllələr və onların arxasında yaxın dağlar. Onun ritmi mövsümə tabedir, yayda canlı, qışda sakit, və buradakı bir çox yeni layihə tətil kirayəsi nəzərə alınaraq tikilir. VIP kolleksiyamızın mərkəzi də buradadır.",
+    "Batum, Gürcistan'ın sahil şehri: bulvar, kıyı boyunca kuleler ve hemen arkalarında dağlar. Ritmi mevsime bağlı, yazın hareketli, kışın sakin; buradaki birçok yeni proje tatil kiralaması düşünülerek inşa ediliyor. VIP koleksiyonumuzun odağı da burası.",
+    "Batumi is Georgia's seaside city: the boulevard, the towers along the shore and the mountains close behind them. Its rhythm follows the season, busy in summer and calm in winter, and many new projects here are built with holiday letting in mind. It is also where our VIP collection is focused.",
+    "ბათუმი საქართველოს ზღვისპირა ქალაქია: ბულვარი, სანაპიროს გასწვრივ აღმართული კოშკები და მათ უკან ახლოს მდგარი მთები. მისი რიტმი სეზონს მიჰყვება, ზაფხულში ხმაურიანია, ზამთარში მშვიდი, და აქ ბევრი ახალი პროექტი დასასვენებლად გაქირავების გათვლით შენდება. ჩვენი VIP კოლექციის აქცენტიც ბათუმზეა.",
+    "Батуми - приморский город Грузии: бульвар, башни вдоль берега и горы совсем рядом за ними. Его ритм подчиняется сезону, летом оживлённый, зимой спокойный, и многие новые проекты здесь строятся с расчётом на курортную аренду. Здесь же и фокус нашей VIP-коллекции.",
+  ),
+  batumiPoints: [
+    {
+      title: t("Qısamüddətli kirayə", "Kısa dönem kira", "Short-term rent", "მოკლევადიანი გაქირავება", "Краткосрочная аренда"),
+      body: t(
+        "Tətil kirayəsi mövsümdə daha çox, qışda daha az gətirir, ona görə də hər rəqəmi vəd kimi deyil, ssenari kimi göstəririk.",
+        "Tatil kiralaması sezonda daha çok, kışın daha az getirir; bu yüzden her rakamı bir vaat olarak değil, bir senaryo olarak gösteriyoruz.",
+        "Holiday letting brings more in the season and less in winter, so we show every figure as a scenario, not as a promise.",
+        "დასასვენებლად გაქირავება სეზონზე მეტს მოაქვს, ზამთარში ნაკლებს, ამიტომ ყოველ ციფრს დაპირებად კი არა, სცენარად გაჩვენებთ.",
+        "Курортная аренда приносит больше в сезон и меньше зимой, поэтому каждую цифру мы показываем как сценарий, а не как обещание.",
+      ),
+    },
+    {
+      title: t("Dəniz mənzərəsi", "Deniz manzarası", "The sea view", "ხედი ზღვაზე", "Вид на море"),
+      body: t(
+        "Mənzərə qiymətin bir hissəsidir: seçməzdən əvvəl binanın mərtəbələrini və tərəflərini müqayisə edirik.",
+        "Manzara fiyatın bir parçası: seçmeden önce binanın katlarını ve cephelerini karşılaştırıyoruz.",
+        "The view is part of the price: we compare the floors and the sides of the building before you choose.",
+        "ხედი ფასის ნაწილია: არჩევამდე შენობის სართულებსა და მხარეებს ერთმანეთს ვადარებთ.",
+        "Вид - часть цены: перед выбором мы сравниваем этажи и стороны здания.",
+      ),
+    },
+    {
+      title: t("Sizin üçün idarə olunur", "Sizin için yönetilir", "Managed for you", "თქვენ მაგივრად იმართება", "Управление за вас"),
+      body: t(
+        "Burada yaşamırsınızsa, kirayə və qulluq idarəetmə şirkətinə verilə bilər, biz də onu seçməyə kömək edirik.",
+        "Burada yaşamıyorsanız kiralama ve bakım bir yönetim şirketine devredilebilir; seçmenize biz yardımcı oluyoruz.",
+        "If you do not live here, letting and upkeep can be handed to a management company, and we help you choose one.",
+        "თუ აქ არ ცხოვრობთ, გაქირავება და მოვლა მმართველ კომპანიას შეიძლება გადაეცეს, და მის შერჩევაში დაგეხმარებით.",
+        "Если вы живёте не здесь, аренду и обслуживание можно передать управляющей компании, а мы поможем её выбрать.",
+      ),
+    },
+  ],
+  batumiImage: "",
+};
+
+/** "Why Georgia" as stored, completed from the defaults wherever it is not. */
+export function parseWhyGeorgiaPage(data: unknown): WhyGeorgiaContent {
+  const raw =
+    data && typeof data === "object" ? (data as Record<string, unknown>) : {};
+  const d = DEFAULT_WHY_GEORGIA_PAGE;
+  const text = (key: string, fallback: Localized, max: number) =>
+    parseLocalizedText(raw[key], fallback, max);
+
+  const out = {
+    eyebrow: text("eyebrow", d.eyebrow, PAGE_LIMITS.short),
+    title: text("title", d.title, PAGE_LIMITS.short),
+    lead: text("lead", d.lead, PAGE_LIMITS.long),
+    // A stored empty list is a choice here, not a breakage: the figures are
+    // optional, so `[]` stays `[]` rather than falling back.
+    facts: Array.isArray(raw.facts) ? parseBlocks(raw.facts, []) : d.facts,
+  } as WhyGeorgiaContent;
+
+  for (const place of WHY_GEORGIA_PLACES) {
+    out[`${place}Title`] = text(`${place}Title`, d[`${place}Title`], PAGE_LIMITS.short);
+    out[`${place}Body`] = text(`${place}Body`, d[`${place}Body`], PAGE_LIMITS.long);
+    out[`${place}Points`] = parseBlocks(raw[`${place}Points`], d[`${place}Points`]);
+    out[`${place}Image`] = parsePageImage(raw[`${place}Image`]);
+  }
+  return out;
+}
+
 /** The pages the panel can edit, by document id. */
-export const PAGE_IDS = ["vip"] as const;
+export const PAGE_IDS = ["vip", "why-georgia"] as const;
 export type PageId = (typeof PAGE_IDS)[number];
