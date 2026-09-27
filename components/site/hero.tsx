@@ -9,7 +9,7 @@ import {
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { ArrowDown } from "lucide-react";
 import { WordReveal } from "@/components/ui/word-reveal";
-import { HeroEngine } from "./hero-engine";
+import { HeroEngine, type VipGlance } from "./hero-engine";
 import { useLocale } from "./locale-context";
 import { dict } from "@/lib/dictionary";
 import type { Locale } from "@/lib/i18n";
@@ -50,7 +50,7 @@ const HEADLINE: Record<Locale, string> = {
   ru: "max-w-4xl text-[1.95rem] leading-[1.16] tracking-[-0.008em] sm:text-[2.75rem] lg:text-[3.4rem]",
 };
 
-export function Hero() {
+export function Hero({ vip }: { vip: VipGlance }) {
   const { t, locale } = useLocale();
   const ref = useRef<HTMLElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -195,7 +195,7 @@ export function Hero() {
           transition={{ duration: 0.9, delay: 0.95, ease: [0.22, 1, 0.36, 1] }}
           className="mt-12 lg:mt-16"
         >
-          <HeroEngine />
+          <HeroEngine vip={vip} />
         </motion.div>
 
         <a

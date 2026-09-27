@@ -1,5 +1,6 @@
 import type { Handover, Project, ProjectStatus } from "./data";
-import { isLocale, pick, type Locale } from "./i18n";
+import { isLocale, pick, type Locale, type Localized } from "./i18n";
+import { locationKey } from "./locations";
 import type { LeadBudget } from "./leads";
 import { SELECTION_ID_PATTERN, newSelectionId } from "./selections";
 
@@ -102,6 +103,29 @@ export function vipSummaryOf(
   const locations = [
     ...new Set(vip.map((project) => pick(project.location, locale)).filter(Boolean)),
   ];
+  return { count: vip.length, locations };
+}
+
+/**
+ * The same two facts, still in all five languages - for the home page's
+ * search card, which is prerendered once per language by a server component
+ * that does not resolve names itself. The same place written twice (two
+ * Batumi projects) is one place, matched the way the location filter matches
+ * it (`locationKey`).
+ */
+export function vipGlanceOf(projects: readonly Project[]): {
+  count: number;
+  locations: Localized[];
+} {
+  const vip = projects.filter((project) => project.visibility === "vip");
+  const seen = new Set<string>();
+  const locations: Localized[] = [];
+  for (const project of vip) {
+    const key = locationKey(project.location);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    locations.push(project.location);
+  }
   return { count: vip.length, locations };
 }
 

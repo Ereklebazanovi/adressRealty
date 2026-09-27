@@ -8,17 +8,23 @@ import {
   ArrowRight,
   Handshake,
   LayoutGrid,
+  Lock,
   MapPinned,
+  Plane,
   Scale,
   Sparkles,
 } from "lucide-react";
 import { SearchFields } from "./search-bar";
 import { useLocale } from "./locale-context";
 import { dict } from "@/lib/dictionary";
+import type { Localized } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /**
- * The hero's search card, with a second face: the VIP investment tour.
+ * The hero's search card, with three faces: the catalogue search, VIP and
+ * the tour. (The third face, VIP, and the tour losing the word "VIP", are
+ * 2026-09-27: VIP became its own product, and the call asked for everything
+ * to revolve around this card.)
  *
  * ## Why the tour is here
  *
@@ -60,9 +66,21 @@ import { cn } from "@/lib/utils";
  * the search fields use on it; theme tokens stop at the hero's edge.
  */
 
-type Face = "projects" | "tour";
+type Face = "projects" | "vip" | "tour";
 
-const FACES: readonly Face[] = ["projects", "tour"];
+const FACES: readonly Face[] = ["projects", "vip", "tour"];
+
+/**
+ * What the VIP face may know: how many projects and where (`vipGlanceOf`),
+ * and the VIP page's own title and benefit titles, which are panel content -
+ * so the face and the page it opens can never describe VIP differently.
+ */
+export type VipGlance = {
+  count: number;
+  locations: Localized[];
+  title: Localized;
+  points: Localized[];
+};
 
 /**
  * One glint, once, after the card has faded in. The tab is new and the
@@ -72,7 +90,7 @@ const FACES: readonly Face[] = ["projects", "tour"];
  */
 const GLINT = { scale: [1, 1.35, 1], rotate: [0, 15, 0] };
 
-export function HeroEngine() {
+export function HeroEngine({ vip }: { vip: VipGlance }) {
   const { t } = useLocale();
   const reduce = useReducedMotion();
   const id = useId();
@@ -99,8 +117,10 @@ export function HeroEngine() {
 
   const labels: Record<Face, string> = {
     projects: t(dict.nav.projects),
+    vip: t(dict.nav.vip),
     tour: t(dict.nav.tour),
   };
+  const icons = { projects: LayoutGrid, tour: Plane } as const;
 
   return (
     <div className="rounded-2xl border border-white/20 bg-plate/45 p-1.5 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.7)] backdrop-blur-2xl">
@@ -108,11 +128,15 @@ export function HeroEngine() {
         role="tablist"
         aria-label={t(dict.hero.engineLabel)}
         onKeyDown={onKeyDown}
-        className="grid grid-cols-2 gap-1 rounded-xl bg-white/[0.06] p-1 sm:inline-grid"
+        // Three equal columns on a phone, and no label may wrap there: the
+        // side icons drop out below `sm` to make the room ("პროექტები" is
+        // the widest), while VIP keeps its sparkle - it is three letters.
+        className="grid grid-cols-3 gap-1 rounded-xl bg-white/[0.06] p-1 sm:inline-grid"
       >
         {FACES.map((key) => {
           const active = key === face;
-          const tour = key === "tour";
+          const accent = key === "vip";
+          const Icon = key === "vip" ? null : icons[key];
 
           return (
             <button
@@ -128,11 +152,12 @@ export function HeroEngine() {
               tabIndex={active ? 0 : -1}
               onClick={() => setFace(key)}
               className={cn(
-                "relative inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-[0.8rem] font-medium tracking-[0.04em] transition-colors duration-300 sm:px-6",
-                // The tour is drawn in the brand's light tint whether or not
-                // it is selected: selection is the pill's job, and the colour
-                // is what marks this tab as the offer rather than a filter.
-                tour
+                "relative inline-flex items-center justify-center rounded-lg px-2 py-2.5 text-[0.8rem] font-medium tracking-[0.04em] whitespace-nowrap transition-colors duration-300 sm:px-6",
+                // VIP is drawn in the brand's light tint whether or not it is
+                // selected: selection is the pill's job, and the colour is
+                // what marks this tab as the offer rather than a filter. (The
+                // tour wore it until VIP became its own product.)
+                accent
                   ? "text-brand-200 hover:text-brand-100"
                   : active
                     ? "text-white"
@@ -147,7 +172,9 @@ export function HeroEngine() {
                 />
               )}
               <span className="relative inline-flex items-center gap-2">
-                {tour ? (
+                {Icon ? (
+                  <Icon className="hidden size-3.5 shrink-0 sm:block" />
+                ) : (
                   <motion.span
                     className="inline-flex"
                     animate={reduce ? undefined : GLINT}
@@ -159,8 +186,6 @@ export function HeroEngine() {
                   >
                     <Sparkles className="size-3.5 shrink-0" />
                   </motion.span>
-                ) : (
-                  <LayoutGrid className="size-3.5 shrink-0" />
                 )}
                 {labels[key]}
               </span>
@@ -172,6 +197,9 @@ export function HeroEngine() {
       <div className="mt-1.5 grid">
         <FacePanel id={id} face="projects" active={face === "projects"}>
           <SearchFields onDark submit="navigate" />
+        </FacePanel>
+        <FacePanel id={id} face="vip" active={face === "vip"}>
+          <VipFace vip={vip} />
         </FacePanel>
         <FacePanel id={id} face="tour" active={face === "tour"}>
           <TourFace />
@@ -204,6 +232,73 @@ function FacePanel({
       )}
     >
       {children}
+    </div>
+  );
+}
+
+/**
+ * VIP in one glance, built exactly like the tour face beside it - a title,
+ * three points, one button in Search's place - so it fits the height the
+ * other faces already set and switching tabs never moves the hero.
+ *
+ * The first point is the collection itself, when it has anything in it: how
+ * many projects and where, which is all the public page says about them
+ * either. With no VIP project yet it gives its place to a third benefit
+ * rather than announcing a zero.
+ */
+function VipFace({ vip }: { vip: VipGlance }) {
+  const { t, locale } = useLocale();
+  const places = vip.locations.map((location) => t(location)).filter(Boolean);
+  const collection =
+    vip.count > 0
+      ? [
+          {
+            icon: Lock,
+            label: [`${t(dict.vip.inCollection)}: ${vip.count}`, places.join(", ")]
+              .filter(Boolean)
+              .join(" · "),
+          },
+        ]
+      : [];
+  const points = [
+    ...collection,
+    ...vip.points.map((point) => ({ icon: Sparkles, label: t(point) })),
+  ].slice(0, 3);
+
+  return (
+    <div className="flex flex-1 flex-col gap-4 lg:flex-row lg:items-stretch lg:gap-6">
+      <div className="px-4 pt-3 lg:min-w-0 lg:flex-1 lg:py-1">
+        <p className="font-display text-[1.15rem] leading-snug text-white lg:truncate">
+          {t(vip.title)}
+        </p>
+        {/* One row, clipped, on a desktop: a wrap there would make this face
+            taller than the fields row and move the whole hero. */}
+        <ul className="mt-4 flex flex-col gap-3 lg:mt-1.5 lg:flex-row lg:gap-x-6 lg:overflow-hidden">
+          {points.map(({ icon: Icon, label }, index) => (
+            <li
+              key={label}
+              className={cn(
+                "flex items-start gap-2.5 text-[0.82rem] leading-snug text-white/75 lg:shrink-0",
+                // Two points on a phone. Measured: the Georgian title takes a
+                // third line there, and with three points this face was 6px
+                // taller than the search face, so the hero moved on the tap.
+                index === 2 && "hidden sm:flex",
+              )}
+            >
+              <Icon className="mt-px size-3.5 shrink-0 text-brand-200" />
+              {label}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <Link
+        href={`/${locale}/vip`}
+        className="group mt-auto inline-flex items-center justify-center gap-2.5 rounded-xl bg-brand-400 px-7 py-3.5 text-[0.82rem] font-medium tracking-[0.05em] whitespace-nowrap text-plate transition-colors duration-300 hover:bg-brand-300 lg:mt-0 lg:ml-1.5"
+      >
+        {t(dict.hero.vipCta)}
+        <ArrowRight className="size-3.5 shrink-0 transition-transform duration-300 group-hover:translate-x-0.5" />
+      </Link>
     </div>
   );
 }

@@ -14,6 +14,8 @@ import { SiteFooter } from "@/components/site/footer";
 import { WhatsAppFab } from "@/components/site/whatsapp-fab";
 import { FilterProvider } from "@/components/site/filter-context";
 import { readProjects } from "@/lib/firebase/projects-read";
+import { readVipPage } from "@/lib/firebase/pages-read";
+import { vipGlanceOf } from "@/lib/vip";
 import { hreflangAlternates, isLocale, localeUrl, pick } from "@/lib/i18n";
 import { locationOptionsOf } from "@/lib/locations";
 import { developersOf } from "@/lib/developers";
@@ -43,7 +45,22 @@ export async function generateMetadata({
  * broker's edit appear without waiting for it.
  */
 export default async function Home() {
-  const projects = await readProjects();
+  /*
+   * The same cached response twice, filtered two ways (`readProjects` does it
+   * in memory): the showcase never includes VIP; the search card's VIP face
+   * needs only how many there are and where - `vipGlanceOf`, nothing that
+   * names a project.
+   */
+  const [projects, withVip, vipPage] = await Promise.all([
+    readProjects(),
+    readProjects({ includeVip: true }),
+    readVipPage(),
+  ]);
+  const vip = {
+    ...vipGlanceOf(withVip),
+    title: vipPage.title,
+    points: vipPage.benefits.map((benefit) => benefit.title),
+  };
 
   return (
     <>
@@ -75,7 +92,7 @@ export default async function Home() {
            * nothing that would land the visitor on an empty catalogue.
            */}
           <FilterProvider locations={locationOptionsOf(projects)}>
-            <Hero />
+            <Hero vip={vip} />
           </FilterProvider>
 
           <StatsBand />

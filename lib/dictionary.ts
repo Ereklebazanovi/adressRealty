@@ -71,11 +71,11 @@ export const dict = {
       "Полный каталог отобранных проектов в премиальных локациях Грузии: прямые цены, планировки и реальный расчёт доходности. 0% комиссии для покупателя.",
     ),
     tourTitle: t(
-      "Gürcüstanda VIP investisiya turu",
-      "Gürcistan'da VIP yatırım turu",
-      "VIP investment tour of Georgia",
-      "VIP საინვესტიციო ტური საქართველოში",
-      "VIP инвестиционный тур по Грузии",
+      "Gürcüstanda investisiya turu",
+      "Gürcistan'da yatırım turu",
+      "Investment tour of Georgia",
+      "საინვესტიციო ტური საქართველოში",
+      "Инвестиционный тур по Грузии",
     ),
     tourDescription: t(
       "Hava limanında qarşılama, seçilmiş obyektlərə şəxsi tur və hüquqi müşayiət - sənədlərin imzalanmasına qədər. Kriptovalyuta ilə ödəniş qəbul edilir.",
@@ -263,12 +263,25 @@ export const dict = {
       "რას ეძებთ?",
       "Что вы ищете?",
     ),
+    /*
+     * No "VIP" on the tour since 2026-09-27: VIP is its own product with its
+     * own face on this card, and the call was explicit that on the tour the
+     * word was only a word.
+     */
     tourCta: t(
-      "VIP turu sifariş edin",
-      "VIP turu ayırtın",
-      "Book a VIP tour",
-      "დაჯავშნეთ VIP ტური",
-      "Забронируйте VIP тур",
+      "Turu sifariş edin",
+      "Turu ayırtın",
+      "Book a tour",
+      "დაჯავშნეთ ტური",
+      "Забронируйте тур",
+    ),
+    /** The search card's VIP face: its button. */
+    vipCta: t(
+      "VIP kolleksiyası",
+      "VIP koleksiyonu",
+      "The VIP collection",
+      "VIP კოლექცია",
+      "VIP-коллекция",
     ),
   },
 
@@ -1736,11 +1749,11 @@ export const dict = {
    */
   tour: {
     eyebrow: t(
-      "VIP investisiya turu",
-      "VIP yatırım turu",
-      "VIP Investment Tour",
-      "VIP საინვესტიციო ტური",
-      "VIP инвестиционный тур",
+      "İnvestisiya turu",
+      "Yatırım turu",
+      "Investment Tour",
+      "საინვესტიციო ტური",
+      "Инвестиционный тур",
     ),
     title: t(
       "Gürcüstan üzrə investisiya turu",
