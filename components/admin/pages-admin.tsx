@@ -3,9 +3,12 @@
 import { useState } from "react";
 import { ExternalLink } from "lucide-react";
 import {
+  DEFAULT_ABOUT_PAGE,
   DEFAULT_WHY_GEORGIA_PAGE,
   WHY_GEORGIA_PLACES,
+  parseAboutPage,
   parseWhyGeorgiaPage,
+  type AboutPageContent,
   type WhyGeorgiaContent,
 } from "@/lib/pages";
 import { PageEditor, type EditorEntry } from "./page-editor";
@@ -40,6 +43,23 @@ const WHY_GEORGIA_LAYOUT: EditorEntry<WhyGeorgiaContent>[] = [
   ]),
 ];
 
+const ABOUT_LAYOUT: EditorEntry<AboutPageContent>[] = [
+  { kind: "heading", label: pagesUi.top },
+  { kind: "text", key: "eyebrow", label: pagesUi.eyebrow, rows: 1 },
+  { kind: "text", key: "title", label: pagesUi.fieldTitle, rows: 2 },
+  { kind: "text", key: "lead", label: pagesUi.fieldLead, rows: 4 },
+  { kind: "heading", label: pagesUi.who },
+  { kind: "text", key: "whoTitle", label: pagesUi.whoTitle, rows: 1 },
+  { kind: "text", key: "whoBody", label: pagesUi.whoBody, rows: 5 },
+  { kind: "image", key: "image", label: pagesUi.whoImage, hint: pagesUi.whoImageHint },
+  { kind: "heading", label: pagesUi.principles },
+  { kind: "text", key: "principlesTitle", label: pagesUi.principlesTitle, rows: 1 },
+  { kind: "list", key: "principles", label: pagesUi.principlesList },
+  { kind: "heading", label: pagesUi.steps },
+  { kind: "text", key: "stepsTitle", label: pagesUi.stepsTitle, rows: 1 },
+  { kind: "list", key: "steps", label: pagesUi.stepsList },
+];
+
 const TABS = [
   {
     id: "why-georgia",
@@ -52,6 +72,14 @@ const TABS = [
         defaults={DEFAULT_WHY_GEORGIA_PAGE}
         layout={WHY_GEORGIA_LAYOUT}
       />
+    ),
+  },
+  {
+    id: "about",
+    label: pagesUi.tabAbout,
+    href: "/ka/about",
+    editor: (
+      <PageEditor id="about" parse={parseAboutPage} defaults={DEFAULT_ABOUT_PAGE} layout={ABOUT_LAYOUT} />
     ),
   },
 ] as const;

@@ -123,7 +123,9 @@ describe("the default page's copy", () => {
     for (const text of defaultStrings()) {
       assert.doesNotMatch(text, /—/, `em dash: ${text}`);
       assert.doesNotMatch(text, /boutique|butik|бутик|ბუტიკ/i, text);
-      assert.doesNotMatch(text, /ლოტ|\bлот/i, text);
+      // Not `\bлот`: without the u flag `\b` counts Cyrillic as non-word,
+      // so that pattern could never match.
+      assert.doesNotMatch(text, /ლოტ|(^|[^а-яё])лот/i, text);
     }
   });
 });

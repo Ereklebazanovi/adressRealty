@@ -501,6 +501,169 @@ export function parseWhyGeorgiaPage(data: unknown): WhyGeorgiaContent {
   return out;
 }
 
+/* --------------------------------- About --------------------------------- */
+
+export type AboutPageContent = {
+  eyebrow: Localized;
+  title: Localized;
+  lead: Localized;
+  whoTitle: Localized;
+  whoBody: Localized;
+  /** An office or team photograph beside "who we are"; none until uploaded. */
+  image: string;
+  principlesTitle: Localized;
+  principles: LocalizedBlock[];
+  stepsTitle: Localized;
+  steps: LocalizedBlock[];
+};
+
+/**
+ * The About page, written 2026-09-27 to replace the placeholder that borrowed
+ * the hero's subtitle and the home page's Why Us.
+ *
+ * Every claim is one the site already makes and the client has seen: the 0%
+ * buyer commission and direct developer prices (`advantages` in
+ * lib/data.ts), the legal support and the crypto settlement (the same), a
+ * purchase by power of attorney and registration at the Public Service Hall
+ * (the FAQ), the airport tour (/tour), the four messengers (the call-back
+ * form). Nothing about the agency's founding, size or deal count: those wait
+ * for the client, and `tests/pages.test.ts` fails if a digit appears.
+ */
+export const DEFAULT_ABOUT_PAGE: AboutPageContent = {
+  eyebrow: t("Haqqımızda", "Hakkımızda", "About us", "ჩვენ შესახებ", "О нас"),
+  title: t(
+    "Gürcüstanda alıcı üçün seçilmiş daşınmaz əmlak",
+    "Gürcistan'da alıcı için seçilmiş gayrimenkul",
+    "Real estate in Georgia, chosen for the buyer",
+    "უძრავი ქონება საქართველოში, შერჩეული მყიდველისთვის",
+    "Недвижимость в Грузии, отобранная для покупателя",
+  ),
+  lead: t(
+    "Address Realty bütün Gürcüstanda işləyən premium daşınmaz əmlak və investisiya agentliyidir. Xarici və yerli investorlar üçün layihələr seçir, qiymətləri birbaşa developerlərdən alır və alışın hər addımını, ilk söhbətdən mülkiyyətin qeydiyyatına qədər, özümüz aparırıq. Bunun üçün heç nə ödəmirsiniz: haqqımızı developer ödəyir.",
+    "Address Realty, tüm Gürcistan'da çalışan premium bir gayrimenkul ve yatırım ajansıdır. Yabancı ve yerli yatırımcılar için projeler seçiyor, fiyatları doğrudan geliştiricilerden alıyor ve alımın her adımını, ilk görüşmeden mülkiyetin tesciline kadar biz yürütüyoruz. Bunun için hiçbir şey ödemezsiniz: ücretimizi geliştirici karşılar.",
+    "Address Realty is a premium real estate and investment agency working across Georgia. We choose projects for foreign and local investors, take our prices directly from the developers and lead every step of the purchase, from the first conversation to the registration of ownership. You pay nothing for it: the developer covers our fee.",
+    "Address Realty პრემიუმ უძრავი ქონების და საინვესტიციო სააგენტოა, რომელიც მთელ საქართველოში მუშაობს. ვარჩევთ პროექტებს უცხოელი და ადგილობრივი ინვესტორებისთვის, ფასებს პირდაპირ დეველოპერებისგან ვიღებთ და ყიდვის ყველა ნაბიჯს ჩვენ ვუძღვებით, პირველი საუბრიდან საკუთრების რეგისტრაციამდე. თქვენ ამაში არაფერს იხდით: ჩვენს ანაზღაურებას დეველოპერი ფარავს.",
+    "Address Realty - премиальное агентство недвижимости и инвестиций, работающее по всей Грузии. Мы отбираем проекты для иностранных и местных инвесторов, берём цены напрямую у застройщиков и ведём каждый шаг покупки, от первого разговора до регистрации права собственности. Вы за это ничего не платите: наше вознаграждение покрывает застройщик.",
+  ),
+  whoTitle: t("Biz kimik", "Biz kimiz", "Who we are", "ვინ ვართ", "Кто мы"),
+  whoBody: t(
+    "Başqa ölkədə mənzil almaq çox vaxt satıcının sözünə güvənmək deməkdir. Biz alıcının tərəfindəyik: satmaq üçün öz binamız yoxdur, ona görə də yeganə işimiz sizin üçün ən etibarlı variantı tapmaqdır. Developerlərlə birbaşa işləyirik, tərəfdaşlıq müqavilələri isə bizə start qiymətlərinə, qapalı mərhələlərə və açıq bazara heç vaxt çıxmayan mənzillərə giriş verir.",
+    "Başka bir ülkede daire almak çoğu zaman satıcının sözüne güvenmek demektir. Biz alıcının tarafındayız: satacak kendi binamız yok, bu yüzden tek işimiz sizin için en güvenilir seçeneği bulmak. Geliştiricilerle doğrudan çalışıyoruz; iş ortaklığı anlaşmaları bize başlangıç fiyatlarına, kapalı etaplara ve açık piyasaya hiç çıkmayan dairelere erişim sağlıyor.",
+    "Buying an apartment in another country often means relying on the seller's word. We stand on the buyer's side: we have no building of our own to sell, so our only job is to find the option you can trust most. We work with developers directly, and partnership agreements give us access to launch prices, closed phases and apartments that never reach the open market.",
+    "უცხო ქვეყანაში ბინის ყიდვა ხშირად გამყიდველის სიტყვის იმედად დარჩენას ნიშნავს. ჩვენ მყიდველის მხარეს ვდგავართ: საკუთარი კორპუსი არ გვაქვს გასაყიდი, ამიტომ ჩვენი საქმე მხოლოდ ისაა, რომ თქვენთვის ყველაზე სანდო ვარიანტი ვიპოვოთ. დეველოპერებთან პირდაპირ ვმუშაობთ, და პარტნიორული ხელშეკრულებები გვაძლევს წვდომას სტარტ-ფასებზე, დახურულ ეტაპებზე და ბინებზე, რომლებიც ღია ბაზარზე არ გამოდის.",
+    "Купить квартиру в другой стране часто значит полагаться на слово продавца. Мы на стороне покупателя: у нас нет собственного дома на продажу, поэтому наша задача одна - найти для вас самый надёжный вариант. Мы работаем с застройщиками напрямую, а партнёрские соглашения дают нам доступ к стартовым ценам, закрытым этапам и квартирам, которые не выходят на открытый рынок.",
+  ),
+  image: "",
+  principlesTitle: t("Prinsiplərimiz", "İlkelerimiz", "Our principles", "ჩვენი პრინციპები", "Наши принципы"),
+  principles: [
+    {
+      title: t("Alıcı üçün işləyirik", "Alıcı için çalışıyoruz", "We work for the buyer", "ვმუშაობთ მყიდველისთვის", "Работаем на покупателя"),
+      body: t(
+        "Haqqımızı developer ödəyir, ona görə də qiymət developerin satış ofisindəki ilə tam eynidir. Tövsiyəmiz heç bir binaya bağlı deyil.",
+        "Ücretimizi geliştirici öder; bu yüzden fiyat, geliştiricinin satış ofisindekiyle tamamen aynıdır. Tavsiyemiz hiçbir binaya bağlı değildir.",
+        "The developer pays our fee, so the price is exactly what it is at the developer's sales office. Our advice is not tied to any one building.",
+        "ჩვენს ანაზღაურებას დეველოპერი იხდის, ამიტომ ფასი ზუსტად იგივეა, რაც დეველოპერის გაყიდვების ოფისში. ჩვენი რჩევა არც ერთ კორპუსზე არ არის მიბმული.",
+        "Наше вознаграждение платит застройщик, поэтому цена ровно та же, что в его отделе продаж. Наш совет не привязан ни к одному дому.",
+      ),
+    },
+    {
+      title: t("Biz seçirik, siz qərar verirsiniz", "Biz seçeriz, siz karar verirsiniz", "We choose, you decide", "ჩვენ ვარჩევთ, თქვენ წყვეტთ", "Мы отбираем, вы решаете"),
+      body: t(
+        "Bütün bazardan seçirik və hər mənzil üçün real rəqəmləri göstəririk: kirayə potensialı, doluluq ssenariləri və geri qaytarma müddəti, reklam vədləri yox.",
+        "Tüm piyasadan seçiyor ve her daire için gerçek rakamları gösteriyoruz: kira potansiyeli, doluluk senaryoları ve geri dönüş süresi; pazarlama vaatleri değil.",
+        "We choose from the whole market and show you real figures for every apartment: the rental potential, occupancy scenarios and the payback period, not marketing promises.",
+        "ვარჩევთ მთელი ბაზრიდან და ყოველ ბინაზე რეალურ ციფრებს გაჩვენებთ: გაქირავების პოტენციალს, დატვირთვის სცენარებს და ამოგების ვადას, და არა სარეკლამო დაპირებებს.",
+        "Мы выбираем из всего рынка и по каждой квартире показываем реальные цифры: потенциал аренды, сценарии загрузки и срок окупаемости, а не рекламные обещания.",
+      ),
+    },
+    {
+      title: t("Sənədləri biz həll edirik", "Evrakları biz hallederiz", "We handle the paperwork", "საბუთებს ჩვენ ვაგვარებთ", "Документы берём на себя"),
+      body: t(
+        "Müqavilənin yoxlanılması, ictimai reyestrdən çıxarış, xarici alıcının sənədləri, notarius və qeydiyyat. Gələ bilmirsinizsə, hər şey etibarnamə ilə edilir. Bank köçürməsi və ya kriptovalyuta (USDT, BTC) ilə ödəyə bilərsiniz.",
+        "Sözleşme kontrolü, tapu sicilinden kayıt örneği, yabancı alıcının belgeleri, noter ve tescil. Gelemiyorsanız her şey vekaletnameyle yapılır. Banka havalesi ya da kripto para (USDT, BTC) ile ödeyebilirsiniz.",
+        "Contract review, an extract from the public registry, a foreign buyer's documents, the notary and registration. If you cannot come, everything is done by power of attorney. You can pay by bank transfer or in cryptocurrency (USDT, BTC).",
+        "ხელშეკრულების შემოწმება, საჯარო რეესტრის ამონაწერი, უცხოელი მყიდველის დოკუმენტები, ნოტარიუსი და რეგისტრაცია. თუ ჩამოსვლა არ შეგიძლიათ, ყველაფერი მინდობილობით კეთდება. გადახდა შესაძლებელია საბანკო გადარიცხვით ან კრიპტოვალუტით (USDT, BTC).",
+        "Проверка договора, выписка из публичного реестра, документы иностранного покупателя, нотариус и регистрация. Если вы не можете приехать, всё делается по доверенности. Оплатить можно банковским переводом или криптовалютой (USDT, BTC).",
+      ),
+    },
+    {
+      title: t("Bütün Gürcüstan", "Tüm Gürcistan", "The whole of Georgia", "მთელი საქართველო", "Вся Грузия"),
+      body: t(
+        "Tbilisi və Batumi, həmçinin onlardan kənardakı bütün premium yerlər: dağlar, sahil, şərab bölgəsi.",
+        "Tiflis ve Batum ile ötesindeki tüm premium konumlar: dağlar, kıyı, şarap bölgesi.",
+        "Tbilisi and Batumi, and every premium location beyond them: the mountains, the coast, the wine country.",
+        "თბილისი და ბათუმი, და ყველა პრემიუმ ლოკაცია მათ მიღმა: მთა, ზღვისპირეთი, ღვინის მხარე.",
+        "Тбилиси и Батуми, и все премиальные локации за их пределами: горы, побережье, винный край.",
+      ),
+    },
+  ],
+  stepsTitle: t("Necə işləyirik", "Nasıl çalışıyoruz", "How we work", "როგორ ვმუშაობთ", "Как мы работаем"),
+  steps: [
+    {
+      title: t("Söhbət", "Görüşme", "A conversation", "საუბარი", "Разговор"),
+      body: t(
+        "Nə axtardığınızı deyin: yaşamaq üçün, yoxsa investisiya üçün, hansı büdcə ilə və nə vaxt. Telefonla və ya WhatsApp, Viber, Telegram vasitəsilə.",
+        "Ne aradığınızı anlatın: yaşamak için mi yatırım için mi, hangi bütçeyle ve ne zaman. Telefonla ya da WhatsApp, Viber veya Telegram'dan.",
+        "Tell us what you are looking for: to live in or to invest, with what budget and when. By phone or on WhatsApp, Viber or Telegram.",
+        "გვითხარით, რას ეძებთ: საცხოვრებლად თუ ინვესტიციისთვის, რა ბიუჯეტით და როდის. ზარით ან WhatsApp-ში, Viber-ში, Telegram-ში.",
+        "Расскажите, что вы ищете: для жизни или для инвестиций, с каким бюджетом и к какому сроку. По телефону или в WhatsApp, Viber, Telegram.",
+      ),
+    },
+    {
+      title: t("Seçim", "Seçki", "A selection", "შერჩევა", "Подборка"),
+      body: t(
+        "Uyğun layihələri developerin birbaşa qiymətləri ilə və hər biri üçün dürüst hesabla təklif edirik.",
+        "Size uygun projeleri, geliştiricinin doğrudan fiyatlarıyla ve her biri için dürüst bir hesapla öneriyoruz.",
+        "We recommend the projects that fit, at the developer's direct prices and with an honest calculation for each.",
+        "გირჩევთ შესაფერის პროექტებს, დეველოპერის პირდაპირი ფასებით და თითოეულის პატიოსანი გათვლით.",
+        "Мы предлагаем подходящие проекты по прямым ценам застройщика и с честным расчётом по каждому.",
+      ),
+    },
+    {
+      title: t("Baxış", "Gezinti", "Viewings", "დათვალიერება", "Просмотры"),
+      body: t(
+        "Yerində, hava limanından təşkil etdiyimiz turla. Gələ bilməsəniz, alışı uzaqdan aparırıq.",
+        "Yerinde, havalimanından itibaren düzenlediğimiz bir turla. Gelemezseniz alımı uzaktan yürütüyoruz.",
+        "In person, on a tour we arrange from the airport. If you cannot come, we carry out the purchase remotely.",
+        "ადგილზე, ტურით, რომელსაც აეროპორტიდან ვაწყობთ. თუ ჩამოსვლა არ გამოგივათ, ყიდვას დისტანციურად ვატარებთ.",
+        "На месте, в туре, который мы организуем от аэропорта. Если приехать не получится, проводим покупку удалённо.",
+      ),
+    },
+    {
+      title: t("Sövdələşmə", "Satış işlemi", "The purchase", "გარიგება", "Сделка"),
+      body: t(
+        "Müqaviləni yoxlayır, sizinlə birlikdə notariusa və Ədliyyə Evinə gedir və alışı mülkiyyətin adınıza qeydiyyatına qədər müşayiət edirik.",
+        "Sözleşmeyi kontrol ediyor, sizinle birlikte notere ve Kamu Hizmetleri Salonu'na gidiyor ve alımı mülkiyetin adınıza tesciline kadar takip ediyoruz.",
+        "We check the contract, go with you to the notary and the Public Service Hall and see the purchase through to the registration of ownership in your name.",
+        "ვამოწმებთ ხელშეკრულებას, თქვენთან ერთად მივდივართ ნოტარიუსთან და იუსტიციის სახლში და ყიდვას ბოლომდე მივყვებით, საკუთრების თქვენს სახელზე რეგისტრაციამდე.",
+        "Проверяем договор, идём с вами к нотариусу и в Дом юстиции и сопровождаем покупку до регистрации права собственности на ваше имя.",
+      ),
+    },
+  ],
+};
+
+/** The About page as stored, completed from the defaults wherever it is not. */
+export function parseAboutPage(data: unknown): AboutPageContent {
+  const raw =
+    data && typeof data === "object" ? (data as Record<string, unknown>) : {};
+  const d = DEFAULT_ABOUT_PAGE;
+  const text = (key: keyof AboutPageContent, max: number) =>
+    parseLocalizedText(raw[key], d[key] as Localized, max);
+
+  return {
+    eyebrow: text("eyebrow", PAGE_LIMITS.short),
+    title: text("title", PAGE_LIMITS.short),
+    lead: text("lead", PAGE_LIMITS.long),
+    whoTitle: text("whoTitle", PAGE_LIMITS.short),
+    whoBody: text("whoBody", PAGE_LIMITS.long),
+    image: parsePageImage(raw.image),
+    principlesTitle: text("principlesTitle", PAGE_LIMITS.short),
+    principles: parseBlocks(raw.principles, d.principles),
+    stepsTitle: text("stepsTitle", PAGE_LIMITS.short),
+    steps: parseBlocks(raw.steps, d.steps),
+  };
+}
+
 /** The pages the panel can edit, by document id. */
-export const PAGE_IDS = ["vip", "why-georgia"] as const;
+export const PAGE_IDS = ["vip", "why-georgia", "about"] as const;
 export type PageId = (typeof PAGE_IDS)[number];

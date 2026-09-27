@@ -130,9 +130,9 @@ export const dict = {
       "Где купить жильё в Грузии: Тбилиси, столица, которая живёт круглый год, приморский Батуми, горы и винный край. Какое место какому покупателю подходит.",
     ),
     /*
-     * Placeholder, like the page it describes: every claim here is one the
-     * site's own description already makes (`siteMeta` in lib/site.ts). The
-     * client's About text replaces it - see app/[locale]/about/page.tsx.
+     * Every claim here is one the site's own description already makes
+     * (`siteMeta` in lib/site.ts). The page's words are the panel's; this
+     * stays in the repo because a search snippet is not page copy.
      */
     aboutDescription: t(
       "Address Realty - bütün Gürcüstan üzrə premium daşınmaz əmlak və investisiya agentliyi: seçilmiş layihələr, developerlərdən birbaşa qiymətlər, alıcı üçün 0% komissiya və tam hüquqi dəstək.",
@@ -873,18 +873,6 @@ export const dict = {
    * The About page. Only its heading lives here for now: the rest of the page
    * is the hero's and Why Us's copy, reused until the client's text arrives.
    */
-  about: {
-    title: t(
-      "Address Realty haqqında",
-      "Address Realty hakkında",
-      "About Address Realty",
-      // A word joiner after the hyphen: without it a phone broke the heading
-      // as "Address Realty-" / "ის შესახებ", the case ending alone on a line.
-      "Address Realty-⁠ის შესახებ",
-      "Об Address Realty",
-    ),
-  },
-
   /** "Why Georgia" (2026-09-27): the words that are interface, not copy - see lib/pages.ts. */
   whyGeorgia: {
     places: {
