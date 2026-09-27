@@ -599,6 +599,31 @@ export const dict = {
   },
 
   /**
+   * The brokers (2026-09-27): the words around them. Who they are is panel
+   * data (`lib/brokers.ts`). Phrased so no count is needed - a project may
+   * have one broker or three.
+   */
+  brokers: {
+    projectTitle: t(
+      "Kiminlə danışacaqsınız",
+      "Kiminle konuşacaksınız",
+      "Who you will talk to",
+      "ვისთან ისაუბრებთ",
+      "С кем вы будете говорить",
+    ),
+    teamTitle: t("Komandamız", "Ekibimiz", "Our team", "ჩვენი გუნდი", "Наша команда"),
+    languages: t("Dillər", "Diller", "Languages", "ენები", "Языки"),
+    /** The call-back form's optional question. */
+    choose: t(
+      "Kim sizinlə əlaqə saxlasın?",
+      "Size kim ulaşsın?",
+      "Who should contact you?",
+      "ვინ დაგიკავშირდეთ?",
+      "Кто с вами свяжется?",
+    ),
+  },
+
+  /**
    * The VIP page's interface: buttons, labels, the form and the personal
    * link's greeting. The page's own words - title, benefits, steps - are
    * panel content with their defaults in `lib/pages.ts`.

@@ -122,6 +122,8 @@ function rowsOf(lead: LeadInput, context: LeadRecord["context"]): Row[] {
   if (lead.phone) {
     rows.push({ label: "ტელეფონი", value: lead.phone, href: telHref(lead.phone) });
   }
+  // Who is to call, before how: the visitor chose a person.
+  if (lead.broker) rows.push({ label: "ბროკერი", value: lead.broker.name });
   // Under the number, because the first says how to use it. Same labels as
   // the leads table, so the email and the row read as one lead.
   if (lead.preferredChannel) {

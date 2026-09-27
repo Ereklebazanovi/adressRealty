@@ -13,6 +13,9 @@ import {
   type LeadQualifierValues,
 } from "./lead-qualifiers";
 import { dict } from "@/lib/dictionary";
+import type { Broker } from "@/lib/brokers";
+import { useBrokers } from "./brokers-context";
+import { BrokerAvatar } from "./broker-card";
 import type { LeadInput, LeadPlacement, LeadProject } from "@/lib/leads";
 import type { Locale } from "@/lib/i18n";
 import {
@@ -62,14 +65,25 @@ import { cn } from "@/lib/utils";
 export function LeadForm({
   placement,
   project = null,
+  brokers: offered,
   className,
 }: {
   placement: LeadPlacement;
   /** Attached on a project page, so the broker knows what the call is about. */
   project?: LeadProject | null;
+  /**
+   * Whom the visitor may ask for. A project page passes its own brokers;
+   * everywhere else it is every active broker (`useBrokers`).
+   */
+  brokers?: Broker[];
   className?: string;
 }) {
   const { t, locale } = useLocale();
+  const everyone = useBrokers();
+  const brokers = offered ?? everyone;
+  // Optional and unselected: with nobody chosen, whoever is free calls.
+  const [brokerId, setBrokerId] = useState<string | null>(null);
+  const chosenBroker = brokers.find((entry) => entry.id === brokerId) ?? null;
   const { wa } = useSettings();
   const pathname = usePathname();
   const fieldId = useId();
@@ -123,6 +137,10 @@ export function LeadForm({
       consent,
       message: message.trim() || null,
       ...qualifierPayload(qualifiers),
+      // The Georgian name, the office's language, whatever the visitor read.
+      ...(chosenBroker
+        ? { broker: { id: chosenBroker.id, name: chosenBroker.name.ka || t(chosenBroker.name) } }
+        : {}),
     };
 
     try {
@@ -207,6 +225,17 @@ export function LeadForm({
        * number: how to use it. Above the address, which is the one extra the
        * office may never need.
        */}
+      {/* Who, before how: offered only while there is somebody to pick. */}
+      {brokers.length > 1 && (
+        <BrokerChoice
+          brokers={brokers}
+          chosen={brokerId}
+          onChoose={setBrokerId}
+          disabled={busy}
+          className="mt-6"
+        />
+      )}
+
       <LeadQualifiers
         value={qualifiers}
         onChange={setQualifiers}
@@ -296,6 +325,60 @@ export function LeadForm({
         </p>
       </div>
     </form>
+  );
+}
+
+/**
+ * "Who should contact you?" - the brokers as chips with their faces, one
+ * choosable, none chosen to begin with, and tapping the chosen one again
+ * takes it back, like the questions below it.
+ *
+ * Offered only when there are two or more: with a single broker there is no
+ * choice to make, and a lone chip reads as a question with one answer.
+ */
+function BrokerChoice({
+  brokers,
+  chosen,
+  onChoose,
+  disabled,
+  className,
+}: {
+  brokers: Broker[];
+  chosen: string | null;
+  onChoose: (id: string | null) => void;
+  disabled?: boolean;
+  className?: string;
+}) {
+  const { t } = useLocale();
+  const labelId = useId();
+  return (
+    <fieldset disabled={disabled} aria-labelledby={labelId} className={className}>
+      <span id={labelId} className="eyebrow block text-[0.625rem] text-petrol/70">
+        {t(dict.brokers.choose)}
+      </span>
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        {brokers.map((broker) => {
+          const active = broker.id === chosen;
+          return (
+            <button
+              key={broker.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChoose(active ? null : broker.id)}
+              className={cn(
+                "inline-flex items-center gap-2 rounded-full border py-1 pr-3.5 pl-1 text-[0.8rem] leading-none transition-colors duration-200 disabled:opacity-60",
+                active
+                  ? "border-brand-600 bg-brand-600/10 font-medium text-brand-700"
+                  : "border-rule bg-ivory text-petrol/80 hover:border-brand-600/40 hover:text-petrol",
+              )}
+            >
+              <BrokerAvatar broker={broker} size={28} />
+              {t(broker.name)}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 

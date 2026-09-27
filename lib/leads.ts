@@ -297,7 +297,15 @@ export type LeadInput = {
    * the package is renamed or deleted.
    */
   tourPackage?: LeadTourPackage;
+  /**
+   * The broker the visitor asked to hear from (2026-09-27), optional. Id and
+   * name at the moment of asking, so the row still reads after the broker
+   * leaves - the same reasoning as `tourPackage`.
+   */
+  broker?: LeadBroker;
 };
+
+export type LeadBroker = { id: string; name: string };
 
 export type LeadTourPackage = { id: string; name: string };
 
@@ -414,6 +422,15 @@ function leadTourPackage(value: unknown): LeadTourPackage | null {
   return id && name ? { id, name } : null;
 }
 
+/** Dropped, never refused, when it does not parse. */
+function leadBroker(value: unknown): LeadBroker | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  const id = typeof raw.id === "string" && /^[A-Za-z0-9]{1,40}$/.test(raw.id) ? raw.id : null;
+  const name = text(raw.name, 80);
+  return id && name ? { id, name } : null;
+}
+
 export type ParseResult =
   | { ok: true; lead: LeadInput }
   | { ok: false; error: string };
@@ -473,6 +490,7 @@ export function parseLeadInput(body: unknown): ParseResult {
   const purpose = oneOf(raw.purpose, LEAD_PURPOSES);
   const budget = oneOf(raw.budget, LEAD_BUDGETS);
   const tourPackage = leadTourPackage(raw.tourPackage);
+  const broker = leadBroker(raw.broker);
 
   /*
    * A form lead without a name and a number is not a lead.
@@ -530,6 +548,7 @@ export function parseLeadInput(body: unknown): ParseResult {
       ...(purpose ? { purpose } : {}),
       ...(budget ? { budget } : {}),
       ...(tourPackage ? { tourPackage } : {}),
+      ...(broker ? { broker } : {}),
     },
   };
 }

@@ -177,7 +177,10 @@ service cloud.firestore {
                // The tour package a booking asked for (2026-09-27): its id
                // and its Georgian name at the moment of booking, so the row
                // still says which package it was after the package changes.
-               'tourPackage'
+               'tourPackage',
+               // The broker a visitor asked to hear from (2026-09-27), as
+               // id and name, like the package above.
+               'broker'
              ])
              // Mirrors LEAD_CHANNELS in lib/leads.ts.
              && lead.channel in ['whatsapp', 'call', 'email', 'form']
@@ -194,6 +197,11 @@ service cloud.firestore {
                                               'telegram'])
              && (!('purpose' in lead)
                  || lead.purpose in ['residence', 'investment'])
+             && (!('broker' in lead)
+                 || (lead.broker is map
+                     && lead.broker.keys().hasOnly(['id', 'name'])
+                     && isShortString(lead.broker.id, 40)
+                     && isShortString(lead.broker.name, 80)))
              && (!('tourPackage' in lead)
                  || (lead.tourPackage is map
                      && lead.tourPackage.keys().hasOnly(['id', 'name'])
@@ -722,6 +730,39 @@ service cloud.firestore {
                        || (request.resource.data.priceUsd is number
                            && request.resource.data.priceUsd > 0
                            && request.resource.data.priceUsd < 10000000))
+                   && request.resource.data.order is number
+                   && request.resource.data.active is bool
+                   && request.resource.data.updatedAt == request.time
+                   && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+
+    /*
+     * The brokers (2026-09-27) - lib/brokers.ts. Public read, list included:
+     * every public page shows or offers them. Bounded by shape.
+     */
+    match /brokers/{brokerId} {
+      allow read: if true;
+      allow write: if isAdmin()
+                   && brokerId.matches('^[A-Za-z0-9]{1,40}
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+)
+                   && request.resource.data.keys().hasOnly([
+                        'name', 'role', 'photo', 'languages', 'allProjects',
+                        'projects', 'order', 'active', 'updatedAt', 'updatedBy'
+                      ])
+                   && request.resource.data.name is map
+                   && request.resource.data.role is map
+                   && isShortString(request.resource.data.photo, 500)
+                   && request.resource.data.languages is list
+                   && request.resource.data.languages.size() <= 10
+                   && request.resource.data.allProjects is bool
+                   && request.resource.data.projects is list
+                   && request.resource.data.projects.size() <= 100
                    && request.resource.data.order is number
                    && request.resource.data.active is bool
                    && request.resource.data.updatedAt == request.time

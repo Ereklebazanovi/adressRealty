@@ -23,6 +23,7 @@ const lead = (overrides: Partial<LeadRow> = {}): LeadRow => ({
   purpose: null,
   budget: null,
   tourPackage: null,
+  broker: null,
   country: "IL",
   ...overrides,
 });

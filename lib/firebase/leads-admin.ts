@@ -28,6 +28,7 @@ import {
   type LeadPurpose,
   type LeadStatus,
   type LeadTourPackage,
+  type LeadBroker,
   type LeadUnit,
 } from "../leads";
 
@@ -92,6 +93,8 @@ export type LeadRow = {
   budget: LeadBudget | null;
   /** The package a tour booking asked for; null everywhere else. */
   tourPackage: LeadTourPackage | null;
+  /** The broker the visitor asked for; null when they did not choose. */
+  broker: LeadBroker | null;
   country: string | null;
 };
 
@@ -198,6 +201,8 @@ export function leadRowFromDoc(
     purpose: toOneOf(data.purpose, LEAD_PURPOSES),
     budget: toOneOf(data.budget, LEAD_BUDGETS),
     tourPackage: toTourPackage(data.tourPackage),
+    // Same {id, name} shape as the package, so the same reader serves.
+    broker: toTourPackage(data.broker),
     country: toText(context.country),
   };
 }

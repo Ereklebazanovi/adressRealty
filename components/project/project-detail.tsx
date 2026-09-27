@@ -24,6 +24,9 @@ import { FloorPlans } from "./floor-plans";
 import { ContactBar } from "./contact-bar";
 import { LocationMap } from "./location-map";
 import { LeadForm } from "@/components/site/lead-form";
+import { useBrokers } from "@/components/site/brokers-context";
+import { BrokerCard } from "@/components/site/broker-card";
+import { brokersFor } from "@/lib/brokers";
 import { Parallax } from "@/components/ui/parallax";
 import { WordReveal } from "@/components/ui/word-reveal";
 import { Reveal } from "@/components/ui/reveal";
@@ -56,6 +59,9 @@ const amenityIcons: Record<Amenity, typeof Waves> = {
 export function ProjectDetail({ project }: { project: Project }) {
   const { t, locale } = useLocale();
   const { gel } = useSettings();
+  // The people who sell this building (2026-09-27): attached to it by name,
+  // then those who cover every project. See `brokersFor`.
+  const brokers = brokersFor(project.slug, useBrokers());
 
   // Held here rather than inside FloorPlans so the docked bar can quote the
   // layout the visitor is currently looking at. Starts on the first one still
@@ -298,10 +304,23 @@ export function ProjectDetail({ project }: { project: Project }) {
           the project, so the broker knows what the call is about. The bottom
           padding clears the docked bar on a phone. */}
       <section className="mx-auto w-full max-w-3xl px-5 pb-32 sm:px-6 lg:pb-36">
+        {/* A face before the form: the person who will ring back. Shown only
+            when the office has attached somebody. */}
+        {brokers.length > 0 && (
+          <Reveal className="mb-8">
+            <SectionLabel text={t(dict.brokers.projectTitle)} />
+            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              {brokers.map((broker) => (
+                <BrokerCard key={broker.id} broker={broker} />
+              ))}
+            </div>
+          </Reveal>
+        )}
         <Reveal>
           <LeadForm
             placement="contact_section"
             project={leadProjectOf(project, locale)}
+            brokers={brokers}
           />
         </Reveal>
       </section>

@@ -129,6 +129,8 @@ export const ui = {
   whatsappReply: "WhatsApp-ზე პასუხი",
   /** Where a tour booking names a package, in place of a project. */
   tourPackage: "ტურის პაკეტი",
+  /** On a request row, before the broker the visitor asked for. */
+  leadBroker: "ბროკერი",
   viberReply: "Viber-ზე პასუხი",
   telegramReply: "Telegram-ზე პასუხი",
   /** The tooltip on a lead's "Viber · ინვესტიცია · $1M-5M" line. */
@@ -1189,4 +1191,42 @@ export const tourUi = {
   savedDelayed: "შენახულია. საიტი ერთ საათში განახლდება.",
   invalid: "შეავსეთ სახელი ქართულად და დღეების რაოდენობა (1-60). ფასი, თუ მიუთითეთ, დადებითი რიცხვი უნდა იყოს.",
   failed: "ვერ შეინახა. შეამოწმეთ, შესული ხართ თუ არა ადმინის ანგარიშით.",
+} as const;
+
+/** /admin/brokers (2026-09-27). */
+export const brokersUi = {
+  title: "ბროკერები",
+  lead: "ბროკერები ჩანს პროექტის გვერდზე (მიბმულები ან ყველა) და „დამირეკეთ“ ფორმაში: კლიენტს შეუძლია აირჩიოს, ვინ დაუკავშირდეს. ტელეფონი და მეილი ოფისისაა: ყველა მოთხოვნა ისევ აქ შემოდის.",
+  add: "ახალი ბროკერი",
+  empty: "ჯერ არც ერთი ბროკერი არ არის. სანამ არ დაამატებთ, ფორმა არჩევანს არ სთავაზობს.",
+  edit: "რედაქტირება",
+  remove: "წაშლა",
+  removeConfirm: "ბროკერი სამუდამოდ წაიშლება. ძველ მოთხოვნებში მისი სახელი დარჩება. გავაგრძელო?",
+  moveUp: "ზემოთ",
+  moveDown: "ქვემოთ",
+  active: "აქტიური",
+  hidden: "დამალული",
+  photo: "ფოტო",
+  fieldName: "სახელი და გვარი",
+  fieldNameHint: "თითო ენაზე ისე, როგორც იმ ანბანით იწერება (Giorgi, Георгий). ცარიელი ენის ადგილას სხვა ენის სახელი ჩანს. სახელები ავტომატურად არ ითარგმნება.",
+  fieldRole: "თანამდებობა",
+  fieldLanguages: "ენები, რომლებზეც ლაპარაკობს",
+  fieldProjects: "პროექტები",
+  allProjects: "ყველა პროექტი",
+  fieldActive: "ჩანს საიტზე",
+  save: "ბროკერის შენახვა",
+  cancel: "გაუქმება",
+  saved: "შენახულია. საიტი განახლდა.",
+  savedDelayed: "შენახულია. საიტი ერთ საათში განახლდება.",
+  invalid: "შეავსეთ სახელი ქართულად.",
+  failed: "ვერ შეინახა. შეამოწმეთ, შესული ხართ თუ არა ადმინის ანგარიშით.",
+  coversAll: "ყველა პროექტი",
+  covers: (n: number) => `პროექტები: ${n}`,
+} as const;
+
+/** The phone hub for the site-content screens, /admin/content. */
+export const contentUi = {
+  title: "საიტის შიგთავსი",
+  lead: "ის, რაც საიტზე ჩანს და ბიზნესის გადაწყვეტილებაა: ტურის პაკეტები, ბროკერები, პარტნიორები.",
+  nav: "შიგთავსი",
 } as const;

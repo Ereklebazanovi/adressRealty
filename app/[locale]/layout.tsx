@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { LocaleProvider } from "@/components/site/locale-context";
+import { BrokersProvider } from "@/components/site/brokers-context";
+import { readBrokers } from "@/lib/firebase/brokers-read";
 import { PageLoader } from "@/components/site/page-loader";
 import { ScrollRail } from "@/components/site/scroll-rail";
 import { SettingsProvider } from "@/components/site/settings-context";
@@ -67,7 +69,12 @@ export default async function LocaleLayout({
   // revalidate window on that call is what turns them into ISR and lets a
   // settings change reach the site without a deploy. See `readSiteSettings`.
   // The NBG rates ride the same window; `null` falls back to the panel's.
-  const [settings, fx] = await Promise.all([readSiteSettings(), readNbgRates()]);
+  // The brokers too (2026-09-27): every form on the site may offer them.
+  const [settings, fx, brokers] = await Promise.all([
+    readSiteSettings(),
+    readNbgRates(),
+    readBrokers(),
+  ]);
 
   return (
     <html
@@ -84,9 +91,11 @@ export default async function LocaleLayout({
         <ThemeProvider>
           <LocaleProvider locale={locale}>
             <SettingsProvider settings={settings} fx={fx}>
-              <PageLoader />
-              <ScrollRail />
-              {children}
+              <BrokersProvider brokers={brokers}>
+                <PageLoader />
+                <ScrollRail />
+                {children}
+              </BrokersProvider>
             </SettingsProvider>
           </LocaleProvider>
         </ThemeProvider>

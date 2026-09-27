@@ -73,6 +73,8 @@ function otherApp(
 /** "Viber · ინვესტიცია · $1M-5M", or null for a lead that answered nothing. */
 function answersOf(row: LeadRow): string | null {
   const parts = [
+    // The chosen broker first: it decides who in the office makes the call.
+    row.broker && `${ui.leadBroker}: ${row.broker.name}`,
     row.preferredChannel && PREFERRED_CHANNEL_LABELS[row.preferredChannel],
     row.purpose && PURPOSE_LABELS[row.purpose],
     row.budget && BUDGET_LABELS[row.budget],

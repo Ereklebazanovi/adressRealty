@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/site/footer";
 import { WhatsAppFab } from "@/components/site/whatsapp-fab";
 import { WhyUs } from "@/components/site/why-us";
 import { ContactCta } from "@/components/site/contact-cta";
+import { Team } from "@/components/site/team";
 import { hreflangAlternates, isLocale, localeUrl, pick } from "@/lib/i18n";
 import { dict } from "@/lib/dictionary";
 import { shareMetadata, site } from "@/lib/site";
@@ -101,6 +102,8 @@ export default async function AboutPage({
           </header>
 
           <WhyUs />
+          {/* The brokers from the panel (2026-09-27); nothing while there are none. */}
+          <Team />
 
           {/* The contact block carries no top padding of its own: on the home
               page the section above supplies it, and here Why Us ends on a

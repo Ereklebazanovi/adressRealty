@@ -12,12 +12,14 @@ import {
   Sparkles,
   Crown,
   Plane,
+  UserRound,
+  LayoutList,
   Users,
 } from "lucide-react";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { cn } from "@/lib/utils";
-import { ui } from "./copy";
+import { brokersUi, contentUi, ui } from "./copy";
 import { AuthGate } from "./auth-gate";
 import { useAuth } from "./auth-provider";
 
@@ -64,6 +66,13 @@ type Page = {
    * See `MobileTabs` for why exactly one section is.
    */
   phoneTopBar?: boolean;
+  /**
+   * On a phone, neither: listed on the site-content hub (/admin/content),
+   * which has the one top-bar icon for all of them. The desktop sidebar
+   * still shows each as its own row. Added 2026-09-27, when tour packages,
+   * brokers and partners would have put seven icons in a 360px bar.
+   */
+  phoneHub?: boolean;
 };
 
 /**
@@ -109,17 +118,27 @@ const GROUPS: { label: string; pages: Page[] }[] = [
       { href: "/admin/projects", label: ui.projects, icon: Building2 },
       // Tour packages (2026-09-27). Top bar on a phone, like VIP: edited
       // when the offer changes, not daily.
-      { href: "/admin/tour", label: "ტური", icon: Plane, phoneTopBar: true },
+      { href: "/admin/tour", label: "ტური", icon: Plane, phoneHub: true },
+      { href: "/admin/brokers", label: brokersUi.title, icon: UserRound, phoneHub: true },
       { href: "/admin/settings", label: ui.settings, icon: Settings2 },
     ],
   },
 ];
 
 const ALL_PAGES = GROUPS.flatMap((group) => group.pages);
-const TAB_PAGES = ALL_PAGES.filter((page) => !page.phoneTopBar);
-const TOP_BAR_PAGES = ALL_PAGES.filter((page) => page.phoneTopBar);
+const TAB_PAGES = ALL_PAGES.filter((page) => !page.phoneTopBar && !page.phoneHub);
+/** The screens the hub lists, for `/admin/content`. */
+export const HUB_PAGES = ALL_PAGES.filter((page) => page.phoneHub);
+/*
+ * The hub is a phone-only page: in the top bar here, absent from the sidebar
+ * (which lists what it links to directly). Active on its own route and on
+ * every route it links to, so the icon says where the broker is.
+ */
+const HUB: Page = { href: "/admin/content", label: contentUi.nav, icon: LayoutList };
+const TOP_BAR_PAGES = [...ALL_PAGES.filter((page) => page.phoneTopBar), HUB];
 
-function isActive(page: Page, pathname: string) {
+function isActive(page: Page, pathname: string): boolean {
+  if (page === HUB && HUB_PAGES.some((entry) => isActive(entry, pathname))) return true;
   return page.exact
     ? pathname === page.href
     : pathname === page.href || pathname.startsWith(`${page.href}/`);

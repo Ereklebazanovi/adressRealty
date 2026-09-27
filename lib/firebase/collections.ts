@@ -59,6 +59,11 @@ export const COLLECTIONS = {
    * lib/tour-packages.ts.
    */
   tourPackages: "tourPackages",
+  /**
+   * The brokers, edited in the panel and shown on project pages and in the
+   * call-back form. Public read (list too), panel write. See lib/brokers.ts.
+   */
+  brokers: "brokers",
 } as const;
 
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];
