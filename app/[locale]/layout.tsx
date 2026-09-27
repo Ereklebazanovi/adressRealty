@@ -19,8 +19,18 @@ export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
 
-/** Anything outside that list is a 404 rather than a runtime-rendered page. */
-export const dynamicParams = false;
+/*
+ * No `dynamicParams = false` here, though an unknown language is still a
+ * 404: the layout calls `notFound()` for it, below and in the metadata.
+ *
+ * It was here until 2026-09-27, and a layout's `dynamicParams` governs every
+ * route beneath it - the build recorded `fallback: false` for
+ * `/[locale]/projects/[slug]` whatever that page said. So a project not in
+ * the build's list was a 404: every VIP project, which `readProjects()`
+ * leaves out of `generateStaticParams`, and so the page a VIP member's link
+ * leads to; and a project published from the panel, until the next deploy.
+ * `tests/routing.test.ts` keeps it from coming back.
+ */
 
 export async function generateMetadata({
   params,
