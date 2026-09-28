@@ -106,3 +106,23 @@ describe("buildXlsx", () => {
     assert.ok(name.length <= 31);
   });
 });
+
+describe("buildXlsx textColumns", () => {
+  const files = unzip(
+    buildXlsx({ name: "t", widths: [10, 12], textColumns: [1, 3], rows: [["a", "b"], [1, "7-02"]] }),
+  );
+  const sheet = files.get("xl/worksheets/sheet1.xml") ?? "";
+
+  it("gives the column itself the Text format, for cells typed later", () => {
+    assert.match(sheet, /<col min="2" max="2" width="12" customWidth="1" style="2"\/>/);
+    // A text column past the widths still gets its own <col>.
+    assert.match(sheet, /<col min="4" max="4" style="2"\/>/);
+    assert.match(files.get("xl/styles.xml") ?? "", /<xf numFmtId="49"[^>]*applyNumberFormat="1"\/>/);
+  });
+
+  it("writes the cells already there as Text, and leaves the header bold", () => {
+    assert.match(sheet, /<c r="B2" s="2" t="inlineStr">/);
+    assert.match(sheet, /<c r="B1" s="1" t="inlineStr">/);
+    assert.match(sheet, /<c r="A2"><v>1<\/v><\/c>/);
+  });
+});

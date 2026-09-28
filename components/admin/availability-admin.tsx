@@ -1,0 +1,300 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { AlertTriangle, Check, ExternalLink, FileDown, Grid3x3, Save, Trash2, Upload } from "lucide-react";
+import { deleteBoard, readBoardOnce, saveBoard, type StoredBoard } from "@/lib/firebase/availability-admin";
+import { readProject } from "@/lib/firebase/projects-admin";
+import {
+  AVAILABILITY_COLUMNS,
+  AVAILABILITY_TEXT_COLUMNS,
+  availabilityRows,
+  blocksOf,
+  countsOf,
+  parseAvailabilitySheet,
+  planIndexOf,
+  plansOf,
+  type AvailabilityUnit,
+  type SheetProblem,
+} from "@/lib/availability";
+import type { UnitPlan } from "@/lib/data";
+import { buildXlsx, XLSX_MIME } from "@/lib/xlsx";
+import { readXlsxSheet, XlsxError } from "@/lib/xlsx-read";
+import { cn } from "@/lib/utils";
+import { useAuth } from "./auth-provider";
+import { refreshSite } from "./refresh-site";
+import { Button, Callout, SectionCard, Table, TableFrame, Td, Th } from "./ui";
+import { availabilityUi as ui, formatWhen } from "./copy";
+
+/**
+ * The availability board of one project, on its editor screen, below the
+ * project form and saved separately from it (`availability/{slug}`) - see
+ * lib/availability.ts for why the two are apart.
+ *
+ * The flow is the one an office with a spreadsheet already follows: download
+ * the template (or the current board), edit it in Excel, upload it. The file
+ * is read here in the browser; if a single row is wrong the panel lists
+ * every problem - row, column, what was there - and saves nothing, because
+ * a board that says "available" on a sold apartment is worse than none.
+ */
+
+type Pending = { fileName: string; units: AvailabilityUnit[]; problems: SheetProblem[] };
+type Status = { kind: "idle" } | { kind: "busy" } | { kind: "ok"; text: string } | { kind: "error"; text: string };
+
+const SHOWN_PROBLEMS = 60;
+
+function download(units: readonly AvailabilityUnit[], slug: string) {
+  const bytes = buildXlsx({
+    name: "ბინები",
+    widths: AVAILABILITY_COLUMNS.map((column) => column.width),
+    // Number, layout and block as Text, so Excel keeps "7-02" as typed.
+    textColumns: AVAILABILITY_TEXT_COLUMNS,
+    rows: availabilityRows(units),
+  });
+  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: XLSX_MIME }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${slug}-availability.xlsx`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  // Revoked on the next tick, as in requests-export.ts: some browsers start
+  // the download asynchronously and a revoked URL arrives as an empty file.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function problemText(problem: SheetProblem): string {
+  if (problem.code === "no-header") {
+    const column = AVAILABILITY_COLUMNS.find((entry) => entry.key === problem.column);
+    return column ? ui.problems.missingColumn(column.header) : ui.problems["no-header"];
+  }
+  if (problem.code === "duplicate") return ui.problems.duplicate(problem.firstRow ?? 0);
+  return ui.problems[problem.code];
+}
+
+export function AvailabilityAdmin({ slug }: { slug: string }) {
+  const { user } = useAuth();
+  const [board, setBoard] = useState<StoredBoard | null | undefined>(undefined);
+  const [plans, setPlans] = useState<UnitPlan[]>([]);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
+
+  useEffect(() => {
+    void readBoardOnce(slug).then(setBoard, () => setBoard(null));
+    void readProject(slug).then((doc) => setPlans(doc?.plans ?? []), () => setPlans([]));
+  }, [slug]);
+
+  async function onPick(file: File | undefined) {
+    if (!file) return;
+    setStatus({ kind: "busy" });
+    try {
+      const sheet = await readXlsxSheet(new Uint8Array(await file.arrayBuffer()));
+      setPending({ fileName: file.name, ...parseAvailabilitySheet(sheet.rows, sheet.dates) });
+      setStatus({ kind: "idle" });
+    } catch (error) {
+      setPending(null);
+      const code = error instanceof XlsxError ? error.code : "not-xlsx";
+      setStatus({
+        kind: "error",
+        text: code === "too-large" ? ui.fileTooLarge : code === "no-sheet" ? ui.fileNoSheet : ui.fileNotXlsx,
+      });
+    }
+  }
+
+  async function onSave() {
+    if (!pending || pending.problems.length > 0 || !user) return;
+    setStatus({ kind: "busy" });
+    try {
+      await saveBoard(slug, pending.units, pending.fileName, user.uid);
+      const refreshed = await refreshSite(user);
+      setBoard({ units: pending.units, fileName: pending.fileName, updatedAt: new Date() });
+      setPending(null);
+      setStatus({ kind: "ok", text: refreshed === "refreshed" ? ui.saved : ui.savedDelayed });
+    } catch {
+      setStatus({ kind: "error", text: ui.failed });
+    }
+  }
+
+  async function onRemove() {
+    if (!user || !confirm(ui.removeConfirm)) return;
+    setStatus({ kind: "busy" });
+    try {
+      await deleteBoard(slug);
+      await refreshSite(user);
+      setBoard(null);
+      setStatus({ kind: "ok", text: ui.saved });
+    } catch {
+      setStatus({ kind: "error", text: ui.failed });
+    }
+  }
+
+  const busy = status.kind === "busy";
+
+  return (
+    <SectionCard icon={<Grid3x3 className="size-3.5" />} title={ui.title} hint={ui.hint}>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[0.83rem] text-petrol">
+            {board === undefined
+              ? ""
+              : board
+                ? ui.current(board.fileName, board.units.length, formatWhen(board.updatedAt))
+                : ui.none}
+          </p>
+          {board && (
+            <a
+              href={`/ka/projects/${slug}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-[0.76rem] text-petrol/80 hover:text-petrol hover:underline"
+            >
+              <ExternalLink className="size-3.5" />
+              {ui.openPublic}
+            </a>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button icon={<FileDown className="size-3.5" />} onClick={() => download(board?.units ?? [], slug)}>
+            {board ? ui.downloadCurrent : ui.download}
+          </Button>
+          <label
+            className={cn(
+              "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-brand-600 px-3 text-[0.78rem] font-medium text-on-brand hover:bg-brand-700",
+              busy && "pointer-events-none opacity-60",
+            )}
+          >
+            <Upload className="size-3.5" />
+            {busy ? ui.reading : ui.upload}
+            <input
+              type="file"
+              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              className="sr-only"
+              onChange={(event) => {
+                void onPick(event.target.files?.[0]);
+                event.target.value = "";
+              }}
+            />
+          </label>
+          {board && (
+            <Button variant="ghost" icon={<Trash2 className="size-3.5" />} onClick={() => void onRemove()} disabled={busy}>
+              {ui.remove}
+            </Button>
+          )}
+        </div>
+
+        {status.kind === "ok" && (
+          <Callout tone="success" icon={<Check className="size-3.5" />}>
+            {status.text}
+          </Callout>
+        )}
+        {status.kind === "error" && (
+          <Callout tone="danger" icon={<AlertTriangle className="size-3.5" />}>
+            {status.text}
+          </Callout>
+        )}
+
+        {pending && pending.problems.length > 0 && <Problems problems={pending.problems} />}
+        {pending && pending.problems.length === 0 && (
+          <Checked
+            pending={pending}
+            plans={plans}
+            busy={busy}
+            onSave={() => void onSave()}
+            onCancel={() => setPending(null)}
+          />
+        )}
+
+        <details className="rounded-md border border-rule bg-surface-2 px-4 py-3 text-[0.8rem] text-petrol/85">
+          <summary className="cursor-pointer font-medium text-petrol">{ui.guideTitle}</summary>
+          <ul className="mt-3 list-disc space-y-1.5 pl-5 leading-relaxed">
+            {ui.guide.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </details>
+      </div>
+    </SectionCard>
+  );
+}
+
+function Problems({ problems }: { problems: SheetProblem[] }) {
+  const shown = problems.slice(0, SHOWN_PROBLEMS);
+  return (
+    <div className="flex flex-col gap-3">
+      <Callout tone="danger" icon={<AlertTriangle className="size-3.5" />}>
+        {ui.problemsTitle(problems.length)}
+      </Callout>
+      <TableFrame>
+        <Table minWidth="34rem">
+          <thead>
+            <tr>
+              <Th className="w-20">{ui.colRow}</Th>
+              <Th className="w-40">{ui.colColumn}</Th>
+              <Th>{ui.colProblem}</Th>
+              <Th className="w-32">{ui.colValue}</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((problem, index) => (
+              <tr key={index}>
+                <Td className="tabular-nums">{problem.row}</Td>
+                <Td className="text-[0.78rem]">
+                  {AVAILABILITY_COLUMNS.find((column) => column.key === problem.column)?.header ?? "-"}
+                </Td>
+                <Td className="text-[0.8rem]">{problemText(problem)}</Td>
+                <Td className="text-[0.78rem] break-all text-petrol/80">{problem.value || "-"}</Td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </TableFrame>
+      {problems.length > shown.length && (
+        <p className="text-[0.76rem] text-petrol/80">{ui.more(problems.length - shown.length)}</p>
+      )}
+    </div>
+  );
+}
+
+function Checked({
+  pending,
+  plans,
+  busy,
+  onSave,
+  onCancel,
+}: {
+  pending: Pending;
+  plans: UnitPlan[];
+  busy: boolean;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  const counts = countsOf(pending.units);
+  const floors = pending.units.map((unit) => unit.floor);
+  const blocks = blocksOf(pending.units).filter(Boolean);
+  // A warning, not an error: an unmatched layout still shows, as text.
+  const unmatched = plansOf(pending.units).filter((plan) => planIndexOf(plan, plans) < 0);
+
+  return (
+    <div className="flex flex-col gap-3 rounded-md border border-rule bg-surface-2 p-4">
+      <p className="text-[0.85rem] font-medium text-petrol">{ui.checked(pending.units.length)}</p>
+      <ul className="flex flex-col gap-1 text-[0.8rem] text-petrol/85">
+        <li>{ui.counts(counts.available, counts.reserved, counts.sold)}</li>
+        <li>{ui.floors(Math.min(...floors), Math.max(...floors))}</li>
+        {blocks.length > 0 && <li>{ui.blocks(blocks.join(", "))}</li>}
+      </ul>
+      {unmatched.length > 0 && plans.length > 0 && (
+        <Callout tone="info" icon={<AlertTriangle className="size-3.5" />}>
+          {ui.unmatched(unmatched.join(", "))}
+        </Callout>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button variant="primary" icon={<Save className="size-3.5" />} busy={busy} onClick={onSave}>
+          {ui.save}
+        </Button>
+        <Button variant="ghost" onClick={onCancel} disabled={busy}>
+          {ui.cancel}
+        </Button>
+      </div>
+    </div>
+  );
+}

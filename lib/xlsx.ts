@@ -31,6 +31,12 @@ type Sheet = {
   rows: Cell[][];
   /** Column widths in characters, by position. */
   widths?: number[];
+  /**
+   * Columns, by position, formatted as Text - so what a person later types
+   * there stays what they typed. Excel otherwise turns an apartment number
+   * such as "7-02" into the 2nd of July, silently (measured 2026-09-27).
+   */
+  textColumns?: number[];
 };
 
 /* --------------------------------- XML ----------------------------------- */
@@ -56,8 +62,9 @@ function columnName(index: number): string {
   return name;
 }
 
-function cellXml(value: Cell, ref: string, bold: boolean): string {
-  const style = bold ? ' s="1"' : "";
+/** Cell formats in styles.xml: 0 default, 1 bold (the header), 2 Text. */
+function cellXml(value: Cell, ref: string, format: 0 | 1 | 2): string {
+  const style = format ? ` s="${format}"` : "";
   if (value === null || value === "") return "";
   if (typeof value === "number") {
     return Number.isFinite(value) ? `<c r="${ref}"${style}><v>${value}</v></c>` : "";
@@ -67,16 +74,25 @@ function cellXml(value: Cell, ref: string, bold: boolean): string {
 }
 
 function sheetXml(sheet: Sheet): string {
-  const cols = sheet.widths?.length
-    ? `<cols>${sheet.widths
-        .map((width, i) => `<col min="${i + 1}" max="${i + 1}" width="${width}" customWidth="1"/>`)
-        .join("")}</cols>`
-    : "";
+  const text = new Set(sheet.textColumns ?? []);
+  const length = Math.max(sheet.widths?.length ?? 0, ...[...text].map((i) => i + 1));
+  const cols = Array.from({ length }, (_, i) => {
+    const width = sheet.widths?.[i];
+    if (width === undefined && !text.has(i)) return "";
+    // A column's own style is what Excel gives a cell typed into it later.
+    return (
+      `<col min="${i + 1}" max="${i + 1}"` +
+      (width !== undefined ? ` width="${width}" customWidth="1"` : "") +
+      (text.has(i) ? ' style="2"' : "") +
+      "/>"
+    );
+  }).join("");
+  const colsXml = cols ? `<cols>${cols}</cols>` : "";
 
   const rows = sheet.rows
     .map((row, r) => {
       const cells = row
-        .map((value, c) => cellXml(value, `${columnName(c)}${r + 1}`, r === 0))
+        .map((value, c) => cellXml(value, `${columnName(c)}${r + 1}`, r === 0 ? 1 : text.has(c) ? 2 : 0))
         .join("");
       return `<row r="${r + 1}">${cells}</row>`;
     })
@@ -89,7 +105,7 @@ function sheetXml(sheet: Sheet): string {
     '<sheetViews><sheetView workbookViewId="0">' +
     '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>' +
     "</sheetView></sheetViews>" +
-    cols +
+    colsXml +
     `<sheetData>${rows}</sheetData>` +
     "</worksheet>"
   );
@@ -137,14 +153,15 @@ function parts(sheet: Sheet): [string, string][] {
     ],
     [
       "xl/styles.xml",
-      // Two cell formats: 0 is the default, 1 is bold for the header row.
+      // Three cell formats: 0 is the default, 1 is bold for the header row,
+      // 2 is Text (built-in number format 49, "@") for `textColumns`.
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
         '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
         '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
         '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
         '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
         '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-        '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>' +
+        '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>' +
         "</styleSheet>",
     ],
     ["xl/worksheets/sheet1.xml", sheetXml(sheet)],

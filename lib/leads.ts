@@ -88,6 +88,14 @@ export const LEAD_PLACEMENTS = [
    */
   "vip_request",
   "vip_paid",
+  /**
+   * An apartment chosen on a project's availability board (2026-09-27). The
+   * lead's `unit` names the apartment itself - its number and layout - not a
+   * floor plan, so the broker can answer about that one door.
+   *
+   * Listed in `firestore.rules` too, and dead until that is published.
+   */
+  "availability",
 ] as const;
 export type LeadPlacement = (typeof LEAD_PLACEMENTS)[number];
 

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site/header";
 import { SiteFooter } from "@/components/site/footer";
 import { ProjectDetail } from "@/components/project/project-detail";
+import { readAvailability } from "@/lib/firebase/availability-read";
 import { readProjectBySlug, readProjects } from "@/lib/firebase/projects-read";
 import { hreflangAlternates, isLocale, localeUrl, pick } from "@/lib/i18n";
 import { shareMetadata, site } from "@/lib/site";
@@ -105,6 +106,9 @@ export default async function ProjectPage({
 
   const project = await readProjectBySlug(slug, { includeVip: true });
   if (!project) notFound();
+  // The apartment board, when the office has uploaded one; `null` leaves
+  // the page as it was before boards existed.
+  const availability = await readAvailability(project.slug);
 
   return (
     <>
@@ -124,7 +128,7 @@ export default async function ProjectPage({
         default="none"
       >
         <main className="flex-1">
-          <ProjectDetail project={project} />
+          <ProjectDetail project={project} availability={availability} />
         </main>
       </ViewTransition>
 

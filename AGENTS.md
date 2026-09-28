@@ -135,6 +135,12 @@ get made most often.
   item's `note` are one message to one person, in the language they were
   written to. A price quoted for one specific unit goes in the note; there is
   no field for it.
+- **Availability is a spreadsheet, not a form.** `availability/{slug}` holds
+  a project's apartment board, uploaded as .xlsx from its editor screen
+  (`lib/availability.ts`, read by `lib/xlsx-read.ts`). One bad row blocks
+  the whole upload. The number, layout and block columns of the template are
+  Text, because Excel turns "7-02" into a date; the reader reports a date
+  where a name belongs. No document: the project page is as it was.
 - **A contact is an email address or a phone number, and either alone is
   enough.** WhatsApp is the agency's primary channel, so most of the people
   the office talks to have given a number and nothing else; a book that
@@ -178,6 +184,10 @@ get made most often.
   is marked VIP; see `lib/vip.ts`.
 - `proxy.ts` redirects locale-less paths to `/en`. Its matcher must keep
   excluding `api` and `admin` - without that every lead 404s.
+- No layout under `app/[locale]/` may export `dynamicParams = false`: it
+  governs every route below it, and with it every VIP project and every
+  project published since the last deploy was a 404 (fixed 2026-09-27;
+  `tests/routing.test.ts`). An unknown locale 404s through `notFound()`.
 
 ## Firestore
 

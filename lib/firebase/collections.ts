@@ -69,6 +69,12 @@ export const COLLECTIONS = {
    * read (list too), panel write. See lib/partners.ts.
    */
   partners: "partners",
+  /**
+   * Apartment availability, one document per project slug (2026-09-27): the
+   * board uploaded from a spreadsheet. Public get (the project page reads its
+   * own), panel list and write. See lib/availability.ts.
+   */
+  availability: "availability",
 } as const;
 
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];

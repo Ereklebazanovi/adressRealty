@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { Gallery } from "./gallery";
 import { FloorPlans } from "./floor-plans";
+import { AvailabilityBoard } from "./availability-board";
 import { ContactBar } from "./contact-bar";
 import { LocationMap } from "./location-map";
 import { LeadForm } from "@/components/site/lead-form";
@@ -34,6 +35,7 @@ import { useLocale } from "@/components/site/locale-context";
 import { useSettings } from "@/components/site/settings-context";
 import { dict, fill } from "@/lib/dictionary";
 import { formatHandover } from "@/lib/i18n";
+import type { Availability } from "@/lib/availability";
 import { leadProjectOf } from "@/lib/leads";
 import { formatAmount } from "@/lib/utils";
 import {
@@ -56,7 +58,14 @@ const amenityIcons: Record<Amenity, typeof Waves> = {
   commercial: Store,
 };
 
-export function ProjectDetail({ project }: { project: Project }) {
+export function ProjectDetail({
+  project,
+  availability = null,
+}: {
+  project: Project;
+  /** The apartment board (lib/availability.ts), or `null` for none. */
+  availability?: Availability | null;
+}) {
   const { t, locale } = useLocale();
   const { gel } = useSettings();
   // The people who sell this building (2026-09-27): attached to it by name,
@@ -297,6 +306,20 @@ export function ProjectDetail({ project }: { project: Project }) {
           </div>
         </Reveal>
       </section>
+
+      {/* ---------------------- Availability board ------------------------ */}
+      {/* After the layouts, because it answers the next question - which of
+          them are left, and where in the building. Only with a board. */}
+      {availability && (
+        <section className="mx-auto w-full max-w-7xl border-t border-rule px-5 py-20 sm:px-6 lg:py-28">
+          <Reveal>
+            <SectionLabel text={t(dict.availability.heading)} />
+          </Reveal>
+          <div className="mt-10">
+            <AvailabilityBoard availability={availability} project={project} />
+          </div>
+        </section>
+      )}
 
       {/* ------------------------- Call-back form ------------------------- */}
       {/* The docked bar below is WhatsApp and a phone number. This is the

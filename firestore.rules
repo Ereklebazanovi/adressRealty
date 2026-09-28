@@ -220,7 +220,8 @@ service cloud.firestore {
              && lead.placement in ['header', 'project_card', 'floor_plans',
                                    'enquiry_bar', 'contact_section', 'footer',
                                    'fab', 'not_found', 'tour_booking',
-                                   'selection', 'vip_request', 'vip_paid']
+                                   'selection', 'vip_request', 'vip_paid',
+                                   'availability']
              && lead.locale in ['az', 'tr', 'en', 'ka', 'ru']
              && isShortString(lead.path, 512)
              && (lead.message == null || isShortString(lead.message, 2000))
@@ -784,6 +785,30 @@ service cloud.firestore {
                                                      'management', 'other']
                    && request.resource.data.order is number
                    && request.resource.data.active is bool
+                   && request.resource.data.updatedAt == request.time
+                   && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+
+    /*
+     * Apartment availability, one board per project slug (lib/availability.ts),
+     * uploaded from a spreadsheet in the panel. The site reads a project's own
+     * board by id, so the public may get one but not list them; each
+     * apartment is checked by the panel before the write, and by the site's
+     * parser after the read, so the rule holds the document's shape and size.
+     */
+    match /availability/{slug} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow write: if isAdmin()
+                   && slug.matches('^[a-z0-9-]{1,80}$')
+                   && request.resource.data.keys().hasOnly([
+                        'units', 'fileName', 'updatedAt', 'updatedBy'
+                      ])
+                   && request.resource.data.units is list
+                   && request.resource.data.units.size() > 0
+                   && request.resource.data.units.size() <= 1500
+                   && isShortString(request.resource.data.fileName, 200)
                    && request.resource.data.updatedAt == request.time
                    && request.resource.data.updatedBy == request.auth.uid;
       allow delete: if isAdmin();

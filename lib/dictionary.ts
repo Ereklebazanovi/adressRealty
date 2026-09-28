@@ -1327,6 +1327,89 @@ export const dict = {
   },
 
   /**
+   * The availability board on a project page (2026-09-27) - see
+   * lib/availability.ts. {n}, {total}, {date}, {project}, {floor} are
+   * substituted where they appear.
+   */
+  availability: {
+    heading: t(
+      "Mənzillərin vəziyyəti",
+      "Daire durumu",
+      "Apartment availability",
+      "ბინების ხელმისაწვდომობა",
+      "Наличие квартир",
+    ),
+    summary: t(
+      "{total} mənzildən {n} boşdur",
+      "{total} daireden {n} müsait",
+      "{n} of {total} apartments available",
+      "{total} ბინიდან თავისუფალია {n}",
+      "Свободно {n} из {total} квартир",
+    ),
+    updated: t("Yenilənib: {date}", "Güncellendi: {date}", "Updated {date}", "განახლდა: {date}", "Обновлено: {date}"),
+    status: {
+      available: t("Boş", "Müsait", "Available", "თავისუფალი", "Свободна"),
+      reserved: t("Rezerv edilib", "Rezerve", "Reserved", "დაჯავშნილი", "Забронирована"),
+      sold: t("Satılıb", "Satıldı", "Sold", "გაყიდული", "Продана"),
+    },
+    views: {
+      sea: t("Dəniz", "Deniz", "Sea", "ზღვა", "Море"),
+      mountain: t("Dağlar", "Dağlar", "Mountains", "მთა", "Горы"),
+      city: t("Şəhər", "Şehir", "City", "ქალაქი", "Город"),
+      park: t("Park", "Park", "Park", "პარკი", "Парк"),
+      lake: t("Göl", "Göl", "Lake", "ტბა", "Озеро"),
+      yard: t("Həyət", "Avlu", "Courtyard", "ეზო", "Двор"),
+    },
+    floor: t("Mərtəbə", "Kat", "Floor", "სართული", "Этаж"),
+    block: t("Blok", "Blok", "Block", "ბლოკი", "Блок"),
+    allLayouts: t("Bütün planlar", "Tüm planlar", "All layouts", "ყველა გეგმარება", "Все планировки"),
+    anyView: t("İstənilən mənzərə", "Tüm manzaralar", "Any view", "ნებისმიერი ხედი", "Любой вид"),
+    onlyAvailable: t("Yalnız boş", "Sadece müsait", "Only available", "მხოლოდ თავისუფალი", "Только свободные"),
+    hint: t(
+      "Təfərrüatlar üçün mənzilə toxunun.",
+      "Ayrıntılar için bir daireye dokunun.",
+      "Tap an apartment to see its details.",
+      "დააჭირეთ ბინას დეტალების სანახავად.",
+      "Нажмите на квартиру, чтобы увидеть детали.",
+    ),
+    apartment: t("Mənzil {n}", "Daire {n}", "Apartment {n}", "ბინა {n}", "Квартира {n}"),
+    layout: t("Plan", "Plan", "Layout", "გეგმარება", "Планировка"),
+    view: t("Mənzərə", "Manzara", "View", "ხედი", "Вид"),
+    price: t("Qiymət", "Fiyat", "Price", "ფასი", "Цена"),
+    onRequest: t("Sorğu ilə", "Talep üzerine", "On request", "მოთხოვნით", "По запросу"),
+    none: t(
+      "Filtrə uyğun mənzil yoxdur.",
+      "Filtreye uyan daire yok.",
+      "No apartment matches the filter.",
+      "ფილტრს არც ერთი ბინა არ შეესაბამება.",
+      "Нет квартир, подходящих под фильтр.",
+    ),
+    ask: t(
+      "Bu mənzil barədə soruş",
+      "Bu daireyi sor",
+      "Ask about this apartment",
+      "იკითხეთ ამ ბინის შესახებ",
+      "Спросить об этой квартире",
+    ),
+    /** The WhatsApp message behind `ask`, for an apartment still for sale. */
+    enquiry: t(
+      "Salam! {project} layihəsində {n} nömrəli mənzil maraqlandırır (mərtəbə {floor}). Hələ satışdadırmı və şərtləri göndərə bilərsinizmi?",
+      "Merhaba! {project} projesindeki {n} numaralı daireyle ilgileniyorum (kat {floor}). Hâlâ satışta mı, koşulları gönderebilir misiniz?",
+      "Hello! I am interested in apartment {n} at {project} (floor {floor}). Is it still available, and could you send the terms?",
+      "გამარჯობა! მაინტერესებს ბინა {n} პროექტში {project} (სართული {floor}). ისევ თავისუფალია? შეგიძლიათ პირობები გამომიგზავნოთ?",
+      "Здравствуйте! Интересует квартира {n} в проекте {project} (этаж {floor}). Она ещё свободна? Можете прислать условия?",
+    ),
+    /** For an apartment reserved or sold: the visitor wants one like it. */
+    similarEnquiry: t(
+      "Salam! {project} layihəsində {n} nömrəli mənzil artıq boş deyil (mərtəbə {floor}). Oxşar mənzil təklif edə bilərsinizmi?",
+      "Merhaba! {project} projesindeki {n} numaralı daire artık müsait değil (kat {floor}). Benzer bir daire önerebilir misiniz?",
+      "Hello! Apartment {n} at {project} (floor {floor}) is no longer available. Could you suggest a similar one?",
+      "გამარჯობა! ბინა {n} პროექტში {project} (სართული {floor}) უკვე აღარ არის თავისუფალი. შეგიძლიათ მსგავსი შემომთავაზოთ?",
+      "Здравствуйте! Квартира {n} в проекте {project} (этаж {floor}) уже недоступна. Можете предложить похожую?",
+    ),
+  },
+
+  /**
    * The personal selection page, `/[locale]/s/{id}`.
    *
    * Every sentence that carries the client's name puts it in the address
