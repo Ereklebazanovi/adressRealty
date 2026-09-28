@@ -42,3 +42,41 @@ describe("firestore.rules structure", () => {
     assert.deepEqual(collections, [...new Set(collections)]);
   });
 });
+
+/*
+ * VIP closed on 2026-09-29: a VIP project, and its availability board, are no
+ * longer readable by anyone holding the web key. The site's anonymous read
+ * asks for public projects in the query (see `projects-read.test.ts`), which
+ * is what lets this rule stand - a rule is not a filter.
+ */
+function block(collection: string) {
+  const start = code.indexOf(`match /${collection}/{`);
+  assert.ok(start >= 0, `no ${collection} block`);
+  // Past the `{slug}` wildcard to the brace that opens the block.
+  const open = code.indexOf("{", code.indexOf("}", start) + 1);
+  let depth = 0;
+  for (let index = open; index < code.length; index++) {
+    if (code[index] === "{") depth++;
+    if (code[index] === "}" && --depth === 0) return code.slice(start, index + 1);
+  }
+  throw new Error(`unclosed ${collection} block`);
+}
+
+describe("firestore.rules and VIP", () => {
+  it("reads a project only when it is public, or for a broker", () => {
+    const projects = block("projects");
+    assert.doesNotMatch(projects, /allow (read|get|list)[^;]*:\s*if true/);
+    assert.match(
+      projects,
+      /allow read: if isAdmin\(\) \|\| resource\.data\.visibility == ''/,
+    );
+  });
+
+  it("gives out an availability board only for a public project", () => {
+    const availability = block("availability");
+    assert.doesNotMatch(availability, /allow (read|get|list)[^;]*:\s*if true/);
+    assert.match(availability, /allow get: if isAdmin\(\)\s*\|\| get\(\/databases\/\$\(database\)\/documents\/projects\/\$\(slug\)\)\.data\.visibility == ''/);
+    assert.match(availability, /allow list: if isAdmin\(\);/);
+    assert.match(rules, /\.data\.visibility == 'public';/);
+  });
+});

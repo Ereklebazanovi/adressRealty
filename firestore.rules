@@ -537,9 +537,19 @@ service cloud.firestore {
     /**
      * Showcase projects.
      *
-     * Public read, so the site can be rendered from here once `lib/data.ts`
-     * moves across. Until that switch this collection runs in parallel and
-     * only the panel reads it.
+     * A public project is public-read: the site renders from here over REST
+     * with no credentials. A VIP project is not (2026-09-29). Before that it
+     * was off every list but readable by anyone holding the web key, which is
+     * in every page; now only a broker reads one directly, and the site reaches
+     * it through a read-only service account on the server
+     * (`lib/firebase/projects-privileged.ts`), which the rules do not govern.
+     *
+     * A rule is not a filter. A list that could return one VIP document is
+     * refused whole, so the site's anonymous read must ask for
+     * `visibility == 'public'` in the query itself, and it does
+     * (`lib/firebase/projects-read.ts`). A document with no `visibility` field
+     * matches neither the query nor this rule - every project has to carry
+     * the field before this rule is published.
      *
      * The checks are shallow on purpose. A project document is deep — five
      * five-language maps, a plans array whose rows hold another one, a
@@ -557,7 +567,7 @@ service cloud.firestore {
      * a map; which places the agency sells in is not theirs to decide.
      */
     match /projects/{projectId} {
-      allow read: if true;
+      allow read: if isAdmin() || resource.data.visibility == 'public';
 
       allow write: if isAdmin()
                    && request.resource.data.keys().hasAll([
@@ -800,9 +810,16 @@ service cloud.firestore {
      * board by id, so the public may get one but not list them; each
      * apartment is checked by the panel before the write, and by the site's
      * parser after the read, so the rule holds the document's shape and size.
+     *
+     * Only the board of a public project, since VIP closed (2026-09-29): a VIP
+     * board names its apartments and their prices, and the slug is all it
+     * takes to ask for one. A VIP project page reads its board through the
+     * server's service account instead. A board whose project does not exist
+     * is refused too - `get()` of a missing document fails the rule.
      */
     match /availability/{slug} {
-      allow get: if true;
+      allow get: if isAdmin()
+                 || get(/databases/$(database)/documents/projects/$(slug)).data.visibility == 'public';
       allow list: if isAdmin();
       allow write: if isAdmin()
                    && slug.matches('^[a-z0-9-]{1,80}$')
