@@ -138,7 +138,7 @@ export function PhoneField({
           }}
           disabled={disabled}
           placeholder={country.sample}
-          className="min-w-0 flex-1 bg-transparent text-[0.83rem] text-petrol tabular-nums outline-none placeholder:text-petrol/45 disabled:cursor-not-allowed"
+          className="min-w-0 flex-1 bg-transparent text-[0.83rem] text-petrol tabular-nums outline-none placeholder:text-petrol/70 disabled:cursor-not-allowed"
         />
 
         {/* The count, shown only while the number is unfinished. A complete

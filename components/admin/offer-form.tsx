@@ -562,7 +562,7 @@ export function OfferForm({
                 rows={4}
                 disabled={busy}
                 placeholder={ui.offerNotePlaceholder}
-                className="mt-1 w-full resize-y rounded-md border border-rule bg-surface px-2.5 py-2 text-[0.83rem] leading-relaxed text-petrol outline-none transition-colors placeholder:text-petrol/45 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 disabled:cursor-not-allowed disabled:opacity-55"
+                className="mt-1 w-full resize-y rounded-md border border-rule bg-surface px-2.5 py-2 text-[0.83rem] leading-relaxed text-petrol outline-none transition-colors placeholder:text-petrol/70 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 disabled:cursor-not-allowed disabled:opacity-55"
               />
               <FieldHint>{ui.offerNoteHint}</FieldHint>
             </label>

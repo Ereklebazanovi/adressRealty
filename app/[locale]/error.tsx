@@ -90,7 +90,7 @@ export default function SiteError({
             {error.digest && (
               // Shown small and last: useless to a visitor, and the only
               // thing that lets the office match a screenshot to a log line.
-              <p className="mt-12 font-mono text-[0.7rem] text-petrol/40">
+              <p className="mt-12 font-mono text-[0.7rem] text-petrol/70">
                 {error.digest}
               </p>
             )}

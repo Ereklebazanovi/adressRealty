@@ -20,7 +20,7 @@ export const FIELD_SHELL =
   "flex h-9 items-center gap-2 rounded-md border bg-surface px-2.5 transition-colors focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-600/15";
 
 export const FIELD_INPUT =
-  "min-w-0 flex-1 bg-transparent text-[0.83rem] text-petrol outline-none placeholder:text-petrol/45 disabled:cursor-not-allowed";
+  "min-w-0 flex-1 bg-transparent text-[0.83rem] text-petrol outline-none placeholder:text-petrol/70 disabled:cursor-not-allowed";
 
 /**
  * The label line above a control.

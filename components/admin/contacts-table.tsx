@@ -681,7 +681,7 @@ function PasteMany({
         disabled={busy}
         placeholder={ui.pastePlaceholder}
         spellCheck={false}
-        className="w-full resize-y rounded-md border border-rule bg-surface px-2.5 py-2 font-mono text-[0.78rem] leading-relaxed text-petrol outline-none transition-colors placeholder:text-petrol/45 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 disabled:opacity-55"
+        className="w-full resize-y rounded-md border border-rule bg-surface px-2.5 py-2 font-mono text-[0.78rem] leading-relaxed text-petrol outline-none transition-colors placeholder:text-petrol/70 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 disabled:opacity-55"
       />
 
       <div className="mt-3 max-w-xs">

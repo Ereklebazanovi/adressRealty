@@ -612,7 +612,7 @@ function TourPhoneField({
           }}
           disabled={disabled}
           placeholder={country.sample}
-          className="min-w-0 flex-1 bg-transparent text-[0.875rem] text-petrol outline-none placeholder:text-petrol/40 disabled:opacity-60"
+          className="min-w-0 flex-1 bg-transparent text-[0.875rem] text-petrol outline-none placeholder:text-petrol/70 disabled:opacity-60"
         />
       </div>
     </div>

@@ -301,7 +301,7 @@ export function LeadForm({
           maxLength={2000}
           disabled={busy}
           placeholder={t(dict.form.messageHint)}
-          className="mt-2.5 w-full resize-y rounded-xl border border-rule bg-ivory px-4 py-3 text-[0.9rem] text-petrol transition-colors outline-none placeholder:text-petrol/40 focus:border-brand-600/50 disabled:opacity-60"
+          className="mt-2.5 w-full resize-y rounded-xl border border-rule bg-ivory px-4 py-3 text-[0.9rem] text-petrol transition-colors outline-none placeholder:text-petrol/70 focus:border-brand-600/50 disabled:opacity-60"
         />
       </div>
 
@@ -485,7 +485,7 @@ export function PhoneField({
           }}
           disabled={disabled}
           placeholder={country.sample}
-          className="min-w-0 flex-1 bg-transparent py-3 text-[0.9rem] text-petrol outline-none placeholder:text-petrol/40"
+          className="min-w-0 flex-1 bg-transparent py-3 text-[0.9rem] text-petrol outline-none placeholder:text-petrol/70"
         />
       </div>
     </div>
