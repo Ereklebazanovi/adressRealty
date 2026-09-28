@@ -18,15 +18,18 @@ import { cn } from "@/lib/utils";
 export function Logo({
   className,
   markSize = 38,
+  onClick,
 }: {
   className?: string;
   markSize?: number;
+  onClick?: () => void;
 }) {
   const { t, locale } = useLocale();
 
   return (
     <Link
       href={`/${locale}`}
+      onClick={onClick}
       aria-label={`ADRESS REALTY - ${t(dict.header.home)}`}
       className={cn("group flex items-center gap-3", className)}
     >

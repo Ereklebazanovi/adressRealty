@@ -29,7 +29,8 @@ describe("project visibility", () => {
     const doc = { ...blankProjectDoc(), slug: "a", visibility: "vip" as const };
     assert.equal(toProject(doc).visibility, "vip");
     assert.equal(blankProjectDoc().visibility, "public");
-    // The repo's projects carry no visibility: public, as they always were.
+    // The old public rows still default to public; the Lisi fallback is VIP.
     assert.equal(docFromProject(repoProjects[0], 10).visibility, "public");
+    assert.equal(docFromProject(repoProjects.at(-1)!, 60).visibility, "vip");
   });
 });

@@ -47,6 +47,22 @@ export const dict = {
     whyGeorgia: t("Niyə Gürcüstan", "Neden Gürcistan", "Why Georgia", "რატომ საქართველო", "Почему Грузия"),
   },
 
+  /** Social-bio hub, kept separate from the main site's menu copy. */
+  links: {
+    eyebrow: t("Gürcüstanda əmlak", "Gürcistan'da gayrimenkul", "Real estate in Georgia", "უძრავი ქონება საქართველოში", "Недвижимость в Грузии"),
+    title: t("Gürcüstandakı növbəti ünvanınız", "Gürcistan'daki yeni adresiniz", "Your next place in Georgia", "თქვენი ახალი ადგილი საქართველოში", "Ваше новое место в Грузии"),
+    intro: t("Layihələri kəşf edin və komandamızla birbaşa əlaqə saxlayın.", "Projeleri keşfedin ve ekibimizle doğrudan iletişime geçin.", "Explore the collection and speak directly with our team.", "აღმოაჩინეთ პროექტები და პირდაპირ დაუკავშირდით ჩვენს გუნდს.", "Изучите проекты и свяжитесь с нашей командой напрямую."),
+    whatsapp: t("WhatsApp ilə yazın", "WhatsApp'tan yazın", "Message us on WhatsApp", "მოგვწერეთ WhatsApp-ზე", "Написать в WhatsApp"),
+    call: t("Zəng edin", "Bizi arayın", "Call us", "დაგვირეკეთ", "Позвонить нам"),
+    vip: t("VIP kolleksiya", "VIP koleksiyon", "VIP collection", "VIP კოლექცია", "VIP-коллекция"),
+    tour: t("İnvestisiya turu", "Yatırım turu", "Investment tour", "საინვესტიციო ტური", "Инвестиционный тур"),
+    allProjects: t("Bütün layihələr", "Tüm projeler", "All projects", "ყველა პროექტი", "Все проекты"),
+    projects: t("Seçilmiş layihələr", "Seçili projeler", "Selected projects", "შერჩეული პროექტები", "Избранные проекты"),
+    from: t("${price}-dən", "${price}'dan başlayan", "From ${price}", "${price}-დან", "От ${price}"),
+    social: t("Sosial şəbəkələr", "Sosyal medya", "Social channels", "სოციალური ქსელები", "Социальные сети"),
+    language: t("Dil", "Dil", "Language", "ენა", "Язык"),
+  },
+
   /**
    * Titles and descriptions for the standalone routes.
    *
@@ -57,6 +73,8 @@ export const dict = {
    * would be noise. `lib/site.ts` carries the home page's pair.
    */
   meta: {
+    linksTitle: t("Adress Realty bağlantıları", "Adress Realty bağlantıları", "Adress Realty links", "Adress Realty ბმულები", "Ссылки Adress Realty"),
+    linksDescription: t("Layihələr, VIP kolleksiya, tur və əlaqə bir səhifədə.", "Projeler, VIP koleksiyon, tur ve iletişim tek sayfada.", "Projects, VIP collection, tours and direct contact in one place.", "პროექტები, VIP კოლექცია, ტური და პირდაპირი კონტაქტი ერთ გვერდზე.", "Проекты, VIP-коллекция, туры и прямая связь на одной странице."),
     projectsTitle: t(
       "Gürcüstanda investisiya layihələri",
       "Gürcistan'da yatırım projeleri",

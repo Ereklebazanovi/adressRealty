@@ -62,6 +62,7 @@ describe("proxy matcher", () => {
       "/",
       "/projects",
       "/tour",
+      "/links",
       "/contact",
       "/projects/next-address-batumi",
       "/en",
@@ -91,6 +92,7 @@ describe("proxy", () => {
   it("sends a path with no language to English", () => {
     assert.equal(redirectOf("/"), `${BASE}/en`);
     assert.equal(redirectOf("/projects"), `${BASE}/en/projects`);
+    assert.equal(redirectOf("/links"), `${BASE}/en/links`);
   });
 
   it("keeps the query string, which carries the campaign's utm tags", () => {

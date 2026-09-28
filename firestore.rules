@@ -183,7 +183,8 @@ service cloud.firestore {
                'broker'
              ])
              // Mirrors LEAD_CHANNELS in lib/leads.ts.
-             && lead.channel in ['whatsapp', 'call', 'email', 'form']
+             && lead.channel in ['whatsapp', 'call', 'email', 'form',
+                                 'navigation']
              // `.get` rather than `lead.name`: reading an absent key is an
              // error in rules, and on a click-through it is absent.
              && isShortString(lead.get('name', ''), 120)
@@ -221,7 +222,7 @@ service cloud.firestore {
                                    'enquiry_bar', 'contact_section', 'footer',
                                    'fab', 'not_found', 'tour_booking',
                                    'selection', 'vip_request', 'vip_paid',
-                                   'availability']
+                                   'availability', 'links']
              && lead.locale in ['az', 'tr', 'en', 'ka', 'ru']
              && isShortString(lead.path, 512)
              && (lead.message == null || isShortString(lead.message, 2000))
@@ -602,7 +603,10 @@ service cloud.firestore {
                         // since the footer gained it; missing from this list,
                         // which made hasOnly reject EVERY settings save.
                         'phoneAltIntl',
-                        'whatsappE164', 'email', 'updatedAt', 'updatedBy'
+                        'whatsappE164', 'email',
+                        'instagramUrl', 'facebookUrl', 'tiktokUrl',
+                        'youtubeUrl', 'linkedinUrl',
+                        'updatedAt', 'updatedBy'
                       ])
                    && request.resource.data.usdToGel is number
                    && request.resource.data.usdToGel > 0.5

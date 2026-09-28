@@ -187,6 +187,10 @@ get made most often.
   `/[locale]/vip/[id]`, a VIP member's link, follows the same terms. It opens
   the whole VIP collection as it is today, so nothing is resent when a project
   is marked VIP; see `lib/vip.ts`.
+- **The social `/[locale]/links` hub is also an exception:** it is a direct
+  destination from social profiles, not an organic search page. It has
+  `noindex`, no canonical or hreflang, and no sitemap or main-nav entry. Its
+  language switcher links directly to the five real routes.
 - `proxy.ts` redirects locale-less paths to `/en`. Its matcher must keep
   excluding `api` and `admin` - without that every lead 404s.
 - No layout under `app/[locale]/` may export `dynamicParams = false`: it

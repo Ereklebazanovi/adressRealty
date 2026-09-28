@@ -1,6 +1,16 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_SETTINGS, gelFromUsd, parseSettings, whatsappHref } from "@/lib/settings";
+import { readFileSync } from "node:fs";
+import { DEFAULT_SETTINGS, gelFromUsd, parseSettings, sameSettings, whatsappHref } from "@/lib/settings";
+
+const rules = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
+
+it("permits every saved site setting in Firestore rules", () => {
+  const keys = rules.match(/match \/settings\/\{settingId\}[\s\S]*?hasOnly\(\[([\s\S]*?)\]\)/)?.[1] ?? "";
+  for (const key of Object.keys(DEFAULT_SETTINGS)) {
+    assert.match(keys, new RegExp(`'${key}'`), `${key} is missing from settings rule`);
+  }
+});
 
 describe("parseSettings", () => {
   it("falls back to the signed-off values on nothing", () => {
@@ -27,6 +37,20 @@ describe("parseSettings", () => {
 
   it("lets the second phone line be cleared", () => {
     assert.equal(parseSettings({ phoneAltIntl: "" }).phoneAltIntl, "");
+  });
+
+  it("shows only valid social destinations and treats blanks as hidden", () => {
+    const parsed = parseSettings({
+      instagramUrl: "https://www.instagram.com/adressrealty/",
+      facebookUrl: "javascript:alert(1)",
+      tiktokUrl: "https://not-tiktok.com/fake",
+      youtubeUrl: "",
+    });
+    assert.equal(parsed.instagramUrl, "https://www.instagram.com/adressrealty/");
+    assert.equal(parsed.facebookUrl, "");
+    assert.equal(parsed.tiktokUrl, "");
+    assert.equal(parsed.youtubeUrl, "");
+    assert.equal(sameSettings(DEFAULT_SETTINGS, parsed), false);
   });
 });
 

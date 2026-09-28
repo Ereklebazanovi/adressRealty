@@ -57,6 +57,10 @@ describe("sitemap", () => {
     assert.ok(entries.some((entry) => entry.url === `${site.url}/ka/about`));
   });
 
+  it("does not index the social-bio hub", () => {
+    assert.ok(entries.every((entry) => !/\/(?:az|tr|en|ka|ru)\/links$/.test(entry.url)));
+  });
+
   it("gives every entry all five languages plus x-default", () => {
     for (const entry of entries) {
       const languages = entry.alternates?.languages ?? {};

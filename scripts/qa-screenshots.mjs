@@ -52,7 +52,8 @@ async function openTab(port) {
     const callbacks = pending.get(message.id);
     if (!callbacks) return;
     pending.delete(message.id);
-    message.error ? callbacks.reject(new Error(message.error.message)) : callbacks.resolve(message.result);
+    if (message.error) callbacks.reject(new Error(message.error.message));
+    else callbacks.resolve(message.result);
   });
   return {
     socket,

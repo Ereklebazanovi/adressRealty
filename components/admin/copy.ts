@@ -177,6 +177,9 @@ export const ui = {
    */
   settingsWhatsappTest: "შესამოწმებლად დააჭირეთ - ნახავთ, ვის ჩატი იხსნება:",
   settingsEmail: "ელ. ფოსტა",
+  settingsSocial: "სოციალური ქსელები (/links)",
+  settingsSocialHint: "ჩასვით ქსელის სრული https:// ბმული. ცარიელი ველი გვერდზე არ გამოჩნდება.",
+  settingsSocialInvalid: "ბმული უნდა იწყებოდეს https://-ით და შესაბამისი სოციალური ქსელის მისამართზე მიდიოდეს.",
 
   /*
    * The answer to the question this screen was asked most.
@@ -931,6 +934,7 @@ export const CHANNEL_LABELS: Record<LeadChannel, string> = {
   // The only channel where the visitor is waiting to be called back rather
   // than having already opened a conversation themselves.
   form: "ფორმა",
+  navigation: "გადასვლა",
 };
 
 export const PLACEMENT_LABELS: Record<LeadPlacement, string> = {
@@ -956,6 +960,7 @@ export const PLACEMENT_LABELS: Record<LeadPlacement, string> = {
   // A specific apartment picked on the availability board: the unit column
   // names its number, so the answer is about one door, not a layout.
   availability: "ბინების შახმატი",
+  links: "ბმულების გვერდი",
 };
 
 /** `channel` is validated at the endpoint, but an old row could predate it. */

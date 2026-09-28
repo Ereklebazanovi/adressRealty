@@ -11,6 +11,7 @@ import {
   MessageCircle,
   Phone,
   Save,
+  Share2,
   TrendingUp,
   Undo2,
 } from "lucide-react";
@@ -50,6 +51,11 @@ type Draft = {
   phoneAltIntl: string;
   whatsappE164: string;
   email: string;
+  instagramUrl: string;
+  facebookUrl: string;
+  tiktokUrl: string;
+  youtubeUrl: string;
+  linkedinUrl: string;
 };
 
 function toDraft(settings: SiteSettings): Draft {
@@ -61,6 +67,11 @@ function toDraft(settings: SiteSettings): Draft {
     phoneAltIntl: settings.phoneAltIntl,
     whatsappE164: settings.whatsappE164,
     email: settings.email,
+    instagramUrl: settings.instagramUrl,
+    facebookUrl: settings.facebookUrl,
+    tiktokUrl: settings.tiktokUrl,
+    youtubeUrl: settings.youtubeUrl,
+    linkedinUrl: settings.linkedinUrl,
   };
 }
 
@@ -166,6 +177,9 @@ export function SettingsForm({
     usdToGel: draft.usdToGel.replace(",", "."),
   });
   const dirty = saved ? !sameSettings(parsed, saved) : false;
+  const invalidSocial = ([
+    "instagramUrl", "facebookUrl", "tiktokUrl", "youtubeUrl", "linkedinUrl",
+  ] as const).some((key) => Boolean(draft[key].trim()) && !parsed[key]);
 
   // The rate is the one field where a silent fallback would mislead: the
   // broker types 27 by mistake, the parser keeps 2.7, and nothing said so.
@@ -175,7 +189,7 @@ export function SettingsForm({
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!user || busy || !dirty) return;
+    if (!user || busy || !dirty || invalidSocial) return;
 
     setBusy(true);
     setError(null);
@@ -357,6 +371,18 @@ export function SettingsForm({
         </div>
       </SectionCard>
 
+      <SectionCard icon={<Share2 className="size-3.5" />} title={ui.settingsSocial}>
+        <p className="mb-3 text-[0.76rem] text-petrol/70">{ui.settingsSocialHint}</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Instagram" value={draft.instagramUrl} onChange={(value) => set("instagramUrl", value)} placeholder="https://instagram.com/..." disabled={busy} invalid={Boolean(draft.instagramUrl.trim()) && !parsed.instagramUrl} />
+          <Field label="Facebook" value={draft.facebookUrl} onChange={(value) => set("facebookUrl", value)} placeholder="https://facebook.com/..." disabled={busy} invalid={Boolean(draft.facebookUrl.trim()) && !parsed.facebookUrl} />
+          <Field label="TikTok" value={draft.tiktokUrl} onChange={(value) => set("tiktokUrl", value)} placeholder="https://tiktok.com/@..." disabled={busy} invalid={Boolean(draft.tiktokUrl.trim()) && !parsed.tiktokUrl} />
+          <Field label="YouTube" value={draft.youtubeUrl} onChange={(value) => set("youtubeUrl", value)} placeholder="https://youtube.com/@..." disabled={busy} invalid={Boolean(draft.youtubeUrl.trim()) && !parsed.youtubeUrl} />
+          <Field label="LinkedIn" value={draft.linkedinUrl} onChange={(value) => set("linkedinUrl", value)} placeholder="https://linkedin.com/company/..." disabled={busy} invalid={Boolean(draft.linkedinUrl.trim()) && !parsed.linkedinUrl} />
+        </div>
+        {invalidSocial && <Callout tone="danger" className="mt-3">{ui.settingsSocialInvalid}</Callout>}
+      </SectionCard>
+
       {error && (
         <Callout tone="danger" icon={<AlertTriangle className="size-3.5" />}>
           {error}
@@ -374,7 +400,7 @@ export function SettingsForm({
         <Button
           type="submit"
           variant="primary"
-          disabled={busy || !dirty}
+          disabled={busy || !dirty || invalidSocial}
           busy={busy}
           icon={<Save className="size-4" />}
         >

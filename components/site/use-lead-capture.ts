@@ -92,7 +92,9 @@ export function useLeadCapture() {
         payload.unit?.name ?? "",
       ].join("|");
 
-      if (isDuplicate(fingerprint)) return;
+      // The bio hub is click analytics: its links are distinct actions even
+      // when pressed twice quickly, unlike a duplicate enquiry tap.
+      if (payload.placement !== "links" && isDuplicate(fingerprint)) return;
 
       try {
         send(payload);

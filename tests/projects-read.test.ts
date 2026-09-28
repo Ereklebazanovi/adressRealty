@@ -110,5 +110,9 @@ describe("readProjects and VIP", () => {
     const fallback = await read.readProjects();
     assert.ok(fallback.length > 0);
     assert.ok(fallback.every((project) => (project.visibility ?? "public") === "public"));
+    assert.ok(!fallback.some((project) => project.slug === "lisi-lake-villas"));
+    answer([], 500);
+    const withVip = await read.readProjects({ includeVip: true });
+    assert.ok(withVip.some((project) => project.slug === "lisi-lake-villas"));
   });
 });

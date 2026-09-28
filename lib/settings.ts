@@ -37,6 +37,12 @@ export type SiteSettings = {
   /** Separate from the phone: the WhatsApp line is not always the office line. */
   whatsappE164: string;
   email: string;
+  /** Social links on the noindex /links hub. Empty means hidden. */
+  instagramUrl: string;
+  facebookUrl: string;
+  tiktokUrl: string;
+  youtubeUrl: string;
+  linkedinUrl: string;
 };
 
 /**
@@ -67,6 +73,11 @@ export const DEFAULT_SETTINGS: SiteSettings = {
    */
   whatsappE164: "995501000466",
   email: "info@adressrealty.com",
+  instagramUrl: "",
+  facebookUrl: "",
+  tiktokUrl: "",
+  youtubeUrl: "",
+  linkedinUrl: "",
 };
 
 /** The single document holding all of it: `settings/site`. */
@@ -120,6 +131,23 @@ function email(value: unknown, fallback: string): string {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidate) ? candidate : fallback;
 }
 
+/** A broker's social URL is public copy, never executable input. */
+function socialUrl(value: unknown, hosts: readonly string[]): string {
+  if (typeof value !== "string" || !value.trim()) return "";
+  try {
+    const url = new URL(value.trim());
+    const hostname = url.hostname.toLowerCase();
+    if (
+      url.protocol !== "https:" || url.username || url.password || url.port ||
+      value.length > 400 ||
+      !hosts.some((host) => hostname === host || hostname.endsWith(`.${host}`))
+    ) return "";
+    return url.toString();
+  } catch {
+    return "";
+  }
+}
+
 /**
  * Read an untrusted object into settings, field by field, over the defaults.
  *
@@ -138,6 +166,11 @@ export function parseSettings(raw: unknown): SiteSettings {
     phoneAltIntl: optionalText(d.phoneAltIntl, DEFAULT_SETTINGS.phoneAltIntl, 40),
     whatsappE164: e164(d.whatsappE164, DEFAULT_SETTINGS.whatsappE164),
     email: email(d.email, DEFAULT_SETTINGS.email),
+    instagramUrl: socialUrl(d.instagramUrl, ["instagram.com"]),
+    facebookUrl: socialUrl(d.facebookUrl, ["facebook.com", "fb.com"]),
+    tiktokUrl: socialUrl(d.tiktokUrl, ["tiktok.com"]),
+    youtubeUrl: socialUrl(d.youtubeUrl, ["youtube.com", "youtu.be"]),
+    linkedinUrl: socialUrl(d.linkedinUrl, ["linkedin.com"]),
   };
 }
 
@@ -150,7 +183,12 @@ export function sameSettings(a: SiteSettings, b: SiteSettings) {
     a.phoneIntl === b.phoneIntl &&
     a.phoneAltIntl === b.phoneAltIntl &&
     a.whatsappE164 === b.whatsappE164 &&
-    a.email === b.email
+    a.email === b.email &&
+    a.instagramUrl === b.instagramUrl &&
+    a.facebookUrl === b.facebookUrl &&
+    a.tiktokUrl === b.tiktokUrl &&
+    a.youtubeUrl === b.youtubeUrl &&
+    a.linkedinUrl === b.linkedinUrl
   );
 }
 

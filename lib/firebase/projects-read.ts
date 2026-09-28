@@ -91,8 +91,10 @@ function idOf(name: unknown) {
  * `docFromProject`/`toProject` is verified identical for all six, so falling
  * back here renders exactly what the site rendered before the switch.
  */
-function repoFallback(): Project[] {
-  return repoProjects;
+function repoFallback(includeVip: boolean): Project[] {
+  return includeVip
+    ? repoProjects
+    : repoProjects.filter((project) => (project.visibility ?? "public") === "public");
 }
 
 /** Matches the step the panel's backfill writes, so the two agree exactly. */
@@ -171,7 +173,7 @@ export async function readProjects(
     includeVip = false,
   }: { fresh?: boolean; includeVip?: boolean } = {},
 ): Promise<Project[]> {
-  if (!isFirebaseConfigured) return repoFallback();
+  if (!isFirebaseConfigured) return repoFallback(includeVip);
 
   const { projectId, apiKey } = firebaseConfig();
   const url =
@@ -187,7 +189,7 @@ export async function readProjects(
         ? { cache: "no-store" }
         : { next: { revalidate: REVALIDATE_SECONDS, tags: [PROJECTS_TAG] } },
     );
-    if (!response.ok) return repoFallback();
+    if (!response.ok) return repoFallback(includeVip);
 
     const body = (await response.json()) as { documents?: unknown };
     /*
@@ -221,7 +223,7 @@ export async function readProjects(
       return parseProjectDoc(idOf(document.name), decodeFields(document.fields));
     });
   } catch {
-    return repoFallback();
+    return repoFallback(includeVip);
   }
 
   /*

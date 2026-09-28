@@ -488,6 +488,9 @@ export const projects: Project[] = [
   },
   {
     slug: "lisi-lake-villas",
+    // The live project is VIP. A failed public Firestore read must not put
+    // this old demo row back into the open catalogue with its exact price.
+    visibility: "vip",
     name: "Lisi Lake Villas",
     developer: "Dirsi",
     location: l("Tbilisi", "Tiflis", "Tbilisi", "თბილისი", "Тбилиси"),

@@ -30,6 +30,15 @@ const parsed = (body: unknown) => {
 };
 
 describe("a form visitor's answers", () => {
+  it("records a link-hub navigation without pretending it is an enquiry", () => {
+    const lead = parsed({
+      channel: "navigation", placement: "links", locale: "en",
+      path: "/en/links", message: "VIP",
+    });
+    assert.equal(lead.channel, "navigation");
+    assert.equal(lead.placement, "links");
+    assert.equal(lead.message, "VIP");
+  });
   it("keeps every answer the site offers", () => {
     const lead = parsed(
       formLead({ preferredChannel: "viber", purpose: "investment", budget: "1m_5m" }),

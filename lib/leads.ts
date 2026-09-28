@@ -12,8 +12,9 @@ import type { Project, UnitPlan } from "./data";
 /**
  * How the visitor chose to make contact.
  *
- * The first three are click-throughs: the visitor left for WhatsApp, the
- * dialler or a mail client, and what is recorded is the intent. `form` is the
+ * WhatsApp, call and email are click-throughs: the visitor left for a chat,
+ * dialler or mail client, and what is recorded is the intent. `navigation`
+ * is a link-hub click, not a contact request. `form` is the
  * one that is different in kind — the visitor stayed, typed, and is waiting
  * for a call back. It is the only channel that carries a name and a number,
  * and the only one where failing to write the lead loses a conversation that
@@ -21,7 +22,7 @@ import type { Project, UnitPlan } from "./data";
  *
  * Any value added here must also be listed in `firestore.rules`.
  */
-export const LEAD_CHANNELS = ["whatsapp", "call", "email", "form"] as const;
+export const LEAD_CHANNELS = ["whatsapp", "call", "email", "form", "navigation"] as const;
 export type LeadChannel = (typeof LEAD_CHANNELS)[number];
 
 /** Where on the site the click happened. Answers "what is converting?". */
@@ -96,6 +97,8 @@ export const LEAD_PLACEMENTS = [
    * Listed in `firestore.rules` too, and dead until that is published.
    */
   "availability",
+  /** Social-bio hub. Internal and social clicks are navigation, not enquiries. */
+  "links",
 ] as const;
 export type LeadPlacement = (typeof LEAD_PLACEMENTS)[number];
 

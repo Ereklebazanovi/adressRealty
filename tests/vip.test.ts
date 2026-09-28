@@ -15,13 +15,13 @@ import {
 } from "@/lib/vip";
 import { VIP_COVER_KEY_PATTERN, vipCoverKey } from "@/lib/vip-key";
 
-/** The repo's portfolio with two of its projects moved into the VIP tier. */
+/** A controlled portfolio with exactly two VIP rows, independent of demo flags. */
 const [first, second, third, ...rest] = repoProjects;
 const PORTFOLIO: Project[] = [
   { ...first, visibility: "vip" },
   { ...second, visibility: "public" },
   { ...third, visibility: "vip" },
-  ...rest,
+  ...rest.map((project) => ({ ...project, visibility: "public" as const })),
 ];
 
 describe("VIP teasers: only what a blurred card may say", () => {
