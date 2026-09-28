@@ -101,6 +101,7 @@ export function Lightbox({
             >
               <Image
                 src={images[index].src}
+                unoptimized={images[index].src.startsWith("/api/vip-media/")}
                 alt={images[index].alt}
                 fill
                 sizes="100vw"

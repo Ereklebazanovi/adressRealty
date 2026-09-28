@@ -6,6 +6,12 @@ import assert from "node:assert/strict";
  * on the site - catalogue, home page, location filter, sitemap. These tests
  * drive the real function against a mocked Firestore REST answer.
  *
+ * Since VIP closed (2026-09-29) the anonymous read is a `runQuery` for
+ * `visibility == "public"`, because the rules refuse a VIP document to it
+ * and a rule is not a filter. VIP comes only through the server's service
+ * account, which these tests never have - so they pin what happens without
+ * it, which is the state a misconfigured deploy would be in.
+ *
  * The config module reads the environment when it is first imported, so the
  * keys are set before the import, not at the top of the file.
  */
@@ -19,13 +25,17 @@ for (const key of [
 ]) {
   process.env[`NEXT_PUBLIC_FIREBASE_${key}`] = "test";
 }
+delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 
 type Reader = typeof import("@/lib/firebase/projects-read");
 let read: Reader;
 
 const realFetch = globalThis.fetch;
+const realError = console.error;
 afterEach(() => {
   globalThis.fetch = realFetch;
+  console.error = realError;
+  delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 });
 
 before(async () => {
@@ -46,6 +56,7 @@ function doc(slug: string, extra: Record<string, unknown> = {}) {
       name: s(slug),
       developer: s("Developer"),
       status: s("construction"),
+      visibility: s("public"),
       image: s("https://example.test/photo.jpg"),
       location: map({ ka: s("თბილისი"), en: s("Tbilisi") }),
       plans: list([
@@ -61,48 +72,69 @@ function doc(slug: string, extra: Record<string, unknown> = {}) {
   };
 }
 
+type Call = { url: string; init: RequestInit | undefined };
+
+/**
+ * A `runQuery` answer: one entry per document, or - when nothing matched -
+ * the single `readTime` entry Firestore sends instead of an empty array.
+ */
 function answer(documents: unknown[], status = 200) {
-  globalThis.fetch = (async () =>
-    new Response(JSON.stringify({ documents }), { status })) as typeof fetch;
+  const calls: Call[] = [];
+  const readTime = "2026-09-29T00:00:00Z";
+  const body = documents.length
+    ? documents.map((document) => ({ document, readTime }))
+    : [{ readTime }];
+  globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    calls.push({ url: String(url), init });
+    return new Response(JSON.stringify(body), { status });
+  }) as typeof fetch;
+  return calls;
 }
 
-const PORTFOLIO = [
-  doc("legacy"),
-  doc("open", { visibility: s("public") }),
-  doc("closed", { visibility: s("vip") }),
-  // Unfinished: no plans. Never listed, VIP or not.
-  doc("draft", { visibility: s("vip"), plans: list([]) }),
-];
+/** Swallows the expected "privileged read unavailable" line, and keeps it. */
+function captureErrors() {
+  const lines: string[] = [];
+  console.error = (...args: unknown[]) => {
+    lines.push(args.map((arg) => (typeof arg === "string" ? arg : JSON.stringify(arg))).join(" "));
+  };
+  return lines;
+}
 
 const slugs = (projects: { slug: string }[]) => projects.map((p) => p.slug).sort();
 
-describe("readProjects and VIP", () => {
-  it("leaves VIP out by default", async () => {
-    answer(PORTFOLIO);
-    assert.deepEqual(slugs(await read.readProjects()), ["legacy", "open"]);
+describe("readProjects, the anonymous read", () => {
+  it("asks Firestore for public projects only", async () => {
+    const calls = answer([doc("open")]);
+    await read.readProjects();
+    assert.equal(calls.length, 1);
+    assert.match(calls[0].url, /documents:runQuery\?/);
+    assert.equal(calls[0].init?.method, "POST");
+    const query = JSON.parse(String(calls[0].init?.body)).structuredQuery;
+    assert.deepEqual(query.from, [{ collectionId: "projects" }]);
+    assert.deepEqual(query.where, {
+      fieldFilter: {
+        field: { fieldPath: "visibility" },
+        op: "EQUAL",
+        value: { stringValue: "public" },
+      },
+    });
+    // No orderBy: it would silently drop a document without the field.
+    assert.equal(query.orderBy, undefined);
   });
 
-  it("includes VIP only when asked", async () => {
-    answer(PORTFOLIO);
-    assert.deepEqual(slugs(await read.readProjects({ includeVip: true })), [
-      "closed",
-      "legacy",
-      "open",
-    ]);
+  it("drops a VIP document even if one comes back", async () => {
+    answer([doc("open"), doc("closed", { visibility: s("vip") })]);
+    assert.deepEqual(slugs(await read.readProjects()), ["open"]);
   });
 
-  it("finds a VIP project by slug only when asked", async () => {
-    answer(PORTFOLIO);
-    assert.equal(await read.readProjectBySlug("closed"), null);
-    answer(PORTFOLIO);
-    const found = await read.readProjectBySlug("closed", { includeVip: true });
-    assert.equal(found?.visibility, "vip");
+  it("never lists an unfinished project", async () => {
+    answer([doc("open"), doc("draft", { plans: list([]) }), doc("faceless", { image: s("") })]);
+    assert.deepEqual(slugs(await read.readProjects()), ["open"]);
   });
 
-  it("never lists an unfinished project, even with VIP included", async () => {
-    answer(PORTFOLIO);
-    const all = await read.readProjects({ includeVip: true });
-    assert.ok(!all.some((project) => project.slug === "draft"));
+  it("reads an empty result as an empty showcase, not as the demo portfolio", async () => {
+    answer([]);
+    assert.deepEqual(await read.readProjects(), []);
   });
 
   it("falls back to the repo's public projects when the read fails", async () => {
@@ -111,8 +143,50 @@ describe("readProjects and VIP", () => {
     assert.ok(fallback.length > 0);
     assert.ok(fallback.every((project) => (project.visibility ?? "public") === "public"));
     assert.ok(!fallback.some((project) => project.slug === "lisi-lake-villas"));
+  });
+});
+
+describe("readProjects with VIP, without the service account", () => {
+  it("serves the public portfolio rather than an empty one", async () => {
+    const errors = captureErrors();
+    answer([doc("open"), doc("other")]);
+    assert.deepEqual(slugs(await read.readProjects({ includeVip: true })), ["open", "other"]);
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /privileged read unavailable/);
+  });
+
+  it("never falls back to the demo VIP project, even when the public read fails too", async () => {
+    captureErrors();
     answer([], 500);
-    const withVip = await read.readProjects({ includeVip: true });
-    assert.ok(withVip.some((project) => project.slug === "lisi-lake-villas"));
+    const projects = await read.readProjects({ includeVip: true });
+    assert.ok(projects.length > 0);
+    assert.ok(!projects.some((project) => project.visibility === "vip"));
+    assert.ok(!projects.some((project) => project.slug === "lisi-lake-villas"));
+  });
+
+  it("does not find a VIP project by slug", async () => {
+    captureErrors();
+    answer([doc("open"), doc("closed", { visibility: s("vip") })]);
+    assert.equal(await read.readProjectBySlug("closed", { includeVip: true }), null);
+    answer([doc("open")]);
+    assert.equal((await read.readProjectBySlug("open", { includeVip: true }))?.slug, "open");
+  });
+
+  it("keeps a credential for another project, or a malformed one, out of the log", async () => {
+    const secret = "PRIVATE-KEY-MATERIAL-THAT-MUST-NOT-BE-LOGGED";
+    for (const raw of [
+      JSON.stringify({
+        project_id: "some-other-project",
+        client_email: "reader@some-other-project.iam.gserviceaccount.com",
+        private_key: `-----BEGIN PRIVATE KEY-----\n${secret}\n-----END PRIVATE KEY-----\n`,
+      }),
+      `{"private_key": "${secret}"`,
+    ]) {
+      process.env.FIREBASE_SERVICE_ACCOUNT_JSON = raw;
+      const errors = captureErrors();
+      answer([doc("open")]);
+      assert.deepEqual(slugs(await read.readProjects({ includeVip: true })), ["open"]);
+      assert.ok(errors.every((line) => !line.includes(secret)));
+    }
   });
 });

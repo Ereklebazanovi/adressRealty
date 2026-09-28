@@ -143,11 +143,13 @@ export function PlansEditor({
   rows,
   onChange,
   locale,
+  vip = false,
   disabled = false,
 }: {
   rows: PlanDraft[];
   onChange: (rows: PlanDraft[]) => void;
   locale: Locale;
+  vip?: boolean;
   disabled?: boolean;
 }) {
   const set = (index: number, patch: Partial<PlanDraft>) =>
@@ -289,6 +291,7 @@ export function PlansEditor({
                       PDF export or a JPEG from the developer, never as a URL. */}
                   <ImageUpload
                     label={ui.planImage}
+                    vip={vip}
                     value={row.planImage}
                     aspect="wide"
                     disabled={disabled}
@@ -354,6 +357,7 @@ export function GalleryEditor({
   rows,
   onChange,
   onAppend,
+  vip = false,
   disabled = false,
 }: {
   rows: GalleryImage[];
@@ -369,6 +373,7 @@ export function GalleryEditor({
    */
   onAppend: (image: GalleryImage) => void;
   disabled?: boolean;
+  vip?: boolean;
 }) {
   const set = (index: number, patch: Partial<GalleryImage>) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
@@ -389,6 +394,7 @@ export function GalleryEditor({
               // and two rows can legitimately hold the same photograph.
               key={index}
               label={`${ui.galleryImage} ${index + 1}`}
+              vip={vip}
               value={row.src}
               aspect="wide"
               disabled={disabled}
@@ -418,6 +424,7 @@ export function GalleryEditor({
       <div className="mt-3">
         <ImageUpload
           label={ui.galleryAdd}
+          vip={vip}
           multiple
           aspect="wide"
           disabled={disabled}

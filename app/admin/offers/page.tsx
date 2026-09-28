@@ -1,9 +1,8 @@
 import { History } from "lucide-react";
 import { AdminShell } from "@/components/admin/admin-shell";
-import { OfferForm } from "@/components/admin/offer-form";
+import { AdminOfferPortfolio } from "@/components/admin/admin-portfolio";
 import { ButtonLink, PageHeader } from "@/components/admin/ui";
 import { ui } from "@/components/admin/copy";
-import { readProjects } from "@/lib/firebase/projects-read";
 import { readSiteSettings } from "@/lib/firebase/settings-read";
 
 /**
@@ -28,10 +27,7 @@ export default async function AdminOffersPage() {
   // `fresh` because this screen quotes a price to a named client and links
   // them to a page that must exist. An hour-old catalogue is fine on the site
   // and is not fine here — see the option's own note.
-  const [projects, settings] = await Promise.all([
-    readProjects({ fresh: true, includeVip: true }),
-    readSiteSettings().catch(() => null),
-  ]);
+  const settings = await readSiteSettings().catch(() => null);
 
   return (
     <AdminShell>
@@ -48,10 +44,7 @@ export default async function AdminOffersPage() {
         }
       />
       <div className="mt-4">
-        <OfferForm
-          projects={projects}
-          phone={settings?.phoneIntl ?? null}
-        />
+        <AdminOfferPortfolio phone={settings?.phoneIntl ?? null} />
       </div>
     </AdminShell>
   );

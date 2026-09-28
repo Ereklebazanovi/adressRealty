@@ -85,9 +85,11 @@ export async function POST(request: NextRequest) {
       return json({ ok: false, error: "Uploads are not configured." }, 503);
     }
 
+    const body = (await request.json().catch(() => null)) as { vip?: unknown } | null;
+    const deliveryType = body?.vip === true ? "authenticated" : "upload";
     const timestamp = Math.floor(Date.now() / 1000);
     const signature = sign(
-      { folder: UPLOAD_FOLDER, timestamp },
+      { folder: UPLOAD_FOLDER, timestamp, type: deliveryType },
       apiSecret,
     );
 
@@ -97,6 +99,7 @@ export async function POST(request: NextRequest) {
       timestamp,
       signature,
       folder: UPLOAD_FOLDER,
+      deliveryType,
     };
 
     return json({ ok: true, ticket }, 200);

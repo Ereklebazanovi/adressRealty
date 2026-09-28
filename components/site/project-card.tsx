@@ -18,8 +18,10 @@ import { statusLabels, type Project } from "@/lib/data";
 export function ProjectCard({
   project,
   eager = false,
+  detailHref: suppliedHref,
 }: {
   project: Project;
+  detailHref?: string;
   /**
    * Load the photograph at once rather than when scrolled to. For the
    * catalogue's first row, where a card photo is the page's largest paint;
@@ -33,7 +35,7 @@ export function ProjectCard({
   const { wa, gel } = useSettings();
 
   const location = t(project.location);
-  const detailHref = `/${locale}/projects/${project.slug}`;
+  const detailHref = suppliedHref ?? `/${locale}/projects/${project.slug}`;
 
   // Unencoded, so the stored lead reads as the sentence the broker receives.
   const enquiryText = fill(t(dict.card.enquiry), {
@@ -77,6 +79,7 @@ export function ProjectCard({
           <Parallax className="absolute inset-0" amount={6}>
             <Image
               src={project.image}
+              unoptimized={project.visibility === "vip"}
               alt={t(project.imageAlt)}
               fill
               sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"

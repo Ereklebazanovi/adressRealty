@@ -48,10 +48,10 @@ export async function generateMetadata({
  */
 export default async function Home() {
   /*
-   * The same cached response twice, filtered two ways (`readProjects` does it
-   * in memory): the showcase never includes VIP; the search card's VIP face
-   * needs only how many there are and where - `vipGlanceOf`, nothing that
-   * names a project.
+   * Two reads: the showcase never includes VIP, and the search card's VIP
+   * face needs only how many there are and where - `vipGlanceOf`, nothing
+   * that names a project. The second goes through the server's credential,
+   * since the rules refuse VIP documents to an anonymous read.
    */
   const [projects, withVip, vipPage, partners] = await Promise.all([
     readProjects(),

@@ -9,6 +9,7 @@ import { readVipAccess } from "@/lib/firebase/vip-access-read";
 import { isLocale, localeUrl, pick } from "@/lib/i18n";
 import { dict, fill } from "@/lib/dictionary";
 import { shareMetadata, site } from "@/lib/site";
+import { protectVipProject } from "@/lib/vip-media";
 
 /**
  * A VIP member's personal link. The terms of `/s/[id]`, for its reasons
@@ -72,9 +73,9 @@ export default async function VipMemberRoute({
 
   // `fresh`, as a selection is: a member is shown prices and told this is
   // everything, so an hour-stale collection would be a wrong answer.
-  const projects = (await readProjects({ fresh: true, includeVip: true })).filter(
-    (project) => project.visibility === "vip",
-  );
+  const projects = (await readProjects({ fresh: true, includeVip: true }))
+    .filter((project) => project.visibility === "vip")
+    .map((project) => protectVipProject(project, "vip", token));
 
   return (
     <>

@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { AdminShell } from "@/components/admin/admin-shell";
-import { SelectionBuilder } from "@/components/admin/selection-builder";
+import { AdminSelectionBuilderPortfolio } from "@/components/admin/admin-portfolio";
 import { PageHeader } from "@/components/admin/ui";
 import { ui } from "@/components/admin/copy";
-import { readProjects } from "@/lib/firebase/projects-read";
 
 /**
  * /admin/selections/{id} - edit a selection that already exists.
@@ -22,7 +21,6 @@ export default async function AdminSelectionEditPage({
   params,
 }: PageProps<"/admin/selections/[id]">) {
   const { id } = await params;
-  const projects = await readProjects({ fresh: true, includeVip: true });
 
   return (
     <AdminShell>
@@ -39,9 +37,8 @@ export default async function AdminSelectionEditPage({
       <div className="mt-4 max-w-3xl">
         {/* Keyed by id, so moving from one selection's edit screen to
             another's starts a fresh form instead of carrying state over. */}
-        <SelectionBuilder
+        <AdminSelectionBuilderPortfolio
           key={id}
-          projects={projects}
           initialContactId={null}
           fromId={null}
           editId={id}

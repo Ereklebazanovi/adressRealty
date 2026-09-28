@@ -77,6 +77,7 @@ import { ImageUpload } from "./image-upload";
 import { amenityLabel, statusLabel, ui } from "./copy";
 import { refreshSite } from "./refresh-site";
 import { useAuth } from "./auth-provider";
+import { publicPhotosAreOpen, vipPhotosAreProtected } from "@/lib/cloudinary";
 
 /**
  * The project editor — create and update.
@@ -489,6 +490,15 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
       return;
     }
 
+    if (parsed.visibility === "vip" && !vipPhotosAreProtected(parsed)) {
+      setError(ui.vipMediaRequired);
+      return;
+    }
+    if (parsed.visibility === "public" && !publicPhotosAreOpen(parsed)) {
+      setError(ui.publicMediaRequired);
+      return;
+    }
+
     setBusy(true);
     setError(null);
     setSlugTaken(false);
@@ -572,7 +582,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           </Badge>
           {/* Only once the project exists and would actually render: the site
               holds back an unpublishable one, so the link would 404. */}
-          {!creating && ready && (
+          {!creating && ready && doc.visibility === "public" && (
             <ButtonLink
               size="sm"
               href={`/ka/projects/${doc.slug}`}
@@ -959,6 +969,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
 
           <ImageUpload
             label={ui.fieldImage}
+            vip={doc.visibility === "vip"}
             value={doc.image}
             aspect="wide"
             disabled={busy}
@@ -995,6 +1006,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
       >
         <PlansEditor
           rows={plans}
+          vip={doc.visibility === "vip"}
           onChange={(rows) => edit((current) => ({ ...current, plans: rows }))}
           // The same active language as the texts panel below, so a project
           // is translated in one pass rather than in two switchers.
@@ -1045,6 +1057,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
       >
         <GalleryEditor
           rows={doc.gallery}
+          vip={doc.visibility === "vip"}
           onChange={(rows) => patch({ gallery: rows })}
           // Applied against current state, so a ten-file batch appends ten
           // images rather than overwriting its way down to one.

@@ -157,6 +157,7 @@ function PlanCard({
         >
           <Image
             src={plan.planImage}
+            unoptimized={plan.planImage.startsWith("/api/vip-media/")}
             alt={`${project.name} - ${name}`}
             fill
             sizes="(min-width: 640px) 50vw, 100vw"

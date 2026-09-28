@@ -101,6 +101,7 @@ export type UploadTicket = {
   timestamp: number;
   signature: string;
   folder: string;
+  deliveryType: "upload" | "authenticated";
 };
 
 /** The fields of Cloudinary's upload response this app actually uses. */
@@ -112,4 +113,25 @@ export type UploadedImage = {
 
 export function uploadEndpoint(cloudName: string) {
   return `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
+}
+
+/** The default upload type is public; VIP must opt into authenticated bytes. */
+export function vipPhotosAreProtected(project: {
+  image: string;
+  gallery: readonly { src: string }[];
+  plans: readonly { planImage: string }[];
+}): boolean {
+  const images = [project.image, ...project.gallery.map((entry) => entry.src), ...project.plans.map((plan) => plan.planImage)]
+    .filter(Boolean);
+  return images.every((url) => /^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/authenticated\//.test(url));
+}
+
+export function publicPhotosAreOpen(project: {
+  image: string;
+  gallery: readonly { src: string }[];
+  plans: readonly { planImage: string }[];
+}): boolean {
+  const images = [project.image, ...project.gallery.map((entry) => entry.src), ...project.plans.map((plan) => plan.planImage)]
+    .filter(Boolean);
+  return images.every((url) => !url.includes("/image/authenticated/"));
 }

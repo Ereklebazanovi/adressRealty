@@ -38,7 +38,7 @@ export async function generateMetadata({
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
 
-  const project = await readProjectBySlug(slug, { includeVip: true });
+  const project = await readProjectBySlug(slug);
   if (!project) notFound();
 
   const path = `projects/${project.slug}`;
@@ -104,7 +104,7 @@ export default async function ProjectPage({
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
 
-  const project = await readProjectBySlug(slug, { includeVip: true });
+  const project = await readProjectBySlug(slug);
   if (!project) notFound();
   // The apartment board, when the office has uploaded one; `null` leaves
   // the page as it was before boards existed.

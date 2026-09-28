@@ -61,8 +61,10 @@ const amenityIcons: Record<Amenity, typeof Waves> = {
 export function ProjectDetail({
   project,
   availability = null,
+  backHref,
 }: {
   project: Project;
+  backHref?: string;
   /** The apartment board (lib/availability.ts), or `null` for none. */
   availability?: Availability | null;
 }) {
@@ -102,7 +104,7 @@ export function ProjectDetail({
       <section className="grain relative isolate pt-24 sm:pt-28">
         <div className="mx-auto w-full max-w-7xl px-5 sm:px-6">
           <Link
-            href={`/${locale}/projects`}
+            href={backHref ?? `/${locale}/projects`}
             transitionTypes={["nav-back"]}
             className="inline-flex items-center gap-2.5 text-[0.78rem] tracking-[0.06em] text-petrol/70 transition-colors hover:text-brand-700"
           >
@@ -143,6 +145,7 @@ export function ProjectDetail({
             >
               <Image
                 src={project.image}
+                unoptimized={project.visibility === "vip"}
                 alt=""
                 fill
                 preload

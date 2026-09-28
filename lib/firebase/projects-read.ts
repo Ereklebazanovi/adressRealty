@@ -4,15 +4,22 @@ import { projects as repoProjects } from "../demo-projects";
 import { parseProjectDoc, toProject, type ProjectDoc } from "../projects";
 import { locationKey } from "../locations";
 import type { Project } from "../data";
+import { readPrivilegedProjects } from "./projects-privileged";
 
 /**
  * Reading the showcase for the public, static site.
  *
  * Same route as the settings read, for the same three reasons: it goes
  * through `fetch`, so Next.js caches and revalidates it natively; it keeps
- * the Firestore SDK out of the bundle for 35 prerendered pages; and
- * `projects` is public-read under the security rules, so no credentials are
- * involved.
+ * the Firestore SDK out of the bundle for 35 prerendered pages; and a
+ * public project is public-read under the security rules, so no credentials
+ * are involved.
+ *
+ * A VIP project is not. The rules refuse it to an anonymous caller, and a
+ * rule is not a filter: a list that could return one VIP document is refused
+ * whole. So the anonymous read is a query that asks for `visibility ==
+ * "public"` and nothing else, and VIP comes through `projects-privileged.ts`
+ * on the server's own credential.
  */
 
 /** Busted by `/api/revalidate` when a broker saves. */
@@ -163,35 +170,63 @@ export async function readProjects(
      * Opt-in, so that forgetting it is the safe mistake. Every list a
      * visitor can reach calls this without arguments, and a public page
      * added next year will too; the ones that pass `true` are the places a
-     * VIP project is meant to be reached - the project page by its URL, a
-     * selection link, and the panel.
+     * VIP project is meant to be reached - a selection link, a VIP member's
+     * link, and the teasers on /vip. The panel reads with the broker's own
+     * session instead (`readAdminPortfolio`).
      *
-     * Filtered here rather than in the query, so it is the same one cached
-     * response either way: no second copy of the portfolio in the cache, and
-     * no composite index.
+     * Since VIP closed (2026-09-29) this goes through the read-only service
+     * account, because the rules no longer let an anonymous caller read a
+     * VIP document at all.
      */
     includeVip = false,
   }: { fresh?: boolean; includeVip?: boolean } = {},
 ): Promise<Project[]> {
-  if (!isFirebaseConfigured) return repoFallback(includeVip);
+  if (includeVip) {
+    try {
+      return await readPrivilegedProjects();
+    } catch {
+      /*
+       * No server credential, or IAM refused it: VIP is unreachable, and the
+       * public portfolio is still served below. Never an empty list - that
+       * turned every apartment on every selection link into "no longer
+       * available", public ones included - and never the repo's demo
+       * portfolio, which holds a VIP project of its own.
+       */
+      console.error("[projects] privileged read unavailable; serving the public portfolio only");
+    }
+  }
+  if (!isFirebaseConfigured) return repoFallback(false);
 
   const { projectId, apiKey } = firebaseConfig();
   const url =
     `https://firestore.googleapis.com/v1/projects/${projectId}` +
-    `/databases/(default)/documents/${COLLECTIONS.projects}` +
-    `?key=${apiKey}&pageSize=${PAGE_SIZE}`;
+    `/databases/(default)/documents:runQuery?key=${apiKey}`;
 
   let docs: ProjectDoc[];
   try {
-    const response = await fetch(
-      url,
-      fresh
-        ? { cache: "no-store" }
-        : { next: { revalidate: REVALIDATE_SECONDS, tags: [PROJECTS_TAG] } },
-    );
-    if (!response.ok) return repoFallback(includeVip);
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: COLLECTIONS.projects }],
+          where: {
+            fieldFilter: {
+              field: { fieldPath: "visibility" },
+              op: "EQUAL",
+              value: { stringValue: "public" },
+            },
+          },
+          limit: PAGE_SIZE,
+        },
+      }),
+      ...(fresh
+        ? { cache: "no-store" as const }
+        : { next: { revalidate: REVALIDATE_SECONDS, tags: [PROJECTS_TAG] } }),
+    });
+    if (!response.ok) return repoFallback(false);
 
-    const body = (await response.json()) as { documents?: unknown };
+    const body = (await response.json()) as { document?: unknown }[];
     /*
      * An empty collection is an answer, not a failure.
      *
@@ -202,28 +237,26 @@ export async function readProjects(
      * collection would put six buildings back on the site that the agency is
      * not selling, and nothing in the panel would explain why.
      *
-     * **Firestore omits `documents` entirely on an empty collection** — the
-     * body is `{}`, not `{documents: []}`. So the length check below was
-     * unreachable and the `Array.isArray` guard above it was silently doing
-     * the opposite of what this comment promised: an emptied collection put
-     * the six demo buildings straight back on the live site. Verified against
-     * the project's own REST endpoint before this was changed.
+     * The list read this replaced had a trap here: Firestore omitted
+     * `documents` on an empty collection, and a guard on the missing array
+     * put the six demo buildings straight back on the live site. `runQuery`
+     * answers an empty result with one entry that carries a `readTime` and
+     * no `document` - so the filter below, not a length check, is what
+     * decides, and it decides "empty".
      *
      * The response was already checked for `ok`, so a 200 that parses and
-     * carries no `documents` is a collection with nothing in it, full stop.
-     * A read that *fails* still falls back — every other return above and
-     * below. Stale beats broken; invented beats neither.
+     * carries no document is a portfolio with nothing public in it, full
+     * stop. A read that *fails* still falls back - every other return above
+     * and below. Stale beats broken; invented beats neither.
      */
-    if (!Array.isArray(body.documents) || body.documents.length === 0) {
-      return [];
-    }
+    if (!Array.isArray(body)) return [];
 
-    docs = body.documents.map((entry) => {
-      const document = entry as { name?: unknown; fields?: unknown };
+    docs = body.filter((entry) => entry.document).map((entry) => {
+      const document = entry.document as { name?: unknown; fields?: unknown };
       return parseProjectDoc(idOf(document.name), decodeFields(document.fields));
     });
   } catch {
-    return repoFallback(includeVip);
+    return repoFallback(false);
   }
 
   /*
@@ -249,7 +282,7 @@ export async function readProjects(
       // Held back until it has a face, like a project with no floor plans.
       doc.image &&
       locationKey(doc.location) &&
-      (includeVip || doc.visibility === "public"),
+      doc.visibility === "public",
   );
   /*
    * Same call as the empty collection above: documents exist, none of them is

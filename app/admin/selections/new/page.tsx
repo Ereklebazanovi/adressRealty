@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { AdminShell } from "@/components/admin/admin-shell";
-import { SelectionBuilder } from "@/components/admin/selection-builder";
+import { AdminSelectionBuilderPortfolio } from "@/components/admin/admin-portfolio";
 import { PageHeader } from "@/components/admin/ui";
 import { ui } from "@/components/admin/copy";
-import { readProjects } from "@/lib/firebase/projects-read";
 
 /**
  * /admin/selections/new - build one personal selection.
@@ -25,7 +24,6 @@ export default async function AdminSelectionNewPage({
   searchParams,
 }: PageProps<"/admin/selections/new">) {
   const { contact, from } = await searchParams;
-  const projects = await readProjects({ fresh: true, includeVip: true });
 
   return (
     <AdminShell>
@@ -40,8 +38,7 @@ export default async function AdminSelectionNewPage({
         <PageHeader title={ui.selectionNew} description={ui.selectionNewLead} />
       </div>
       <div className="mt-4 max-w-3xl">
-        <SelectionBuilder
-          projects={projects}
+        <AdminSelectionBuilderPortfolio
           initialContactId={typeof contact === "string" && contact ? contact : null}
           fromId={typeof from === "string" && from ? from : null}
         />

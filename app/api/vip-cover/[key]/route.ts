@@ -1,6 +1,7 @@
 import sharp from "sharp";
 import { readProjects } from "@/lib/firebase/projects-read";
 import { VIP_COVER_KEY_PATTERN, vipCoverKey } from "@/lib/vip-key";
+import { fetchVipSource } from "@/lib/vip-media";
 
 /**
  * GET /api/vip-cover/{key} - a VIP project's photograph, already unreadable.
@@ -45,11 +46,8 @@ export async function GET(
   try {
     // Not through the data cache: a photograph can exceed its 2 MB item
     // limit, and the response below is what gets cached anyway.
-    const original = await fetch(project.image, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!original.ok) return notFound();
+    const original = await fetchVipSource(project.image);
+    if (!original) return notFound();
 
     const tiny = await sharp(Buffer.from(await original.arrayBuffer()))
       .resize(W, H, { fit: "cover" })

@@ -275,6 +275,7 @@ function Glance({ items }: { items: ResolvedItem[] }) {
                   {live ? (
                     <Image
                       src={live.project.image}
+                      unoptimized={live.project.visibility === "vip"}
                       alt=""
                       fill
                       sizes="56px"
@@ -437,6 +438,7 @@ function SelectionCard({
         {live ? (
           <Image
             src={live.project.image}
+            unoptimized={live.project.visibility === "vip"}
             alt={t(live.project.imageAlt)}
             fill
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
@@ -588,7 +590,9 @@ function SelectionCard({
         </a>
         {live && (
           <Link
-            href={`/${locale}/projects/${live.project.slug}`}
+            href={live.project.visibility === "vip"
+              ? `/${locale}/s/${id}/projects/${live.project.slug}`
+              : `/${locale}/projects/${live.project.slug}`}
             className="group inline-flex items-center justify-center gap-1.5 py-2 text-[0.8rem] font-medium text-petrol/80 transition-colors hover:text-brand-700"
           >
             {t(dict.selection.viewProject)}

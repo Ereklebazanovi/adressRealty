@@ -76,7 +76,7 @@ function plateSrc(url: string) {
  * referenced only from the head of the page it belongs to.
  */
 export async function generateStaticParams() {
-  const projects = await readProjects({ includeVip: true });
+  const projects = await readProjects();
   return locales.flatMap((locale) =>
     projects.map((project) => ({ locale, slug: project.slug })),
   );
@@ -90,7 +90,7 @@ export default async function Image({
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
 
-  const project = await readProjectBySlug(slug, { includeVip: true });
+  const project = await readProjectBySlug(slug);
   if (!project) notFound();
 
   const place = [

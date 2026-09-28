@@ -28,7 +28,7 @@ export function VipMemberView({
   recipientName: string;
   projects: Project[];
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { wa } = useSettings();
 
   return (
@@ -61,7 +61,7 @@ export function VipMemberView({
           <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 sm:gap-y-10 lg:grid-cols-3">
             {projects.map((project, index) => (
               <Reveal key={project.slug} delay={index % 3}>
-                <ProjectCard project={project} eager={index < 3} />
+                <ProjectCard project={project} eager={index < 3} detailHref={`/${locale}/vip/${id}/projects/${project.slug}`} />
               </Reveal>
             ))}
           </div>

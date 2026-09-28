@@ -1,8 +1,7 @@
 import { AdminShell } from "@/components/admin/admin-shell";
-import { BrokersAdmin } from "@/components/admin/brokers-admin";
+import { AdminBrokersPortfolio } from "@/components/admin/admin-portfolio";
 import { PageHeader } from "@/components/admin/ui";
 import { brokersUi } from "@/components/admin/copy";
-import { readProjects } from "@/lib/firebase/projects-read";
 
 /**
  * /admin/brokers (2026-09-27). The project list is read fresh, VIP included,
@@ -11,13 +10,12 @@ import { readProjects } from "@/lib/firebase/projects-read";
  */
 export const dynamic = "force-dynamic";
 
-export default async function AdminBrokersPage() {
-  const projects = await readProjects({ fresh: true, includeVip: true });
+export default function AdminBrokersPage() {
   return (
     <AdminShell>
       <PageHeader title={brokersUi.title} description={brokersUi.lead} />
       <div className="mt-4">
-        <BrokersAdmin projects={projects.map(({ slug, name }) => ({ slug, name }))} />
+        <AdminBrokersPortfolio />
       </div>
     </AdminShell>
   );

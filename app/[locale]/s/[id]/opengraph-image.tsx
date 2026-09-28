@@ -36,11 +36,10 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 /**
- * A selection's contents never change after creation, so the card can be
- * kept a long time. A day rather than forever only so that a photograph
- * replaced in the panel eventually reaches it.
+ * Rendered per request, like the page. It was cached for a day once, and a
+ * revoked link kept its card for that day - with a photograph on it.
  */
-const REVALIDATE_SECONDS = 86_400;
+export const dynamic = "force-dynamic";
 
 const PLATE = { width: 468, height: 630 };
 
@@ -64,12 +63,14 @@ export default async function Image({
   const { locale, id } = await params;
   if (!isLocale(locale)) notFound();
 
-  const selection = await readSelection(id, REVALIDATE_SECONDS);
-  if (!selection) notFound();
+  const selection = await readSelection(id);
+  if (!selection || selection.revokedAt) notFound();
 
-  // The cached catalogue is enough here: it is only asked for a photograph.
-  // VIP included, or a selection of VIP apartments previews with no image.
-  const projects = await readProjects({ includeVip: true });
+  // The cached public catalogue, and only that. A preview is read by
+  // everyone in the chat the link lands in, and Satori fetches the plate by
+  // URL, so a VIP photograph has no way onto this card: a selection of VIP
+  // apartments previews with the mark instead.
+  const projects = await readProjects();
   const photo = selection.items
     .map((item) => projects.find((p) => p.slug === item.projectSlug)?.image)
     .find(Boolean);

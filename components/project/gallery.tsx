@@ -101,6 +101,7 @@ function GalleryTile({
     >
       <Image
         src={image.src}
+        unoptimized={image.src.startsWith("/api/vip-media/")}
         alt={alt}
         fill
         sizes={sizes}

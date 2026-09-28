@@ -21,10 +21,11 @@ import type { Project } from "../data";
 import {
   docFromProject,
   parseProjectDoc,
+  toProject,
   withPlanIds,
   type ProjectDoc,
 } from "../projects";
-import { locationOptionsOf, type LocationOption } from "../locations";
+import { locationKey, locationOptionsOf, type LocationOption } from "../locations";
 
 /**
  * Projects, from the admin panel's side.
@@ -108,6 +109,26 @@ export async function readProjectLocations(): Promise<LocationOption[]> {
   return locationOptionsOf(
     snapshot.docs.map((entry) => parseProjectDoc(entry.id, entry.data())),
   );
+}
+
+/**
+ * The office's current, publishable portfolio, fetched only after the browser
+ * has restored a broker session. Firestore rules remain the security boundary:
+ * unlike server-rendered admin pages, this query carries the broker's own ID
+ * token, and an account without an admin grant gets permission-denied.
+ */
+export async function readAdminPortfolio(): Promise<Project[]> {
+  const snapshot = await getDocs(projectsRef());
+  return snapshot.docs
+    .map((entry) => parseProjectDoc(entry.id, entry.data()))
+    .filter((entry) =>
+      entry.plans.length > 0 &&
+      Boolean(entry.name) &&
+      Boolean(entry.image) &&
+      Boolean(locationKey(entry.location)),
+    )
+    .sort((a, b) => a.order - b.order || a.slug.localeCompare(b.slug))
+    .map(toProject);
 }
 
 /**

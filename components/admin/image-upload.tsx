@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, ImagePlus, Upload } from "lucide-react";
 import {
   ACCEPT_ATTRIBUTE,
@@ -36,10 +36,11 @@ type UploadState =
   | { phase: "error"; message: string };
 
 /** Ask the server for a ticket. One per file — the timestamp is part of it. */
-async function requestTicket(idToken: string): Promise<UploadTicket> {
+async function requestTicket(idToken: string, vip: boolean): Promise<UploadTicket> {
   const response = await fetch("/api/cloudinary/sign", {
     method: "POST",
-    headers: { authorization: `Bearer ${idToken}` },
+    headers: { authorization: `Bearer ${idToken}`, "content-type": "application/json" },
+    body: JSON.stringify({ vip }),
   });
 
   const body = (await response.json().catch(() => null)) as
@@ -66,6 +67,7 @@ function putFile(
     form.append("signature", ticket.signature);
     // Must match the signed parameters exactly, or Cloudinary refuses it.
     form.append("folder", ticket.folder);
+    form.append("type", ticket.deliveryType);
 
     const request = new XMLHttpRequest();
     request.open("POST", uploadEndpoint(ticket.cloudName));
@@ -118,6 +120,7 @@ export function ImageUpload({
   onClear,
   label,
   multiple = false,
+  vip = false,
   aspect = "square",
   disabled = false,
   children,
@@ -129,6 +132,8 @@ export function ImageUpload({
   label: string;
   /** Accept several files in one go, calling `onUploaded` for each. */
   multiple?: boolean;
+  /** New VIP assets are authenticated at upload, not hidden later with CSS. */
+  vip?: boolean;
   aspect?: "square" | "wide";
   disabled?: boolean;
   /** Extra controls rendered beside the preview, e.g. a kind selector. */
@@ -138,6 +143,31 @@ export function ImageUpload({
   const inputRef = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<UploadState>({ phase: "idle" });
   const [dragging, setDragging] = useState(false);
+  const [protectedPreview, setProtectedPreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!value?.includes("/image/authenticated/") || !user) return;
+    const controller = new AbortController();
+    let objectUrl: string | null = null;
+    void user.getIdToken()
+      .then((idToken) => fetch("/api/cloudinary/preview", {
+        method: "POST",
+        headers: { authorization: `Bearer ${idToken}`, "content-type": "application/json" },
+        body: JSON.stringify({ source: value }),
+        signal: controller.signal,
+      }))
+      .then(async (response) => {
+        if (!response.ok) return;
+        objectUrl = URL.createObjectURL(await response.blob());
+        if (!controller.signal.aborted) setProtectedPreview(objectUrl);
+      })
+      .catch(() => {});
+    return () => {
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      setProtectedPreview(null);
+    };
+  }, [user, value]);
 
   const busy = state.phase === "busy" || disabled;
 
@@ -172,7 +202,7 @@ export function ImageUpload({
       for (const [index, file] of chosen.entries()) {
         // A fresh ticket per file: the signature covers one timestamp, and
         // Cloudinary rejects a reused one.
-        const ticket = await requestTicket(idToken);
+        const ticket = await requestTicket(idToken, vip);
         const uploaded = await putFile(file, ticket, (percent) =>
           setState({
             phase: "busy",
@@ -237,7 +267,9 @@ export function ImageUpload({
                 the case the panel needs to be able to display and fix. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={thumbnailUrl(value, aspect === "wide" ? 320 : 160)}
+              src={value.includes("/image/authenticated/")
+                ? protectedPreview ?? "data:,"
+                : thumbnailUrl(value, aspect === "wide" ? 320 : 160)}
               alt=""
               className="size-full object-cover"
             />

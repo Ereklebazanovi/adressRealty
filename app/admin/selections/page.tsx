@@ -1,9 +1,8 @@
 import { Plus } from "lucide-react";
 import { AdminShell } from "@/components/admin/admin-shell";
-import { SelectionsList } from "@/components/admin/selections-list";
+import { AdminSelectionsPortfolio } from "@/components/admin/admin-portfolio";
 import { ButtonLink, PageHeader } from "@/components/admin/ui";
 import { ui } from "@/components/admin/copy";
-import { readProjects } from "@/lib/firebase/projects-read";
 
 /**
  * /admin/selections - the personal links sent, and who has opened one.
@@ -26,7 +25,6 @@ export default async function AdminSelectionsPage({
 }: PageProps<"/admin/selections">) {
   const { contact } = await searchParams;
   const contactId = typeof contact === "string" && contact ? contact : null;
-  const projects = await readProjects({ fresh: true, includeVip: true });
 
   return (
     <AdminShell>
@@ -48,7 +46,7 @@ export default async function AdminSelectionsPage({
         }
       />
       <div className="mt-4">
-        <SelectionsList projects={projects} contactId={contactId} />
+        <AdminSelectionsPortfolio contactId={contactId} />
       </div>
     </AdminShell>
   );

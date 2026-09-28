@@ -11,6 +11,7 @@ import { readSelection } from "@/lib/firebase/selections-read";
 import { isLocale, localeMeta, localeUrl, pick } from "@/lib/i18n";
 import { resolveItems } from "@/lib/selections";
 import { shareMetadata, site } from "@/lib/site";
+import { protectVipProject } from "@/lib/vip-media";
 
 /**
  * A personal selection: `/[locale]/s/{id}`.
@@ -119,7 +120,8 @@ export default async function SelectionPage({
    * is the key, and a VIP apartment on it must resolve rather than read as
    * withdrawn.
    */
-  const projects = await readProjects({ fresh: true, includeVip: true });
+  const projects = (await readProjects({ fresh: true, includeVip: true }))
+    .map((project) => protectVipProject(project, "s", id));
   const items = resolveItems(selection, projects);
 
   // Formatted here, on one clock, so the server and the browser cannot
