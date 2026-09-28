@@ -25,9 +25,6 @@ import { getDb } from "./app";
  * view fields and nothing else.
  */
 
-/** The browser has long since moved on; the invocation should too. */
-const TIMEOUT_MS = 8_000;
-
 /** A counted view: the new total, and the selection as the transaction read it. */
 export type RecordedView = { viewCount: number; selection: SelectionDoc };
 
@@ -36,15 +33,7 @@ export async function recordView(id: string): Promise<RecordedView | null> {
   const db = getDb();
   const ref = doc(db, COLLECTIONS.selections, id);
 
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const expiry = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(new Error(`View write timed out after ${TIMEOUT_MS}ms`)),
-      TIMEOUT_MS,
-    );
-  });
-
-  const write = runTransaction(db, async (tx): Promise<RecordedView | null> => {
+  return runTransaction(db, async (tx): Promise<RecordedView | null> => {
     const snapshot = await tx.get(ref);
     if (!snapshot.exists()) return null;
     const data = snapshot.data();
@@ -62,12 +51,4 @@ export async function recordView(id: string): Promise<RecordedView | null> {
     const selection = parseSelection(id, data);
     return selection ? { viewCount: views + 1, selection } : null;
   });
-
-  try {
-    return await Promise.race([write, expiry]);
-  } finally {
-    // A pending timer would hold a serverless invocation open for the full
-    // window after the write already resolved.
-    clearTimeout(timer);
-  }
 }

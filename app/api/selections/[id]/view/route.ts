@@ -1,9 +1,10 @@
 import { after, type NextRequest } from "next/server";
 import { isEmailConfigured } from "@/lib/email";
 import { isFirebaseConfigured } from "@/lib/firebase";
-import { recordView, type RecordedView } from "@/lib/firebase/selection-views";
+import { recordView } from "@/lib/firebase/selection-views";
 import { sendHotSelectionAlert } from "@/lib/lead-alert";
-import { HOT_VIEW_COUNT, SELECTION_ID_PATTERN } from "@/lib/selections";
+import { SELECTION_ID_PATTERN } from "@/lib/selections";
+import { processSelectionView } from "@/lib/selection-view-worker";
 
 /**
  * POST /api/selections/{id}/view - "the client opened the link".
@@ -21,43 +22,14 @@ import { HOT_VIEW_COUNT, SELECTION_ID_PATTERN } from "@/lib/selections";
 
 /** A side effect, not a document. */
 export const dynamic = "force-dynamic";
+// The transaction and, only on the third view, two bounded Resend attempts
+// run after the 204. Give that work the invocation's full window.
+export const maxDuration = 30;
 
 function noContent() {
   return new Response(null, {
     status: 204,
     headers: { "cache-control": "no-store" },
-  });
-}
-
-/**
- * Tell the office when this view is the one that made the client hot.
- *
- * `===`, not `>=`: the fourth and fifth visits are the same news, and an
- * inbox that repeats itself is one the office learns to skip. Exactly-once
- * comes from the transaction, not from a flag - see `recordView`.
- *
- * In `after()`, like the lead alert, so the send outlives the response
- * without holding it: the beacon never reads the answer anyway.
- */
-function scheduleHotAlert(view: RecordedView | null) {
-  if (!view || view.viewCount !== HOT_VIEW_COUNT) return;
-
-  if (!isEmailConfigured()) {
-    console.error("[selections] RESEND_API_KEY is not set - no hot alert sent", {
-      id: view.selection.id,
-    });
-    return;
-  }
-
-  after(async () => {
-    try {
-      await sendHotSelectionAlert(view.selection, view.viewCount);
-    } catch (error) {
-      console.error("[selections] hot alert failed", {
-        id: view.selection.id,
-        error: error instanceof Error ? error.message : error,
-      });
-    }
   });
 }
 
@@ -85,15 +57,14 @@ export async function POST(
     return noContent();
   }
 
-  try {
-    scheduleHotAlert(await recordView(id));
-  } catch (error) {
-    // Logged, never surfaced: a lost view costs the broker one data point,
-    // and nothing on the client's side depends on it.
-    console.error("[selections] view not recorded", {
-      id,
-      error: error instanceof Error ? error.message : error,
-    });
-  }
+  // The transaction itself belongs after the response too. Waiting for it
+  // here used to make a beacon wait up to eight seconds and let a late commit
+  // lose the third-view result that decides whether the office is notified.
+  after(() => processSelectionView(id, {
+    record: recordView,
+    send: sendHotSelectionAlert,
+    configured: isEmailConfigured,
+    log: console.error,
+  }));
   return noContent();
 }
