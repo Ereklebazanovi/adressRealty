@@ -16,6 +16,7 @@ import {
   viewsOf,
   type AvailabilityUnit,
 } from "@/lib/availability";
+import { availabilityWorkbook } from "@/components/admin/availability-template";
 import { buildXlsx, type Cell } from "@/lib/xlsx";
 import { readXlsx, readXlsxSheet, XlsxError } from "@/lib/xlsx-read";
 
@@ -293,5 +294,24 @@ describe("the template's Text columns", () => {
       AVAILABILITY_TEXT_COLUMNS.map((index) => AVAILABILITY_COLUMNS[index].key),
       ["block", "number", "plan"],
     );
+  });
+});
+
+describe("the downloaded workbook", () => {
+  const plans = ["1+1 სრული რემონტით", "2+1 პანორამული მინით"];
+
+  it("is read back from its first sheet only, so the example never uploads", async () => {
+    const empty = await readXlsxSheet(availabilityWorkbook([], plans));
+    const { units, problems } = parseAvailabilitySheet(empty.rows, empty.dates);
+    assert.deepEqual(units, []);
+    assert.deepEqual(problems.map((problem) => problem.code), ["empty"]);
+  });
+
+  it("carries the current board back unchanged", async () => {
+    const board: AvailabilityUnit[] = [
+      { block: "", floor: 4, number: "4-01", plan: plans[0], areaSqm: 68, priceUsd: 150000, views: ["city"], status: "available" },
+    ];
+    const sheet = await readXlsxSheet(availabilityWorkbook(board, plans));
+    assert.deepEqual(parseAvailabilitySheet(sheet.rows, sheet.dates).units, board);
   });
 });

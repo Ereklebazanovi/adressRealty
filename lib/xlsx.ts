@@ -25,9 +25,26 @@
 
 export type Cell = string | number | null;
 
-type Sheet = {
+/**
+ * A dropdown on one column, from the second row down.
+ *
+ * `strict` refuses anything not on the list, with `error` as the message -
+ * for a closed set, a status. Otherwise the list only suggests: for a cell
+ * that may hold several values ("ზღვა, ქალაქი") or a name the list does not
+ * know. Excel's inline lists cannot hold a comma or a quote inside a value
+ * and stop at 255 characters, so such values are left out, and a list that
+ * would still be too long is dropped rather than cut.
+ */
+export type ListValidation = {
+  column: number;
+  values: string[];
+  strict: boolean;
+  error?: string;
+};
+
+export type Sheet = {
   name: string;
-  /** The first row is the header: bold, and frozen when scrolling. */
+  /** The first row is the header: bold, and frozen when scrolling unless `freezeHeader` is false. */
   rows: Cell[][];
   /** Column widths in characters, by position. */
   widths?: number[];
@@ -37,6 +54,10 @@ type Sheet = {
    * such as "7-02" into the 2nd of July, silently (measured 2026-09-27).
    */
   textColumns?: number[];
+  /** Columns whose text wraps inside the cell, for a sheet of instructions. */
+  wrapColumns?: number[];
+  validations?: ListValidation[];
+  freezeHeader?: boolean;
 };
 
 /* --------------------------------- XML ----------------------------------- */
@@ -62,8 +83,10 @@ function columnName(index: number): string {
   return name;
 }
 
-/** Cell formats in styles.xml: 0 default, 1 bold (the header), 2 Text. */
-function cellXml(value: Cell, ref: string, format: 0 | 1 | 2): string {
+/** Cell formats in styles.xml: 0 default, 1 bold (the header), 2 Text, 3 wrapped. */
+type Format = 0 | 1 | 2 | 3;
+
+function cellXml(value: Cell, ref: string, format: Format): string {
   const style = format ? ` s="${format}"` : "";
   if (value === null || value === "") return "";
   if (typeof value === "number") {
@@ -73,17 +96,57 @@ function cellXml(value: Cell, ref: string, format: 0 | 1 | 2): string {
   return `<c r="${ref}"${style} t="inlineStr"><is><t xml:space="preserve">${xml(value)}</t></is></c>`;
 }
 
+/** How far down a dropdown reaches: a tower, with room to spare. */
+const VALIDATION_ROWS = 2000;
+
+function validationsXml(list: ListValidation[] | undefined): string {
+  const items = (list ?? []).flatMap((validation) => {
+    const values = validation.values.filter((value) => value && !/[,"]/.test(value));
+    const inner = values.join(",");
+    if (values.length === 0 || inner.length > 255) return [];
+    const column = columnName(validation.column);
+    return [
+      `<dataValidation type="list" allowBlank="1" showErrorMessage="${validation.strict ? 1 : 0}"` +
+        (validation.strict && validation.error ? ` error="${xml(validation.error.slice(0, 225))}"` : "") +
+        ` sqref="${column}2:${column}${VALIDATION_ROWS}"><formula1>${xml(`"${inner}"`)}</formula1></dataValidation>`,
+    ];
+  });
+  return items.length ? `<dataValidations count="${items.length}">${items.join("")}</dataValidations>` : "";
+}
+
+/**
+ * A height for a row holding wrapped text, or nothing.
+ *
+ * Excel does not fit a row to wrapped text when it opens a file - measured
+ * 2026-09-28, the instructions sheet showed two lines of each paragraph and
+ * hid the rest - so the writer estimates the lines itself. A width unit is
+ * one "0" of the default font and a Georgian letter is wider, hence 0.8
+ * characters per unit; 16 points a line leaves room for its taller glyphs.
+ */
+function rowHeight(sheet: Sheet, row: Cell[], wrap: Set<number>): string {
+  let lines = 1;
+  row.forEach((value, c) => {
+    if (!wrap.has(c) || typeof value !== "string") return;
+    const perLine = Math.max(1, Math.floor((sheet.widths?.[c] ?? 10) * 0.8));
+    lines = Math.max(lines, ...value.split("\n").map((part) => Math.ceil(part.length / perLine) || 1));
+  });
+  return lines > 1 ? ` ht="${lines * 16 + 2}" customHeight="1"` : "";
+}
+
 function sheetXml(sheet: Sheet): string {
   const text = new Set(sheet.textColumns ?? []);
-  const length = Math.max(sheet.widths?.length ?? 0, ...[...text].map((i) => i + 1));
+  const wrap = new Set(sheet.wrapColumns ?? []);
+  const styled = [...text, ...wrap];
+  const length = Math.max(sheet.widths?.length ?? 0, ...styled.map((i) => i + 1));
   const cols = Array.from({ length }, (_, i) => {
     const width = sheet.widths?.[i];
-    if (width === undefined && !text.has(i)) return "";
+    const style = text.has(i) ? 2 : wrap.has(i) ? 3 : 0;
+    if (width === undefined && !style) return "";
     // A column's own style is what Excel gives a cell typed into it later.
     return (
       `<col min="${i + 1}" max="${i + 1}"` +
       (width !== undefined ? ` width="${width}" customWidth="1"` : "") +
-      (text.has(i) ? ' style="2"' : "") +
+      (style ? ` style="${style}"` : "") +
       "/>"
     );
   }).join("");
@@ -92,21 +155,28 @@ function sheetXml(sheet: Sheet): string {
   const rows = sheet.rows
     .map((row, r) => {
       const cells = row
-        .map((value, c) => cellXml(value, `${columnName(c)}${r + 1}`, r === 0 ? 1 : text.has(c) ? 2 : 0))
+        .map((value, c) =>
+          cellXml(value, `${columnName(c)}${r + 1}`, r === 0 ? 1 : text.has(c) ? 2 : wrap.has(c) ? 3 : 0),
+        )
         .join("");
-      return `<row r="${r + 1}">${cells}</row>`;
+      return `<row r="${r + 1}"${rowHeight(sheet, row, wrap)}>${cells}</row>`;
     })
     .join("");
 
-  // Element order is fixed by the schema: sheetViews, cols, sheetData.
+  const pane =
+    sheet.freezeHeader === false
+      ? ""
+      : '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>';
+
+  // Element order is fixed by the schema: sheetViews, cols, sheetData, and
+  // dataValidations after it.
   return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-    '<sheetViews><sheetView workbookViewId="0">' +
-    '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>' +
-    "</sheetView></sheetViews>" +
+    `<sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews>` +
     colsXml +
     `<sheetData>${rows}</sheetData>` +
+    validationsXml(sheet.validations) +
     "</worksheet>"
   );
 }
@@ -116,7 +186,8 @@ function sheetName(name: string): string {
   return xml(name.replace(/[[\]:*?/\\]/g, " ").slice(0, 31) || "Sheet1");
 }
 
-function parts(sheet: Sheet): [string, string][] {
+function parts(sheets: Sheet[]): [string, string][] {
+  const numbers = sheets.map((_, i) => i + 1);
   return [
     [
       "[Content_Types].xml",
@@ -125,7 +196,12 @@ function parts(sheet: Sheet): [string, string][] {
         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
         '<Default Extension="xml" ContentType="application/xml"/>' +
         '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
-        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+        numbers
+          .map(
+            (n) =>
+              `<Override PartName="/xl/worksheets/sheet${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`,
+          )
+          .join("") +
         '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
         "</Types>",
     ],
@@ -140,31 +216,39 @@ function parts(sheet: Sheet): [string, string][] {
       "xl/workbook.xml",
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
         '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
-        `<sheets><sheet name="${sheetName(sheet.name)}" sheetId="1" r:id="rId1"/></sheets>` +
+        `<sheets>${sheets
+          .map((sheet, i) => `<sheet name="${sheetName(sheet.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`)
+          .join("")}</sheets>` +
         "</workbook>",
     ],
     [
       "xl/_rels/workbook.xml.rels",
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
         '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
-        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
-        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+        numbers
+          .map(
+            (n) =>
+              `<Relationship Id="rId${n}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${n}.xml"/>`,
+          )
+          .join("") +
+        `<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
         "</Relationships>",
     ],
     [
       "xl/styles.xml",
-      // Three cell formats: 0 is the default, 1 is bold for the header row,
-      // 2 is Text (built-in number format 49, "@") for `textColumns`.
+      // Four cell formats: 0 is the default, 1 is bold for the header row,
+      // 2 is Text (built-in number format 49, "@") for `textColumns`, 3 wraps
+      // and top-aligns for `wrapColumns`.
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
         '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
         '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
         '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
         '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
         '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-        '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>' +
+        '<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf></cellXfs>' +
         "</styleSheet>",
     ],
-    ["xl/worksheets/sheet1.xml", sheetXml(sheet)],
+    ...sheets.map((sheet, i): [string, string] => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(sheet)]),
   ];
 }
 
@@ -250,7 +334,15 @@ function zip(files: [string, string][]): Uint8Array {
 
 /** The workbook's bytes, ready for a `Blob`. */
 export function buildXlsx(sheet: Sheet): Uint8Array {
-  return zip(parts(sheet));
+  return buildWorkbook([sheet]);
+}
+
+/**
+ * Several sheets in one file. The first is the one a reader of the file -
+ * `lib/xlsx-read.ts` - takes; the others are for the person holding it.
+ */
+export function buildWorkbook(sheets: Sheet[]): Uint8Array {
+  return zip(parts(sheets));
 }
 
 export const XLSX_MIME =

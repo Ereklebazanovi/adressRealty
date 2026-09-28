@@ -6,8 +6,6 @@ import { deleteBoard, readBoardOnce, saveBoard, type StoredBoard } from "@/lib/f
 import { readProject } from "@/lib/firebase/projects-admin";
 import {
   AVAILABILITY_COLUMNS,
-  AVAILABILITY_TEXT_COLUMNS,
-  availabilityRows,
   blocksOf,
   countsOf,
   parseAvailabilitySheet,
@@ -17,10 +15,11 @@ import {
   type SheetProblem,
 } from "@/lib/availability";
 import type { UnitPlan } from "@/lib/data";
-import { buildXlsx, XLSX_MIME } from "@/lib/xlsx";
+import { XLSX_MIME } from "@/lib/xlsx";
 import { readXlsxSheet, XlsxError } from "@/lib/xlsx-read";
 import { cn } from "@/lib/utils";
 import { useAuth } from "./auth-provider";
+import { availabilityWorkbook } from "./availability-template";
 import { refreshSite } from "./refresh-site";
 import { Button, Callout, SectionCard, Table, TableFrame, Td, Th } from "./ui";
 import { availabilityUi as ui, formatWhen } from "./copy";
@@ -42,14 +41,11 @@ type Status = { kind: "idle" } | { kind: "busy" } | { kind: "ok"; text: string }
 
 const SHOWN_PROBLEMS = 60;
 
-function download(units: readonly AvailabilityUnit[], slug: string) {
-  const bytes = buildXlsx({
-    name: "ბინები",
-    widths: AVAILABILITY_COLUMNS.map((column) => column.width),
-    // Number, layout and block as Text, so Excel keeps "7-02" as typed.
-    textColumns: AVAILABILITY_TEXT_COLUMNS,
-    rows: availabilityRows(units),
-  });
+function download(units: readonly AvailabilityUnit[], slug: string, plans: readonly UnitPlan[]) {
+  // The layout names as the broker writes them: Georgian first, the way the
+  // project editor asks for them.
+  const planNames = plans.map((plan) => plan.name.ka || plan.name.en).filter(Boolean);
+  const bytes = availabilityWorkbook(units, planNames);
   const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: XLSX_MIME }));
   const link = document.createElement("a");
   link.href = url;
@@ -154,7 +150,7 @@ export function AvailabilityAdmin({ slug }: { slug: string }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button icon={<FileDown className="size-3.5" />} onClick={() => download(board?.units ?? [], slug)}>
+          <Button icon={<FileDown className="size-3.5" />} onClick={() => download(board?.units ?? [], slug, plans)}>
             {board ? ui.downloadCurrent : ui.download}
           </Button>
           <label

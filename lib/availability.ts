@@ -103,14 +103,14 @@ export const AVAILABILITY_COLUMNS: {
   width: number;
   aliases: string[];
 }[] = [
-  { key: "block", header: "ბლოკი / Block", required: false, width: 12, aliases: ["ბლოკი", "კორპუსი", "block", "building", "блок", "корпус", "blok"] },
-  { key: "floor", header: "სართული / Floor", required: true, width: 12, aliases: ["სართული", "floor", "этаж", "kat", "mərtəbə"] },
-  { key: "number", header: "ბინის ნომერი / Apartment No", required: true, width: 20, aliases: ["ბინის ნომერი", "ბინა", "ნომერი", "apartment no", "apartment", "unit", "number", "no", "номер квартиры", "квартира", "номер", "daire", "mənzil"] },
-  { key: "plan", header: "გეგმარება / Layout", required: false, width: 18, aliases: ["გეგმარება", "ტიპი", "layout", "plan", "type", "планировка", "тип", "plan tipi"] },
-  { key: "area", header: "ფართი მ² / Area m²", required: true, width: 16, aliases: ["ფართი", "ფართობი", "area", "size", "площадь", "alan", "sahə"] },
-  { key: "price", header: "ფასი $ / Price USD", required: false, width: 16, aliases: ["ფასი", "price", "цена", "fiyat", "qiymət"] },
-  { key: "view", header: "ხედი / View", required: false, width: 18, aliases: ["ხედი", "view", "вид", "manzara", "mənzərə"] },
-  { key: "status", header: "სტატუსი / Status", required: true, width: 16, aliases: ["სტატუსი", "status", "статус", "durum", "vəziyyət"] },
+  { key: "block", header: "ბლოკი / Block", required: false, width: 16, aliases: ["ბლოკი", "კორპუსი", "block", "building", "блок", "корпус", "blok"] },
+  { key: "floor", header: "სართული / Floor", required: true, width: 18, aliases: ["სართული", "floor", "этаж", "kat", "mərtəbə"] },
+  { key: "number", header: "ბინის ნომერი / Apartment No", required: true, width: 30, aliases: ["ბინის ნომერი", "ბინა", "ნომერი", "apartment no", "apartment", "unit", "number", "no", "номер квартиры", "квартира", "номер", "daire", "mənzil"] },
+  { key: "plan", header: "გეგმარება / Layout", required: false, width: 28, aliases: ["გეგმარება", "ტიპი", "layout", "plan", "type", "планировка", "тип", "plan tipi"] },
+  { key: "area", header: "ფართი მ² / Area m²", required: true, width: 22, aliases: ["ფართი", "ფართობი", "area", "size", "площадь", "alan", "sahə"] },
+  { key: "price", header: "ფასი $ / Price USD", required: false, width: 22, aliases: ["ფასი", "price", "цена", "fiyat", "qiymət"] },
+  { key: "view", header: "ხედი / View", required: false, width: 22, aliases: ["ხედი", "view", "вид", "manzara", "mənzərə"] },
+  { key: "status", header: "სტატუსი / Status", required: true, width: 22, aliases: ["სტატუსი", "status", "статус", "durum", "vəziyyət"] },
 ];
 
 /**

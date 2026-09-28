@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { crc32 } from "node:zlib";
-import { buildXlsx } from "@/lib/xlsx";
+import { buildWorkbook, buildXlsx } from "@/lib/xlsx";
 
 /**
  * Read back a stored zip the way a spreadsheet program would: from the
@@ -124,5 +124,49 @@ describe("buildXlsx textColumns", () => {
     assert.match(sheet, /<c r="B2" s="2" t="inlineStr">/);
     assert.match(sheet, /<c r="B1" s="1" t="inlineStr">/);
     assert.match(sheet, /<c r="A2"><v>1<\/v><\/c>/);
+  });
+});
+
+describe("buildWorkbook", () => {
+  const files = unzip(
+    buildWorkbook([
+      {
+        name: "ბინები",
+        rows: [["a", "status", "view"]],
+        validations: [
+          { column: 1, values: ["თავისუფალი", "გაყიდული"], strict: true, error: "Pick one" },
+          { column: 2, values: ["ზღვა", "a, b", 'say "x"'], strict: false },
+          { column: 0, values: ["x".repeat(300)], strict: false },
+        ],
+      },
+      { name: "ინსტრუქცია", rows: [["title"], ["1.", "word ".repeat(60)]], widths: [5, 20], wrapColumns: [1], freezeHeader: false },
+    ]),
+  );
+
+  it("writes every sheet, linked and typed", () => {
+    assert.ok(files.has("xl/worksheets/sheet1.xml") && files.has("xl/worksheets/sheet2.xml"));
+    const workbook = files.get("xl/workbook.xml") ?? "";
+    assert.match(workbook, /<sheet name="ბინები" sheetId="1" r:id="rId1"\/><sheet name="ინსტრუქცია" sheetId="2" r:id="rId2"\/>/);
+    const links = files.get("xl/_rels/workbook.xml.rels") ?? "";
+    assert.match(links, /Id="rId2"[^>]*Target="worksheets\/sheet2.xml"/);
+    assert.match(links, /Id="rId3"[^>]*Target="styles.xml"/);
+    assert.match(files.get("[Content_Types].xml") ?? "", /\/xl\/worksheets\/sheet2.xml/);
+  });
+
+  it("adds a strict list, a suggesting one, and drops what Excel cannot hold", () => {
+    const sheet = files.get("xl/worksheets/sheet1.xml") ?? "";
+    assert.match(sheet, /showErrorMessage="1" error="Pick one" sqref="B2:B2000"><formula1>&quot;თავისუფალი,გაყიდული&quot;<\/formula1>/);
+    // The comma and the quote cannot be list items; the 300-character list is dropped whole.
+    assert.match(sheet, /showErrorMessage="0" sqref="C2:C2000"><formula1>&quot;ზღვა&quot;<\/formula1>/);
+    assert.doesNotMatch(sheet, /sqref="A2/);
+    assert.match(sheet, /<dataValidations count="2">/);
+  });
+
+  it("gives wrapped text a row tall enough, and freezes only when asked", () => {
+    const guide = files.get("xl/worksheets/sheet2.xml") ?? "";
+    // 300 characters at 16 a line (width 20 x 0.8): 19 lines of 16 points.
+    assert.match(guide, /<row r="2" ht="306" customHeight="1">/);
+    assert.doesNotMatch(guide, /state="frozen"/);
+    assert.match(files.get("xl/worksheets/sheet1.xml") ?? "", /state="frozen"/);
   });
 });
