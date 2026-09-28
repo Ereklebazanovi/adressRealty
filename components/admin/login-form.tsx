@@ -99,7 +99,7 @@ export function LoginForm() {
         <div className="flex flex-col items-center text-center">
           <BrandMark className="size-9 text-brand-600" />
           <p className="mt-3 text-[0.85rem] font-semibold tracking-[0.18em] text-petrol">
-            ADDRESS
+            ADRESS
           </p>
           <p className="mt-1 text-[0.58rem] font-medium tracking-[0.36em] text-brand-600">
             REALTY

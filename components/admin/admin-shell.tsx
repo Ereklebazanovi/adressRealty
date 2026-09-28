@@ -187,7 +187,7 @@ function Sidebar() {
         <BrandMark className="size-7 shrink-0 text-brand-600" />
         <span className="flex flex-col leading-none">
           <span className="text-[0.82rem] font-semibold tracking-[0.14em] text-petrol">
-            ADDRESS
+            ADRESS
           </span>
           <span className="mt-1 text-[0.66rem] text-petrol/70">{ui.panel}</span>
         </span>
@@ -315,7 +315,7 @@ function MobileBar() {
     <div className="sticky top-0 z-30 flex h-13 shrink-0 items-center gap-2.5 border-b border-rule bg-surface px-4 lg:hidden">
       <BrandMark className="size-6 shrink-0 text-brand-600" />
       <span className="text-[0.78rem] font-semibold tracking-[0.14em] text-petrol">
-        ADDRESS
+        ADRESS
       </span>
 
       <div className="ml-auto flex items-center gap-2">

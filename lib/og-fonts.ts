@@ -65,7 +65,7 @@ export const OG_DISPLAY_FALLBACK = "OG-Display-Fallback";
  *
  * On the site the logo is always Bodoni over Archivo: `--font-display` lists
  * Bodoni first for every language, and it carries Latin, so a Georgian page
- * still sets ADDRESS in Bodoni. A card that let the locale choose here would
+ * still sets ADRESS in Bodoni. A card that let the locale choose here would
  * set the logo in Noto on `/ka` and Playfair on `/ru` — a mark that changes
  * typeface depending on who is reading it, which is not a mark.
  *

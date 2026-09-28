@@ -39,7 +39,7 @@ export function PageLoader() {
         <div className="page-loader__inner">
           <BrandMark drawn={false} className="size-20 text-brand-400 sm:size-24" />
           <span className="page-loader__wordmark">
-            <span className="page-loader__name">ADDRESS</span>
+            <span className="page-loader__name">ADRESS</span>
             <span className="page-loader__sub">REALTY</span>
           </span>
         </div>

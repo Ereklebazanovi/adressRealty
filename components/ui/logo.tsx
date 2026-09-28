@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useLocale } from "@/components/site/locale-context";
 import { dict } from "@/lib/dictionary";
-import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 /**
@@ -28,7 +27,7 @@ export function Logo({
   return (
     <Link
       href={`/${locale}`}
-      aria-label={`${site.name} - ${t(dict.header.home)}`}
+      aria-label={`ADRESS REALTY - ${t(dict.header.home)}`}
       className={cn("group flex items-center gap-3", className)}
     >
       <Image
@@ -42,7 +41,7 @@ export function Logo({
       />
       <span className="flex flex-col leading-none">
         <span className="font-display text-[0.95rem] font-medium tracking-[0.2em] text-petrol sm:text-base">
-          ADDRESS
+          ADRESS
         </span>
         <span className="mt-1 text-[0.6rem] font-medium tracking-[0.42em] text-brand-600">
           REALTY

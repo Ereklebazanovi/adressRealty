@@ -65,7 +65,7 @@ export function Wordmark() {
             lineHeight: 1,
           }}
         >
-          ADDRESS
+          ADRESS
         </div>
         <div
           style={{
