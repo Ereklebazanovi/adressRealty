@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { AlertTriangle, Check, ExternalLink, FileDown, Grid3x3, Save, Trash2, Upload } from "lucide-react";
 import { deleteBoard, readBoardOnce, saveBoard, type StoredBoard } from "@/lib/firebase/availability-admin";
 import { readProject } from "@/lib/firebase/projects-admin";
@@ -40,6 +41,13 @@ type Pending = { fileName: string; units: AvailabilityUnit[]; problems: SheetPro
 type Status = { kind: "idle" } | { kind: "busy" } | { kind: "ok"; text: string } | { kind: "error"; text: string };
 
 const SHOWN_PROBLEMS = 60;
+
+/**
+ * A capture of the board on a project page, with sample data (next-address-
+ * batumi in the local harness, 2026-09-28): what the upload is for, shown
+ * rather than described.
+ */
+const PREVIEW = "/admin/availability-preview.webp";
 
 function download(units: readonly AvailabilityUnit[], slug: string, plans: readonly UnitPlan[]) {
   // The layout names as the broker writes them: Georgian first, the way the
@@ -128,6 +136,36 @@ export function AvailabilityAdmin({ slug }: { slug: string }) {
   return (
     <SectionCard icon={<Grid3x3 className="size-3.5" />} title={ui.title} hint={ui.hint}>
       <div className="flex flex-col gap-4">
+        {/*
+         * What this is for, before any button. Added 2026-09-28, when the
+         * first person to download the template asked whether the feature was
+         * needed at all: the section said how to use it and never what it
+         * does. The picture is open until a board exists, then folded away.
+         */}
+        <p className="text-[0.83rem] leading-relaxed text-petrol/85">{ui.purpose}</p>
+        {board !== undefined && (
+          <details open={!board} className="rounded-md border border-rule bg-surface-2 px-4 py-3">
+            <summary className="cursor-pointer text-[0.8rem] font-medium text-petrol">{ui.previewTitle}</summary>
+            <Image
+              src={PREVIEW}
+              alt={ui.previewAlt}
+              width={1400}
+              height={791}
+              sizes="(min-width: 1024px) 900px, 100vw"
+              className="mt-3 w-full rounded-md border border-rule"
+            />
+            <p className="mt-2 text-[0.72rem] text-petrol/70">{ui.previewCaption}</p>
+          </details>
+        )}
+        <div>
+          <p className="text-[0.8rem] font-medium text-petrol">{ui.stepsTitle}</p>
+          <ol className="mt-1.5 list-decimal space-y-1 pl-5 text-[0.8rem] leading-relaxed text-petrol/85">
+            {ui.steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[0.83rem] text-petrol">
             {board === undefined
