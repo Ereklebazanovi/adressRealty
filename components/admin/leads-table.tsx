@@ -20,6 +20,7 @@ import { cn, formatAmount } from "@/lib/utils";
 import {
   Badge,
   Button,
+  ButtonLink,
   buttonClass,
   Callout,
   Chip,
@@ -449,9 +450,21 @@ function RequestsTable({ rows }: { rows: LeadRow[] }) {
                            * box was ticked, and decides. Everything travels
                            * with it — the name, and `locale`, which is the
                            * field the contact book cannot guess and which
-                           * arrives here for free.
+                           * arrives here for free. VIP requests use their
+                           * focused flow instead, which also handles this
+                           * promotion before offering a personal link.
                            */}
-                          <PromoteToContact row={row} />
+                          {row.placement === "vip_request" || row.placement === "vip_paid" ? (
+                            <ButtonLink
+                              href={`/admin/vip?lead=${encodeURIComponent(row.id)}`}
+                              size="sm"
+                              className="self-start"
+                            >
+                              {ui.continueVip}
+                            </ButtonLink>
+                          ) : (
+                            <PromoteToContact row={row} />
+                          )}
                         </div>
                       )}
 

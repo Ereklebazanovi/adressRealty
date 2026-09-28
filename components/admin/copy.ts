@@ -125,6 +125,7 @@ export const ui = {
   leadPromoteRetry: "ვერ დაემატა, სცადეთ ხელახლა",
   leadPromoted: "დაემატა",
   leadInContacts: "უკვე კონტაქტებშია",
+  continueVip: "VIP პროცესის გაგრძელება",
 
   whatsappReply: "WhatsApp-ზე პასუხი",
   /** Where a tour booking names a package, in place of a project. */
@@ -951,7 +952,7 @@ export const PLACEMENT_LABELS: Record<LeadPlacement, string> = {
   // The VIP page's form. "Paid" is the one to act on today: check the
   // transfer, then send the personal link from /admin/vip.
   vip_request: "VIP: წვდომის მოთხოვნა",
-  vip_paid: "VIP: გადახდილია",
+  vip_paid: "VIP: ამბობს, რომ გადაიხადა",
   // A specific apartment picked on the availability board: the unit column
   // names its number, so the answer is about one door, not a layout.
   availability: "ბინების შახმატი",
@@ -1110,6 +1111,41 @@ export const pageUi = {
  */
 export const vipUi = {
   title: "VIP",
+  flowTitle: "VIP პროცესის გაგრძელება",
+  flowLead: "მოთხოვნიდან პირად ბმულამდე. ყოველი ნაბიჯი თქვენი გადაწყვეტილებით სრულდება.",
+  flowBack: "მოთხოვნებთან დაბრუნება",
+  flowMissing: "VIP მოთხოვნა ვერ მოიძებნა. დაბრუნდით მოთხოვნების სიაში და სცადეთ თავიდან.",
+  flowLoadFailed: "მოთხოვნის ჩატვირთვა ვერ მოხერხდა. სცადეთ გვერდის განახლება.",
+  flowNotVip: "ეს ჩანაწერი VIP მოთხოვნა არ არის.",
+  flowRequest: "მომხმარებელმა VIP წვდომა მოითხოვა. დაუკავშირდით, აუხსენით პირობები და მხოლოდ შეთანხმების შემდეგ გადადით შემდეგ ნაბიჯზე.",
+  flowPaid: "მომხმარებელმა მონიშნა, რომ გადაიხადა. ეს გადახდის დადასტურება არ არის. ბმულის გაცემამდე გადაამოწმეთ თანხის ჩარიცხვა.",
+  flowStepRequest: "1. მოთხოვნის გადამოწმება",
+  flowStepContact: "2. კლიენტის ჩანაწერი",
+  flowStepLink: "3. პირადი ბმული",
+  flowContactFound: "კონტაქტი ნაპოვნია",
+  flowContactVerify: "შეამოწმეთ, რომ მონაცემები სწორ ადამიანს ეკუთვნის.",
+  flowContactMissing: "კლიენტი ჯერ კონტაქტებში არ არის. დაამატეთ, რათა პირადი ბმული მის ჩანაწერს დაუკავშირდეს.",
+  flowContactInvalid: "ამ მოთხოვნაში ვალიდური საერთაშორისო ნომერი ან ელ. ფოსტა არ არის. კონტაქტებში შექმენით ჩანაწერი სწორი მონაცემებით და VIP ბმულის შექმნა იქიდან დაიწყეთ.",
+  flowContactConflict: "ამ მონაცემებით რამდენიმე კონტაქტი მოიძებნა. ჯერ კონტაქტებში გადაამოწმეთ ჩანაწერები, რათა ბმული არასწორ ადამიანს არ მიენიჭოს.",
+  flowContactFailed: "კონტაქტის მოძიება ან დამატება ვერ მოხერხდა. სცადეთ თავიდან.",
+  flowRetry: "ხელახლა შემოწმება",
+  flowContactRequired: "ჯერ გადაამოწმეთ კლიენტის ჩანაწერი მეორე ნაბიჯში.",
+  flowContactNotFound: "კონტაქტი ვერ მოიძებნა. დაბრუნდით კონტაქტების სიაში და სცადეთ თავიდან.",
+  flowAddContact: "კონტაქტებში დამატება",
+  flowContacts: "კონტაქტების გახსნა",
+  flowMakeLink: "ბმულის შექმნაზე გადასვლა",
+  flowLinkHint: "შემდეგ ეკრანზე აირჩიეთ ენა, შექმენით ბმული და მხოლოდ შემოწმების შემდეგ გაუგზავნეთ კლიენტს. ბმული ავტომატურად არ იგზავნება.",
+  flowExistingLink: "ამ კლიენტს უკვე აქვს აქტიური VIP ბმული. ახალი ბმული საჭირო არ არის.",
+  flowSeveralLinks: "ამ კლიენტს რამდენიმე აქტიური ბმული აქვს. გადაამოწმეთ ისინი VIP ბმულების სიაში.",
+  flowLinkLoadFailed: "არსებული ბმულების შემოწმება ვერ მოხერხდა. ახალი ბმული არ შექმნათ, სანამ ამას არ გადაამოწმებთ.",
+  flowManageLinks: "ბმულების მართვა",
+  flowStatus: "მოთხოვნის სტატუსი",
+  flowStatusFailed: "სტატუსი ვერ განახლდა. სცადეთ თავიდან.",
+  flowName: "სახელი",
+  flowPhone: "ტელეფონი",
+  flowEmail: "ელ. ფოსტა",
+  flowMessage: "შეტყობინება",
+  flowChannel: "სასურველი საკონტაქტო არხი",
   lead: "წევრების პერსონალური ბმულები, VIP გვერდის ტექსტი და საბანკო რეკვიზიტები. ფასი და პირობები საიტზე არ იწერება: მათ ზარზე ათანხმებთ.",
   tabLinks: "ბმულები",
   tabPage: "გვერდის ტექსტი",

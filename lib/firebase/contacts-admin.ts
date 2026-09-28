@@ -180,6 +180,35 @@ export async function contactExists(identity: {
   return false;
 }
 
+/**
+ * A VIP request may already be in the book from another broker or an earlier
+ * enquiry. Resolve all three identities and refuse an ambiguous match rather
+ * than attaching a personal access link to the wrong record.
+ */
+export async function findContactForLead(identity: {
+  leadId: string;
+  email?: string | null;
+  phone?: string | null;
+}): Promise<ContactRecord | null> {
+  const email = identity.email ? normalizeEmail(identity.email) : null;
+  const phone = identity.phone ? normalizePhone(identity.phone) : null;
+  const clauses = [
+    where("leadId", "==", identity.leadId),
+    ...(email ? [where("email", "==", email)] : []),
+    ...(phone ? [where("phone", "==", phone)] : []),
+  ];
+  const matches = new Map<string, ContactRecord>();
+  for (const clause of clauses) {
+    const snapshot = await getDocs(query(contactsRef(), clause, limit(2)));
+    for (const document of snapshot.docs) {
+      const contact = rowFrom(document);
+      if (contact) matches.set(contact.id, contact);
+    }
+  }
+  if (matches.size > 1) throw new Error("CONTACT_IDENTITY_CONFLICT");
+  return matches.values().next().value ?? null;
+}
+
 export async function addContact(contact: ContactInput, uid: string) {
   const reference = doc(contactsRef());
   await setDoc(reference, {

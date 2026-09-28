@@ -2,6 +2,7 @@ import {
   Timestamp,
   collection,
   doc,
+  getDoc,
   getDocs,
   limit,
   onSnapshot,
@@ -205,6 +206,15 @@ export function leadRowFromDoc(
     broker: toTourPackage(data.broker),
     country: toText(context.country),
   };
+}
+
+/** A focused admin flow must read its exact lead, not depend on the table's 250-row window. */
+export async function readLeadOnce(id: string): Promise<LeadRow | null> {
+  if (!id || id.includes("/")) return null;
+  const snapshot = await getDoc(doc(leadsRef(), id));
+  return snapshot.exists()
+    ? leadRowFromDoc(snapshot as QueryDocumentSnapshot<DocumentData>)
+    : null;
 }
 
 /**

@@ -17,6 +17,7 @@ import { readContactOnce } from "@/lib/firebase/contacts-admin";
 import { deleteFile, readFileMetaOnce, uploadPdf } from "@/lib/firebase/pages-admin";
 import {
   createVipAccess,
+  readActiveVipAccessForContact,
   revokeVipAccess,
   watchVipAccess,
 } from "@/lib/firebase/vip-access-admin";
@@ -41,6 +42,7 @@ import { refreshSite } from "./refresh-site";
 import {
   Badge,
   Button,
+  ButtonLink,
   Callout,
   Chip,
   EmptyState,
@@ -101,6 +103,8 @@ function LinksTab({ contactId }: { contactId: string | null }) {
   const [error, setError] = useState<string | null>(null);
 
   const [contact, setContact] = useState<ContactRecord | null>(null);
+  const [contactLinks, setContactLinks] = useState<VipAccessDoc[] | null>(contactId ? null : []);
+  const [contactLookupError, setContactLookupError] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [locale, setLocale] = useState<Locale | "">("");
   const [busy, setBusy] = useState(false);
@@ -127,11 +131,21 @@ function LinksTab({ contactId }: { contactId: string | null }) {
   useEffect(() => {
     if (!contactId) return;
     let live = true;
-    void readContactOnce(contactId).then((found) => {
-      if (!live || !found) return;
+    void Promise.all([
+      readContactOnce(contactId),
+      readActiveVipAccessForContact(contactId),
+    ]).then(([found, active]) => {
+      if (!live) return;
+      setContactLinks(active);
+      if (!found) {
+        setContactLookupError(vipUi.flowContactNotFound);
+        return;
+      }
       setContact(found);
       setName(found.name ?? "");
       if (found.locale) setLocale(found.locale);
+    }).catch(() => {
+      if (live) setContactLookupError(vipUi.flowContactFailed);
     });
     return () => {
       live = false;
@@ -140,6 +154,7 @@ function LinksTab({ contactId }: { contactId: string | null }) {
 
   async function onCreate() {
     if (!user) return;
+    if (contactId && (!contact || !contactLinks || contactLookupError)) return;
     if (!locale) {
       setFormError(vipUi.languageRequired);
       return;
@@ -147,6 +162,16 @@ function LinksTab({ contactId }: { contactId: string | null }) {
     setBusy(true);
     setFormError(null);
     try {
+      // The focused request flow checked this already, but the contact row
+      // also opens this form directly, and another broker can create a link
+      // between that check and this click.
+      if (contactId) {
+        const active = await readActiveVipAccessForContact(contactId);
+        if (active.length) {
+          setContactLinks(active);
+          return;
+        }
+      }
       const id = await createVipAccess(
         { locale, recipientName: name.trim(), contactId: contact?.id ?? null },
         user.uid,
@@ -179,6 +204,27 @@ function LinksTab({ contactId }: { contactId: string | null }) {
             <Badge>{vipUi.fromContact(contact.name ?? contact.phone ?? contact.email ?? "")}</Badge>
           </p>
         )}
+        {contactLookupError && (
+          <Callout tone="danger" className="mt-3">{contactLookupError}</Callout>
+        )}
+        {contactId && contactLookupError && (
+          <ButtonLink href="/admin/contacts" size="sm" className="mt-2">{vipUi.flowContacts}</ButtonLink>
+        )}
+        {contactLinks && contactLinks.length > 0 && (
+          <>
+            <Callout tone={contactLinks.length > 1 ? "danger" : "success"} className="mt-3">
+              {contactLinks.length > 1 ? vipUi.flowSeveralLinks : vipUi.flowExistingLink}
+            </Callout>
+            {contactLinks.map((link) => (
+              <CreatedLink
+                key={link.id}
+                created={{ id: link.id, locale: link.locale, name: link.recipientName }}
+                phone={contact?.phone ?? null}
+                description={vipUi.flowExistingLink}
+              />
+            ))}
+          </>
+        )}
 
         <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_14rem_auto] sm:items-end">
           <Field
@@ -194,7 +240,13 @@ function LinksTab({ contactId }: { contactId: string | null }) {
             onChange={(value) => setLocale(value as Locale | "")}
             disabled={busy}
           />
-          <Button variant="primary" icon={<Plus className="size-3.5" />} busy={busy} onClick={() => void onCreate()}>
+          <Button
+            variant="primary"
+            icon={<Plus className="size-3.5" />}
+            busy={busy}
+            disabled={busy || Boolean(created) || Boolean(contactId && (!contact || !contactLinks || contactLinks.length > 0 || contactLookupError))}
+            onClick={() => void onCreate()}
+          >
             {vipUi.create}
           </Button>
         </div>
@@ -264,9 +316,11 @@ function CopyButton({ text }: { text: string }) {
 function CreatedLink({
   created,
   phone,
+  description = vipUi.created,
 }: {
   created: { id: string; locale: Locale; name: string };
   phone: string | null;
+  description?: string;
 }) {
   const url = linkUrl(created.locale, created.id);
   const message = fill(pick(dict.vip.invite, created.locale), {
@@ -281,7 +335,7 @@ function CreatedLink({
 
   return (
     <div className="mt-4 rounded-md border border-[#15803d]/30 bg-[#15803d]/[0.06] p-3">
-      <p className="text-[0.78rem] font-medium text-petrol">{vipUi.created}</p>
+      <p className="text-[0.78rem] font-medium text-petrol">{description}</p>
       <p className="mt-1 font-mono text-[0.78rem] break-all text-petrol/90">{url}</p>
       <div className="mt-2.5 flex flex-wrap gap-2">
         <CopyButton text={url} />

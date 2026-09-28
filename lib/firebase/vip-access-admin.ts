@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getDocs,
   limit,
   onSnapshot,
   orderBy,
@@ -8,6 +9,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
 } from "firebase/firestore";
 import { COLLECTIONS } from "./collections";
 import { getDb } from "./app";
@@ -47,6 +49,14 @@ export async function createVipAccess(input: NewVipAccess, uid: string): Promise
     lastViewedAt: null,
   });
   return id;
+}
+
+/** The focused request flow cannot use the newest-200 list to decide if this person already has access. */
+export async function readActiveVipAccessForContact(contactId: string): Promise<VipAccessDoc[]> {
+  const snapshot = await getDocs(query(linksRef(), where("contactId", "==", contactId)));
+  return snapshot.docs
+    .map((entry) => parseVipAccess(entry.id, entry.data()))
+    .filter((row): row is VipAccessDoc => Boolean(row && !row.revokedAt));
 }
 
 export function watchVipAccess(
