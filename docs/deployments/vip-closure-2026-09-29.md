@@ -89,3 +89,35 @@ Still readable without a link, by design or for now:
 - The demo VIP project's photographs are Unsplash URLs, public by nature.
   The editor will not save a VIP project until every photograph is
   re-uploaded as protected.
+
+## Record, 2026-09-29
+
+What was actually done, in order. All checks are anonymous REST reads with
+the public web key, or plain page fetches of https://adressrealty.com.
+
+1. **Backfill.** Full backup of the six project documents taken first. Then
+   `visibility: "public"` written, and only that field, on the four without
+   it, each with an `updateTime` precondition so nothing changed since the
+   backup could be overwritten. After: the public query returned five
+   documents, the VIP one not among them.
+2. **Service account** `adress-vip-reader@adressrealty-72be6.iam.gserviceaccount.com`,
+   Cloud Datastore Viewer. The first value pasted into Vercel did not work
+   (the build logged `privileged read unavailable` twice, including after a
+   redeploy); the same key worked with the repo's reader locally and in a
+   local `next build`. It was re-added through the Vercel CLI from the JSON
+   file (Sensitive, Production and Preview), after which the build logged
+   no failure. A Vercel variable only reaches deployments built after it is
+   saved: redeploy after any change to it.
+3. **Code** was already on `main` (8b50728..58c80ff) and live. Verified: five
+   public projects in every language; `/en/projects/lisi-lake-villas` 404;
+   `/en/vip` shows one teaser (location and district only) with a 48x36
+   cover; `/api/vip-media` and the personal-link routes 404 for a bad link;
+   no VIP slug in the sitemap or the page HTML.
+4. **Rules** published with `firebase deploy --only firestore:rules`.
+   After: a VIP project, an unfiltered list and a VIP board answer 403; a
+   public project 200; the public query still five.
+
+   The first publication let a board whose project does not exist through
+   (404, not 403). Deleting a project leaves its board behind, so a deleted
+   VIP project's apartments would have stayed readable by slug. The rule now
+   checks `exists()` first; republished, and the orphan answers 403.

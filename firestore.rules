@@ -814,12 +814,17 @@ service cloud.firestore {
      * Only the board of a public project, since VIP closed (2026-09-29): a VIP
      * board names its apartments and their prices, and the slug is all it
      * takes to ask for one. A VIP project page reads its board through the
-     * server's service account instead. A board whose project does not exist
-     * is refused too - `get()` of a missing document fails the rule.
+     * server's service account instead.
+     *
+     * `exists()` first, and on purpose: deleting a project leaves its board
+     * behind, and without the check a board whose project was gone answered
+     * an anonymous read (measured 2026-09-29) - a deleted VIP project's
+     * apartments and prices, to anyone who knew the slug.
      */
     match /availability/{slug} {
       allow get: if isAdmin()
-                 || get(/databases/$(database)/documents/projects/$(slug)).data.visibility == 'public';
+                 || (exists(/databases/$(database)/documents/projects/$(slug))
+                     && get(/databases/$(database)/documents/projects/$(slug)).data.visibility == 'public');
       allow list: if isAdmin();
       allow write: if isAdmin()
                    && slug.matches('^[a-z0-9-]{1,80}$')

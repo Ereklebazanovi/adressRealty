@@ -75,7 +75,11 @@ describe("firestore.rules and VIP", () => {
   it("gives out an availability board only for a public project", () => {
     const availability = block("availability");
     assert.doesNotMatch(availability, /allow (read|get|list)[^;]*:\s*if true/);
-    assert.match(availability, /allow get: if isAdmin\(\)\s*\|\| get\(\/databases\/\$\(database\)\/documents\/projects\/\$\(slug\)\)\.data\.visibility == ''/);
+    // A board outlives its deleted project; `exists()` keeps an orphan closed.
+    assert.match(
+      availability,
+      /allow get: if isAdmin\(\)\s*\|\| \(exists\(\/databases\/\$\(database\)\/documents\/projects\/\$\(slug\)\)\s*&& get\(\/databases\/\$\(database\)\/documents\/projects\/\$\(slug\)\)\.data\.visibility == ''\);/,
+    );
     assert.match(availability, /allow list: if isAdmin\(\);/);
     assert.match(rules, /\.data\.visibility == 'public';/);
   });
