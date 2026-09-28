@@ -95,8 +95,10 @@ get made most often.
 5. **Payment terms are prose.** Installments are written by the broker into
    `highlight`. There is no structured payment-terms field and one must not be
    added.
-6. **ბრენდი არის Adress Realty, ერთი d-თი** (მფლობელის დადასტურება,
-   2026-09-28). Address Realty შეცდომა იყო.
+6. **The brand is Adress Realty, with one d** (the owner's confirmation,
+   2026-09-28). "Address Realty" was a mistake. The ordinary English noun
+   "address" is unaffected, and so are internal identifiers (the repo, the
+   Cloudinary folder, the Firebase project id).
 
 ## Content model
 
@@ -118,13 +120,35 @@ get made most often.
   different apartment, silently. A sold apartment is marked `soldOut`, not
   deleted, and drops out of the "from" figures through `headlineOf`.
 - **A project is `public` or `vip`.** VIP is the client's closed tier
-  (2026-09-24): off every list - catalogue, home page, location filter,
-  sitemap - yet it still opens by its URL, with `noindex`, because a selection
-  link is how a VIP client gets in and it links there. `readProjects()` leaves
-  VIP out unless a caller passes `includeVip`, so a new public page is safe by
-  default. There are no client accounts: the link is the key. Copy says "not
-  listed on the site", never "confidential" - `projects` is public-read, and
-  anyone with the web key can list it.
+  (2026-09-24), and since 2026-09-29 it is closed in fact, not only unlisted:
+  - The rules refuse a VIP project, and its availability board, to anyone
+    but a broker. The site's anonymous read is a query for
+    `visibility == "public"` - a rule is not a filter - so **every project
+    document must carry `visibility`**; one without it is invisible.
+  - The server reads VIP through a read-only service account
+    (`FIREBASE_SERVICE_ACCOUNT_JSON`, `roles/datastore.viewer`, a Vercel
+    Sensitive variable; `lib/firebase/admin.ts`). Never in a client module,
+    never logged, never in the repo. Without it VIP is unreachable and the
+    public portfolio is served as usual; never the demo data.
+  - A VIP project opens only inside a personal link:
+    `/[locale]/s/[id]/projects/[slug]` and
+    `/[locale]/vip/[token]/projects/[slug]`, each re-checked per request.
+    `/[locale]/projects/[slug]` 404s for it.
+  - Its photographs are Cloudinary `authenticated` uploads. The browser
+    only sees `/api/vip-media/...`, which re-checks the link, signs the
+    source on the server and sends a resized copy (`lib/vip-media.ts`). The
+    editor refuses to save a VIP project with an open photo, or a public one
+    with a closed photo.
+  - The panel reads the portfolio with the broker's own session, after the
+    auth gate (`components/admin/admin-portfolio.tsx`); an admin page must
+    not read projects while it renders on the server, because its HTML is a
+    public shell.
+
+  `readProjects()` leaves VIP out unless a caller passes `includeVip`, so a
+  new public page is safe by default. There are no client accounts: the link
+  is the key. What is still public: a selection's snapshot (project and plan
+  names, by the link's id), a broker's list of project slugs, and the demo
+  project's Unsplash photos.
 - The repo's demo portfolio is server-only (`lib/demo-projects.ts`). A client
   component may import shared labels and types from `lib/data.ts`, never the
   fallback array; the authenticated admin import reads that array through its
@@ -189,9 +213,11 @@ get made most often.
   crawler that may not fetch it never reads its `noindex`, and the WhatsApp
   preview has to reach it. The id is the only lock, so the document holds no
   phone or email; see `lib/selections.ts`.
-  `/[locale]/vip/[id]`, a VIP member's link, follows the same terms. It opens
-  the whole VIP collection as it is today, so nothing is resent when a project
-  is marked VIP; see `lib/vip.ts`.
+  `/[locale]/vip/[token]`, a VIP member's link, follows the same terms. It
+  opens the whole VIP collection as it is today, so nothing is resent when a
+  project is marked VIP; see `lib/vip.ts`. The project pages under both
+  (`.../projects/[slug]`) do too, and are rendered per request so a revoked
+  link stops at once.
 - **The social `/[locale]/links` hub is also an exception:** it is a direct
   destination from social profiles, not an organic search page. It has
   `noindex`, no canonical or hreflang, and no sitemap or main-nav entry. Its
@@ -238,8 +264,10 @@ get made most often.
   capped at 700 KB, and are served by `/api/files/[id]`: the project has no
   Storage bucket, and one now needs Firebase's paid plan.
 - `leads` accepts an unauthenticated create, because the site writes them from
-  a Route Handler with web credentials and there is no service account. The
-  rules are the only gate on that. Do not loosen `isValidLead`.
+  a Route Handler with web credentials. The rules are the only gate on that.
+  Do not loosen `isValidLead`. The one service account is read-only, for VIP
+  (see the content model), and must stay read-only: writing through it would
+  step around every rule in the file.
 - Live settings come from `settings/site`, which exists. `DEFAULT_SETTINGS` is
   the fallback for an absent or malformed document, not what visitors see -
   changing a default does not change the live site. The panel does.
