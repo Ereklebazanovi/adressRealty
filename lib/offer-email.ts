@@ -69,11 +69,11 @@ export const offerCopy = {
   ),
   /** The line above the unsubscribe link, only on a group send. */
   unsubscribeNote: t(
-    "Bu məktubu Address Realty-dən aldınız.",
-    "Bu e-postayı Address Realty'den aldınız.",
-    "You received this message from Address Realty.",
-    "ეს წერილი მიიღეთ Address Realty-სგან.",
-    "Вы получили это письмо от Address Realty.",
+    "Bu məktubu Adress Realty-dən aldınız.",
+    "Bu e-postayı Adress Realty'den aldınız.",
+    "You received this message from Adress Realty.",
+    "ეს წერილი მიიღეთ Adress Realty-სგან.",
+    "Вы получили это письмо от Adress Realty.",
   ),
   unsubscribe: t(
     "Abunəlikdən çıxmaq",
@@ -310,7 +310,7 @@ export function composeOffer({
     <tr><td style="padding:0">${hero}</td></tr>
     <tr><td style="padding:28px 28px 24px">
 
-      <p style="margin:0 0 4px;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:${ACCENT};font-family:Arial,Helvetica,sans-serif">Address Realty</p>
+      <p style="margin:0 0 4px;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:${ACCENT};font-family:Arial,Helvetica,sans-serif">Adress Realty</p>
       <h1 style="margin:0 0 2px;font-size:24px;line-height:1.25;color:${INK};font-weight:normal">${escape(project.name)}</h1>
       <p style="margin:0 0 20px;font-size:14px;color:${INK}99;font-family:Arial,Helvetica,sans-serif">${escape(say(project.district))}</p>
 
@@ -334,7 +334,7 @@ export function composeOffer({
       <div style="margin:28px 0 0;padding-top:20px;border-top:1px solid ${RULE};font-family:Arial,Helvetica,sans-serif">
         <p style="margin:0 0 3px;font-size:14px;color:${INK}">${escape(say(offerCopy.signOff))}</p>
         ${brokerName ? `<p style="margin:0 0 1px;font-size:14px;font-weight:600;color:${INK}">${escape(brokerName)}</p>` : ""}
-        <p style="margin:0;font-size:13px;color:${INK}99">Address Realty · ${escape(say(offerCopy.tagline))}</p>
+        <p style="margin:0;font-size:13px;color:${INK}99">Adress Realty · ${escape(say(offerCopy.tagline))}</p>
         ${phone ? `<p style="margin:6px 0 0;font-size:13px;color:${INK}99">${escape(phone)}</p>` : ""}
         <p style="margin:2px 0 0;font-size:13px"><a href="${escape(site.url)}" style="color:${ACCENT};text-decoration:none">${escape(site.domain)}</a></p>
       </div>
@@ -363,7 +363,7 @@ export function composeOffer({
     "",
     say(offerCopy.signOff),
     ...(brokerName ? [brokerName] : []),
-    `Address Realty · ${say(offerCopy.tagline)}`,
+    `Adress Realty · ${say(offerCopy.tagline)}`,
     ...(phone ? [phone] : []),
     site.url,
     "",

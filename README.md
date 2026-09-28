@@ -1,4 +1,4 @@
-# Address Realty — Showcase Platform
+# Adress Realty — Showcase Platform
 
 პრემიუმ საინვესტიციო უძრავი ქონების ვიტრინა (Premium Real Estate Showcase &
 Lead Generation Platform).
@@ -148,7 +148,7 @@ Satori-ს `ttf` სჭირდება, `next/font/google` კი ფაი�
 > `ə`-მდე მას გლიფი არ აქვს და ქართული Noto-მდე ან Georgia-მდე ჩავარდება.
 > ეს ცალკე გადასაწყვეტია: ვიზუალური ენა დამკვეთის დამტკიცებულია.
 
-ვორდმარკი (`ADDRESS` / `REALTY`) ენაზე **არ** არის დამოკიდებული: ორივე ხაზს
+ვორდმარკი (`ADRESS` / `REALTY`) ენაზე **არ** არის დამოკიდებული: ორივე ხაზს
 თავისი, ყოველთვის ერთი და იგივე შრიფტი აქვს — თორემ ლოგო `/ka`-ზე Noto-თი
 დაიხატებოდა და `/ru`-ზე Playfair-ით.
 

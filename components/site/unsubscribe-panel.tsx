@@ -30,11 +30,11 @@ const copy = {
     "Отписаться от рассылки",
   ),
   body: t(
-    "Bundan sonra Address Realty-dən layihələr haqqında məktub almayacaqsınız.",
-    "Bundan sonra Address Realty'den projelerle ilgili e-posta almayacaksınız.",
-    "You will no longer receive emails about projects from Address Realty.",
-    "ამის შემდეგ Address Realty-სგან პროექტების შესახებ წერილებს აღარ მიიღებთ.",
-    "После этого вы больше не будете получать письма о проектах от Address Realty.",
+    "Bundan sonra Adress Realty-dən layihələr haqqında məktub almayacaqsınız.",
+    "Bundan sonra Adress Realty'den projelerle ilgili e-posta almayacaksınız.",
+    "You will no longer receive emails about projects from Adress Realty.",
+    "ამის შემდეგ Adress Realty-სგან პროექტების შესახებ წერილებს აღარ მიიღებთ.",
+    "После этого вы больше не будете получать письма о проектах от Adress Realty.",
   ),
   /** Said before the click, because it is the reason someone might hesitate. */
   keepsDirect: t(

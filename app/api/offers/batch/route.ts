@@ -197,7 +197,7 @@ export async function POST(request: Request) {
 
   const settings = await readSiteSettings().catch(() => null);
   const from =
-    process.env.OFFER_FROM?.trim() || "Address Realty <info@adressrealty.com>";
+    process.env.OFFER_FROM?.trim() || "Adress Realty <info@adressrealty.com>";
 
   const messages: OutgoingEmail[] = sendable.map((contact) => {
     const locale = contact.locale ?? fallbackLocale;

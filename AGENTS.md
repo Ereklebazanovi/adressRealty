@@ -8,7 +8,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-# Address Realty
+# Adress Realty
 
 Five-language showcase and lead-generation site for a premium real estate
 agency working across Georgia. Next.js 16 (App Router, Turbopack), React 19,
@@ -95,6 +95,8 @@ get made most often.
 5. **Payment terms are prose.** Installments are written by the broker into
    `highlight`. There is no structured payment-terms field and one must not be
    added.
+6. **ბრენდი არის Adress Realty, ერთი d-თი** (მფლობელის დადასტურება,
+   2026-09-28). Address Realty შეცდომა იყო.
 
 ## Content model
 

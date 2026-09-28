@@ -112,7 +112,7 @@ export function downloadRequests(leads: LeadRow[]) {
   const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: XLSX_MIME }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = `address-realty-requests-${today}.xlsx`;
+  link.download = `adress-realty-requests-${today}.xlsx`;
   document.body.appendChild(link);
   link.click();
   link.remove();

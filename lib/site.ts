@@ -24,7 +24,7 @@ export {
  * them through `useSettings()`.
  */
 export const site = {
-  name: "Address Realty",
+  name: "Adress Realty",
   domain: "adressrealty.com",
   url: "https://adressrealty.com",
 } as const;
@@ -68,11 +68,11 @@ export const nav: { href: string; label: Localized; accent?: boolean }[] = [
  */
 export const siteMeta: { title: Localized; description: Localized } = {
   title: {
-    az: "Address Realty - Gürcüstanda yüksək gəlirli əmlak və investisiya",
-    tr: "Address Realty - Gürcistan'da yüksek getirili gayrimenkul ve yatırım",
-    en: "Address Realty - High-Yield Real Estate & Investment in Georgia",
-    ka: "Address Realty - შემოსავლიანი უძრავი ქონება და ინვესტიცია საქართველოში",
-    ru: "Address Realty - высокодоходная недвижимость и инвестиции в Грузии",
+    az: "Adress Realty - Gürcüstanda yüksək gəlirli əmlak və investisiya",
+    tr: "Adress Realty - Gürcistan'da yüksek getirili gayrimenkul ve yatırım",
+    en: "Adress Realty - High-Yield Real Estate & Investment in Georgia",
+    ka: "Adress Realty - შემოსავლიანი უძრავი ქონება და ინვესტიცია საქართველოში",
+    ru: "Adress Realty - высокодоходная недвижимость и инвестиции в Грузии",
   },
   description: {
     az: "Premium investisiya agentliyi. Gürcüstanın premium yerləşmələrində seçilmiş layihələr, alıcı üçün 0% komissiya, developerlərdən birbaşa qiymətlər, çevik hissə-hissə ödəniş və tam hüquqi dəstək.",

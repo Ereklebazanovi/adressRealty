@@ -56,5 +56,5 @@ export function pdfProblem(bytes: Uint8Array): "empty" | "tooLarge" | "notPdf" |
 
 /** The name a visitor's browser saves the file as, per file. */
 export const DOWNLOAD_NAMES: Record<FileId, string> = {
-  "bank-details": "Address-Realty-bank-details.pdf",
+  "bank-details": "Adress-Realty-bank-details.pdf",
 };

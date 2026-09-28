@@ -33,7 +33,7 @@ import {
  */
 
 /** The address the office publishes. Overridden by `LEAD_ALERT_FROM`. */
-const DEFAULT_FROM = "Address Realty <info@adressrealty.com>";
+const DEFAULT_FROM = "Adress Realty <info@adressrealty.com>";
 
 /**
  * Where the alert goes when nothing is configured.

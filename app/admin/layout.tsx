@@ -15,7 +15,7 @@ import "../globals.css";
  */
 
 export const metadata: Metadata = {
-  title: "ადმინ-პანელი · Address Realty",
+  title: "ადმინ-პანელი · Adress Realty",
   // The panel is a public, empty shell — the security rules are what protect
   // the data — but there is no reason for it to be in an index.
   robots: { index: false, follow: false, nocache: true },

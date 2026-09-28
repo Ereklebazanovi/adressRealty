@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * The Address Realty mark as live SVG rather than the PNG, so it can be drawn
+ * The Adress Realty mark as live SVG rather than the PNG, so it can be drawn
  * rather than merely shown.
  *
  * Geometry is lifted verbatim from app/icon.svg. Everything paints in

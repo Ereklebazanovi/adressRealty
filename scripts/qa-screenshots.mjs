@@ -11,7 +11,8 @@ import { join, resolve } from "node:path";
  */
 const route = process.argv[2] ?? "/en/vip";
 const name = process.argv[3] ?? "page";
-if (!/^\/[a-z0-9/_-]*$/.test(route) || !/^[a-z0-9-]+$/.test(name)) {
+const position = process.argv[4] ?? "top";
+if (!/^\/[a-z0-9/_-]*$/.test(route) || !/^[a-z0-9-]+$/.test(name) || !["top", "bottom"].includes(position)) {
   throw new Error("Expected a local path and a simple screenshot name");
 }
 const chromePath = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
@@ -85,6 +86,12 @@ try {
       });
       await tab.call("Page.navigate", { url: `http://127.0.0.1:3100${route}` });
       await pause(3000);
+      if (position === "bottom") {
+        await tab.call("Runtime.evaluate", {
+          expression: "scrollTo(0, document.documentElement.scrollHeight)",
+        });
+        await pause(700);
+      }
       const metrics = await tab.call("Runtime.evaluate", {
         expression: "({innerWidth, scrollWidth: document.documentElement.scrollWidth})",
         returnByValue: true,

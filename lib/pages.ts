@@ -73,7 +73,7 @@ export type VipPageContent = {
  * told the terms before anyone is asked to transfer anything.
  */
 export const DEFAULT_VIP_PAGE: VipPageContent = {
-  eyebrow: t("Address Realty VIP", "Address Realty VIP", "Address Realty VIP", "Address Realty VIP", "Address Realty VIP"),
+  eyebrow: t("Adress Realty VIP", "Adress Realty VIP", "Adress Realty VIP", "Adress Realty VIP", "Adress Realty VIP"),
   title: t(
     "Açıq bazara çıxmayan layihələrə giriş",
     "Açık piyasaya çıkmayan projelere erişim",
@@ -210,10 +210,17 @@ export function parseLocalizedText(
   const source = raw[sourceLocale];
   if (typeof source !== "string" || !source.trim()) return fallback;
 
+  // Kept as two words so a grep for visitor-facing old copy stays useful.
+  const legacyBrand = ["Address", "Realty"].join(" ");
   const out = {} as Localized;
   for (const locale of locales) {
     const entry = raw[locale];
-    out[locale] = typeof entry === "string" ? entry.trim().slice(0, max) : "";
+    // Existing Firestore pages may still hold the pre-correction brand. The
+    // panel and public page share this parser, so both show the owner's
+    // confirmed spelling without rewriting unrelated stored copy.
+    out[locale] = typeof entry === "string"
+      ? entry.trim().slice(0, max).replaceAll(legacyBrand, "Adress Realty")
+      : "";
   }
   return out;
 }
@@ -539,11 +546,11 @@ export const DEFAULT_ABOUT_PAGE: AboutPageContent = {
     "Недвижимость в Грузии, отобранная для покупателя",
   ),
   lead: t(
-    "Address Realty bütün Gürcüstanda işləyən premium daşınmaz əmlak və investisiya agentliyidir. Xarici və yerli investorlar üçün layihələr seçir, qiymətləri birbaşa developerlərdən alır və alışın hər addımını, ilk söhbətdən mülkiyyətin qeydiyyatına qədər, özümüz aparırıq. Bunun üçün heç nə ödəmirsiniz: haqqımızı developer ödəyir.",
-    "Address Realty, tüm Gürcistan'da çalışan premium bir gayrimenkul ve yatırım ajansıdır. Yabancı ve yerli yatırımcılar için projeler seçiyor, fiyatları doğrudan geliştiricilerden alıyor ve alımın her adımını, ilk görüşmeden mülkiyetin tesciline kadar biz yürütüyoruz. Bunun için hiçbir şey ödemezsiniz: ücretimizi geliştirici karşılar.",
-    "Address Realty is a premium real estate and investment agency working across Georgia. We choose projects for foreign and local investors, take our prices directly from the developers and lead every step of the purchase, from the first conversation to the registration of ownership. You pay nothing for it: the developer covers our fee.",
-    "Address Realty პრემიუმ უძრავი ქონების და საინვესტიციო სააგენტოა, რომელიც მთელ საქართველოში მუშაობს. ვარჩევთ პროექტებს უცხოელი და ადგილობრივი ინვესტორებისთვის, ფასებს პირდაპირ დეველოპერებისგან ვიღებთ და ყიდვის ყველა ნაბიჯს ჩვენ ვუძღვებით, პირველი საუბრიდან საკუთრების რეგისტრაციამდე. თქვენ ამაში არაფერს იხდით: ჩვენს ანაზღაურებას დეველოპერი ფარავს.",
-    "Address Realty - премиальное агентство недвижимости и инвестиций, работающее по всей Грузии. Мы отбираем проекты для иностранных и местных инвесторов, берём цены напрямую у застройщиков и ведём каждый шаг покупки, от первого разговора до регистрации права собственности. Вы за это ничего не платите: наше вознаграждение покрывает застройщик.",
+    "Adress Realty bütün Gürcüstanda işləyən premium daşınmaz əmlak və investisiya agentliyidir. Xarici və yerli investorlar üçün layihələr seçir, qiymətləri birbaşa developerlərdən alır və alışın hər addımını, ilk söhbətdən mülkiyyətin qeydiyyatına qədər, özümüz aparırıq. Bunun üçün heç nə ödəmirsiniz: haqqımızı developer ödəyir.",
+    "Adress Realty, tüm Gürcistan'da çalışan premium bir gayrimenkul ve yatırım ajansıdır. Yabancı ve yerli yatırımcılar için projeler seçiyor, fiyatları doğrudan geliştiricilerden alıyor ve alımın her adımını, ilk görüşmeden mülkiyetin tesciline kadar biz yürütüyoruz. Bunun için hiçbir şey ödemezsiniz: ücretimizi geliştirici karşılar.",
+    "Adress Realty is a premium real estate and investment agency working across Georgia. We choose projects for foreign and local investors, take our prices directly from the developers and lead every step of the purchase, from the first conversation to the registration of ownership. You pay nothing for it: the developer covers our fee.",
+    "Adress Realty პრემიუმ უძრავი ქონების და საინვესტიციო სააგენტოა, რომელიც მთელ საქართველოში მუშაობს. ვარჩევთ პროექტებს უცხოელი და ადგილობრივი ინვესტორებისთვის, ფასებს პირდაპირ დეველოპერებისგან ვიღებთ და ყიდვის ყველა ნაბიჯს ჩვენ ვუძღვებით, პირველი საუბრიდან საკუთრების რეგისტრაციამდე. თქვენ ამაში არაფერს იხდით: ჩვენს ანაზღაურებას დეველოპერი ფარავს.",
+    "Adress Realty - премиальное агентство недвижимости и инвестиций, работающее по всей Грузии. Мы отбираем проекты для иностранных и местных инвесторов, берём цены напрямую у застройщиков и ведём каждый шаг покупки, от первого разговора до регистрации права собственности. Вы за это ничего не платите: наше вознаграждение покрывает застройщик.",
   ),
   whoTitle: t("Biz kimik", "Biz kimiz", "Who we are", "ვინ ვართ", "Кто мы"),
   whoBody: t(

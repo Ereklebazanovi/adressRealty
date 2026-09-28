@@ -151,7 +151,7 @@ export async function POST(request: Request) {
   let messageId: string;
   try {
     messageId = await sendEmail({
-      from: process.env.OFFER_FROM?.trim() || "Address Realty <info@adressrealty.com>",
+      from: process.env.OFFER_FROM?.trim() || "Adress Realty <info@adressrealty.com>",
       to: [to],
       // The broker's own inbox. `info@` is a From line, not a mailbox.
       ...(admin.email ? { replyTo: admin.email } : {}),

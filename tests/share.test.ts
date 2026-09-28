@@ -26,14 +26,14 @@ describe("shareMetadata", () => {
   it("carries everything the layout's own object did", () => {
     assert.equal(og.type, "website");
     assert.equal(og.locale, "ka");
-    assert.equal(og.siteName, "Address Realty");
+    assert.equal(og.siteName, "Adress Realty");
     assert.equal(og.url, URL_);
     assert.equal(og.description, "d");
   });
 
   it("puts the brand on the title, for the preview and for X", () => {
-    assert.equal(og.title, "VIP ტური · Address Realty");
-    assert.equal(x.title, "VIP ტური · Address Realty");
+    assert.equal(og.title, "VIP ტური · Adress Realty");
+    assert.equal(x.title, "VIP ტური · Adress Realty");
     assert.equal(x.card, "summary_large_image");
   });
 

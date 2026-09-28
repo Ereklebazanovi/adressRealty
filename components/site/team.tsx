@@ -19,7 +19,7 @@ export function Team() {
 
   return (
     <section className="mx-auto w-full max-w-7xl px-5 py-14 sm:px-6 sm:py-16 lg:py-20">
-      <SectionHeading eyebrow="Address Realty" title={t(dict.brokers.teamTitle)} />
+      <SectionHeading eyebrow="Adress Realty" title={t(dict.brokers.teamTitle)} />
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {brokers.map((broker, index) => (
           <Reveal key={broker.id} delay={index % 3}>

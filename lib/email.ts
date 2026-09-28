@@ -33,7 +33,7 @@ export const RESEND_BATCH_LIMIT = 100;
 const SEND_TIMEOUT_MS = 6_000;
 
 export type OutgoingEmail = {
-  /** RFC 5322: `Address Realty <info@adressrealty.com>` or a bare address. */
+  /** RFC 5322: `Adress Realty <info@adressrealty.com>` or a bare address. */
   from: string;
   to: string[];
   /**
@@ -79,8 +79,11 @@ export const isEmailConfigured = () => Boolean(process.env.RESEND_API_KEY);
  * anywhere would say so.
  */
 function payloadOf(email: OutgoingEmail) {
+  // Vercel may still have an older configured From display name. Keep its
+  // verified address and any custom sender, correcting only our old brand.
+  const legacyBrand = ["Address", "Realty"].join(" ");
   return {
-    from: email.from,
+    from: email.from.replaceAll(legacyBrand, "Adress Realty"),
     to: email.to,
     subject: email.subject,
     html: email.html,

@@ -153,11 +153,11 @@ export const dict = {
      * stays in the repo because a search snippet is not page copy.
      */
     aboutDescription: t(
-      "Address Realty - bütün Gürcüstan üzrə premium daşınmaz əmlak və investisiya agentliyi: seçilmiş layihələr, developerlərdən birbaşa qiymətlər, alıcı üçün 0% komissiya və tam hüquqi dəstək.",
-      "Address Realty - tüm Gürcistan'da premium gayrimenkul ve yatırım ajansı: seçkin projeler, geliştiricilerden doğrudan fiyatlar, alıcı için %0 komisyon ve eksiksiz hukuki destek.",
-      "Address Realty is a premium real estate and investment agency working across Georgia: curated projects, direct developer prices, 0% commission for the buyer and full legal support.",
-      "Address Realty - პრემიუმ უძრავი ქონების და საინვესტიციო სააგენტო მთელ საქართველოში: შერჩეული პროექტები, პირდაპირი ფასები დეველოპერებისგან, 0% საკომისიო მყიდველისთვის და სრული იურიდიული მხარდაჭერა.",
-      "Address Realty - премиальное агентство недвижимости и инвестиций по всей Грузии: отобранные проекты, прямые цены от застройщиков, 0% комиссии для покупателя и полное юридическое сопровождение.",
+      "Adress Realty - bütün Gürcüstan üzrə premium daşınmaz əmlak və investisiya agentliyi: seçilmiş layihələr, developerlərdən birbaşa qiymətlər, alıcı üçün 0% komissiya və tam hüquqi dəstək.",
+      "Adress Realty - tüm Gürcistan'da premium gayrimenkul ve yatırım ajansı: seçkin projeler, geliştiricilerden doğrudan fiyatlar, alıcı için %0 komisyon ve eksiksiz hukuki destek.",
+      "Adress Realty is a premium real estate and investment agency working across Georgia: curated projects, direct developer prices, 0% commission for the buyer and full legal support.",
+      "Adress Realty - პრემიუმ უძრავი ქონების და საინვესტიციო სააგენტო მთელ საქართველოში: შერჩეული პროექტები, პირდაპირი ფასები დეველოპერებისგან, 0% საკომისიო მყიდველისთვის და სრული იურიდიული მხარდაჭერა.",
+      "Adress Realty - премиальное агентство недвижимости и инвестиций по всей Грузии: отобранные проекты, прямые цены от застройщиков, 0% комиссии для покупателя и полное юридическое сопровождение.",
     ),
   },
 
@@ -610,11 +610,11 @@ export const dict = {
 
   why: {
     eyebrow: t(
-      "Niyə Address Realty",
-      "Neden Address Realty",
-      "Why Address Realty",
-      "რატომ Address Realty",
-      "Почему Address Realty",
+      "Niyə Adress Realty",
+      "Neden Adress Realty",
+      "Why Adress Realty",
+      "რატომ Adress Realty",
+      "Почему Adress Realty",
     ),
     title: t(
       "Biz brokerik, developer deyilik - və bu sizin xeyrinizə işləyir",
@@ -811,11 +811,11 @@ export const dict = {
     ),
     /* The member's personal link, /[locale]/vip/{id}. */
     personalEyebrow: t(
-      "Address Realty VIP",
-      "Address Realty VIP",
-      "Address Realty VIP",
-      "Address Realty VIP",
-      "Address Realty VIP",
+      "Adress Realty VIP",
+      "Adress Realty VIP",
+      "Adress Realty VIP",
+      "Adress Realty VIP",
+      "Adress Realty VIP",
     ),
     personalTitle: t(
       "{name}, VIP kolleksiyanız",
@@ -865,11 +865,11 @@ export const dict = {
      * the whole message.
      */
     invite: t(
-      "Salam{name}! Address Realty VIP kolleksiyanıza şəxsi link: {link}",
-      "Merhaba{name}! Address Realty VIP koleksiyonunuza kişisel bağlantınız: {link}",
-      "Hello{name}! Here is your personal link to the Address Realty VIP collection: {link}",
-      "გამარჯობა{name}! თქვენი პერსონალური ბმული Address Realty-ის VIP კოლექციაზე: {link}",
-      "Здравствуйте{name}! Ваша персональная ссылка на VIP-коллекцию Address Realty: {link}",
+      "Salam{name}! Adress Realty VIP kolleksiyanıza şəxsi link: {link}",
+      "Merhaba{name}! Adress Realty VIP koleksiyonunuza kişisel bağlantınız: {link}",
+      "Hello{name}! Here is your personal link to the Adress Realty VIP collection: {link}",
+      "გამარჯობა{name}! თქვენი პერსონალური ბმული Adress Realty-ის VIP კოლექციაზე: {link}",
+      "Здравствуйте{name}! Ваша персональная ссылка на VIP-коллекцию Adress Realty: {link}",
     ),
     revokedTitle: t(
       "Bu link artıq aktiv deyil",
@@ -955,19 +955,19 @@ export const dict = {
     ),
     /** Generic prefilled WhatsApp text used by header, footer and CTA. */
     enquiry: t(
-      "Salam! Address Realty-nin investisiya layihələri ilə maraqlanıram.",
-      "Merhaba! Address Realty yatırım projeleriyle ilgileniyorum.",
-      "Hello! I am interested in Address Realty's investment projects.",
-      "გამარჯობა! დამაინტერესა Address Realty-ის საინვესტიციო პროექტები.",
-      "Здравствуйте! Интересуют инвестиционные проекты Address Realty.",
+      "Salam! Adress Realty-nin investisiya layihələri ilə maraqlanıram.",
+      "Merhaba! Adress Realty yatırım projeleriyle ilgileniyorum.",
+      "Hello! I am interested in Adress Realty's investment projects.",
+      "გამარჯობა! დამაინტერესა Adress Realty-ის საინვესტიციო პროექტები.",
+      "Здравствуйте! Интересуют инвестиционные проекты Adress Realty.",
     ),
     /** Reply opener from a broker. The lead's stored locale selects it. */
     whatsappReply: t(
-      "Salam! Address Realty-dən yazırıq. Sorğunuza görə təşəkkür edirik. Sizə necə kömək edə bilərik?",
-      "Merhaba! Address Realty'den yazıyoruz. Talebiniz için teşekkür ederiz. Size nasıl yardımcı olabiliriz?",
-      "Hello! This is Address Realty. Thank you for your enquiry. How can we help?",
-      "გამარჯობა! Address Realty-დან გწერთ. მადლობა თქვენი მოთხოვნისთვის. როგორ შეგვიძლია დაგეხმაროთ?",
-      "Здравствуйте! Пишем из Address Realty. Спасибо за ваш запрос. Чем можем помочь?",
+      "Salam! Adress Realty-dən yazırıq. Sorğunuza görə təşəkkür edirik. Sizə necə kömək edə bilərik?",
+      "Merhaba! Adress Realty'den yazıyoruz. Talebiniz için teşekkür ederiz. Size nasıl yardımcı olabiliriz?",
+      "Hello! This is Adress Realty. Thank you for your enquiry. How can we help?",
+      "გამარჯობა! Adress Realty-დან გწერთ. მადლობა თქვენი მოთხოვნისთვის. როგორ შეგვიძლია დაგეხმაროთ?",
+      "Здравствуйте! Пишем из Adress Realty. Спасибо за ваш запрос. Чем можем помочь?",
     ),
     /** On the home page's plate, pointing at the contact route. */
     readMore: t(
@@ -1042,11 +1042,11 @@ export const dict = {
     ),
     /** {year} is substituted at render time. */
     rights: t(
-      "© {year} Address Realty. Bütün hüquqlar qorunur.",
-      "© {year} Address Realty. Tüm hakları saklıdır.",
-      "© {year} Address Realty. All rights reserved.",
-      "© {year} Address Realty. ყველა უფლება დაცულია.",
-      "© {year} Address Realty. Все права защищены.",
+      "© {year} Adress Realty. Bütün hüquqlar qorunur.",
+      "© {year} Adress Realty. Tüm hakları saklıdır.",
+      "© {year} Adress Realty. All rights reserved.",
+      "© {year} Adress Realty. ყველა უფლება დაცულია.",
+      "© {year} Adress Realty. Все права защищены.",
     ),
   },
   /**
