@@ -128,7 +128,7 @@ export function BrokersAdmin({ projects }: { projects: { slug: string; name: str
           {status.text}
         </Callout>
       )}
-      {status.kind === "error" && (
+      {status.kind === "error" && !draft && (
         <Callout tone="danger" icon={<AlertTriangle className="size-3.5" />}>
           {status.text}
         </Callout>
@@ -229,6 +229,13 @@ export function BrokersAdmin({ projects }: { projects: { slug: string; name: str
             </Button>
             <Button onClick={() => setDraft(null)}>{brokersUi.cancel}</Button>
           </div>
+          {status.kind === "error" && (
+            <div role="alert">
+              <Callout tone="danger" icon={<AlertTriangle className="size-3.5" />}>
+                {status.text}
+              </Callout>
+            </div>
+          )}
         </section>
       )}
 

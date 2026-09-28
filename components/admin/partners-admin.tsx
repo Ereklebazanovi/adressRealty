@@ -110,7 +110,7 @@ export function PartnersAdmin() {
           {status.text}
         </Callout>
       )}
-      {status.kind === "error" && (
+      {status.kind === "error" && !draft && (
         <Callout tone="danger" icon={<AlertTriangle className="size-3.5" />}>
           {status.text}
         </Callout>
@@ -168,6 +168,13 @@ export function PartnersAdmin() {
               </Button>
               <Button onClick={() => setDraft(null)}>{partnersUi.cancel}</Button>
             </div>
+            {status.kind === "error" && (
+              <div role="alert">
+                <Callout tone="danger" icon={<AlertTriangle className="size-3.5" />}>
+                  {status.text}
+                </Callout>
+              </div>
+            )}
           </div>
         </section>
       )}

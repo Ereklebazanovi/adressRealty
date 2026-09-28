@@ -1080,12 +1080,6 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
         />
       </SectionCard>
 
-      {error && error !== ui.projectNotFound && (
-        <Callout tone="danger" icon={<AlertTriangle className="size-3.5" />}>
-          {error}
-        </Callout>
-      )}
-
       {/*
        * The action bar sticks to the bottom of the viewport.
        *
@@ -1095,6 +1089,15 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
        * hunting for at speed.
        */}
       <div className="sticky bottom-3 flex flex-wrap items-center gap-2 rounded-lg border border-rule bg-surface/95 px-3 py-2.5 backdrop-blur-sm">
+        {/* A failed save used to report above this bar, below the last panel;
+            while editing higher panels that message was outside the viewport. */}
+        {error && error !== ui.projectNotFound && (
+          <div className="w-full" role="alert">
+            <Callout tone="danger" icon={<AlertTriangle className="size-3.5" />}>
+              {error}
+            </Callout>
+          </div>
+        )}
         <Button
           type="submit"
           variant="primary"

@@ -95,6 +95,7 @@ export function PageEditor<T extends object>({
 }) {
   const { user } = useAuth();
   const [draft, setDraft] = useState<T | null>(null);
+  const [savedDraft, setSavedDraft] = useState<T | null>(null);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [active, setActive] = useState<Locale>(sourceLocale);
   const [status, setStatus] = useState<
@@ -104,6 +105,7 @@ export function PageEditor<T extends object>({
   useEffect(() => {
     void readPageOnce(id, parse).then((record) => {
       setDraft(record.content);
+      setSavedDraft(record.content);
       setSavedAt(record.updatedAt);
     });
   }, [id, parse]);
@@ -113,6 +115,12 @@ export function PageEditor<T extends object>({
   const fields = draft as Record<string, unknown> | null;
   const textOf = (key: string) => fields?.[key] as Localized;
   const blocksOf = (key: string) => fields?.[key] as LocalizedBlock[];
+  // All editor paths replace the changed branch. Comparing with the last
+  // persisted snapshot also catches photo uploads and translations.
+  const dirty =
+    savedDraft !== null &&
+    draft !== null &&
+    JSON.stringify(draft) !== JSON.stringify(savedDraft);
 
   const targets = useMemo(() => {
     if (!fields) return [];
@@ -130,10 +138,13 @@ export function PageEditor<T extends object>({
 
   if (!draft || !fields) return null;
 
-  const update = (key: string, value: unknown) =>
+  const update = (key: string, value: unknown) => {
+    setStatus((previous) => (previous.kind === "busy" ? previous : { kind: "idle" }));
     setDraft((prev) => (prev ? ({ ...prev, [key]: value } as T) : prev));
+  };
 
   function applyTranslation(filled: { id: string; locale: Locale; text: string }[]) {
+    setStatus((previous) => (previous.kind === "busy" ? previous : { kind: "idle" }));
     setDraft((prev) => {
       if (!prev) return prev;
       const next = structuredClone(prev) as Record<string, unknown>;
@@ -151,7 +162,7 @@ export function PageEditor<T extends object>({
   }
 
   async function onSave() {
-    if (!draft || !user) return;
+    if (!draft || !user || status.kind === "busy") return;
     const missing = layout.some((entry) =>
       entry.kind === "text"
         ? !textOf(entry.key)[sourceLocale].trim()
@@ -167,6 +178,7 @@ export function PageEditor<T extends object>({
     try {
       await savePage(id, draft, user.uid);
       const refreshed = await refreshSite(user);
+      setSavedDraft(draft);
       setSavedAt(new Date());
       setStatus({ kind: "ok", text: refreshed === "refreshed" ? pageUi.savedLive : pageUi.savedDelayed });
     } catch {
@@ -175,14 +187,15 @@ export function PageEditor<T extends object>({
   }
 
   async function onReset() {
-    if (!user || !confirm(pageUi.resetConfirm)) return;
+    if (!user || status.kind === "busy" || !confirm(pageUi.resetConfirm)) return;
     setStatus({ kind: "busy" });
     try {
       await resetPage(id);
-      await refreshSite(user);
+      const refreshed = await refreshSite(user);
       setDraft(structuredClone(defaults));
+      setSavedDraft(defaults);
       setSavedAt(null);
-      setStatus({ kind: "ok", text: pageUi.savedLive });
+      setStatus({ kind: "ok", text: refreshed === "refreshed" ? pageUi.resetLive : pageUi.resetDelayed });
     } catch {
       setStatus({ kind: "error", text: pageUi.saveFailed });
     }
@@ -193,9 +206,9 @@ export function PageEditor<T extends object>({
       <Callout>{savedAt ? pageUi.pageSaved(formatWhen(savedAt)) : pageUi.pageDefault}</Callout>
       <Callout>{pageUi.pageNote}</Callout>
 
-      {/* Sticky, so the language and the save are where the broker's hand is
-          however far down the page they have scrolled. */}
-      <div className="sticky top-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface-2/95 px-1 py-2 backdrop-blur">
+      {/* The result belongs with the sticky save button: Why Georgia is long
+          enough that a notice below this bar would be off screen. */}
+      <div className="sticky top-13 z-10 -mx-1 flex flex-wrap items-center justify-between gap-2 rounded-md border border-rule bg-surface/95 px-3 py-2 shadow-sm backdrop-blur lg:top-0">
         <LocaleSwitch active={active} onChange={setActive} />
         <div className="flex flex-wrap items-center gap-2">
           <TranslateButton targets={targets} source={active} onApply={applyTranslation} />
@@ -208,18 +221,22 @@ export function PageEditor<T extends object>({
             {status.kind === "busy" ? pageUi.saving : pageUi.save}
           </Button>
         </div>
+        {(status.kind === "ok" || status.kind === "error" || (dirty && status.kind !== "busy")) && (
+          <div className="w-full" role={status.kind === "error" ? "alert" : "status"}>
+            {status.kind === "error" ? (
+              <Callout tone="danger" icon={<AlertTriangle className="size-3.5" />}>
+                {status.text}
+              </Callout>
+            ) : dirty ? (
+              <p className="text-[0.76rem] font-medium text-petrol/80">{pageUi.unsaved}</p>
+            ) : status.kind === "ok" ? (
+              <Callout tone="success" icon={<Check className="size-3.5" />}>
+                {status.text}
+              </Callout>
+            ) : null}
+          </div>
+        )}
       </div>
-
-      {status.kind === "ok" && (
-        <Callout tone="success" icon={<Check className="size-3.5" />}>
-          {status.text}
-        </Callout>
-      )}
-      {status.kind === "error" && (
-        <Callout tone="danger" icon={<AlertTriangle className="size-3.5" />}>
-          {status.text}
-        </Callout>
-      )}
 
       <div className="flex flex-col gap-5 rounded-lg border border-rule bg-surface p-4 sm:p-5">
         {layout.map((entry, at) => {
@@ -254,13 +271,14 @@ export function PageEditor<T extends object>({
                   entry={entry}
                   locale={active}
                   blocks={blocksOf(entry.key)}
-                  onChange={(next) =>
+                  onChange={(next) => {
+                    setStatus((previous) => (previous.kind === "busy" ? previous : { kind: "idle" }));
                     setDraft((prev) => {
                       if (!prev) return prev;
                       const current = (prev as Record<string, unknown>)[entry.key] as LocalizedBlock[];
                       return { ...prev, [entry.key]: next(current) } as T;
-                    })
-                  }
+                    });
+                  }}
                 />
               );
             case "image":
@@ -281,7 +299,7 @@ export function PageEditor<T extends object>({
       </div>
 
       <div>
-        <Button variant="ghost" icon={<RotateCcw className="size-3.5" />} onClick={() => void onReset()}>
+        <Button variant="ghost" icon={<RotateCcw className="size-3.5" />} disabled={status.kind === "busy"} onClick={() => void onReset()}>
           {pageUi.reset}
         </Button>
       </div>

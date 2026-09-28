@@ -202,7 +202,7 @@ export function TourPackagesAdmin() {
           {status.text}
         </Callout>
       )}
-      {status.kind === "error" && (
+      {status.kind === "error" && !draft && (
         <Callout tone="danger" icon={<AlertTriangle className="size-3.5" />}>
           {status.text}
         </Callout>
@@ -306,6 +306,13 @@ export function TourPackagesAdmin() {
             </Button>
             <Button onClick={() => setDraft(null)}>{tourUi.cancel}</Button>
           </div>
+          {status.kind === "error" && (
+            <div role="alert">
+              <Callout tone="danger" icon={<AlertTriangle className="size-3.5" />}>
+                {status.text}
+              </Callout>
+            </div>
+          )}
         </section>
       )}
 
