@@ -16,9 +16,9 @@ import { VIP_COVER_KEY_PATTERN, vipCoverKey } from "@/lib/vip-key";
  * project, is a 404: this must not become an image proxy for anything the
  * portfolio holds.
  *
- * Cached hard at the edge. The key is derived from the slug and a server
- * secret, so it is stable across deploys, and a new photograph for the same
- * project is the rare case the hour-long `s-maxage` is short enough for.
+ * Cached hard at the edge. The key is derived from slug, photo URL and a
+ * server secret, so a replacement upload gets a different key. A photo
+ * overwritten at the exact same URL must be versioned by the uploader.
  */
 
 /** Width and height of what is sent. The card is 4:3 on a phone, 3:2 wider. */
@@ -38,7 +38,7 @@ export async function GET(
 
   const projects = await readProjects({ includeVip: true });
   const project = projects.find(
-    (entry) => entry.visibility === "vip" && vipCoverKey(entry.slug) === key,
+    (entry) => entry.visibility === "vip" && vipCoverKey(entry.slug, entry.image) === key,
   );
   if (!project?.image) return notFound();
 
@@ -60,7 +60,7 @@ export async function GET(
     return new Response(new Uint8Array(tiny), {
       headers: {
         "content-type": "image/jpeg",
-        "cache-control": "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400",
+        "cache-control": "public, max-age=31536000, s-maxage=31536000, immutable",
       },
     });
   } catch (error) {

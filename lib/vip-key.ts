@@ -14,6 +14,8 @@ import { createHash, createHmac } from "node:crypto";
  * build without it may use a plain hash for preview. Production fails closed:
  * returning null leaves the card's neutral background in place, since a
  * guessable key would reveal which photograph belongs to a guessed slug.
+ * The image URL is included so a new upload gets a new cache key; a CDN may
+ * then keep the old blurred image for a year without masking the replacement.
  *
  * Server-only: `node:crypto` never ships to the browser, and neither does
  * the secret.
@@ -22,7 +24,7 @@ const LABEL = "vip-cover:";
 const MIN_SECRET_LENGTH = 16;
 let warned = false;
 
-export function vipCoverKey(slug: string): string | null {
+export function vipCoverKey(slug: string, image: string): string | null {
   const secret = process.env.UNSUBSCRIBE_SECRET?.trim() ?? "";
   if (secret.length < MIN_SECRET_LENGTH && process.env.NODE_ENV === "production") {
     if (!warned) {
@@ -31,9 +33,10 @@ export function vipCoverKey(slug: string): string | null {
     }
     return null;
   }
+  const identity = `${LABEL}${slug}\n${image}`;
   const digest = secret.length >= MIN_SECRET_LENGTH
-    ? createHmac("sha256", secret).update(LABEL + slug).digest("hex")
-    : createHash("sha256").update(LABEL + slug).digest("hex");
+    ? createHmac("sha256", secret).update(identity).digest("hex")
+    : createHash("sha256").update(identity).digest("hex");
   // 96 bits: far beyond guessing, short enough to keep URLs readable.
   return digest.slice(0, 24);
 }

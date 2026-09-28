@@ -75,12 +75,12 @@ export function priceBandOf(usd: number): LeadBudget {
 export function vipTeasersOf(
   projects: readonly Project[],
   locale: Locale,
-  keyOf: (slug: string) => string | null,
+  keyOf: (slug: string, image: string) => string | null,
 ): VipTeaser[] {
   return projects
     .filter((project) => project.visibility === "vip")
     .map((project) => ({
-      key: keyOf(project.slug),
+      key: keyOf(project.slug, project.image),
       location: pick(project.location, locale),
       district: pick(project.district, locale),
       status: project.status,

@@ -87,20 +87,21 @@ describe("vipSummaryOf", () => {
 
 describe("vipCoverKey", () => {
   it("is stable, short and opaque", () => {
-    const key = vipCoverKey("next-address-batumi");
+    const key = vipCoverKey("next-address-batumi", "photo-a");
     assert.ok(key);
     assert.match(key, VIP_COVER_KEY_PATTERN);
-    assert.equal(vipCoverKey("next-address-batumi"), key);
-    assert.notEqual(vipCoverKey("vake-signature"), key);
+    assert.equal(vipCoverKey("next-address-batumi", "photo-a"), key);
+    assert.notEqual(vipCoverKey("vake-signature", "photo-a"), key);
+    assert.notEqual(vipCoverKey("next-address-batumi", "photo-b"), key);
     assert.ok(!key.includes("batumi"));
   });
 
   it("depends on the server secret when there is one", () => {
     const before = process.env.UNSUBSCRIBE_SECRET;
     process.env.UNSUBSCRIBE_SECRET = "";
-    const plain = vipCoverKey("x");
+    const plain = vipCoverKey("x", "photo-a");
     process.env.UNSUBSCRIBE_SECRET = "a-long-enough-test-secret-value";
-    const keyed = vipCoverKey("x");
+    const keyed = vipCoverKey("x", "photo-a");
     if (before === undefined) delete process.env.UNSUBSCRIBE_SECRET;
     else process.env.UNSUBSCRIBE_SECRET = before;
     assert.notEqual(plain, keyed);
@@ -117,7 +118,7 @@ describe("vipCoverKey", () => {
       console.error = (...args) => { errors.push(args); };
       for (const secret of ["", "short"]) {
         process.env.UNSUBSCRIBE_SECRET = secret;
-        assert.equal(vipCoverKey("lisi-lake-villas"), null);
+        assert.equal(vipCoverKey("lisi-lake-villas", "photo-a"), null);
       }
       assert.equal(errors.length, 1);
       assert.match(String(errors[0][0]), /VIP photos are disabled/);
