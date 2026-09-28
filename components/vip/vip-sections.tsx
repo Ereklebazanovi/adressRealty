@@ -202,14 +202,16 @@ function TeaserCard({ teaser }: { teaser: VipTeaser }) {
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-rule bg-surface">
       <div className="relative aspect-4/3 overflow-hidden bg-petrol/10 lg:aspect-3/2">
-        <Image
-          src={`/api/vip-cover/${teaser.key}`}
-          alt=""
-          fill
-          unoptimized
-          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-          className="scale-125 object-cover blur-xl"
-        />
+        {teaser.key && (
+          <Image
+            src={`/api/vip-cover/${teaser.key}`}
+            alt=""
+            fill
+            unoptimized
+            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            className="scale-125 object-cover blur-xl"
+          />
+        )}
         <div className="absolute inset-0 bg-scrim/20" />
         <span className="absolute top-4 left-4 inline-flex items-center gap-2 rounded-full bg-scrim/70 px-3 py-1.5 text-[0.68rem] tracking-[0.08em] text-cream backdrop-blur-md">
           <span

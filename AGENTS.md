@@ -133,6 +133,9 @@ get made most often.
   price band - never the name, developer, slug, exact price or photo URL. The
   photo is reduced to 48x36 pixels on the server (`/api/vip-cover/[key]`,
   keyed by an HMAC, not the slug); CSS blur alone does not count.
+  `UNSUBSCRIBE_SECRET` also protects these VIP photo keys. In production it
+  must be at least 16 characters; if missing or short, the cards show a
+  neutral background and log the configuration error, never a guessable hash.
   `vipTeasersOf` in `lib/vip.ts` is the only way VIP data reaches that page,
   and `tests/vip.test.ts` pins its fields. VIP has no public price: terms are
   agreed on the phone.

@@ -9,22 +9,29 @@ import { createHash, createHmac } from "node:crypto";
  * is an HMAC of the slug, so it is stable (the image caches) and cannot be
  * turned back into the slug without the secret.
  *
- * The secret is `UNSUBSCRIBE_SECRET`, which production already has, with a
- * label in front so the two uses can never produce the same value. Without
- * it - a local build - the key is a plain hash, which somebody could match
- * against guessed slugs. That is acceptable only because it is local: the
- * projects collection is public-read anyway (see lib/vip.ts), so this key
- * protects the page's HTML from printing names, not the data from a
- * determined reader.
+ * The secret is `UNSUBSCRIBE_SECRET`, shared with unsubscribe links but with
+ * a label in front so the two uses can never produce the same value. A local
+ * build without it may use a plain hash for preview. Production fails closed:
+ * returning null leaves the card's neutral background in place, since a
+ * guessable key would reveal which photograph belongs to a guessed slug.
  *
  * Server-only: `node:crypto` never ships to the browser, and neither does
  * the secret.
  */
 const LABEL = "vip-cover:";
+const MIN_SECRET_LENGTH = 16;
+let warned = false;
 
-export function vipCoverKey(slug: string): string {
+export function vipCoverKey(slug: string): string | null {
   const secret = process.env.UNSUBSCRIBE_SECRET?.trim() ?? "";
-  const digest = secret
+  if (secret.length < MIN_SECRET_LENGTH && process.env.NODE_ENV === "production") {
+    if (!warned) {
+      console.error("[vip-cover] UNSUBSCRIBE_SECRET is missing or too short; VIP photos are disabled");
+      warned = true;
+    }
+    return null;
+  }
+  const digest = secret.length >= MIN_SECRET_LENGTH
     ? createHmac("sha256", secret).update(LABEL + slug).digest("hex")
     : createHash("sha256").update(LABEL + slug).digest("hex");
   // 96 bits: far beyond guessing, short enough to keep URLs readable.

@@ -88,6 +88,7 @@ describe("vipSummaryOf", () => {
 describe("vipCoverKey", () => {
   it("is stable, short and opaque", () => {
     const key = vipCoverKey("next-address-batumi");
+    assert.ok(key);
     assert.match(key, VIP_COVER_KEY_PATTERN);
     assert.equal(vipCoverKey("next-address-batumi"), key);
     assert.notEqual(vipCoverKey("vake-signature"), key);
@@ -100,8 +101,35 @@ describe("vipCoverKey", () => {
     const plain = vipCoverKey("x");
     process.env.UNSUBSCRIBE_SECRET = "a-long-enough-test-secret-value";
     const keyed = vipCoverKey("x");
-    process.env.UNSUBSCRIBE_SECRET = before;
+    if (before === undefined) delete process.env.UNSUBSCRIBE_SECRET;
+    else process.env.UNSUBSCRIBE_SECRET = before;
     assert.notEqual(plain, keyed);
+  });
+
+  it("fails closed in production with no strong secret", () => {
+    const mutableEnv = process.env as Record<string, string | undefined>;
+    const oldMode = process.env.NODE_ENV;
+    const oldSecret = process.env.UNSUBSCRIBE_SECRET;
+    const oldLog = console.error;
+    const errors: unknown[][] = [];
+    try {
+      mutableEnv.NODE_ENV = "production";
+      console.error = (...args) => { errors.push(args); };
+      for (const secret of ["", "short"]) {
+        process.env.UNSUBSCRIBE_SECRET = secret;
+        assert.equal(vipCoverKey("lisi-lake-villas"), null);
+      }
+      assert.equal(errors.length, 1);
+      assert.match(String(errors[0][0]), /VIP photos are disabled/);
+      const teasers = vipTeasersOf(PORTFOLIO, "en", () => null);
+      assert.ok(teasers.every((teaser) => teaser.key === null));
+    } finally {
+      console.error = oldLog;
+      if (oldMode === undefined) delete mutableEnv.NODE_ENV;
+      else mutableEnv.NODE_ENV = oldMode;
+      if (oldSecret === undefined) delete process.env.UNSUBSCRIBE_SECRET;
+      else process.env.UNSUBSCRIBE_SECRET = oldSecret;
+    }
   });
 });
 

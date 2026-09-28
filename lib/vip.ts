@@ -40,8 +40,8 @@ import { SELECTION_ID_PATTERN, newSelectionId } from "./selections";
  * five-language maps either.
  */
 export type VipTeaser = {
-  /** Opaque, stable, and not derived from anything a visitor can reverse. */
-  key: string;
+  /** Null when production has no safe signing secret; the card uses a neutral ground. */
+  key: string | null;
   location: string;
   district: string;
   status: ProjectStatus;
@@ -75,7 +75,7 @@ export function priceBandOf(usd: number): LeadBudget {
 export function vipTeasersOf(
   projects: readonly Project[],
   locale: Locale,
-  keyOf: (slug: string) => string,
+  keyOf: (slug: string) => string | null,
 ): VipTeaser[] {
   return projects
     .filter((project) => project.visibility === "vip")
