@@ -17,7 +17,7 @@ import {
 } from "firebase/firestore";
 import { COLLECTIONS } from "./collections";
 import { getDb } from "./app";
-import { projects as repoProjects } from "../data";
+import type { Project } from "../data";
 import {
   docFromProject,
   parseProjectDoc,
@@ -29,11 +29,9 @@ import { locationOptionsOf, type LocationOption } from "../locations";
 /**
  * Projects, from the admin panel's side.
  *
- * This collection runs in parallel with `lib/data.ts` on purpose. The site is
- * still rendered from the repo; the panel writes here. Two sources of truth
- * is exactly the thing not to ship, so the switch is a single deliberate step
- * once the editor has been used in anger — and `toProject` is already the
- * whole of the read-side change.
+ * The site reads this collection; the repo demo portfolio is only a server
+ * fallback and a protected import source. Importing it here would put every
+ * demo VIP detail into the panel's downloadable JavaScript.
  */
 
 export type ProjectRow = ProjectDoc & {
@@ -184,7 +182,7 @@ export async function deleteAllProjects(): Promise<number> {
 const ORDER_STEP = 10;
 
 /**
- * Import the projects from `lib/data.ts`, and backfill what later fields left
+ * Import the server-held repo portfolio, and backfill what later fields left
  * missing.
  *
  * Several jobs, one button, because they are the same job from the broker's
@@ -204,7 +202,17 @@ const ORDER_STEP = 10;
  *
  * Returns what it actually did, so the UI can say so rather than claim success.
  */
-export async function seedProjectsFromRepo(uid: string) {
+export async function seedProjectsFromRepo(uid: string, idToken: string) {
+  // The demo portfolio cannot live in a client module: even one VIP row in
+  // that import becomes a public static chunk. The same admin check used by
+  // the other protected routes gates this one-time import source instead.
+  const response = await fetch("/api/admin/demo-projects", {
+    headers: { Authorization: `Bearer ${idToken}` },
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("Could not read the repo portfolio");
+  const repoProjects = (await response.json()) as Project[];
+  if (!Array.isArray(repoProjects)) throw new Error("Invalid repo portfolio");
   const snapshot = await getDocs(projectsRef());
   const existing = new Map(snapshot.docs.map((entry) => [entry.id, entry.data()]));
 
@@ -275,6 +283,3 @@ export async function seedProjectsFromRepo(uid: string) {
     skipped: existing.size,
   };
 }
-
-/** How many projects the repo would contribute — for the import button. */
-export const REPO_PROJECT_COUNT = repoProjects.length;

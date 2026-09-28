@@ -13,7 +13,6 @@ import {
   Trash2,
 } from "lucide-react";
 import {
-  REPO_PROJECT_COUNT,
   deleteProject,
   seedProjectsFromRepo,
   watchProjects,
@@ -130,6 +129,7 @@ export function ProjectsTable({
     try {
       const { imported, backfilled, planIds } = await seedProjectsFromRepo(
         user.uid,
+        await user.getIdToken(),
       );
       const parts: string[] = [];
       if (imported) parts.push(`${ui.projectsImported}: ${imported}`);
@@ -165,7 +165,7 @@ export function ProjectsTable({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* The collection runs beside lib/data.ts as a fallback, and a broker
+      {/* The collection runs beside the server-only demo portfolio, and a broker
           editing here would otherwise reasonably expect one source of truth.
           Saying so is cheaper than the support conversation. */}
       <Callout icon={<Info className="size-3.5 text-brand-600" />}>
@@ -188,7 +188,7 @@ export function ProjectsTable({
           title={ui.projectsImportHint}
           icon={<DownloadCloud className="size-3.5" />}
         >
-          {`${ui.projectsImport} (${REPO_PROJECT_COUNT})`}
+          {ui.projectsImport}
         </Button>
 
         {seedResult && (

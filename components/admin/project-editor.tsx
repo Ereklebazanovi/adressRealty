@@ -746,7 +746,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
                     : { name: value },
                 )
               }
-              placeholder="Next Address Batumi"
+              placeholder="პროექტის სახელი"
               disabled={busy}
             />
 
@@ -754,7 +754,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
               label={ui.fieldDeveloper}
               value={doc.developer}
               onChange={(value) => patch({ developer: value })}
-              placeholder="Orbi Group"
+              placeholder="დეველოპერის სახელი"
               disabled={busy}
             />
           </div>
@@ -770,7 +770,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
                   setSlugTaken(false);
                   setSlugTouched(true);
                 }}
-                placeholder="next-address-batumi"
+                placeholder="project-name"
                 disabled={busy || !creating}
                 invalid={slugTaken || problemFields.has("slug")}
               />

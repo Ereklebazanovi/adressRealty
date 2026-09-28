@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { blankProjectDoc, docFromProject, parseProjectDoc, toProject } from "@/lib/projects";
-import { projects as repoProjects } from "@/lib/data";
+import { projects as repoProjects } from "@/lib/demo-projects";
 
 const visibilityOf = (value: unknown) =>
   parseProjectDoc("x", { visibility: value }).visibility;

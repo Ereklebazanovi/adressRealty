@@ -18,6 +18,11 @@ const ROOT = resolvePath(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const CANDIDATES = ["", ".ts", ".tsx", "/index.ts"];
 
 export async function resolve(specifier, context, next) {
+  // Next replaces this marker at build time. Node's logic tests need the
+  // server module itself, not the marker package's deliberate throw.
+  if (specifier === "server-only") {
+    return next(pathToFileURL(resolvePath(ROOT, "tests/loader/server-only.mjs")).href, context);
+  }
   let base = null;
   if (specifier.startsWith("@/")) {
     base = resolvePath(ROOT, specifier.slice(2));

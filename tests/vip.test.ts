@@ -1,7 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { projects as repoProjects, type Project } from "@/lib/data";
+import type { Project } from "@/lib/data";
+import { projects as repoProjects } from "@/lib/demo-projects";
 import { dict } from "@/lib/dictionary";
 import { FILE_IDS, MAX_FILE_BYTES, pdfProblem } from "@/lib/files";
 import { locales, type Localized } from "@/lib/i18n";

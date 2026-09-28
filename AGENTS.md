@@ -123,6 +123,11 @@ get made most often.
   default. There are no client accounts: the link is the key. Copy says "not
   listed on the site", never "confidential" - `projects` is public-read, and
   anyone with the web key can list it.
+- The repo's demo portfolio is server-only (`lib/demo-projects.ts`). A client
+  component may import shared labels and types from `lib/data.ts`, never the
+  fallback array; the authenticated admin import reads that array through its
+  protected route. A build-time scan checks that no repo project name or slug
+  lands in `.next/static`.
 - **The public `/vip` page shows VIP projects only as `VipTeaser`s**
   (client decision, 2026-09-27): location, district, status, handover and a
   price band - never the name, developer, slug, exact price or photo URL. The

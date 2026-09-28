@@ -1,6 +1,6 @@
 import { COLLECTIONS } from "./collections";
 import { firebaseConfig, isFirebaseConfigured } from "./config";
-import { projects as repoProjects } from "../data";
+import { projects as repoProjects } from "../demo-projects";
 import { parseProjectDoc, toProject, type ProjectDoc } from "../projects";
 import { locationKey } from "../locations";
 import type { Project } from "../data";
@@ -87,7 +87,7 @@ function idOf(name: unknown) {
 /**
  * The repo's own projects, as the fallback.
  *
- * `lib/data.ts` stays in the tree precisely for this. The round trip through
+ * `lib/demo-projects.ts` stays on the server precisely for this. The round trip through
  * `docFromProject`/`toProject` is verified identical for all six, so falling
  * back here renders exactly what the site rendered before the switch.
  */
