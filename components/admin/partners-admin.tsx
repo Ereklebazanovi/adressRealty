@@ -117,7 +117,7 @@ export function PartnersAdmin() {
       )}
 
       {draft && (
-        <section className="grid gap-4 rounded-lg border border-rule bg-surface p-4 sm:grid-cols-[11rem_1fr] sm:p-5">
+        <section className="grid gap-4 rounded-lg border border-rule bg-surface p-4 sm:p-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
           <div>
             <ImageUpload
               label={partnersUi.logo}
