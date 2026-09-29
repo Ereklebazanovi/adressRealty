@@ -1,7 +1,7 @@
 import type { Cell } from "./xlsx";
 
 /**
- * The first sheet of an .xlsx, as rows of cells - the reading half of
+ * The sheets of an .xlsx, as rows of cells - the reading half of
  * `lib/xlsx.ts`, for the availability upload (2026-09-27).
  *
  * No library, for the reason the writer has none: the part of the format a
@@ -10,7 +10,7 @@ import type { Cell } from "./xlsx";
  * deflated zip entries (inflated by the platform's own `DecompressionStream`,
  * in the browser and in Node alike), shared strings, rich-text runs inside a
  * cell, formula results, and self-closing empty cells. Anything else - dates,
- * styles, merged cells, other sheets - is ignored rather than understood.
+ * styles and merged labels - carries provenance rather than guessed meaning.
  *
  * Bounded, because the file comes from a person's disk: the zip is refused
  * past `MAX_XLSX_BYTES`, and inflating stops past `MAX_INFLATED_BYTES`, so a
@@ -214,6 +214,13 @@ export type XlsxSheet = {
   dates: Set<string>;
 };
 
+export type WorkbookSheet = XlsxSheet & {
+  name: string;
+  hidden: boolean;
+  /** A fill is a review hint, never a status. Conditional formatting is not interpreted. */
+  colouredRows: Set<number>;
+};
+
 /** Just the rows - see `readXlsxSheet`. */
 export async function readXlsx(bytes: Uint8Array): Promise<Cell[][]> {
   return (await readXlsxSheet(bytes)).rows;
@@ -225,35 +232,70 @@ export async function readXlsx(bytes: Uint8Array): Promise<Cell[][]> {
  * number is a number, whatever format shows it.
  */
 export async function readXlsxSheet(bytes: Uint8Array): Promise<XlsxSheet> {
+  const [sheet] = await readXlsxWorkbook(bytes);
+  return { rows: sheet.rows, dates: sheet.dates };
+}
+
+/** Read every sheet, including hidden ones, so the office chooses the scope. */
+export async function readXlsxWorkbook(bytes: Uint8Array): Promise<WorkbookSheet[]> {
   if (bytes.length > MAX_XLSX_BYTES) throw new XlsxError("too-large");
   const files = entries(bytes);
+  let inflated = 0;
   const read = async (name: string) => {
     const entry = files.get(name);
-    return entry ? readEntry(bytes, entry) : null;
+    if (!entry) return null;
+    const result = await readEntry(bytes, entry);
+    inflated += result.length;
+    if (inflated > MAX_INFLATED_BYTES) throw new XlsxError("too-large");
+    return result;
   };
 
-  const sheetPath = firstSheetPath(await read("xl/workbook.xml"), await read("xl/_rels/workbook.xml.rels"));
-  const sheet = await read(sheetPath);
-  if (sheet === null) throw new XlsxError("no-sheet");
+  const workbook = await read("xl/workbook.xml");
+  const links = await read("xl/_rels/workbook.xml.rels");
+  const specs = [...(workbook ?? "").matchAll(/<sheet\b([^>]*)\/?>/g)].map((match) => ({
+    name: unescape(attribute(match[1], "name") ?? "Sheet"),
+    hidden: ["hidden", "veryHidden"].includes(attribute(match[1], "state") ?? ""),
+    path: firstSheetPath(`<workbook><sheet ${match[1]}/></workbook>`, links),
+  }));
+  if (!specs.length) specs.push({ name: "Sheet1", hidden: false, path: "xl/worksheets/sheet1.xml" });
+  if (specs.length > 50) throw new XlsxError("too-large");
 
   const sharedXml = await read("xl/sharedStrings.xml");
   const shared = sharedXml
     ? [...sharedXml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>|<si\b[^>]*\/>/g)].map((match) => textOf(match[1] ?? ""))
     : [];
 
-  const dateStyles = dateFormats(await read("xl/styles.xml"));
+  const styles = await read("xl/styles.xml");
+  const dateStyles = dateFormats(styles);
+  const fills = [...(styles?.match(/<fills\b[^>]*>([\s\S]*?)<\/fills>/)?.[1] ?? "").matchAll(/<fill\b[^>]*>([\s\S]*?)<\/fill>/g)]
+    .map((match) => /patternType="solid"/.test(match[1]) && !/rgb="(?:FF)?FFFFFF"|indexed="(?:64|65)"/.test(match[1]));
+  const colourStyles = new Set([... (styles?.match(/<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/)?.[1] ?? "").matchAll(/<xf\b([^>]*?)(?:\/>|>)/g)]
+    .flatMap((match, index) => fills[Number(attribute(match[1], "fillId"))] ? [index] : []));
+  const result: WorkbookSheet[] = [];
+  for (const spec of specs) {
+    const sheet = await read(spec.path);
+    if (sheet === null) throw new XlsxError("no-sheet");
+    result.push({ ...parseSheet(sheet, shared, dateStyles, colourStyles), name: spec.name, hidden: spec.hidden });
+  }
+  return result;
+}
+
+function parseSheet(sheet: string, shared: string[], dateStyles: Set<number>, colourStyles: Set<number>): Omit<WorkbookSheet, "name" | "hidden"> {
   const dates = new Set<string>();
+  const colouredRows = new Set<number>();
   const rows: Cell[][] = [];
   let rowIndex = -1;
   for (const rowMatch of sheet.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
     const declared = attribute(rowMatch[1], "r");
     rowIndex = declared ? Number(declared) - 1 : rowIndex + 1;
+    if (!Number.isInteger(rowIndex) || rowIndex < 0 || rowIndex > 20000) throw new XlsxError("too-large");
     const row: Cell[] = [];
     let columnIndex = -1;
     for (const cell of (rowMatch[2] ?? "").matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
       const ref = attribute(cell[1], "r");
       const at = ref ? position(ref) : null;
       columnIndex = at ? at.column : columnIndex + 1;
+      if (columnIndex > 255) throw new XlsxError("too-large");
       const type = attribute(cell[1], "t");
       const body = cell[2] ?? "";
       const raw = body.match(/<v>([\s\S]*?)<\/v>/)?.[1];
@@ -267,13 +309,32 @@ export async function readXlsxSheet(bytes: Uint8Array): Promise<XlsxSheet> {
         const number = Number(raw);
         value = Number.isFinite(number) ? number : unescape(raw);
       }
+      if (/<f\b/.test(body) && (raw === undefined || raw === "")) value = "#FORMULA_NO_RESULT";
+      if (type === "d") {
+        value = raw ?? "#DATE";
+        dates.add(`${rowIndex}:${columnIndex}`);
+      }
       if (typeof value === "string") value = value.trim() || null;
       if (typeof value === "number" && dateStyles.has(Number(attribute(cell[1], "s") ?? 0))) {
         dates.add(`${rowIndex}:${columnIndex}`);
       }
       row[columnIndex] = value;
+      if (value !== null && colourStyles.has(Number(attribute(cell[1], "s") ?? 0))) colouredRows.add(rowIndex);
     }
     rows[rowIndex] = Array.from(row, (value) => value ?? null);
   }
-  return { rows: Array.from(rows, (row) => row ?? []), dates };
+  // Only explicit merges carry labels down; never fill a blank price or status.
+  for (const match of sheet.matchAll(/<mergeCell\b[^>]*ref="([A-Z]+\d+):([A-Z]+\d+)"/g)) {
+    const start = position(match[1]), end = position(match[2]);
+    if (!start || !end || end.row > 20000 || end.column > 255) throw new XlsxError("too-large");
+    if (start.column !== end.column) continue;
+    const value = rows[start.row]?.[start.column];
+    if (typeof value !== "string") continue;
+    for (let r = start.row + 1; r <= end.row; r++) {
+      rows[r] ??= [];
+      rows[r][start.column] = value;
+      if (dates.has(`${start.row}:${start.column}`)) dates.add(`${r}:${start.column}`);
+    }
+  }
+  return { rows: Array.from(rows, (row) => row ?? []), dates, colouredRows };
 }

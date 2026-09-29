@@ -2,6 +2,7 @@ import { Timestamp, deleteDoc, doc, getDoc, runTransaction, serverTimestamp } fr
 import { COLLECTIONS } from "./collections";
 import { getDb } from "./app";
 import { parseAvailability, replaceAvailabilityUnit, sameUnits, type AvailabilityUnit } from "../availability";
+import { validateProposedBoard } from "../availability-import";
 
 /**
  * The panel's side of `availability/{slug}`, through the web SDK as the
@@ -25,7 +26,9 @@ export async function readBoardOnce(slug: string): Promise<StoredBoard | null> {
   if (!snapshot.exists()) return null;
   const data = snapshot.data();
   const board = parseAvailability({ units: data.units });
-  if (!board) return null;
+  if (!board || !Array.isArray(data.units) || board.units.length !== data.units.length || !validateProposedBoard(board.units)) {
+    throw new Error("Stored availability needs review.");
+  }
   return {
     units: board.units,
     fileName: typeof data.fileName === "string" ? data.fileName : "",
@@ -41,10 +44,15 @@ export async function saveBoard(
   uid: string,
   expected: StoredBoard | null,
 ): Promise<StoredBoard> {
+  if (!validateProposedBoard(units)) throw new Error("Invalid availability board.");
   const reference = doc(getDb(), COLLECTIONS.availability, slug);
   await runTransaction(getDb(), async (transaction) => {
     const snapshot = await transaction.get(reference);
     const actualTime = snapshot.data()?.updatedAt;
+    const actualRows = snapshot.data()?.units;
+    if (snapshot.exists() && (!Array.isArray(actualRows) || parseAvailability({ units: actualRows })?.units.length !== actualRows.length)) {
+      throw new BoardConflictError();
+    }
     const loadedTime = expected?.updatedAt?.getTime() ?? null;
     const currentTime = actualTime instanceof Timestamp ? actualTime.toMillis() : null;
     if (snapshot.exists() !== Boolean(expected) || currentTime !== loadedTime ||

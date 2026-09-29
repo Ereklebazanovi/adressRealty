@@ -145,7 +145,16 @@ evidence.
 - The four disputed source layouts remain unchanged: raw board minima for
   one bedroom are 40.8 m² / $73,407 and two bedrooms 45.9 m² / $81,629.
   These differ from the original curated summaries; office review is needed.
-- B and C in progress. Browser and founder phone acceptance remain pending.
+- B implemented: workbook sheet selection, explicit column mapping, ambiguous
+  price and blank-status choices, per-block review, row errors, colour/layout
+  warnings, and keep-or-mark-sold decisions for omissions. The same importer
+  read the real Desktop workbook into 317 apartments with zero differences
+  against the live document on every field. Required choices: DB's second
+  Balcony column means bedrooms; choose the 20%-down-payment total-price
+  column on DB/DA; blank statuses mean available. Hidden sheets stay excluded.
+- C in progress. Browser and founder phone acceptance remain pending. The
+  browser tool reports no available browser in this environment; no signed-in
+  panel writes or live-data changes have been performed.
 
 ### Acceptance criteria
 

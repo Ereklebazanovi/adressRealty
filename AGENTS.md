@@ -188,6 +188,14 @@ get made most often.
   block columns of the template are Text, because Excel turns "7-02" into a
   date; the reader reports a date where a name belongs. With no board, the
   project page is as it was.
+- **Developer workbooks are proposals, never automatic writes.** All sheets
+  can be selected; hidden sheets and our template's examples start excluded.
+  The broker maps ambiguous columns, chooses a total USD price and explicitly
+  assigns meaning to blank statuses. Colours only produce review warnings.
+  Missing apartments are kept or marked sold, never silently deleted. The
+  review lists source rows, changes and errors; a transaction compares the
+  board captured on upload. `lib/availability-import.ts` is the reader/review
+  boundary for future inputs. No paid reader has been added.
 - **A contact is an email address or a phone number, and either alone is
   enough.** WhatsApp is the agency's primary channel, so most of the people
   the office talks to have given a number and nothing else; a book that
