@@ -531,11 +531,11 @@ export function projectProblems(doc: ProjectDoc): ProjectProblem[] {
   const need = (field: string, message: string) =>
     problems.push({ field, message });
 
-  if (!isValidSlug(doc.slug)) need("slug", "მისამართი (slug) არასწორია.");
+  if (!isValidSlug(doc.slug)) need("slug", "ბმულის ბოლო ნაწილი არასწორია.");
   if (!doc.name) need("name", "პროექტის სახელი სავალდებულოა.");
   if (!doc.developer) need("developer", "დეველოპერი სავალდებულოა.");
   if (!doc.image) need("image", "მთავარი სურათის ბმული სავალდებულოა.");
-  if (!doc.pricePerSqmUsd) need("pricePerSqmUsd", "კვ.მ ფასი სავალდებულოა.");
+  if (!doc.pricePerSqmUsd && !doc.plans.some(plan => plan.boardPlan)) need("pricePerSqmUsd", "კვ.მ ფასი სავალდებულოა.");
   // ROI is not asked for (2026-09-29): the first real developer delivery had
   // none, and a required field there made the broker invent a return. An
   // empty one is simply not shown.

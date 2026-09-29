@@ -26,7 +26,7 @@ export async function readBoardOnce(slug: string): Promise<StoredBoard | null> {
   if (!snapshot.exists()) return null;
   const data = snapshot.data();
   const board = parseAvailability({ units: data.units });
-  if (!board || !Array.isArray(data.units) || board.units.length !== data.units.length || !validateProposedBoard(board.units)) {
+  if (!board || !Array.isArray(data.units) || board.units.length !== data.units.length || !validateProposedBoard(board.units) || !sameUnits(board.units,data.units)) {
     throw new Error("Stored availability needs review.");
   }
   return {

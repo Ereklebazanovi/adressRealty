@@ -85,6 +85,15 @@ describe("developer workbook proposals",()=> {
     choices[0].columns.area=2;
     assert.ok(proposeWorkbook(sources,choices).issues.some(i=>i.field==="columns"));
   });
+  it("reads decimal and thousands separators without turning a price into a different order of magnitude",()=> {
+    for(const [price,wanted] of [["$1.250,50",1251],["$1,250.50",1251],["125 000",125000]] as const) {
+      const s=sheet("Prices",[headers,[...rows[1]]]);s.rows[1][8]=price;
+      const result=proposeWorkbook([s],configured([s]));
+      assert.deepEqual(result.issues,[]);assert.equal(result.units[0].priceUsd,wanted);
+    }
+    const bad=sheet("Broken",[headers,[...rows[1]]]);bad.rows[1][8]="1,2,3";
+    assert.ok(proposeWorkbook([bad],configured([bad])).issues.length>0);
+  });
 });
 
 describe("bulk review and persistence validation",()=> {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -33,6 +33,7 @@ import {
   blankProjectDoc,
   isValidSlug,
   parseProjectDoc,
+  toProject,
   projectProblems,
   slugify,
   type ProjectDoc,
@@ -41,6 +42,7 @@ import {
   locales,
   localeMeta,
   sourceLocale,
+  pick,
   type Locale,
   type Localized,
 } from "@/lib/i18n";
@@ -79,8 +81,14 @@ import { refreshSite } from "./refresh-site";
 import { useAuth } from "./auth-provider";
 import { publicPhotosAreOpen, vipPhotosAreProtected } from "@/lib/cloudinary";
 import { VideoField } from "./video-field";
-import { readBoardOnce } from "@/lib/firebase/availability-admin";
+import { readBoardOnce, type StoredBoard } from "@/lib/firebase/availability-admin";
 import { projectWithBoard } from "@/lib/project-board";
+import type { AvailabilityUnit } from "@/lib/availability";
+import { countsOf } from "@/lib/availability";
+import { PROJECT_STEPS, newProjectProblems, parseLocalProjectDraft, projectFromImportedBoard } from "@/lib/project-onboarding";
+import { publishProject } from "@/lib/firebase/project-publish";
+import { AvailabilityImport } from "./availability-import";
+import { AvailabilityAdmin } from "./availability-admin";
 
 /**
  * The project editor — create and update.
@@ -90,11 +98,10 @@ import { projectWithBoard } from "@/lib/project-board";
  * uses. So the editor cannot write a document the site would then refuse to
  * understand, and "what is stored" has exactly one definition.
  *
- * `projectProblems` is kept separate from parsing and is *not* a save gate:
- * a half-written project has to be savable, or the broker loses an afternoon's
- * work to a missing ROI string. It gates being publishable, and the checklist
- * at the top says which fields are still open - and says out loud that they
- * are not stopping the save.
+ * Existing projects still save independently of completeness. New projects
+ * keep unfinished work locally, because saving a public Firestore document
+ * was also publishing it before the office had reviewed it. The guided flow
+ * validates the final project and board, then publishes both atomically.
  *
  * One active language runs the whole form: the location box, the apartment
  * names and the texts panel all write into the slot it names. It opens on
@@ -135,7 +142,7 @@ const SECTIONS = [
   {
     id: "facts",
     title: ui.projectFacts,
-    fields: ["image", "pricePerSqmUsd", "roi", "floors"],
+    fields: ["image", "pricePerSqmUsd", "roi", "floors", "handover"],
   },
   { id: "plans", title: ui.projectPlansHeading, fields: ["plans"] },
   { id: "amenities", title: ui.projectAmenities, fields: ["amenities"] },
@@ -204,7 +211,7 @@ function blankDraft(): Draft {
     numbers: {
       floors: "",
       pricePerSqmUsd: "",
-      handoverYear: String(doc.handover?.year ?? ""),
+      handoverYear: "",
       order: "",
     },
     delivered: doc.handover === null,
@@ -232,6 +239,48 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
 
   const [draft, setDraft] = useState<Draft>(blankDraft);
   const { doc, plans, numbers, delivered } = draft;
+  const [boardUnits, setBoardUnits] = useState<AvailabilityUnit[]>([]);
+  const [boardFile, setBoardFile] = useState("");
+  const [withoutBoard, setWithoutBoard] = useState(false);
+  const [guideStep, setGuideStep] = useState(0);
+  const [localReady, setLocalReady] = useState(!creating);
+  const [localNotice, setLocalNotice] = useState("");
+  const [publishConfirmed, setPublishConfirmed] = useState(false);
+  const published = useRef(false);
+  const localKey = user ? `adress-project-draft-v1:${user.uid}` : "";
+
+  // Only accepted rows are persisted, not the original workbook or guesses.
+  // A draft is private to this broker on this browser; no public "draft"
+  // Firestore documents or temporary public cover pages are created.
+  useEffect(() => {
+    if (!creating || !localKey) return;
+    let alive = true;
+    void Promise.resolve().then(() => {
+      if (!alive) return;
+      try {
+        const stored = localStorage.getItem(localKey);
+        const restored = stored ? parseLocalProjectDraft(JSON.parse(stored)) : null;
+        if (restored) {
+          setDraft(restored.draft); setBoardUnits(restored.units); setBoardFile(restored.fileName);
+          setGuideStep(restored.step); setWithoutBoard(restored.withoutBoard);
+          setLocalNotice("მონახაზი აღდგენილია. ის ჯერ გამოქვეყნებული არ არის.");
+        }
+      } catch { setLocalNotice("ამ მოწყობილობაზე მონახაზის აღდგენა ვერ მოხერხდა."); }
+      setLocalReady(true);
+    });
+    return () => { alive = false; };
+  }, [creating, localKey]);
+
+  useEffect(() => {
+    if (!creating || !localReady || !localKey || published.current) return;
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem(localKey, JSON.stringify({version:1,draft,units:boardUnits,fileName:boardFile,step:guideStep,withoutBoard}));
+        setLocalNotice("მონახაზი ამ მოწყობილობაზე შენახულია. საიტზე გამოქვეყნებული არ არის.");
+      } catch { setLocalNotice("მონახაზი ვერ შეინახა. გვერდს დასრულებამდე ნუ დახურავთ."); }
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [creating, localReady, localKey, draft, boardUnits, boardFile, guideStep, withoutBoard]);
 
   // Opens in the language the broker writes in, not the one visitors land on.
   const [activeLocale, setActiveLocale] = useState<Locale>(sourceLocale);
@@ -291,6 +340,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           return;
         }
         setDraft(draftOf(projectWithBoard(found, board ? { units: board.units, updatedAt: null } : null)));
+        setBoardUnits(board?.units ?? []);
         setLoading(false);
       })
       .catch(() => {
@@ -317,6 +367,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
   /** Every edit goes through here, so "saved" is cleared in exactly one place. */
   const edit = (change: (current: Draft) => Draft) => {
     setDraft(change);
+    setPublishConfirmed(false);
     setSavedOnce(false);
     setRefresh(null);
   };
@@ -329,7 +380,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
    */
   const parsed = useMemo(
     () =>
-      parseProjectDoc(doc.slug, {
+      projectWithBoard(parseProjectDoc(doc.slug, {
         ...doc,
         floors: numbers.floors,
         pricePerSqmUsd: numbers.pricePerSqmUsd,
@@ -338,11 +389,19 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           ? null
           : { year: numbers.handoverYear, quarter: doc.handover?.quarter ?? 4 },
         plans,
-      }),
-    [doc, numbers, delivered, plans],
+      }), boardUnits.length ? { units: boardUnits, updatedAt: null } : null),
+    [doc, numbers, delivered, plans, boardUnits],
   );
 
-  const problems = useMemo(() => projectProblems(parsed), [parsed]);
+  const problems = useMemo(() => {
+    const found = creating
+      ? newProjectProblems(parsed, boardUnits, withoutBoard, delivered ? "" : numbers.handoverYear)
+      : projectProblems(parsed);
+    if (creating && plans.some(row => !row.boardPlan && (pick(row.name,sourceLocale) || row.areaSqm || row.priceFromUsd) && !(Number(row.areaSqm)>0 && Number(row.priceFromUsd)>0))) {
+      found.push({field:"plans",message:"დაწყებულ გეგმარებას ფასი ან ფართი აკლია. შეავსეთ ან წაშალეთ ცარიელი რიგი."});
+    }
+    return found;
+  }, [parsed, creating, boardUnits, withoutBoard, delivered, numbers.handoverYear, plans]);
   const problemFields = useMemo(
     () => new Set(problems.map((problem) => problem.field)),
     [problems],
@@ -427,6 +486,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
    * before React has painted the expansion lands the page short of it.
    */
   const jumpTo = (id: SectionId) => {
+    if (creating) setGuideStep(({identity:3,facts:3,plans:1,amenities:4,gallery:2,content:4})[id]);
     setOpenSections((current) => ({ ...current, [id]: true }));
     requestAnimationFrame(() => {
       document
@@ -487,6 +547,11 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!user || busy) return;
+    if (creating && (guideStep !== 5 || problems.length || !publishConfirmed)) {
+      setGuideStep(5); setChecklistOpen(true);
+      setError("გამოქვეყნებამდე შეავსეთ დარჩენილი საკითხები და დაადასტურეთ შემოწმება.");
+      return;
+    }
 
     if (!isValidSlug(parsed.slug)) {
       setError(ui.fieldSlugInvalid);
@@ -515,7 +580,8 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
         return;
       }
 
-      await saveProject(parsed, user.uid);
+      if (creating) await publishProject(parsed, boardUnits, boardFile, user.uid);
+      else await saveProject(parsed, user.uid);
       setSavedOnce(true);
       // They have just tried to put this live, so what is still open stops
       // being noise and becomes the answer to "why is it not on the site".
@@ -524,13 +590,15 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
       setRefresh(await refreshSite(user));
 
       if (creating) {
+        published.current = true;
+        try { localStorage.removeItem(localKey); } catch { /* Publication succeeded even if local storage is unavailable. */ }
         // Land on the project's own URL, so a reload reopens what was created
         // rather than a second blank form.
         router.replace(`/admin/projects/${parsed.slug}`);
         return;
       }
-    } catch {
-      setError(ui.projectSaveError);
+    } catch (failure) {
+      setError(creating && failure instanceof Error ? failure.message : ui.projectSaveError);
     } finally {
       setBusy(false);
     }
@@ -550,7 +618,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
     }
   }
 
-  if (loading) return <EmptyState text={ui.loading} />;
+  if (loading || !localReady) return <EmptyState text={ui.loading} />;
 
   if (error === ui.projectNotFound) {
     return (
@@ -562,6 +630,21 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
   }
 
   const ready = problems.length === 0;
+  const preview = toProject(parsed);
+  const boardCounts = countsOf(boardUnits);
+  const goToStep = (step: number) => {
+    setGuideStep(step); setOpenSections(allSections(true));
+    if (step === 5) setChecklistOpen(true);
+    requestAnimationFrame(() => document.getElementById("project-guide")?.scrollIntoView({block:"start"}));
+  };
+  function boardChanged(board: StoredBoard | null) {
+    setBoardUnits(board?.units ?? []);
+    if (board) edit(current => {
+      const latest = projectWithBoard(parseProjectDoc(current.doc.slug,{...current.doc,plans:current.plans}),{units:board.units,updatedAt:null});
+      return {...current,plans:planDraftsOf(latest.plans)};
+    });
+    else if(slug) void readProject(slug).then(saved=>{if(saved)edit(current=>({...current,plans:planDraftsOf(saved.plans.map(plan=>({...plan,boardPlan:undefined})))}));});
+  }
 
   return (
     <form onSubmit={onSubmit} className="flex max-w-3xl flex-col gap-3">
@@ -610,7 +693,41 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
        * a broker who believes their afternoon's work will not save is a broker
        * who stops working.
        */}
-      {problems.length > 0 && (
+      {creating && <section id="project-guide" className="scroll-mt-16 space-y-3 rounded-lg border border-rule bg-surface-2 p-4">
+        <p className="text-xs text-petrol/70">{localNotice}</p>
+        <nav aria-label="ახალი პროექტის ნაბიჯები" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {PROJECT_STEPS.map((step,index)=><button key={step.title} type="button" disabled={busy} aria-current={guideStep===index ? "step" : undefined} onClick={()=>goToStep(index)} className={cn("min-h-12 rounded-md border px-3 py-2 text-left text-xs",guideStep===index ? "border-brand-600 bg-brand-600/10 text-brand-700" : "border-rule text-petrol/80")}>{index+1}. {step.title}</button>)}
+        </nav>
+        <h2 className="text-lg font-semibold text-petrol">{PROJECT_STEPS[guideStep].title}</h2>
+        <p className="text-sm leading-relaxed text-petrol/80">{PROJECT_STEPS[guideStep].hint}</p>
+        {guideStep===0 && <>
+          <ChoiceRow label="პროექტის ხილვადობა">
+            <Button disabled={busy} onClick={()=>patch({visibility:"public"})} aria-pressed={doc.visibility==="public"}>საჯარო</Button>
+            <Button disabled={busy} onClick={()=>patch({visibility:"vip"})} aria-pressed={doc.visibility==="vip"}>VIP</Button>
+          </ChoiceRow>
+          <p className="text-xs text-petrol/70">ფოტოების ატვირთვამდე აირჩიეთ საჯარო ან VIP პროექტი.</p>
+          <p className="text-xs text-petrol/70">PDF, ვიდეო და ნახაზები მოგვიანებით შეამოწმეთ. ფასების ფოტოს ან PDF-ს ჯერ ვერ ვკითხულობთ: დეველოპერს სთხოვეთ Excel ან ბინები ხელით დაამატეთ.</p>
+          {boardUnits.length>0 && <p className="text-sm text-petrol">მიღებულია {boardUnits.length} ბინა ({boardCounts.available} თავისუფალი, {boardCounts.reserved} დაჯავშნილი). შეგიძლიათ შემდეგ ნაბიჯზე გადასვლა.</p>}
+          <AvailabilityImport current={boardUnits} disabled={busy} applyLabel="მონახაზში გამოყენება და გაგრძელება" onApply={async (units,fileName)=> {
+            const generated=projectFromImportedBoard(parsed,units);
+            setBoardUnits(units);setBoardFile(fileName);setWithoutBoard(false);
+            edit(current=>({...current,plans:planDraftsOf(generated.plans),numbers:{...current.numbers,floors:String(generated.floors),pricePerSqmUsd:generated.pricePerSqmUsd ? String(generated.pricePerSqmUsd) : ""}}));
+            goToStep(1);
+          }}/>
+          {!boardUnits.length && <Button onClick={()=>{setWithoutBoard(true);goToStep(1);}}>ცხრილი ჯერ არ მაქვს, ხელით გავაგრძელებ</Button>}
+        </>}
+        {guideStep===5 && <>
+          <p className="text-sm text-petrol">{parsed.name || "პროექტის სახელი შესავსებია"} · {pick(parsed.location,sourceLocale)} · {parsed.visibility==="vip" ? "VIP" : "საჯარო"}</p>
+          <p className="text-sm text-petrol/80">{boardUnits.length ? `${boardUnits.length} ბინა · ${boardCounts.available} თავისუფალი · ${boardCounts.reserved} დაჯავშნილი · ${boardCounts.sold} გაყიდული` : "ბინების დეტალური ცხრილის გარეშე"}</p>
+          <p className="text-sm text-petrol/80">{preview.priceUsd ? `$${preview.priceUsd.toLocaleString()}-დან` : "ფასი მოთხოვნით"} · {preview.minAreaSqm || "-"} მ²-დან · {parsed.plans.length} გეგმარება · {parsed.gallery.length} დამატებითი ფოტო</p>
+          <p className="text-xs text-petrol/70">სურათების სახელები ფართით ავტომატურად არ დავაკავშირეთ. დარწმუნდით, რომ თითოეული ნახაზი სწორ გეგმარებას ეკუთვნის. მანქანური თარგმანებიც გადაამოწმეთ.</p>
+          <label className="flex items-start gap-3 text-sm leading-relaxed text-petrol"><input type="checkbox" checked={publishConfirmed} onChange={event=>setPublishConfirmed(event.target.checked)} disabled={busy}/>გადავამოწმე ფასები, სტატუსები, ფოტოები, მდებარეობა და დასრულების ვადა. პროექტი მზადაა გამოსაქვეყნებლად.</label>
+        </>}
+      </section>}
+
+      {!creating && <AvailabilityAdmin slug={slug} onChanged={boardChanged}/>}
+
+      {problems.length > 0 && (!creating || guideStep===5) && (
         <div className="rounded-md border border-rule bg-surface-2 px-3 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <p className="flex items-center gap-1.5 text-[0.78rem] font-semibold text-petrol/80">
@@ -645,20 +762,20 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
                       {section ? (
                         <button
                           type="button"
-                          onClick={() => jumpTo(section)}
+                          onClick={() => problem.field==="image" && creating ? goToStep(2) : jumpTo(section)}
                           className="text-left underline-offset-2 transition-colors hover:text-brand-700 hover:underline"
                         >
                           · {problem.message}
                         </button>
                       ) : (
-                        <>· {problem.message}</>
+                        <button type="button" onClick={()=>creating && goToStep(0)} className="text-left">· {problem.message}</button>
                       )}
                     </li>
                   );
                 })}
               </ul>
               <p className="mt-2 border-t border-rule pt-2 text-[0.72rem] leading-relaxed text-petrol/70">
-                {ui.checklistNote}
+                {creating ? "მონახაზი შენახულია ამ მოწყობილობაზე. გამოქვეყნება შესაძლებელი იქნება ამ საკითხების შევსების შემდეგ." : ui.checklistNote}
               </p>
             </>
           )}
@@ -681,7 +798,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
        * on mobile — would either float with a dead gap above it or sit
        * half-hidden under the mobile bar.
        */}
-      <nav
+      {!creating && <nav
         aria-label={ui.sectionsNav}
         className="sticky top-13 z-30 flex flex-wrap items-center gap-1 rounded-lg border border-rule bg-surface/95 px-2 py-1.5 backdrop-blur-sm lg:top-0"
       >
@@ -726,12 +843,12 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
         >
           {allOpen ? ui.collapseAll : ui.expandAll}
         </button>
-      </nav>
+      </nav>}
 
       {/* ---------------------------- identity ---------------------------- */}
-      <SectionCard
+      {(!creating || guideStep===3) && <SectionCard
         id="section-identity"
-        open={openSections.identity}
+        open={creating || openSections.identity}
         onToggle={() =>
           setOpenSections((c) => ({ ...c, identity: !c.identity }))
         }
@@ -877,12 +994,12 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
             </p>
           </div>
         </div>
-      </SectionCard>
+      </SectionCard>}
 
       {/* ----------------------------- facts ------------------------------ */}
-      <SectionCard
+      {(!creating || guideStep===3) && <SectionCard
         id="section-facts"
-        open={openSections.facts}
+        open={creating || openSections.facts}
         onToggle={() => setOpenSections((c) => ({ ...c, facts: !c.facts }))}
         status={sectionById.facts.tone}
         summary={sectionById.facts.summary}
@@ -893,6 +1010,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           <div className="grid gap-3 sm:grid-cols-2">
             <Field
               label={ui.fieldFloors}
+              hint={creating && boardUnits.length ? "ცხრილში ნაპოვნი უმაღლესი სართული. გადაამოწმეთ შენობის სრული სიმაღლე დეველოპერთან." : undefined}
               value={numbers.floors}
               onChange={(value) => patchNumbers({ floors: value })}
               inputMode="numeric"
@@ -912,7 +1030,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           <div className="grid gap-3 sm:grid-cols-2">
             <Field
               label={ui.fieldPricePerSqm}
-              hint={ui.fieldPricePerSqmHint}
+              hint={creating && boardUnits.length ? "თავისუფალი ბინებიდან გამოთვლილი საწყისი შეთავაზება. შეგიძლიათ ჩაწეროთ დეველოპერის გამოცხადებული კვ.მ ფასი." : ui.fieldPricePerSqmHint}
               value={numbers.pricePerSqmUsd}
               onChange={(value) => patchNumbers({ pricePerSqmUsd: value })}
               inputMode="numeric"
@@ -980,22 +1098,14 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
             )}
           </div>
 
-          <ImageUpload
-            label={ui.fieldImage}
-            vip={doc.visibility === "vip"}
-            value={doc.image}
-            aspect="wide"
-            disabled={busy}
-            onUploaded={(image) => patch({ image: image.url })}
-            onClear={() => patch({ image: "" })}
-          />
+
         </div>
-      </SectionCard>
+      </SectionCard>}
 
       {/* ----------------------------- plans ------------------------------ */}
-      <SectionCard
+      {(!creating || guideStep===1) && <SectionCard
         id="section-plans"
-        open={openSections.plans}
+        open={creating || openSections.plans}
         onToggle={() => setOpenSections((c) => ({ ...c, plans: !c.plans }))}
         status={sectionById.plans.tone}
         summary={sectionById.plans.summary}
@@ -1027,12 +1137,12 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           disabled={busy}
         />
         <DerivedFromPlans rows={plans} locale={activeLocale} />
-      </SectionCard>
+      </SectionCard>}
 
       {/* --------------------------- amenities ---------------------------- */}
-      <SectionCard
+      {(!creating || guideStep===4) && <SectionCard
         id="section-amenities"
-        open={openSections.amenities}
+        open={creating || openSections.amenities}
         onToggle={() =>
           setOpenSections((c) => ({ ...c, amenities: !c.amenities }))
         }
@@ -1056,18 +1166,27 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
               : ui.amenityNone}
           </span>
         </p>
-      </SectionCard>
+      </SectionCard>}
 
       {/* ---------------------------- gallery ----------------------------- */}
-      <SectionCard
+      {(!creating || guideStep===2) && <SectionCard
         id="section-gallery"
-        open={openSections.gallery}
+        open={creating || openSections.gallery}
         onToggle={() => setOpenSections((c) => ({ ...c, gallery: !c.gallery }))}
         status={sectionById.gallery.tone}
         summary={sectionById.gallery.summary}
         icon={<ImageIcon className="size-3.5" />}
         title={ui.projectGallery}
       >
+          <ImageUpload
+            label={ui.fieldImage}
+            vip={doc.visibility === "vip"}
+            value={doc.image}
+            aspect="wide"
+            disabled={busy}
+            onUploaded={(image) => patch({ image: image.url })}
+            onClear={() => patch({ image: "" })}
+          />
         <GalleryEditor
           rows={doc.gallery}
           vip={doc.visibility === "vip"}
@@ -1092,12 +1211,12 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           onChange={(videoId) => patch({ videoId })}
           disabled={busy}
         />
-      </SectionCard>
+      </SectionCard>}
 
       {/* ---------------------------- content ----------------------------- */}
-      <SectionCard
+      {(!creating || guideStep===4) && <SectionCard
         id="section-content"
-        open={openSections.content}
+        open={creating || openSections.content}
         onToggle={() => setOpenSections((c) => ({ ...c, content: !c.content }))}
         status={sectionById.content.tone}
         summary={sectionById.content.summary}
@@ -1111,7 +1230,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           onChange={setLocalized}
           disabled={busy}
         />
-      </SectionCard>
+      </SectionCard>}
 
       {/*
        * The action bar sticks to the bottom of the viewport.
@@ -1131,15 +1250,19 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
             </Callout>
           </div>
         )}
-        <Button
+        {creating && <>
+          <Button disabled={busy || guideStep===0} onClick={()=>goToStep(guideStep-1)}>უკან</Button>
+          {guideStep<5 && <Button variant="primary" disabled={busy || (guideStep===0 && !boardUnits.length && !withoutBoard)} onClick={()=>goToStep(guideStep+1)}>შემდეგი: {PROJECT_STEPS[guideStep+1].title}</Button>}
+        </>}
+        {(!creating || guideStep===5) && <Button
           type="submit"
           variant="primary"
-          disabled={busy}
+          disabled={busy || (creating && (!ready || !publishConfirmed))}
           busy={busy}
           icon={<Save className="size-4" />}
         >
-          {busy ? ui.saving : creating ? ui.projectCreate : ui.projectSave}
-        </Button>
+          {busy ? ui.saving : creating ? (doc.visibility==="vip" ? "VIP კოლექციაში გამოქვეყნება" : "საიტზე გამოქვეყნება") : ui.projectSave}
+        </Button>}
 
         {savedOnce && (
           <span

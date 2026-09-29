@@ -300,7 +300,10 @@ export async function readProjects(
 
   return Promise.all(publishable
     .sort((a, b) => rankOf(a) - rankOf(b) || a.slug.localeCompare(b.slug))
-    .map(async (doc) => toProject(projectWithBoard(doc, await readAvailability(doc.slug, { fresh })))));
+    .map(async (doc) => {
+      try { return toProject(projectWithBoard(doc, await readAvailability(doc.slug, { fresh, strict: true }))); }
+      catch { return null; }
+    })).then(projects => projects.filter((project): project is Project => project !== null));
 }
 
 /** One project by slug, or `null`. Both options carry through — see `readProjects`. */

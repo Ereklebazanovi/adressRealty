@@ -152,9 +152,21 @@ evidence.
   against the live document on every field. Required choices: DB's second
   Balcony column means bedrooms; choose the 20%-down-payment total-price
   column on DB/DA; blank statuses mean available. Hidden sheets stay excluded.
-- C in progress. Browser and founder phone acceptance remain pending. The
+- C implemented: six guided steps, private local draft recovery and atomic
+  project-plus-board publication with the broker's account. Missing handover
+  is not silently replaced with a future date. Photos, layout names and
+  translations reuse the existing editor. Existing board edits update the
+  editor's plan summaries immediately.
+- The real workbook also passed the full local preparation path: 317 rows,
+  four generated plans, correct headline, draft round-trip and publication
+  validation using the existing project's content as a local copy. No writes.
+- Browser and founder phone acceptance remain pending. The
   browser tool reports no available browser in this environment; no signed-in
   panel writes or live-data changes have been performed.
+- Detailed evidence, limitations and phone steps:
+  `docs/handoff/office-self-sufficiency-verification.md`. The implementation
+  is not evidence that a founder has completed it in an hour; that observation
+  is still needed. No paid service or new database collection was added.
 
 ### Acceptance criteria
 

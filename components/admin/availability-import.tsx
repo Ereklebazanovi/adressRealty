@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { AlertTriangle, Upload } from "lucide-react";
 import { readXlsxWorkbook, XlsxError, type WorkbookSheet } from "@/lib/xlsx-read";
 import { IMPORT_FIELDS, chooseSheet, completeBoard, initialChoices, proposeWorkbook, reviewBoard, validateProposedBoard, type ImportIssue, type SheetChoice } from "@/lib/availability-import";
-import { STATUS_WORD_KA, type AvailabilityUnit } from "@/lib/availability";
+import { STATUS_WORD_KA, VIEW_WORD_KA, type AvailabilityUnit } from "@/lib/availability";
 import { plansFromBoard } from "@/lib/project-board";
 import { pick, sourceLocale } from "@/lib/i18n";
 import { formatAmount } from "@/lib/utils";
@@ -28,6 +28,7 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
   const [missing, setMissing] = useState<"" | "keep" | "sold">("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [blankStatusBulk, setBlankStatusBulk] = useState<SheetChoice["blankStatus"]>("");
   const sequence = useRef(0);
   const proposal = useMemo(()=>file ? proposeWorkbook(file.sheets,choices) : null,[file,choices]);
   const diff = useMemo(()=>proposal && file ? reviewBoard(file.basis,proposal.units) : null,[file,proposal]);
@@ -41,6 +42,7 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
     if (!picked) return;
     const ticket=++sequence.current;
     setBusy(true); setError(""); setReviewing(false); setAck(false); setMissing("");
+    setBlankStatusBulk("");
     try {
       const sheets=await readXlsxWorkbook(new Uint8Array(await picked.arrayBuffer()));
       if(ticket!==sequence.current) return;
@@ -69,6 +71,13 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
     {error && <Callout tone="danger" icon={<AlertTriangle className="size-4" />}>{error}</Callout>}
     {file && proposal && diff && <>
       <p className="break-all text-sm font-medium text-petrol">{file.name}</p>
+      <label className="block text-sm text-petrol">ყველა მონიშნულ ფურცელში ცარიელი სტატუსი ნიშნავს
+        <select disabled={locked} className={control} value={blankStatusBulk} onChange={event=>{
+          const value=event.target.value as SheetChoice["blankStatus"];
+          setBlankStatusBulk(value);setChoices(old=>old.map(choice=>choice.enabled ? {...choice,blankStatus:value} : choice));setReviewing(false);setAck(false);
+        }}><option value="">გადასამოწმებელია / თითო ფურცელში ცალკე ავირჩევ</option>{Object.entries(STATUS_WORD_KA).map(([value,label])=><option value={value} key={value}>{label}</option>)}</select>
+        <span className="mt-1 block text-xs text-petrol/70">მხოლოდ მაშინ აირჩიეთ, თუ დეველოპერმა მნიშვნელობა დაადასტურა. თითოეული ფურცლისთვის არჩევანის შეცვლაც შეგიძლიათ.</span>
+      </label>
       <fieldset disabled={locked} className="min-w-0 space-y-3 disabled:opacity-60">
         <legend className="mb-2 text-sm font-semibold text-petrol">1. რომელი ფურცლები ეკუთვნის ამ პროექტს?</legend>
         {file.sheets.map((sheet,index)=> {
@@ -80,8 +89,8 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
               <input type="checkbox" checked={choice.enabled} onChange={e=>change(index,{enabled:e.target.checked})} />
               <span className="break-all">{sheet.name}{sheet.hidden ? " (დამალული ფურცელი)" : ""}</span>
             </label>
-            {choice.enabled && <details open className="mt-2">
-              <summary className="cursor-pointer text-sm text-petrol/80">სვეტების შემოწმება</summary>
+            {choice.enabled && <details open={index===0} className="mt-2">
+              <summary className="cursor-pointer text-sm text-petrol/80">სვეტების შემოწმება{choice.columns.price===undefined ? " · აირჩიეთ ფასი" : ""}{!choice.grouping ? " · აირჩიეთ გეგმარება" : ""}{!choice.blankStatus && choice.columns.status===undefined ? " · ცარიელი სტატუსი შესამოწმებელია" : ""}</summary>
               <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <label className="text-xs text-petrol/80">სათაურების რიგი
                   <input type="number" min={1} max={sheet.rows.length} value={choice.headerRow+1} className={control} onChange={e=> {
@@ -112,7 +121,7 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
                   <input className={control} value={choice.defaultBlock} maxLength={20} onChange={e=>change(index,{defaultBlock:e.target.value})} />
                 </label>
               </div>
-              <p className="mt-3 text-xs leading-relaxed text-petrol/70">ორი „Balcony“ ან ორი ფასი? სვეტები ნომრით განსხვავდება; მაგალითები არჩევაში დაგეხმარებათ. სრული ფასი აირჩიეთ დოლარში. ფერები სტატუსს არ განსაზღვრავს.</p>
+              <p className="mt-3 text-xs leading-relaxed text-petrol/70">ორი „Balcony“ ან ორი ფასი? სვეტები ნომრით განსხვავდება; მაგალითები არჩევაში დაგეხმარებათ. სრული ფასი აირჩიეთ დოლარში. ფერები სტატუსს არ განსაზღვრავს. ხედიდან ვინარჩუნებთ ამოცნობილ მნიშვნელობებს.</p>
               {choice.excludedRows.length>0 && <p className="mt-2 text-xs text-petrol/80">გამოტოვებული რიგები: {choice.excludedRows.map(row=>row+1).join(", ")} <button type="button" className="underline" onClick={()=>change(index,{excludedRows:[]})}>ყველას დაბრუნება</button></p>}
             </details>}
           </div>;
@@ -134,7 +143,7 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
         </div>
         <p className="text-sm text-petrol">ახალი: {diff.added.length} · ფასი შეიცვალა: {diff.changed.filter(c=>c.before.priceUsd!==c.after.priceUsd).length} · სტატუსი შეიცვალა: {diff.changed.filter(c=>c.before.status!==c.after.status).length} · ფაილში აღარ არის: {diff.missing.length}</p>
         <details className="text-sm text-petrol/80"><summary className="cursor-pointer">შეცვლილი ბინები ({diff.changed.length})</summary>
-          <ul className="mt-2 max-h-72 space-y-2 overflow-auto">{diff.changed.map(({before,after})=><li key={`${after.block}/${after.number}`}>{after.block} {after.number}: ${formatAmount(before.priceUsd ?? 0)} → ${formatAmount(after.priceUsd ?? 0)} · {STATUS_WORD_KA[before.status]} → {STATUS_WORD_KA[after.status]} · {before.plan} → {after.plan} · {before.areaSqm} → {after.areaSqm} მ² · სართული {before.floor} → {after.floor}</li>)}</ul>
+          <ul className="mt-2 max-h-72 space-y-2 overflow-auto">{diff.changed.map(({before,after})=><li key={`${after.block}/${after.number}`}>{after.block} {after.number}: {priceText(before.priceUsd)} → {priceText(after.priceUsd)} · {STATUS_WORD_KA[before.status]} → {STATUS_WORD_KA[after.status]} · {before.plan} → {after.plan} · {before.areaSqm} → {after.areaSqm} მ² · სართული {before.floor} → {after.floor}</li>)}</ul>
         </details>
         {diff.missing.length>0 && <label className="block text-sm text-petrol">ეს ბინები ფაილში აღარ არის: {diff.missing.map(unit=>`${unit.block} ${unit.number}`).join(", ")}
           <select disabled={locked} className={control} value={missing} onChange={e=>{setMissing(e.target.value as typeof missing);setAck(false);}}>
@@ -146,7 +155,7 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
         </div>
         {proposal.warnings.length>0 && <details><summary className="cursor-pointer text-sm font-medium text-petrol">შესამოწმებელი მინიშნებები ({proposal.warnings.length})</summary><IssueList issues={proposal.warnings} /></details>}
         <details><summary className="cursor-pointer text-sm text-petrol">ყველა მიღებული ბინა ({proposal.units.length})</summary>
-          <div className="mt-3 max-h-96 overflow-auto"><table className="w-full min-w-[650px] text-left text-xs text-petrol/80"><thead><tr>{["ფურცელი / რიგი","ბლოკი","ბინა","სართული","გეგმარება","მ²","ფასი $","სტატუსი"].map(label=><th className="p-2" key={label}>{label}</th>)}</tr></thead><tbody>{proposal.units.map((unit,i)=><tr key={i} className="border-t border-rule">{[`${proposal.sources[i].sheet} / ${proposal.sources[i].row}`,unit.block,unit.number,unit.floor,unit.plan,unit.areaSqm,unit.priceUsd ?? "მოთხოვნით",STATUS_WORD_KA[unit.status]].map((value,j)=><td className="p-2" key={j}>{value}</td>)}</tr>)}</tbody></table></div>
+          <div className="mt-3 max-h-96 overflow-auto"><table className="w-full min-w-[700px] text-left text-xs text-petrol/80"><thead><tr>{["ფურცელი / რიგი","ბლოკი","ბინა","სართული","გეგმარება","მ²","ფასი $","სტატუსი","ხედი"].map(label=><th className="p-2" key={label}>{label}</th>)}</tr></thead><tbody>{proposal.units.map((unit,i)=><tr key={i} className="border-t border-rule">{[`${proposal.sources[i].sheet} / ${proposal.sources[i].row}`,unit.block,unit.number,unit.floor,unit.plan,unit.areaSqm,unit.priceUsd ?? "მოთხოვნით",STATUS_WORD_KA[unit.status],unit.views.map(view=>VIEW_WORD_KA[view]).join(", ") || "-"] .map((value,j)=><td className="p-2" key={j}>{value}</td>)}</tr>)}</tbody></table></div>
         </details>
         <label className="flex items-start gap-3 text-sm leading-relaxed text-petrol"><input type="checkbox" disabled={locked} checked={ack} onChange={e=>setAck(e.target.checked)} />შევამოწმე ფურცლები, ფასის სვეტი, ცარიელი სტატუსის მნიშვნელობა და მინიშნებები. შედეგი სწორია.</label>
         <Button variant="primary" busy={busy} disabled={locked || !ack || proposal.issues.length>0 || (diff.missing.length>0 && !missing)} onClick={()=>void apply()}>{applyLabel}</Button>
@@ -157,6 +166,7 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
 }
 
 const control="mt-1 block min-h-11 w-full min-w-0 rounded-md border border-rule bg-surface px-2 py-2 text-sm text-petrol";
+const priceText=(price:number|null)=>price===null ? "მოთხოვნით" : `$${formatAmount(price)}`;
 function IssueList({issues,onExclude}:{issues:ImportIssue[];onExclude?:(issue:ImportIssue)=>void}) {
   return <ul className="mt-3 max-h-80 space-y-3 overflow-auto text-xs leading-relaxed text-petrol/80">{issues.map((issue,index)=><li key={index} className="break-words">{issue.sheet} · რიგი {issue.row} · {IMPORT_FIELDS.find(field=>field.key===issue.field)?.label ?? "რიგი"}: {issue.message} {issue.value && <strong>{issue.value}</strong>}{onExclude && <button type="button" className="ml-2 min-h-9 underline" onClick={()=>onExclude(issue)}>ეს რიგი ბინა არ არის</button>}</li>)}</ul>;
 }

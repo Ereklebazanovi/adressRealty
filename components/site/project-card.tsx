@@ -167,7 +167,7 @@ export function ProjectCard({
           )}
           <Fact label={t(dict.detail.handoverLabel)}>{handover}</Fact>
           <Fact label={t(dict.card.perSqmLabel)}>
-            ${formatAmount(project.pricePerSqmUsd)}
+            {project.pricePerSqmUsd > 0 ? `$${formatAmount(project.pricePerSqmUsd)}` : t(dict.card.priceOnRequest)}
           </Fact>
           <Fact label={t(dict.detail.planArea)}>
             {project.minAreaSqm > 0 ? fill(t(dict.card.minArea), { v: project.minAreaSqm }) : "-"}

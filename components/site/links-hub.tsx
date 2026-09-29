@@ -115,7 +115,7 @@ export function LinksHub({ projects }: { projects: HubProject[] }) {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[0.85rem] font-semibold text-petrol">{project.name}</span>
                     <span className="mt-0.5 block truncate text-[0.73rem] text-petrol/70">
-                      {project.location} · {fill(t(dict.links.from), { price: formatAmount(project.priceUsd) })}
+                      {project.location} · {project.priceUsd > 0 ? fill(t(dict.links.from), { price: formatAmount(project.priceUsd) }) : t(dict.card.priceOnRequest)}
                     </span>
                   </span>
                   <ChevronRight className="size-4 shrink-0 text-petrol/70" />

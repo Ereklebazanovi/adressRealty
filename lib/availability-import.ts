@@ -40,7 +40,7 @@ export const IMPORT_FIELDS: { key: ImportKey; label: string }[] = [
   { key: "status", label: "სტატუსი" }, { key: "view", label: "ხედი" },
 ];
 
-const norm = (text: string) => text.toLowerCase().replace(/m²|м²|მ²|\$/g, " ").replace(/[.#№():\[\]]/g, " ").replace(/\s+/g, " ").trim();
+const norm = (text: string) => text.toLowerCase().replace(/m²|м²|მ²|\$|\b(?:m2|usd)\b/g, " ").replace(/[.#№():\[\]]/g, " ").replace(/\s+/g, " ").trim();
 const text = (value: Cell | undefined) => value === null || value === undefined ? "" : String(value).trim();
 const aliases: Record<ImportKey, string[]> = {
   number: ["apartment#", "# ap", "apt no", "unit no", "ბინის №", "daire no", "mənzil nömrəsi"],
@@ -142,6 +142,8 @@ export function proposeWorkbook(sheets: WorkbookSheet[], choices: SheetChoice[])
       }
       const dates = used.filter(([, col])=>sheet.dates.has(`${rowIndex}:${col}`));
       if (dates.length) { for(const [field] of dates) issue(rowIndex,field,"უჯრა თარიღად არის შენახული. ფაილში გაასწორეთ ფორმატი და მნიშვნელობა."); return; }
+      const errors = used.filter(([, col])=>/^#(?:REF!|DIV\/0!|VALUE!|N\/A|NAME\?|NUM!|NULL!|FORMULA_NO_RESULT)$/.test(text(row[col])));
+      if (errors.length) { for(const [field,col] of errors) issue(rowIndex,field,"ფორმულის შედეგი ვერ იკითხება. გახსენით Excel-ში, გადაანგარიშეთ და შეინახეთ.",text(row[col])); return; }
       let plan = text(cell("plan"));
       if (choice.grouping === "single") plan = "ბინები";
       if (choice.grouping === "bedrooms") {
@@ -178,7 +180,7 @@ export function proposeWorkbook(sheets: WorkbookSheet[], choices: SheetChoice[])
       if (seen.has(identity)) { issue(rowIndex,"number",`ბინა მეორდება: ${seen.get(identity)}.`,`${unit.block} ${unit.number}`); return; }
       seen.set(identity,`${sheet.name}, რიგი ${rowIndex+1}`);
       result.units.push(unit); result.sources.push({sheet:sheet.name,row:rowIndex+1});
-      if (viewText && viewsOf(viewText) === null) warn(rowIndex,"view","ხედი ნაწილობრივ ამოვიცანით; შეამოწმეთ შედეგი.",viewText);
+      if (viewText && !views.length) warn(rowIndex,"view","ხედი ვერ ამოვიცანით და გამოვტოვეთ; გადაამოწმეთ.",viewText);
       if (sheet.colouredRows.has(rowIndex)) warn(rowIndex,"status","რიგი შეფერილია. ფერი სტატუსად არ გადაგვიქცევია; შეამოწმეთ.",`${unit.block} ${unit.number}`);
       if (unit.priceUsd === null) warn(rowIndex,"price","ფასი არ არის მითითებული: საიტზე იქნება „ფასი მოთხოვნით“.");
     });
@@ -215,6 +217,9 @@ export function completeBoard(current: readonly AvailabilityUnit[], incoming: re
 
 /** All writers use the same strict validator; defensive reads must not hide losses. */
 export function validateProposedBoard(units: readonly AvailabilityUnit[]): boolean {
-  const parsed = parseAvailabilitySheet(availabilityRows(units));
-  return parsed.problems.length === 0 && parsed.units.length === units.length && parsed.units.every((unit,index)=>sameUnit(unit,units[index]));
+  if (!Array.isArray(units) || !units.length || units.length > AVAILABILITY_LIMITS.units) return false;
+  try {
+    const parsed = parseAvailabilitySheet(availabilityRows(units));
+    return parsed.problems.length === 0 && parsed.units.length === units.length && parsed.units.every((unit,index)=>sameUnit(unit,units[index]));
+  } catch { return false; }
 }

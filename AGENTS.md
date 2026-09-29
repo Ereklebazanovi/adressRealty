@@ -196,6 +196,14 @@ get made most often.
   review lists source rows, changes and errors; a transaction compares the
   board captured on upload. `lib/availability-import.ts` is the reader/review
   boundary for future inputs. No paid reader has been added.
+- **New projects are reviewed before publication.** The six-step guide keeps
+  one unfinished draft per broker in this browser's local storage. It does
+  not create a public Firestore draft. The final action validates and creates
+  the project and board in one broker-authenticated transaction, refusing an
+  occupied project or board id. Drafts do not transfer between devices.
+  Floor count and the market rate are editable initial suggestions from the
+  uploaded board; handover, location and amenities require the office's input.
+  Existing projects retain independent project and board saves.
 - **A contact is an email address or a phone number, and either alone is
   enough.** WhatsApp is the agency's primary channel, so most of the people
   the office talks to have given a number and nothing else; a book that

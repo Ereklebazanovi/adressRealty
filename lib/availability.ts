@@ -190,10 +190,11 @@ function numberOf(value: Cell): number | null {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
   if (typeof value !== "string") return null;
   let text = value.replace(/[\s$₾]|usd|m²|м²|m2|м2/gi, "");
-  // One comma and no dot is a decimal comma ("54,5"); otherwise commas
-  // separate thousands ("125,000", "1,250,000.50").
-  if (/^\d+,\d{1,2}$/.test(text)) text = text.replace(",", ".");
-  else text = text.replace(/,/g, "");
+  // A mixed European number must not become 1.25050 dollars: both thousands
+  // conventions are accepted only when the separators form complete groups.
+  if (/^-?\d{1,3}(\.\d{3})+,\d{1,2}$/.test(text)) text = text.replace(/\./g, "").replace(",", ".");
+  else if (/^-?\d+,\d{1,2}$/.test(text)) text = text.replace(",", ".");
+  else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(text)) text = text.replace(/,/g, "");
   return /^-?\d+(\.\d+)?$/.test(text) ? Number(text) : null;
 }
 

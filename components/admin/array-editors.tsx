@@ -465,8 +465,9 @@ export function DerivedFromPlans({
         priceFromUsd: Number(row.priceFromUsd),
         areaSqm: Number(row.areaSqm),
         soldOut: row.soldOut,
+        boardPlan: row.boardPlan,
       }))
-      .filter((row) => row.priceFromUsd > 0 && row.areaSqm > 0),
+      .filter((row) => (row.priceFromUsd > 0 || row.boardPlan) && row.areaSqm > 0),
   );
 
   // "Not yet" rather than a dash: a row of dashes in a box headed "calculated

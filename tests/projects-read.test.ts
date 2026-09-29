@@ -128,6 +128,31 @@ describe("readProjects, the anonymous read", () => {
     assert.deepEqual(slugs(await read.readProjects()), ["open"]);
   });
 
+  it("does not advertise manual prices after a failed board read", async () => {
+    answer([doc("open")]);
+    const mocked = globalThis.fetch;
+    globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) =>
+      String(url).includes("/availability/")
+        ? new Response("{}", { status: 503 })
+        : mocked(url, init)) as typeof fetch;
+    assert.deepEqual(await read.readProjects(), []);
+  });
+
+  it("reads board figures with the same freshness policy as the project", async () => {
+    answer([doc("open")]);
+    const mocked = globalThis.fetch;
+    const calls: RequestInit[] = [];
+    globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+      if (!String(url).includes("/availability/")) return mocked(url, init);
+      calls.push(init ?? {});
+      return new Response(JSON.stringify({fields:{units:list([map({block:s("A"),floor:n(1),number:s("101"),plan:s("სტუდიო"),areaSqm:n(35),priceUsd:n(62000),status:s("available"),views:list([])})])}}));
+    }) as typeof fetch;
+    const [project] = await read.readProjects({fresh:true});
+    assert.equal(project.priceUsd,62000);
+    assert.equal(project.minAreaSqm,35);
+    assert.equal(calls[0].cache,"no-store");
+  });
+
   it("never lists an unfinished project", async () => {
     answer([doc("open"), doc("draft", { plans: list([]) }), doc("faceless", { image: s("") })]);
     assert.deepEqual(slugs(await read.readProjects()), ["open"]);

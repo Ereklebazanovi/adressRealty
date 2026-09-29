@@ -661,10 +661,10 @@ export const ui = {
   projectAmenities: "ინფრასტრუქტურა",
   projectGallery: "გალერეა",
 
-  fieldSlug: "მისამართი (slug)",
-  fieldSlugHint: "URL-ის სეგმენტი. შექმნის შემდეგ აღარ იცვლება.",
-  fieldSlugLocked: "slug აღარ იცვლება - URL-ებს და SEO-ს გატეხავდა.",
-  fieldSlugTaken: "ეს slug უკვე დაკავებულია.",
+  fieldSlug: "ბმულის ბოლო ნაწილი",
+  fieldSlugHint: "ჩაწერეთ ლათინურად, მაგალითად: project-name. შექმნის შემდეგ აღარ იცვლება.",
+  fieldSlugLocked: "მისამართი უცვლელია, რომ კლიენტებისთვის გაგზავნილმა ბმულებმა იმუშაოს.",
+  fieldSlugTaken: "ამ მისამართზე პროექტი უკვე არსებობს.",
   fieldSlugInvalid: "მხოლოდ პატარა ლათინური ასოები, ციფრები და ტირე.",
   fieldOrder: "რიგი ვიტრინაზე",
   fieldOrderHint:
