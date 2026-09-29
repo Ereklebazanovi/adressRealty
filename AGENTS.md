@@ -147,13 +147,16 @@ get made most often.
   `readProjects()` leaves VIP out unless a caller passes `includeVip`, so a
   new public page is safe by default. There are no client accounts: the link
   is the key. What is still public: a selection's snapshot (project and plan
-  names, by the link's id), a broker's list of project slugs, and the demo
-  project's Unsplash photos.
-- The repo's demo portfolio is server-only (`lib/demo-projects.ts`). A client
-  component may import shared labels and types from `lib/data.ts`, never the
-  fallback array; the authenticated admin import reads that array through its
-  protected route. A build-time scan checks that no repo project name or slug
-  lands in `.next/static`.
+  names, by the link's id) and a broker's list of project slugs.
+- **The portfolio is real** since 2026-09-29 (Tbilisi Boulevard; the six demo
+  projects were deleted from Firestore). `lib/demo-projects.ts` survives only
+  for a deployment with no Firebase configured; a *failed* read shows an empty
+  showcase, never the demo buildings, and there is no import button any more.
+  The file stays server-only, and a build-time scan checks that no repo
+  project name or slug lands in `.next/static`.
+- **The panel is for the office, not for developers** (the user, 2026-09-29):
+  no "repo", "cache", "Firestore" or deploy commands in its words, no import,
+  cache or reset screens. Every save refreshes the site itself.
 - **The public `/vip` page shows VIP projects only as `VipTeaser`s**
   (client decision, 2026-09-27): location, district, status, handover and a
   price band - never the name, developer, slug, exact price or photo URL. The

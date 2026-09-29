@@ -5,13 +5,11 @@ import {
   doc,
   getDoc,
   getDocs,
-  limit,
   onSnapshot,
   orderBy,
   query,
   serverTimestamp,
   setDoc,
-  writeBatch,
   type DocumentData,
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
@@ -19,10 +17,8 @@ import { COLLECTIONS } from "./collections";
 import { getDb } from "./app";
 import type { Project } from "../data";
 import {
-  docFromProject,
   parseProjectDoc,
   toProject,
-  withPlanIds,
   type ProjectDoc,
 } from "../projects";
 import { locationKey, locationOptionsOf, type LocationOption } from "../locations";
@@ -155,152 +151,3 @@ export async function deleteProject(slug: string) {
   await deleteDoc(projectRef(slug));
 }
 
-/** One under Firestore's 500-operation batch ceiling, with room to spare. */
-const DELETE_CHUNK = 400;
-
-/**
- * How many projects the collection holds.
- *
- * A full read rather than a count aggregation: the collection is a few dozen
- * documents at most, and the only caller is the reset screen, which has to
- * show the broker what it is about to destroy before it destroys it.
- */
-export async function countProjects(): Promise<number> {
-  const snapshot = await getDocs(projectsRef());
-  return snapshot.size;
-}
-
-/**
- * Empty the collection.
- *
- * Deliberately not reachable from the panel's navigation — see
- * `app/admin/reset/page.tsx`. It exists because the alternative, deleting a
- * portfolio one document at a time in the Firebase console, is how somebody
- * ends up deleting the one they meant to keep.
- *
- * Chunked because a Firestore batch takes at most 500 operations, and looped
- * rather than read once so a collection larger than one chunk cannot leave a
- * tail behind. Returns how many documents actually went.
- */
-export async function deleteAllProjects(): Promise<number> {
-  let removed = 0;
-  for (;;) {
-    const snapshot = await getDocs(query(projectsRef(), limit(DELETE_CHUNK)));
-    if (snapshot.empty) return removed;
-
-    const batch = writeBatch(getDb());
-    for (const entry of snapshot.docs) batch.delete(entry.ref);
-    await batch.commit();
-
-    removed += snapshot.size;
-    // A short page means the collection is exhausted; no second round trip
-    // just to be told it is empty.
-    if (snapshot.size < DELETE_CHUNK) return removed;
-  }
-}
-
-/** Steps of ten, so a project can be slotted between two without renumbering. */
-const ORDER_STEP = 10;
-
-/**
- * Import the server-held repo portfolio, and backfill what later fields left
- * missing.
- *
- * Several jobs, one button, because they are the same job from the broker's
- * side: make the database hold the portfolio the site shows.
- *
- * **Content is never overwritten.** A project already in the database keeps
- * every word of it — running this twice must not cost a week of edits. What it
- * will write to an existing document is a gap being filled, never an answer
- * being replaced:
- *
- *  - a missing `order`, which arrived after the first import and without which
- *    the showcase falls back to alphabetical instead of the curated order;
- *  - a missing apartment `id`, which arrived with links that point at one
- *    apartment and survive a reorder. `withPlanIds` fills in the id and leaves
- *    every other key of every row exactly as stored. Opening and saving a
- *    project does the same one project at a time; this does the portfolio.
- *
- * Returns what it actually did, so the UI can say so rather than claim success.
- */
-export async function seedProjectsFromRepo(uid: string, idToken: string) {
-  // The demo portfolio cannot live in a client module: even one VIP row in
-  // that import becomes a public static chunk. The same admin check used by
-  // the other protected routes gates this one-time import source instead.
-  const response = await fetch("/api/admin/demo-projects", {
-    headers: { Authorization: `Bearer ${idToken}` },
-    cache: "no-store",
-  });
-  if (!response.ok) throw new Error("Could not read the repo portfolio");
-  const repoProjects = (await response.json()) as Project[];
-  if (!Array.isArray(repoProjects)) throw new Error("Invalid repo portfolio");
-  const snapshot = await getDocs(projectsRef());
-  const existing = new Map(snapshot.docs.map((entry) => [entry.id, entry.data()]));
-
-  const repoOrder = new Map(
-    repoProjects.map((project, index) => [
-      project.slug,
-      (index + 1) * ORDER_STEP,
-    ]),
-  );
-
-  const missing = repoProjects.filter((project) => !existing.has(project.slug));
-
-  // A project the broker created themselves sorts after the curated six.
-  let nextOrder = (repoProjects.length + 1) * ORDER_STEP;
-
-  /*
-   * One update per document, carrying whichever gaps it has. Two updates to
-   * the same document in one batch would each be checked against the rules
-   * separately, and each has to carry its own `updatedAt` to pass.
-   */
-  const patches = snapshot.docs.flatMap((entry) => {
-    const data = entry.data();
-    const patch: Record<string, unknown> = {};
-    if (typeof data.order !== "number") {
-      patch.order = repoOrder.get(entry.id) ?? nextOrder++;
-    }
-    const plans = withPlanIds(data.plans);
-    if (plans) patch.plans = plans;
-    return Object.keys(patch).length ? [{ id: entry.id, patch }] : [];
-  });
-  const backfilled = patches.filter(({ patch }) => "order" in patch).length;
-  const planIds = patches.filter(({ patch }) => "plans" in patch).length;
-
-  if (missing.length === 0 && patches.length === 0) {
-    return { imported: 0, backfilled: 0, planIds: 0, skipped: existing.size };
-  }
-
-  // One batch: either the whole import lands or none of it does, so a failure
-  // halfway cannot leave a half-imported portfolio to reconcile by hand.
-  const batch = writeBatch(getDb());
-
-  for (const project of missing) {
-    const { slug, ...fields } = docFromProject(
-      project,
-      repoOrder.get(project.slug) ?? nextOrder++,
-    );
-    batch.set(projectRef(slug), {
-      ...fields,
-      updatedAt: serverTimestamp(),
-      updatedBy: uid,
-    });
-  }
-
-  for (const { id, patch } of patches) {
-    batch.update(projectRef(id), {
-      ...patch,
-      updatedAt: serverTimestamp(),
-      updatedBy: uid,
-    });
-  }
-
-  await batch.commit();
-
-  return {
-    imported: missing.length,
-    backfilled,
-    planIds,
-    skipped: existing.size,
-  };
-}

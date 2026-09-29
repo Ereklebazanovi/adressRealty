@@ -64,9 +64,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
    * A tester's number was once put here instead, which looked harmless
    * because `settings/site` overrides it. It is not. This value is what the
    * whole site falls back to whenever the stored document cannot supply one -
-   * a failed read, an unconfigured deployment, a field never saved, and
-   * `/admin/reset`, which deletes the document outright and so hands every
-   * field back to this file at once.
+   * a failed read, an unconfigured deployment, or a field never saved.
    *
    * Test a WhatsApp destination from the settings panel, where one button
    * puts it back and where the field says which of the two it is showing.

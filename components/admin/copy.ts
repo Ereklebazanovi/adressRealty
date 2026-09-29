@@ -189,55 +189,17 @@ export const ui = {
    * fills the gaps - so "which number is actually live?" had no answer on
    * screen. Now the exception is labelled.
    */
-  settingsFromCode: "კოდიდან",
+  settingsFromCode: "შეუნახავი",
   settingsFromCodeHint:
-    "ეს მნიშვნელობა ბაზაში შენახული არ არის - საიტი repo-ს ნაგულისხმევს იყენებს. შეინახეთ, რომ ცოცხალი გახდეს.",
+    "ეს მნიშვნელობა ჯერ შენახული არ არის: საიტი ნაგულისხმევს აჩვენებს. შეინახეთ, რომ საიტზე ზუსტად ეს გამოჩნდეს.",
 
   settingsPreview: "როგორც ვიზიტორი დაინახავს",
   settingsPropagation:
-    "საიტზე ერთ საათში აისახება - ან მაშინვე, ხელახალი deploy-ის შემდეგ.",
+    "შენახვისთანავე აისახება საიტზე.",
   settingsUpdated: "ბოლო ცვლილება",
   settingsLoadError: "პარამეტრების წაკითხვა ვერ მოხერხდა.",
   settingsSaveError: "შენახვა ვერ მოხერხდა. სცადეთ ხელახლა.",
   settingsInvalidRate: "კურსი უნდა იყოს 0.5-დან 20-მდე.",
-
-  /* ------------------------------- cache --------------------------------- */
-
-  refreshSite: "ქეშის გასუფთავება (Revalidate)",
-  refreshSiteShort: "ქეში",
-  refreshSiteHint:
-    "საიტის გვერდები ერთი საათით არის ქეშირებული. ეს ღილაკი ქეშს ახლავე ასუფთავებს, რომ შენახული ცვლილება მაშინვე გამოჩნდეს. შენახვის შემდეგ ავტომატურადაც ეშვება.",
-  /** Short form, for the toolbar button. The long one belongs after a save. */
-  refreshFailed: "ქეში ვერ განახლდა. სცადეთ ხელახლა.",
-
-  /* -------------------------------- reset -------------------------------- */
-
-  reset: "ტესტური მონაცემების წაშლა",
-  resetLead:
-    "სისტემის ნულიდან გასატესტად. ყოველი ბლოკი ცალკე იშლება და თითოეულს ცალკე დადასტურება სჭირდება.",
-  resetWarning:
-    "ეს გვერდი მენიუში განზრახ არ არის - მისამართი ხელით იწერება. აქ დაჭერილი ღილაკი ბაზაში მონაცემს სამუდამოდ შლის.",
-  resetInDb: "ახლა ბაზაშია",
-  resetRows: "ჩანაწერი",
-  resetUnknown: "ითვლება…",
-  resetTypeToConfirm: "დასადასტურებლად აკრიფეთ",
-  resetRun: "სამუდამოდ წაშლა",
-  resetDone: "წაიშალა",
-  resetEmpty: "უკვე ცარიელია.",
-  resetFailed: "წაშლა ვერ მოხერხდა. იხილეთ კონსოლი.",
-  resetDenied:
-    "ბაზამ უარყო. სავარაუდოდ firestore.rules გამოქვეყნებული არ არის.",
-
-  resetLeadsTitle: "მოთხოვნები (leads)",
-  resetLeadsBody:
-    "ყველა შემოსული მოთხოვნა. დაბრუნება შეუძლებელია - მოთხოვნის მეორე ასლი არსად ინახება.",
-  resetProjectsTitle: "პროექტები (projects)",
-  resetProjectsBody:
-    "პორტფელის ყველა პროექტი ბაზიდან. repo-ს დემო პროექტები ადგილზე რჩება და „repo-დან იმპორტით“ ნებისმიერ დროს ბრუნდება.",
-  resetSettingsTitle: "პარამეტრები (settings)",
-  resetSettingsBody:
-    "ლარის კურსი და საკონტაქტო მონაცემები დაუბრუნდება repo-ს ნაგულისხმევ მნიშვნელობებს.",
-  resetLink: "ტესტური მონაცემების წაშლა",
 
   /* ------------------------------- offers -------------------------------- */
 
@@ -340,7 +302,7 @@ export const ui = {
     "1-დან 4-მდე, შეიძლება სხვადასხვა პროექტიდან. გაყიდულს ვერ აირჩევთ.",
   selSearchApartments: "პროექტი ან ლოკაცია",
   selPlanNoId:
-    "ამ ბინას id ჯერ არ აქვს. გახსენით და შეინახეთ პროექტი, ან პროექტების გვერდზე დააჭირეთ „repo-დან იმპორტი“-ს.",
+    "ამ ბინას ჯერ ნომერი არ აქვს. გახსენით პროექტი და შეინახეთ.",
   selNoApartments: "გამოქვეყნებული ბინა ვერ მოიძებნა.",
 
   selStepNotes: "კომენტარები",
@@ -372,7 +334,7 @@ export const ui = {
    * firestore.rules. Said outright, because "try again" would be a lie.
    */
   selRulesMissing:
-    "Firestore-მა ჩაწერა უარყო. სავარაუდოდ firestore.rules ჯერ არ არის გამოქვეყნებული: firebase deploy --only firestore:rules,firestore:indexes",
+    "ბაზამ ჩაწერა უარყო. მიმართეთ საიტის ადმინისტრატორს.",
 
   selCreated: "ბმული მზადაა",
   selCreatedLead:
@@ -674,20 +636,10 @@ export const ui = {
   projectCreate: "პროექტის შექმნა",
   projectSave: "პროექტის შენახვა",
   projectsEmpty: "პროექტები ჯერ არ არის.",
-  projectsImport: "repo-დან იმპორტი",
-  projectsImportHint:
-    "სერვერული სარეზერვო პორტფელიდან ნაკლული პროექტები ჩაიწერება, ნაკლული რიგი აღდგება და ბინებს, რომლებსაც id არ აქვთ, მიენიჭებათ. ტექსტებს არსებულ პროექტებში არ ეხება.",
-  projectsImported: "დაიმპორტდა",
-  projectsImportedNone: "ყველა პროექტი უკვე ბაზაშია.",
-  projectsImportError: "იმპორტი ვერ მოხერხდა.",
-  projectsBackfilled: "რიგი აღდგა",
-  projectsPlanIds: "ბინებს id მიენიჭა",
-  siteRefreshed: "საიტის ქეში განახლდა",
+  siteRefreshed: "საიტზე განახლდა",
   siteRefreshFailed:
-    "შენახულია, მაგრამ საიტის ქეში ვერ განახლდა - ერთ საათში თვითონ განახლდება.",
+    "შენახულია. საიტზე ერთ საათში გამოჩნდება.",
 
-  projectsParallel:
-    "საიტი ახლა ამ კოლექციიდან იკითხება. თუ წაკითხვა ჩავარდა, სერვერული სარეზერვო პორტფელი გამოჩნდება.",
 
   colName: "პროექტი",
   colLocation: "ლოკაცია",

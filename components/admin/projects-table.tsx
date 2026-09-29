@@ -4,17 +4,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
-  Check,
-  DownloadCloud,
   ExternalLink,
-  Info,
   Pencil,
   Plus,
   Trash2,
 } from "lucide-react";
 import {
   deleteProject,
-  seedProjectsFromRepo,
   watchProjects,
   type ProjectRow,
 } from "@/lib/firebase/projects-admin";
@@ -74,9 +70,6 @@ export function ProjectsTable({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [seeding, setSeeding] = useState(false);
-  const [seedResult, setSeedResult] = useState<string | null>(null);
-
   /** Which row is asking "are you sure", by slug. */
   const [confirming, setConfirming] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -122,28 +115,6 @@ export function ProjectsTable({
     };
   }, []);
 
-  async function onSeed() {
-    if (!user || seeding) return;
-    setSeeding(true);
-    setSeedResult(null);
-    try {
-      const { imported, backfilled, planIds } = await seedProjectsFromRepo(
-        user.uid,
-        await user.getIdToken(),
-      );
-      const parts: string[] = [];
-      if (imported) parts.push(`${ui.projectsImported}: ${imported}`);
-      if (backfilled) parts.push(`${ui.projectsBackfilled}: ${backfilled}`);
-      if (planIds) parts.push(`${ui.projectsPlanIds}: ${planIds}`);
-      setSeedResult(parts.length ? parts.join(" · ") : ui.projectsImportedNone);
-      if (imported || backfilled || planIds) await refreshSite(user);
-    } catch {
-      setSeedResult(ui.projectsImportError);
-    } finally {
-      setSeeding(false);
-    }
-  }
-
   async function onDelete(slug: string) {
     if (deleting) return;
     setDeleting(slug);
@@ -165,13 +136,6 @@ export function ProjectsTable({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* The collection runs beside the server-only demo portfolio, and a broker
-          editing here would otherwise reasonably expect one source of truth.
-          Saying so is cheaper than the support conversation. */}
-      <Callout icon={<Info className="size-3.5 text-brand-600" />}>
-        {ui.projectsParallel}
-      </Callout>
-
       <div className="flex flex-wrap items-center gap-2">
         <ButtonLink
           href="/admin/projects/new"
@@ -181,33 +145,6 @@ export function ProjectsTable({
           {ui.projectNewAction}
         </ButtonLink>
 
-        <Button
-          onClick={() => void onSeed()}
-          disabled={seeding}
-          busy={seeding}
-          title={ui.projectsImportHint}
-          icon={<DownloadCloud className="size-3.5" />}
-        >
-          {ui.projectsImport}
-        </Button>
-
-        {seedResult && (
-          <span
-            className={cn(
-              "inline-flex items-center gap-1.5 text-[0.78rem]",
-              seedResult === ui.projectsImportError
-                ? "text-danger"
-                : "text-[#15803d] dark:text-[#6ee7a0]",
-            )}
-          >
-            {seedResult === ui.projectsImportError ? (
-              <AlertTriangle className="size-3.5" />
-            ) : (
-              <Check className="size-3.5" />
-            )}
-            {seedResult}
-          </span>
-        )}
       </div>
 
       {error && (

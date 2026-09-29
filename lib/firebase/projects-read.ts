@@ -92,11 +92,14 @@ function idOf(name: unknown) {
 /* -------------------------------- reading -------------------------------- */
 
 /**
- * The repo's own projects, as the fallback.
+ * The repo's demo projects, for a deployment with no Firebase at all - a
+ * local checkout, a preview without its variables. Never for a failed read.
  *
- * `lib/demo-projects.ts` stays on the server precisely for this. The round trip through
- * `docFromProject`/`toProject` is verified identical for all six, so falling
- * back here renders exactly what the site rendered before the switch.
+ * A failed read used to fall back here too, back when these six were the
+ * portfolio. Since the first real project went live (2026-09-29) they are
+ * invented buildings with invented prices, and a Firestore hiccup put them
+ * in front of real buyers. A failed read now shows an empty showcase: a
+ * visitor who finds nothing asks, one shown a fiction calls about it.
  */
 function repoFallback(includeVip: boolean): Project[] {
   return includeVip
@@ -140,9 +143,10 @@ function rankOf(doc: ProjectDoc) {
  * vanish from the site. Sorting here cannot hide anything. At this volume it
  * also costs nothing and needs no composite index.
  *
- * Falls back to the repo when the read *fails*, and only then. An empty or
- * wholly unfinished collection returns an empty showcase, because that is the
- * truth about the portfolio and the panel is where it gets fixed.
+ * An empty or wholly unfinished collection returns an empty showcase,
+ * because that is the truth about the portfolio and the panel is where it
+ * gets fixed. So does a failed read - see `repoFallback` for why the demo
+ * portfolio no longer stands in.
  */
 export async function readProjects(
   {
@@ -224,7 +228,7 @@ export async function readProjects(
         ? { cache: "no-store" as const }
         : { next: { revalidate: REVALIDATE_SECONDS, tags: [PROJECTS_TAG] } }),
     });
-    if (!response.ok) return repoFallback(false);
+    if (!response.ok) return [];
 
     const body = (await response.json()) as { document?: unknown }[];
     /*
@@ -246,8 +250,8 @@ export async function readProjects(
      *
      * The response was already checked for `ok`, so a 200 that parses and
      * carries no document is a portfolio with nothing public in it, full
-     * stop. A read that *fails* still falls back - every other return above
-     * and below. Stale beats broken; invented beats neither.
+     * stop. A read that *fails* is empty too (`repoFallback`): stale
+     * beats broken, and invented beats neither.
      */
     if (!Array.isArray(body)) return [];
 
@@ -256,7 +260,7 @@ export async function readProjects(
       return parseProjectDoc(idOf(document.name), decodeFields(document.fields));
     });
   } catch {
-    return repoFallback(false);
+    return [];
   }
 
   /*

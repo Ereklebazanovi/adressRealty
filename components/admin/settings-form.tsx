@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import {
   AlertTriangle,
   Check,
@@ -31,7 +30,6 @@ import { Button, Callout, EmptyState, SectionCard } from "./ui";
 import { formatWhen, ui } from "./copy";
 import { useAuth } from "./auth-provider";
 import { refreshSite } from "./refresh-site";
-import { RefreshSiteButton } from "./refresh-button";
 
 /**
  * The settings form.
@@ -443,32 +441,6 @@ export function SettingsForm({
         </span>
       </div>
 
-      {/*
-       * "Clear the cache", moved here off the panel's toolbar.
-       *
-       * It used to sit in the header on every screen, where it read as
-       * something a broker was expected to press - and it is not: every save
-       * already calls `/api/revalidate` on its own. It exists only for the
-       * case that call quietly failed, which is a troubleshooting act, and
-       * this is the troubleshooting screen. Beside the link to /admin/reset
-       * is exactly the company it belongs in.
-       */}
-      <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-3">
-        <RefreshSiteButton />
-        <p className="text-[0.72rem] text-petrol/70">{ui.refreshSiteHint}</p>
-      </div>
-
-      {/* The only signpost to /admin/reset, which is otherwise unlisted. A
-          muted line rather than a button: it should be findable by somebody
-          who is looking for it and invisible to somebody who is not. */}
-      <p className="text-[0.72rem] text-petrol/70">
-        <Link
-          href="/admin/reset"
-          className="underline underline-offset-2 transition-colors hover:text-danger"
-        >
-          {ui.resetLink}
-        </Link>
-      </p>
     </form>
   );
 }

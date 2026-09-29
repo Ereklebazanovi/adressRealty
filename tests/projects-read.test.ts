@@ -137,12 +137,12 @@ describe("readProjects, the anonymous read", () => {
     assert.deepEqual(await read.readProjects(), []);
   });
 
-  it("falls back to the repo's public projects when the read fails", async () => {
+  it("shows nothing rather than the demo portfolio when the read fails", async () => {
+    // The six demo buildings are fiction; real buyers must never see them.
     answer([], 500);
-    const fallback = await read.readProjects();
-    assert.ok(fallback.length > 0);
-    assert.ok(fallback.every((project) => (project.visibility ?? "public") === "public"));
-    assert.ok(!fallback.some((project) => project.slug === "lisi-lake-villas"));
+    assert.deepEqual(await read.readProjects(), []);
+    globalThis.fetch = (async () => { throw new Error("offline"); }) as typeof fetch;
+    assert.deepEqual(await read.readProjects(), []);
   });
 });
 
@@ -158,10 +158,7 @@ describe("readProjects with VIP, without the service account", () => {
   it("never falls back to the demo VIP project, even when the public read fails too", async () => {
     captureErrors();
     answer([], 500);
-    const projects = await read.readProjects({ includeVip: true });
-    assert.ok(projects.length > 0);
-    assert.ok(!projects.some((project) => project.visibility === "vip"));
-    assert.ok(!projects.some((project) => project.slug === "lisi-lake-villas"));
+    assert.deepEqual(await read.readProjects({ includeVip: true }), []);
   });
 
   it("does not find a VIP project by slug", async () => {
