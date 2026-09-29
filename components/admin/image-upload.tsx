@@ -12,6 +12,7 @@ import {
   type UploadTicket,
   type UploadedImage,
 } from "@/lib/cloudinary";
+import { needsShrink, shrinkForUpload } from "@/lib/image-shrink";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui";
 import { FieldLabel } from "./field";
@@ -32,7 +33,7 @@ import { useAuth } from "./auth-provider";
 
 type UploadState =
   | { phase: "idle" }
-  | { phase: "busy"; percent: number }
+  | { phase: "busy"; percent: number; shrinking?: boolean }
   | { phase: "error"; message: string };
 
 /** Ask the server for a ticket. One per file — the timestamp is part of it. */
@@ -185,8 +186,9 @@ export function ImageUpload({
 
     const chosen = multiple ? Array.from(files) : [files[0]];
 
-    // Checked before the first request so a 30MB file is refused instantly
-    // rather than after a minute of uploading.
+    // Checked before the first request so a wrong type, or a file too large
+    // even to shrink, is refused instantly rather than after a minute of
+    // work on the files before it.
     for (const file of chosen) {
       const problem = describeUploadProblem(file);
       if (problem) {
@@ -199,7 +201,24 @@ export function ImageUpload({
     try {
       const idToken = await user.getIdToken();
 
-      for (const [index, file] of chosen.entries()) {
+      for (const [index, original] of chosen.entries()) {
+        // A render over Cloudinary's 10MB ceiling is shrunk here first -
+        // see lib/image-shrink.ts. Said on the button, because decoding a
+        // 15MB PNG takes a few seconds and a frozen 0% reads as a hang.
+        if (needsShrink(original.size)) {
+          setState({
+            phase: "busy",
+            percent: Math.round((index / chosen.length) * 100),
+            shrinking: true,
+          });
+        }
+        let file: File;
+        try {
+          file = await shrinkForUpload(original);
+        } catch {
+          throw new Error("shrink");
+        }
+
         // A fresh ticket per file: the signature covers one timestamp, and
         // Cloudinary rejects a reused one.
         const ticket = await requestTicket(idToken, vip);
@@ -222,7 +241,9 @@ export function ImageUpload({
             ? ui.uploadNoAccess
             : message === "network"
               ? ui.uploadNetwork
-              : ui.uploadFailed,
+              : message === "shrink"
+                ? ui.uploadShrinkFailed
+                : ui.uploadFailed,
       });
     } finally {
       // Let the same file be chosen again after a failure.
@@ -295,7 +316,9 @@ export function ImageUpload({
               icon={<Upload className="size-3.5" />}
             >
               {state.phase === "busy"
-                ? `${state.percent}%`
+                ? state.shrinking
+                  ? ui.uploadShrinking
+                  : `${state.percent}%`
                 : value
                   ? ui.uploadReplace
                   : multiple

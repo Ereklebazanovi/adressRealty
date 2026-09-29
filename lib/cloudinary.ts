@@ -1,3 +1,5 @@
+import { MAX_SOURCE_BYTES } from "./image-shrink";
+
 /**
  * Cloudinary — where the project photographs live.
  *
@@ -29,10 +31,12 @@ export const CLOUDINARY_HOST = "res.cloudinary.com";
  *
  * Generous on size because the point is that the broker uploads the original
  * the photographer sent — Cloudinary is what turns a 9MB master into a 200KB
- * AVIF on delivery. 10MB is also the free plan's per-file ceiling, so
- * refusing above it here gives a clear message instead of a failed upload.
+ * AVIF on delivery. Its free plan refuses a file over 10MB; the panel used to
+ * refuse those too, and since 2026-09-29 shrinks them in the browser instead
+ * (`lib/image-shrink.ts`). What is still refused is a file too large for a
+ * browser to decode.
  */
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+export const MAX_UPLOAD_BYTES = MAX_SOURCE_BYTES;
 
 export const ACCEPTED_TYPES = [
   "image/jpeg",
