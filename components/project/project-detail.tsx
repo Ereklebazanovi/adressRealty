@@ -163,11 +163,14 @@ export function ProjectDetail({
               note={`≈ ₾${formatAmount(gel(project.priceUsd))}`}
             />
             <Fact label={t(dict.detail.handoverLabel)} value={handover} />
-            <Fact
-              label={t(dict.card.roiLabel)}
-              value={project.roi}
-              note={`/ ${t(dict.card.roiPeriod)}`}
-            />
+            {/* Optional: a developer that states no return gets no row. */}
+            {project.roi && (
+              <Fact
+                label={t(dict.card.roiLabel)}
+                value={project.roi}
+                note={`/ ${t(dict.card.roiPeriod)}`}
+              />
+            )}
             <Fact
               label={t(dict.detail.floors)}
               value={String(project.floors)}

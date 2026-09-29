@@ -155,10 +155,16 @@ export function ProjectCard({
          * starting price - each now has its own label.
          */}
         <dl className="mt-5 grid grid-cols-2 gap-x-5 gap-y-3 border-t border-rule pt-4">
-          <Fact label={t(dict.card.roiLabel)}>
-            <span className="text-brand-700">{project.roi}</span>
-            <span className="text-[0.75rem] text-petrol/70"> / {t(dict.card.roiPeriod)}</span>
-          </Fact>
+          {/* ROI is optional; without it the floor count keeps the grid at
+              four, rather than one fact sitting alone on the last row. */}
+          {project.roi ? (
+            <Fact label={t(dict.card.roiLabel)}>
+              <span className="text-brand-700">{project.roi}</span>
+              <span className="text-[0.75rem] text-petrol/70"> / {t(dict.card.roiPeriod)}</span>
+            </Fact>
+          ) : (
+            <Fact label={t(dict.detail.floors)}>{project.floors}</Fact>
+          )}
           <Fact label={t(dict.detail.handoverLabel)}>{handover}</Fact>
           <Fact label={t(dict.card.perSqmLabel)}>
             ${formatAmount(project.pricePerSqmUsd)}

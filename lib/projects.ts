@@ -531,7 +531,9 @@ export function projectProblems(doc: ProjectDoc): ProjectProblem[] {
   if (!doc.developer) need("developer", "დეველოპერი სავალდებულოა.");
   if (!doc.image) need("image", "მთავარი სურათის ბმული სავალდებულოა.");
   if (!doc.pricePerSqmUsd) need("pricePerSqmUsd", "კვ.მ ფასი სავალდებულოა.");
-  if (!doc.roi) need("roi", "ROI სავალდებულოა.");
+  // ROI is not asked for (2026-09-29): the first real developer delivery had
+  // none, and a required field there made the broker invent a return. An
+  // empty one is simply not shown.
   if (!doc.floors) need("floors", "სართულების რაოდენობა სავალდებულოა.");
   if (doc.plans.length === 0) {
     need("plans", "სულ მცირე ერთი ბინა სავალდებულოა.");
