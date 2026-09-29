@@ -3,12 +3,15 @@ import { firebaseConfig, isFirebaseConfigured } from "./config";
 import { decodeFields } from "./projects-read";
 import {
   DEFAULT_ABOUT_PAGE,
+  DEFAULT_HOME_PAGE,
   DEFAULT_VIP_PAGE,
   DEFAULT_WHY_GEORGIA_PAGE,
   parseAboutPage,
+  parseHomePage,
   parseVipPage,
   parseWhyGeorgiaPage,
   type AboutPageContent,
+  type HomePageContent,
   type PageId,
   type VipPageContent,
   type WhyGeorgiaContent,
@@ -69,6 +72,10 @@ export function readWhyGeorgiaPage(): Promise<WhyGeorgiaContent> {
 
 export function readAboutPage(): Promise<AboutPageContent> {
   return readPage("about", parseAboutPage, DEFAULT_ABOUT_PAGE);
+}
+
+export function readHomePage(): Promise<HomePageContent> {
+  return readPage("home", parseHomePage, DEFAULT_HOME_PAGE);
 }
 
 /**

@@ -10,7 +10,8 @@ import { Faq } from "@/components/site/faq";
 import { hreflangAlternates, isLocale, localeUrl, pick } from "@/lib/i18n";
 import { dict } from "@/lib/dictionary";
 import { shareMetadata, site } from "@/lib/site";
-import { readFileMeta } from "@/lib/firebase/pages-read";
+import { readFileMeta, readHomePage } from "@/lib/firebase/pages-read";
+import { homeSection } from "@/lib/pages";
 import { readTourPackages } from "@/lib/firebase/tour-packages-read";
 import { readPartners } from "@/lib/firebase/partners-read";
 
@@ -67,10 +68,12 @@ export default async function TourPage({
   if (!isLocale(locale)) notFound();
 
   // Both empty-safe: no packages and no PDF is the page as it always was.
-  const [packages, bankDetails, partners] = await Promise.all([
+  const [packages, bankDetails, partners, home] = await Promise.all([
     readTourPackages(),
     readFileMeta("bank-details"),
     readPartners(),
+    // Why Us and the FAQ below are the home page's sections, as edited.
+    readHomePage(),
   ]);
 
   return (
@@ -101,8 +104,8 @@ export default async function TourPage({
             // The companies the tour is run with (the call named "Alliance").
             partners={partners.filter((partner) => partner.type === "tour")}
           />
-          <WhyUs />
-          <Faq />
+          <WhyUs copy={homeSection(home, "why")} />
+          <Faq copy={homeSection(home, "faq")} />
         </main>
       </ViewTransition>
 

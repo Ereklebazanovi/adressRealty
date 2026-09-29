@@ -346,15 +346,11 @@ export const priceOptions: (FilterOption<PriceValue> & {
 
 /* ------------------------------- Content -------------------------------- */
 
-export type AdvantageIcon = "percent" | "tag" | "scale" | "chart" | "crypto";
-
 export const advantages: {
-  icon: AdvantageIcon;
   title: Localized;
   body: Localized;
 }[] = [
   {
-    icon: "percent",
     title: l(
       "Alıcı üçün 0% komissiya",
       "Alıcı için %0 komisyon",
@@ -371,7 +367,6 @@ export const advantages: {
     ),
   },
   {
-    icon: "tag",
     title: l(
       "Developerdən birbaşa qiymətlər",
       "Geliştiriciden doğrudan fiyatlar",
@@ -388,7 +383,6 @@ export const advantages: {
     ),
   },
   {
-    icon: "scale",
     title: l(
       "Tam hüquqi dəstək",
       "Eksiksiz hukuki destek",
@@ -405,7 +399,6 @@ export const advantages: {
     ),
   },
   {
-    icon: "chart",
     title: l(
       "İnvestisiyanın real hesablaması",
       "Yatırımın gerçek hesabı",
@@ -430,7 +423,6 @@ export const advantages: {
      * read this far — an investor holding USDT has usually been told no
      * somewhere else already.
      */
-    icon: "crypto",
     title: l(
       "Kriptovalyuta ilə ödəniş qəbul edilir",
       "Kripto ile ödeme kabul ediyoruz",

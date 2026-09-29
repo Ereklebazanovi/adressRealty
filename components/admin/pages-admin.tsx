@@ -4,11 +4,15 @@ import { useState } from "react";
 import { ExternalLink } from "lucide-react";
 import {
   DEFAULT_ABOUT_PAGE,
+  DEFAULT_HOME_PAGE,
   DEFAULT_WHY_GEORGIA_PAGE,
+  MAX_HOME_STATS,
   WHY_GEORGIA_PLACES,
   parseAboutPage,
+  parseHomePage,
   parseWhyGeorgiaPage,
   type AboutPageContent,
+  type HomePageContent,
   type WhyGeorgiaContent,
 } from "@/lib/pages";
 import { PageEditor, type EditorEntry } from "./page-editor";
@@ -19,6 +23,52 @@ import { pagesUi } from "./copy";
  * /admin/pages - one tab per page the office writes. Each tab is a layout
  * handed to `PageEditor`; the page's shape itself lives in `lib/pages.ts`.
  */
+
+/**
+ * Top to bottom as the home page reads. The sections shared with other pages
+ * say so in their hint: a broker correcting the FAQ here should not be
+ * surprised to find /tour changed too.
+ */
+const HOME_LAYOUT: EditorEntry<HomePageContent>[] = [
+  { kind: "heading", label: pagesUi.hero, hint: pagesUi.heroHint },
+  { kind: "text", key: "heroEyebrow", label: pagesUi.eyebrow, rows: 1 },
+  { kind: "text", key: "heroTitle", label: pagesUi.fieldTitle, rows: 2 },
+  { kind: "text", key: "heroSubtitle", label: pagesUi.heroSubtitle, rows: 3 },
+  { kind: "image", key: "heroImage", label: pagesUi.heroImage, hint: pagesUi.heroImageHint },
+  {
+    kind: "list",
+    key: "stats",
+    label: pagesUi.stats,
+    hint: pagesUi.statsHint,
+    optional: true,
+    max: MAX_HOME_STATS,
+    itemTitle: pagesUi.statValue,
+    itemBody: pagesUi.statLabel,
+  },
+  { kind: "heading", label: pagesUi.showcase, hint: pagesUi.showcaseHint },
+  { kind: "text", key: "showcaseEyebrow", label: pagesUi.eyebrow, rows: 1 },
+  { kind: "text", key: "showcaseTitle", label: pagesUi.fieldTitle, rows: 2 },
+  { kind: "text", key: "showcaseLead", label: pagesUi.fieldLead, rows: 3 },
+  { kind: "heading", label: pagesUi.why, hint: pagesUi.whyHint },
+  { kind: "text", key: "whyEyebrow", label: pagesUi.eyebrow, rows: 1 },
+  { kind: "text", key: "whyTitle", label: pagesUi.fieldTitle, rows: 2 },
+  { kind: "text", key: "whyLead", label: pagesUi.fieldLead, rows: 3 },
+  { kind: "list", key: "advantages", label: pagesUi.advantages },
+  { kind: "heading", label: pagesUi.faq, hint: pagesUi.faqHint },
+  { kind: "text", key: "faqEyebrow", label: pagesUi.eyebrow, rows: 1 },
+  { kind: "text", key: "faqTitle", label: pagesUi.fieldTitle, rows: 2 },
+  {
+    kind: "list",
+    key: "faq",
+    label: pagesUi.faqList,
+    itemTitle: pagesUi.faqQuestion,
+    itemBody: pagesUi.faqAnswer,
+  },
+  { kind: "heading", label: pagesUi.contact, hint: pagesUi.contactHint },
+  { kind: "text", key: "contactEyebrow", label: pagesUi.eyebrow, rows: 1 },
+  { kind: "text", key: "contactTitle", label: pagesUi.fieldTitle, rows: 2 },
+  { kind: "text", key: "contactLead", label: pagesUi.fieldLead, rows: 3 },
+];
 
 const WHY_GEORGIA_LAYOUT: EditorEntry<WhyGeorgiaContent>[] = [
   { kind: "heading", label: pagesUi.top },
@@ -61,6 +111,14 @@ const ABOUT_LAYOUT: EditorEntry<AboutPageContent>[] = [
 ];
 
 const TABS = [
+  {
+    id: "home",
+    label: pagesUi.tabHome,
+    href: "/ka",
+    editor: (
+      <PageEditor id="home" parse={parseHomePage} defaults={DEFAULT_HOME_PAGE} layout={HOME_LAYOUT} />
+    ),
+  },
   {
     id: "why-georgia",
     label: pagesUi.tabWhyGeorgia,

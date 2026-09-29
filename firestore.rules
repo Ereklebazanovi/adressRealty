@@ -646,7 +646,7 @@ service cloud.firestore {
     match /pages/{pageId} {
       allow read: if true;
       allow write: if isAdmin()
-                   && pageId in ['vip', 'why-georgia', 'about']
+                   && pageId in ['vip', 'why-georgia', 'about', 'home']
                    && request.resource.data.updatedAt == request.time
                    && request.resource.data.updatedBy == request.auth.uid;
       allow delete: if isAdmin();

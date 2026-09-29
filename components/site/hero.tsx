@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Image from "next/image";
 import {
   motion,
   useScroll,
@@ -13,6 +14,7 @@ import { HeroEngine, type VipGlance } from "./hero-engine";
 import { useLocale } from "./locale-context";
 import { dict } from "@/lib/dictionary";
 import type { Locale } from "@/lib/i18n";
+import type { HomeSection } from "@/lib/pages";
 import { cn } from "@/lib/utils";
 
 /**
@@ -50,7 +52,8 @@ const HEADLINE: Record<Locale, string> = {
   ru: "max-w-4xl text-[1.95rem] leading-[1.16] tracking-[-0.008em] sm:text-[2.75rem] lg:text-[3.4rem]",
 };
 
-export function Hero({ vip }: { vip: VipGlance }) {
+/** `copy`: the hero's words and photo, the office's (the home page in the panel). */
+export function Hero({ vip, copy }: { vip: VipGlance; copy: HomeSection<"hero"> }) {
   const { t, locale } = useLocale();
   const ref = useRef<HTMLElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -90,22 +93,36 @@ export function Hero({ vip }: { vip: VipGlance }) {
         style={reduce ? undefined : { scale, y }}
         className="absolute inset-0 -z-20 bg-plate"
       >
-        <video
-          ref={video}
-          // Muted + playsInline are what make mobile browsers allow autoplay
-          // at all. Under reduced motion the effect above stops it, and the
-          // still frame stands in for the footage.
-          autoPlay={!reduce}
-          loop
-          muted
-          playsInline
-          preload="metadata"
-          poster={POSTER}
-          aria-hidden="true"
-          tabIndex={-1}
-          className="size-full object-cover object-center"
-          src="/heroVideo.mp4"
-        />
+        {/* The office's photo, when it has uploaded one, replaces the
+            footage outright - no video loading behind a still nobody sees.
+            Priority, because it is the first screen's largest paint. */}
+        {copy.heroImage ? (
+          <Image
+            src={copy.heroImage}
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-center"
+          />
+        ) : (
+          <video
+            ref={video}
+            // Muted + playsInline are what make mobile browsers allow autoplay
+            // at all. Under reduced motion the effect above stops it, and the
+            // still frame stands in for the footage.
+            autoPlay={!reduce}
+            loop
+            muted
+            playsInline
+            preload="metadata"
+            poster={POSTER}
+            aria-hidden="true"
+            tabIndex={-1}
+            className="size-full object-cover object-center"
+            src="/heroVideo.mp4"
+          />
+        )}
       </motion.div>
 
       {/*
@@ -147,7 +164,7 @@ export function Hero({ vip }: { vip: VipGlance }) {
         >
           <span className="h-px w-12 shrink-0 bg-brand-300" />
           <span className="eyebrow text-brand-100">
-            {t(dict.hero.eyebrow)}
+            {t(copy.heroEyebrow)}
             <span className="hidden sm:inline">
               {" "}· {t(dict.hero.eyebrowPlaces)}
             </span>
@@ -177,7 +194,7 @@ export function Hero({ vip }: { vip: VipGlance }) {
             HEADLINE[locale],
           )}
         >
-          <WordReveal text={t(dict.hero.title)} immediate delay={0.3} />
+          <WordReveal text={t(copy.heroTitle)} immediate delay={0.3} />
         </h1>
 
         <motion.p
@@ -186,7 +203,7 @@ export function Hero({ vip }: { vip: VipGlance }) {
           transition={{ duration: 0.9, delay: 0.75, ease: [0.22, 1, 0.36, 1] }}
           className="mt-8 max-w-lg text-[1rem] leading-[1.8] text-white/75 sm:mt-9"
         >
-          {t(dict.hero.subtitle)}
+          {t(copy.heroSubtitle)}
         </motion.p>
 
         <motion.div

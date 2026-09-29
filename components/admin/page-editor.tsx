@@ -25,7 +25,7 @@ import { Button, Callout } from "./ui";
 import { formatWhen, pageUi } from "./copy";
 
 /**
- * The form for one `pages/{id}` document - VIP, Why Georgia, About - drawn
+ * The form for one `pages/{id}` document - VIP, Why Georgia, About, Home - drawn
  * from a layout: the page's fields top to bottom, in the order a visitor
  * reads them. Extracted from the VIP screen (2026-09-27) when the second page
  * arrived, so each page states *what* it has and this file owns *how* a
@@ -36,8 +36,12 @@ import { formatWhen, pageUi } from "./copy";
 type KeysOf<T, V> = { [K in keyof T]: T[K] extends V ? K : never }[keyof T] & string;
 
 export type EditorEntry<T> =
-  /** A group heading inside the form, e.g. one place on Why Georgia. */
-  | { kind: "heading"; label: string }
+  /**
+   * A group heading inside the form, e.g. one place on Why Georgia. `hint`
+   * for what a broker cannot see from the form - that a section is shared
+   * with another page, say.
+   */
+  | { kind: "heading"; label: string; hint?: string }
   | { kind: "text"; key: KeysOf<T, Localized>; label: string; rows: number }
   | {
       kind: "list";
@@ -46,6 +50,8 @@ export type EditorEntry<T> =
       hint?: string;
       /** May be emptied entirely - the site then hides the section. */
       optional?: boolean;
+      /** Fewer rows than `PAGE_LIMITS.maxBlocks`, where the design holds fewer. */
+      max?: number;
       itemTitle?: string;
       itemBody?: string;
     }
@@ -243,15 +249,10 @@ export function PageEditor<T extends object>({
           switch (entry.kind) {
             case "heading":
               return (
-                <h3
-                  key={`h${at}`}
-                  className={cn(
-                    "text-[0.95rem] font-semibold text-petrol",
-                    at > 0 && "mt-3 border-t border-rule pt-5",
-                  )}
-                >
-                  {entry.label}
-                </h3>
+                <div key={`h${at}`} className={cn(at > 0 && "mt-3 border-t border-rule pt-5")}>
+                  <h3 className="text-[0.95rem] font-semibold text-petrol">{entry.label}</h3>
+                  {entry.hint && <p className="mt-1 text-[0.72rem] text-petrol/70">{entry.hint}</p>}
+                </div>
               );
             case "text":
               return (
@@ -382,7 +383,7 @@ function BlockList<T>({
           </li>
         ))}
       </ol>
-      {blocks.length < PAGE_LIMITS.maxBlocks && (
+      {blocks.length < (entry.max ?? PAGE_LIMITS.maxBlocks) && (
         <Button
           size="sm"
           className="mt-2"

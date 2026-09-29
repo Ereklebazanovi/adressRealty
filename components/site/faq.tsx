@@ -6,7 +6,7 @@ import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { Plus } from "lucide-react";
 import { Reveal } from "@/components/ui/reveal";
 import { useLocale } from "./locale-context";
-import { dict } from "@/lib/dictionary";
+import type { HomeSection } from "@/lib/pages";
 import { cn } from "@/lib/utils";
 
 /**
@@ -32,14 +32,8 @@ import { cn } from "@/lib/utils";
  * than looking like a row of empty rules.
  */
 
-const ENTRIES = [
-  { q: dict.faq.q1, a: dict.faq.a1 },
-  { q: dict.faq.q2, a: dict.faq.a2 },
-  { q: dict.faq.q3, a: dict.faq.a3 },
-  { q: dict.faq.q4, a: dict.faq.a4 },
-] as const;
-
-export function Faq() {
+/** `copy`: the office's questions since 2026-09-29 (the home page in the panel). */
+export function Faq({ copy }: { copy: HomeSection<"faq"> }) {
   const { t } = useLocale();
   const reduce = useReducedMotion();
   const [open, setOpen] = useState(0);
@@ -54,17 +48,17 @@ export function Faq() {
             <div className="flex items-center gap-3.5">
               <span className="h-px w-10 shrink-0 bg-brand-600" />
               <span className="eyebrow text-brand-600">
-                {t(dict.faq.eyebrow)}
+                {t(copy.faqEyebrow)}
               </span>
             </div>
             <h2 className="mt-7 font-display text-[1.7rem] leading-[1.16] font-medium text-petrol text-balance sm:text-[2.1rem]">
-              {t(dict.faq.title)}
+              {t(copy.faqTitle)}
             </h2>
           </Reveal>
 
           <Reveal delay={1}>
             <dl className="border-t border-rule">
-              {ENTRIES.map((entry, index) => {
+              {copy.faq.map((entry, index) => {
                 const expanded = open === index;
                 return (
                   <div key={index} className="border-b border-rule">
@@ -85,7 +79,7 @@ export function Faq() {
                               : "text-petrol group-hover:text-brand-700",
                           )}
                         >
-                          {t(entry.q)}
+                          {t(entry.title)}
                         </span>
                         <span
                           aria-hidden
@@ -117,7 +111,7 @@ export function Faq() {
                           className="overflow-hidden"
                         >
                           <p className="max-w-2xl pr-12 pb-7 text-[0.9rem] leading-[1.8] text-petrol/75">
-                            {t(entry.a)}
+                            {t(entry.body)}
                           </p>
                         </motion.dd>
                       )}

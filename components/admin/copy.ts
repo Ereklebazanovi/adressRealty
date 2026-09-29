@@ -1285,8 +1285,8 @@ export const partnersUi = {
 
 /**
  * /admin/pages (2026-09-27): the pages whose words are the office's -
- * Why Georgia first, then About. VIP's page text stays on the VIP screen,
- * beside the links and the bank sheet it is sold with.
+ * the home page (2026-09-29), Why Georgia, About. VIP's page text stays on
+ * the VIP screen, beside the links and the bank sheet it is sold with.
  */
 export const pagesUi = {
   title: "გვერდები",
@@ -1323,6 +1323,32 @@ export const pagesUi = {
   steps: "როგორ ვმუშაობთ",
   stepsTitle: "სათაური",
   stepsList: "ნაბიჯები",
+
+  tabHome: "მთავარი გვერდი",
+  hero: "პირველი ეკრანი",
+  heroHint: "ის, რასაც ვიზიტორი საიტზე შესვლისთანავე ხედავს. ძებნის ბარათი და ღილაკები აქ არ იცვლება.",
+  heroSubtitle: "ქვესათაური",
+  heroImage: "ფოტო ვიდეოს ნაცვლად",
+  heroImageHint:
+    "არასავალდებულო. სანამ ცარიელია, ფონზე ვიდეო ჩანს. ატვირთული ფოტო ვიდეოს ჩაანაცვლებს: ჰორიზონტალური, მინიმუმ 1920px სიგანით, და ისეთი, რომ თეთრი ტექსტი ზედ კარგად იკითხებოდეს. წაშლით ვიდეო ბრუნდება.",
+  stats: "ციფრები",
+  statsHint: "პირველი ეკრანის ქვეშ, ერთ ზოლად. მაქსიმუმ 4. ყველას წაშლით ზოლი საიტზე აღარ ჩანს.",
+  statValue: "ციფრი (მაგ. 0% ან 150+)",
+  statLabel: "რას ნიშნავს",
+  showcase: "პროექტების ბლოკი",
+  showcaseHint: "სათაური პროექტების ბარათების თავზე. თავად პროექტები „პროექტებში“ იცვლება.",
+  why: "რატომ ჩვენ",
+  whyHint: "ეს ბლოკი ტურის გვერდზეც ჩანს: აქ შეცვლილი იქაც შეიცვლება.",
+  advantages: "უპირატესობები",
+  faq: "ხშირი კითხვები",
+  faqHint:
+    "ტურის გვერდზეც ჩანს. თუ კითხვების რაოდენობას ცვლით, სათაურიც შეამოწმეთ: მასში შეიძლება რაოდენობა ეწეროს.",
+  faqList: "კითხვები",
+  faqQuestion: "კითხვა",
+  faqAnswer: "პასუხი",
+  contact: "კონტაქტის ბლოკი",
+  contactHint:
+    "გვერდის ბოლოს, WhatsApp-ის ღილაკის თავზე. ჩანს აგრეთვე „ჩვენ შესახებ“ და „რატომ საქართველო“ გვერდებზე. ტელეფონის ნომერი „პარამეტრებში“ იცვლება.",
 } as const;
 
 /**

@@ -6,11 +6,16 @@ import { Reveal } from "@/components/ui/reveal";
 import { LeadForm } from "./lead-form";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { dict } from "@/lib/dictionary";
+import type { HomeSection } from "@/lib/pages";
 import { useLocale } from "./locale-context";
 import { useSettings } from "./settings-context";
 import { useLeadCapture } from "./use-lead-capture";
 
-export function ContactCta() {
+/**
+ * The plate's heading and paragraph are the office's (the home page in the
+ * panel, 2026-09-29); the buttons, hours and form around them are interface.
+ */
+export function ContactCta({ copy }: { copy: HomeSection<"contact"> }) {
   const { t, locale } = useLocale();
   const captureLead = useLeadCapture();
   const { settings, tel, wa } = useSettings();
@@ -28,15 +33,15 @@ export function ContactCta() {
       <Reveal className="grain relative isolate overflow-hidden rounded-3xl border border-rule bg-surface px-6 py-14 sm:px-14 sm:py-16 lg:px-20 lg:py-20">
         <div className="mx-auto max-w-2xl text-center">
           <span className="eyebrow text-brand-600">
-            {t(dict.contact.eyebrow)}
+            {t(copy.contactEyebrow)}
           </span>
 
           <h2 className="mt-8 font-display text-[2rem] leading-[1.14] font-medium tracking-[-0.015em] text-petrol text-balance sm:text-[2.6rem] lg:text-[3rem]">
-            {t(dict.contact.title)}
+            {t(copy.contactTitle)}
           </h2>
 
           <p className="mx-auto mt-7 max-w-lg text-[0.95rem] leading-[1.75] text-petrol/75">
-            {t(dict.contact.description)}
+            {t(copy.contactLead)}
           </p>
 
           <div className="mx-auto mt-12 h-px w-14 bg-rule" />

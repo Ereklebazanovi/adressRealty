@@ -7,6 +7,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { Section } from "@/components/ui/section";
 import { dict } from "@/lib/dictionary";
 import type { Project } from "@/lib/data";
+import type { HomeSection } from "@/lib/pages";
 import { cn } from "@/lib/utils";
 import { useLocale } from "./locale-context";
 import { ProjectCard } from "./project-card";
@@ -36,7 +37,14 @@ const SHOWCASE = 3;
  * in the panel, which is what that field is for. No filter chrome, no result
  * count, no empty state: none of them can occur in a list that never changes.
  */
-export function FeaturedProjects({ projects }: { projects: Project[] }) {
+export function FeaturedProjects({
+  projects,
+  copy,
+}: {
+  projects: Project[];
+  /** The heading is the office's (`lib/pages.ts`); the cards are the portfolio. */
+  copy: HomeSection<"showcase">;
+}) {
   const { t, locale } = useLocale();
 
   const shown = projects.slice(0, SHOWCASE);
@@ -45,9 +53,9 @@ export function FeaturedProjects({ projects }: { projects: Project[] }) {
   return (
     <Section id="showcase" className="relative">
       <SectionHeading
-        eyebrow={t(dict.projects.eyebrow)}
-        title={t(dict.projects.title)}
-        description={t(dict.projects.description)}
+        eyebrow={t(copy.showcaseEyebrow)}
+        title={t(copy.showcaseTitle)}
+        description={t(copy.showcaseLead)}
       />
 
       {/*

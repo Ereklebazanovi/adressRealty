@@ -6,11 +6,11 @@ import { SiteFooter } from "@/components/site/footer";
 import { WhatsAppFab } from "@/components/site/whatsapp-fab";
 import { ContactCta } from "@/components/site/contact-cta";
 import { WhyGeorgiaBody } from "@/components/site/why-georgia";
-import { readWhyGeorgiaPage } from "@/lib/firebase/pages-read";
+import { readHomePage, readWhyGeorgiaPage } from "@/lib/firebase/pages-read";
 import { readProjects } from "@/lib/firebase/projects-read";
 import { hreflangAlternates, isLocale, localeUrl, pick } from "@/lib/i18n";
 import { dict } from "@/lib/dictionary";
-import { WHY_GEORGIA_PLACES, type WhyGeorgiaPlace } from "@/lib/pages";
+import { WHY_GEORGIA_PLACES, homeSection, type WhyGeorgiaPlace } from "@/lib/pages";
 import { shareMetadata, site } from "@/lib/site";
 import { placeLinkOf, type PlaceLink } from "@/lib/why-georgia";
 
@@ -63,7 +63,12 @@ export default async function WhyGeorgiaPage({
 
   // Public projects only: the counts beside the links are what the
   // catalogue will show on the other side of the click.
-  const [content, projects] = await Promise.all([readWhyGeorgiaPage(), readProjects()]);
+  // The home page too, for the contact plate at the foot of this one.
+  const [content, projects, home] = await Promise.all([
+    readWhyGeorgiaPage(),
+    readProjects(),
+    readHomePage(),
+  ]);
   const links = Object.fromEntries(
     WHY_GEORGIA_PLACES.map((place) => [place, placeLinkOf(projects, place)]),
   ) as Record<WhyGeorgiaPlace, PlaceLink | null>;
@@ -105,7 +110,7 @@ export default async function WhyGeorgiaPage({
           </div>
 
           <div className="border-t border-rule pt-14 sm:pt-16 lg:pt-20">
-            <ContactCta />
+            <ContactCta copy={homeSection(home, "contact")} />
           </div>
         </main>
       </ViewTransition>

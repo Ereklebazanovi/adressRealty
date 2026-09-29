@@ -7,7 +7,8 @@ import { WhatsAppFab } from "@/components/site/whatsapp-fab";
 import { AboutBody } from "@/components/site/about-sections";
 import { ContactCta } from "@/components/site/contact-cta";
 import { Team } from "@/components/site/team";
-import { readAboutPage } from "@/lib/firebase/pages-read";
+import { readAboutPage, readHomePage } from "@/lib/firebase/pages-read";
+import { homeSection } from "@/lib/pages";
 import { hreflangAlternates, isLocale, localeUrl, pick } from "@/lib/i18n";
 import { dict } from "@/lib/dictionary";
 import { shareMetadata, site } from "@/lib/site";
@@ -61,7 +62,8 @@ export default async function AboutPage({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
-  const content = await readAboutPage();
+  // The home page too, for the contact plate at the foot of this one.
+  const [content, home] = await Promise.all([readAboutPage(), readHomePage()]);
 
   return (
     <>
@@ -107,7 +109,7 @@ export default async function AboutPage({
           {/* The contact block carries no top padding of its own: on the home
               page the section above supplies it. */}
           <div className="border-t border-rule pt-14 sm:pt-16 lg:pt-20">
-            <ContactCta />
+            <ContactCta copy={homeSection(home, "contact")} />
           </div>
         </main>
       </ViewTransition>
