@@ -1,3 +1,5 @@
+import { advantages } from "./data";
+import { dict } from "./dictionary";
 import { locales, sourceLocale, type Localized } from "./i18n";
 
 /**
@@ -237,6 +239,7 @@ const EMPTY: Localized = t("", "", "", "", "");
 export function parseBlocks(
   value: unknown,
   fallback: LocalizedBlock[],
+  max: number = PAGE_LIMITS.maxBlocks,
 ): LocalizedBlock[] {
   if (!Array.isArray(value)) return fallback;
   const blocks: LocalizedBlock[] = [];
@@ -249,7 +252,7 @@ export function parseBlocks(
       title,
       body: parseLocalizedText(raw.body, EMPTY, PAGE_LIMITS.blockBody),
     });
-    if (blocks.length === PAGE_LIMITS.maxBlocks) break;
+    if (blocks.length === max) break;
   }
   return blocks.length > 0 ? blocks : fallback;
 }
@@ -671,6 +674,127 @@ export function parseAboutPage(data: unknown): AboutPageContent {
   };
 }
 
+/* --------------------------------- Home ---------------------------------- */
+
+/**
+ * The home page's selling copy (2026-09-29): the office asked to rewrite the
+ * first page the way it already rewrites About and Why Georgia.
+ *
+ * What is here is what makes the pitch - the hero, the figures, the section
+ * headings, the reasons, the FAQ, the contact plate. What is not: the search
+ * card, the buttons, the tour section (it is the /tour page's own, and its
+ * steps are shared with the search card) and anything a broker already
+ * edits elsewhere - projects, partners, phone numbers.
+ *
+ * Why Us, the FAQ and the contact plate also appear on /tour, /about and
+ * /why-georgia. They are one section each, not a copy per page, so those
+ * routes read this document too and a correction lands everywhere at once.
+ *
+ * The defaults are the repo copy the site showed before this existed, taken
+ * by reference from `dict` and `advantages` rather than copied, so there is
+ * one place those words are written.
+ */
+export type HomePageContent = {
+  heroEyebrow: Localized;
+  heroTitle: Localized;
+  heroSubtitle: Localized;
+  /**
+   * A photograph in place of the hero video; empty keeps the video. A still
+   * rather than an uploaded video because Cloudinary's free tier and a
+   * 60-second 4K clip do not mix, and a photo the office took last week
+   * says more than footage nobody can replace.
+   */
+  heroImage: string;
+  /** The figures band under the hero: a value (`title`) and what it counts. */
+  stats: LocalizedBlock[];
+  showcaseEyebrow: Localized;
+  showcaseTitle: Localized;
+  showcaseLead: Localized;
+  whyEyebrow: Localized;
+  whyTitle: Localized;
+  whyLead: Localized;
+  advantages: LocalizedBlock[];
+  faqEyebrow: Localized;
+  faqTitle: Localized;
+  /** A question (`title`) and its answer. */
+  faq: LocalizedBlock[];
+  contactEyebrow: Localized;
+  contactTitle: Localized;
+  contactLead: Localized;
+};
+
+/**
+ * Four at most: the band is one row, and a fifth figure at phone-to-tablet
+ * widths is a label squeezed to one word a line.
+ */
+export const MAX_HOME_STATS = 4;
+
+const figure = (value: string, label: Localized): LocalizedBlock => ({
+  title: t(value, value, value, value, value),
+  body: label,
+});
+
+export const DEFAULT_HOME_PAGE: HomePageContent = {
+  heroEyebrow: dict.hero.eyebrow,
+  heroTitle: dict.hero.title,
+  heroSubtitle: dict.hero.subtitle,
+  heroImage: "",
+  stats: [
+    figure("0%", dict.hero.statCommission),
+    figure("150+", dict.hero.statUnits),
+    figure("12+", dict.hero.statDevelopers),
+  ],
+  showcaseEyebrow: dict.projects.eyebrow,
+  showcaseTitle: dict.projects.title,
+  showcaseLead: dict.projects.description,
+  whyEyebrow: dict.why.eyebrow,
+  whyTitle: dict.why.title,
+  whyLead: dict.why.description,
+  advantages: advantages.map(({ title, body }) => ({ title, body })),
+  faqEyebrow: dict.faq.eyebrow,
+  faqTitle: dict.faq.title,
+  faq: [
+    { title: dict.faq.q1, body: dict.faq.a1 },
+    { title: dict.faq.q2, body: dict.faq.a2 },
+    { title: dict.faq.q3, body: dict.faq.a3 },
+    { title: dict.faq.q4, body: dict.faq.a4 },
+  ],
+  contactEyebrow: dict.contact.eyebrow,
+  contactTitle: dict.contact.title,
+  contactLead: dict.contact.description,
+};
+
+/** The home page as stored, completed from the defaults wherever it is not. */
+export function parseHomePage(data: unknown): HomePageContent {
+  const raw =
+    data && typeof data === "object" ? (data as Record<string, unknown>) : {};
+  const d = DEFAULT_HOME_PAGE;
+  const text = (key: keyof HomePageContent, max: number) =>
+    parseLocalizedText(raw[key], d[key] as Localized, max);
+
+  return {
+    heroEyebrow: text("heroEyebrow", PAGE_LIMITS.short),
+    heroTitle: text("heroTitle", PAGE_LIMITS.short),
+    heroSubtitle: text("heroSubtitle", PAGE_LIMITS.long),
+    heroImage: parsePageImage(raw.heroImage),
+    // Optional, like the Why Georgia figures: a stored `[]` hides the band.
+    stats: Array.isArray(raw.stats) ? parseBlocks(raw.stats, [], MAX_HOME_STATS) : d.stats,
+    showcaseEyebrow: text("showcaseEyebrow", PAGE_LIMITS.short),
+    showcaseTitle: text("showcaseTitle", PAGE_LIMITS.short),
+    showcaseLead: text("showcaseLead", PAGE_LIMITS.long),
+    whyEyebrow: text("whyEyebrow", PAGE_LIMITS.short),
+    whyTitle: text("whyTitle", PAGE_LIMITS.short),
+    whyLead: text("whyLead", PAGE_LIMITS.long),
+    advantages: parseBlocks(raw.advantages, d.advantages),
+    faqEyebrow: text("faqEyebrow", PAGE_LIMITS.short),
+    faqTitle: text("faqTitle", PAGE_LIMITS.short),
+    faq: parseBlocks(raw.faq, d.faq),
+    contactEyebrow: text("contactEyebrow", PAGE_LIMITS.short),
+    contactTitle: text("contactTitle", PAGE_LIMITS.short),
+    contactLead: text("contactLead", PAGE_LIMITS.long),
+  };
+}
+
 /** The pages the panel can edit, by document id. */
-export const PAGE_IDS = ["vip", "why-georgia", "about"] as const;
+export const PAGE_IDS = ["vip", "why-georgia", "about", "home"] as const;
 export type PageId = (typeof PAGE_IDS)[number];

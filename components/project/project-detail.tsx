@@ -159,8 +159,8 @@ export function ProjectDetail({
           <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8 border-t border-rule pt-8 sm:flex sm:flex-wrap sm:gap-x-14 sm:gap-y-7">
             <Fact
               label={t(dict.card.startingPrice)}
-              value={`$${formatAmount(project.priceUsd)}`}
-              note={`≈ ₾${formatAmount(gel(project.priceUsd))}`}
+              value={project.priceUsd > 0 ? `$${formatAmount(project.priceUsd)}` : t(project.plans.every((plan) => plan.soldOut) ? dict.card.noAvailability : dict.card.priceOnRequest)}
+              note={project.priceUsd > 0 ? `≈ ₾${formatAmount(gel(project.priceUsd))}` : undefined}
             />
             <Fact label={t(dict.detail.handoverLabel)} value={handover} />
             {/* Optional: a developer that states no return gets no row. */}
@@ -178,7 +178,7 @@ export function ProjectDetail({
             />
             <Fact
               label={t(dict.detail.planArea)}
-              value={fill(t(dict.card.minArea), { v: project.minAreaSqm })}
+              value={project.minAreaSqm > 0 ? fill(t(dict.card.minArea), { v: project.minAreaSqm }) : "-"}
               icon={<Building2 className="size-3.5" />}
             />
           </dl>{" "}

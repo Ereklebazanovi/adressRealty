@@ -22,6 +22,8 @@ import {
   type ProjectDoc,
 } from "../projects";
 import { locationKey, locationOptionsOf, type LocationOption } from "../locations";
+import { readBoardOnce } from "./availability-admin";
+import { projectWithBoard } from "../project-board";
 
 /**
  * Projects, from the admin panel's side.
@@ -115,7 +117,7 @@ export async function readProjectLocations(): Promise<LocationOption[]> {
  */
 export async function readAdminPortfolio(): Promise<Project[]> {
   const snapshot = await getDocs(projectsRef());
-  return snapshot.docs
+  return Promise.all(snapshot.docs
     .map((entry) => parseProjectDoc(entry.id, entry.data()))
     .filter((entry) =>
       entry.plans.length > 0 &&
@@ -124,7 +126,10 @@ export async function readAdminPortfolio(): Promise<Project[]> {
       Boolean(locationKey(entry.location)),
     )
     .sort((a, b) => a.order - b.order || a.slug.localeCompare(b.slug))
-    .map(toProject);
+    .map(async (entry) => {
+      const board = await readBoardOnce(entry.slug);
+      return toProject(projectWithBoard(entry, board ? { units: board.units, updatedAt: null } : null));
+    }));
 }
 
 /**

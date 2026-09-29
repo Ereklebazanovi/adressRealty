@@ -114,6 +114,13 @@ get made most often.
   `locationOptionsOf`. `locationKey` gives it a stable `?location=` identity.
 - **Floor plans carry names**, not a five-member typology. `LegacyUnitType`
   survives only so documents and leads written before the change still read.
+- **A board owns the plan figures.** With an availability board, plan groups
+  and their minimum price/area are derived on read from `available` apartments
+  only. Reserved and sold apartments do not set advertised minima. Stored
+  `boardPlan` retains the source layout when the broker edits its display name;
+  plan ids, pictures and translations survive. No available price means price
+  on request, never a fallback to a sold price. Without a board the manual
+  plans work as before. See `lib/project-board.ts`.
 - **An apartment has a stable `id`.** Anything that points at one beyond a
   single request - a selection link, anything stored - uses `UnitPlan.id`,
   never the array index: a reorder or a deleted row repoints an index at a

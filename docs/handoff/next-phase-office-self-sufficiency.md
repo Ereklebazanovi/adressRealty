@@ -135,6 +135,20 @@ evidence.
 
 ## Done means
 
+### Implementation status (2026-09-29)
+
+- A implemented: public, privileged and office portfolio reads derive plan
+  figures from the board, available units only, preserving ids and pictures.
+  Read-only acceptance against the live 317-row document exercised every
+  direct edit with stored key ordering; selling the cheapest locally moved
+  the headline from $40,960 to $49,600. No live writes.
+- The four disputed source layouts remain unchanged: raw board minima for
+  one bedroom are 40.8 m² / $73,407 and two bedrooms 45.9 m² / $81,629.
+  These differ from the original curated summaries; office review is needed.
+- B and C in progress. Browser and founder phone acceptance remain pending.
+
+### Acceptance criteria
+
 1. On a copy of the flow (or a new test project the user approves, then
    deletes), the Tbilisi Boulevard workbook goes from upload to a correct
    project page with no script and no manual arithmetic: 317 apartments,

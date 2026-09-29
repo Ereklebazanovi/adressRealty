@@ -539,10 +539,11 @@ export function plansOf(units: readonly AvailabilityUnit[]): string[] {
  * any of the five languages, so "1+1" on the board finds the plan whose
  * Georgian name is "1+1" and whose English name is "One bedroom".
  */
-export function planIndexOf(plan: string, plans: readonly { name: Localized }[]): number {
+export function planIndexOf(plan: string, plans: readonly { name: Localized; boardPlan?: string }[]): number {
   const wanted = normalize(plan);
   if (!wanted) return -1;
   return plans.findIndex((entry) =>
+    (entry.boardPlan && normalize(entry.boardPlan) === wanted) ||
     Object.values(entry.name).some((name) => typeof name === "string" && normalize(name) === wanted),
   );
 }

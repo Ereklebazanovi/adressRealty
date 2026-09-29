@@ -106,7 +106,7 @@ export default async function Image({
   const priceLabel = pick(dict.card.startingPrice, locale).toLocaleUpperCase(
     locale,
   );
-  const price = `$${formatAmount(project.priceUsd)}`;
+  const price = project.priceUsd > 0 ? `$${formatAmount(project.priceUsd)}` : pick(dict.card.priceOnRequest, locale);
 
   const timing = project.handover
     ? formatHandover(pick(dict.card.handover, locale), project.handover)

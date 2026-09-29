@@ -143,7 +143,7 @@ function PlanCard({
           apartment rather than something found under the price. */}
       {sold && (
         <span className="eyebrow pointer-events-none absolute top-4 left-4 z-10 rounded-lg border border-rule bg-surface/90 px-2.5 py-1.5 text-petrol backdrop-blur-md">
-          {t(dict.detail.planSold)}
+          {t(plan.boardPlan ? dict.card.noAvailability : dict.detail.planSold)}
         </span>
       )}
 
@@ -213,10 +213,10 @@ function PlanCard({
                 {t(dict.card.startingPrice)}
               </dt>
               <dd className="mt-2 font-display text-xl text-petrol tabular-nums">
-                ${formatAmount(plan.priceFromUsd)}
+                {plan.priceFromUsd > 0 ? `$${formatAmount(plan.priceFromUsd)}` : t(dict.card.priceOnRequest)}
               </dd>
               <dd className="mt-1 text-[0.78rem] text-petrol/70 tabular-nums">
-                ≈ ₾{formatAmount(gel(plan.priceFromUsd))}
+                {plan.priceFromUsd > 0 ? `≈ ₾${formatAmount(gel(plan.priceFromUsd))}` : ""}
               </dd>
             </div>
           )}

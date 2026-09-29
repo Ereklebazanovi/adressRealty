@@ -5,6 +5,8 @@ import { parseProjectDoc, toProject, type ProjectDoc } from "../projects";
 import { locationKey } from "../locations";
 import type { Project } from "../data";
 import { readPrivilegedProjects } from "./projects-privileged";
+import { readAvailability } from "./availability-read";
+import { projectWithBoard } from "../project-board";
 
 /**
  * Reading the showcase for the public, static site.
@@ -296,9 +298,9 @@ export async function readProjects(
    */
   if (publishable.length === 0) return [];
 
-  return publishable
+  return Promise.all(publishable
     .sort((a, b) => rankOf(a) - rankOf(b) || a.slug.localeCompare(b.slug))
-    .map(toProject);
+    .map(async (doc) => toProject(projectWithBoard(doc, await readAvailability(doc.slug, { fresh })))));
 }
 
 /** One project by slug, or `null`. Both options carry through — see `readProjects`. */

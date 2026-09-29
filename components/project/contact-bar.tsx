@@ -103,15 +103,15 @@ export function ContactBar({
               </p>
               {sold ? (
                 <p className="eyebrow mt-2 text-petrol">
-                  {t(dict.detail.planSold)}
+                  {t(plan.boardPlan ? dict.card.noAvailability : dict.detail.planSold)}
                 </p>
               ) : (
                 <p className="mt-1 flex items-baseline gap-2.5">
                   <span className="font-display text-[1.25rem] leading-none text-petrol tabular-nums">
-                    ${formatAmount(plan.priceFromUsd)}
+                    {plan.priceFromUsd > 0 ? `$${formatAmount(plan.priceFromUsd)}` : t(dict.card.priceOnRequest)}
                   </span>
                   <span className="text-[0.8rem] leading-none text-petrol/70 tabular-nums">
-                    ≈ ₾{formatAmount(gel(plan.priceFromUsd))}
+                    {plan.priceFromUsd > 0 ? `≈ ₾${formatAmount(gel(plan.priceFromUsd))}` : ""}
                   </span>
                 </p>
               )}

@@ -131,10 +131,10 @@ export function ProjectCard({
 
         <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span className="font-display text-[1.75rem] leading-none text-petrol tabular-nums lg:text-[1.85rem]">
-            ${formatAmount(project.priceUsd)}
+            {project.priceUsd > 0 ? `$${formatAmount(project.priceUsd)}` : t(project.plans.every((plan) => plan.soldOut) ? dict.card.noAvailability : dict.card.priceOnRequest)}
           </span>
           <span className="text-[0.9rem] leading-none text-petrol/70 tabular-nums">
-            ≈ ₾{formatAmount(gel(project.priceUsd))}
+            {project.priceUsd > 0 ? `≈ ₾${formatAmount(gel(project.priceUsd))}` : ""}
           </span>
         </div>
 
@@ -170,7 +170,7 @@ export function ProjectCard({
             ${formatAmount(project.pricePerSqmUsd)}
           </Fact>
           <Fact label={t(dict.detail.planArea)}>
-            {fill(t(dict.card.minArea), { v: project.minAreaSqm })}
+            {project.minAreaSqm > 0 ? fill(t(dict.card.minArea), { v: project.minAreaSqm }) : "-"}
           </Fact>
         </dl>
 

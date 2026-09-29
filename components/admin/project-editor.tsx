@@ -79,6 +79,8 @@ import { refreshSite } from "./refresh-site";
 import { useAuth } from "./auth-provider";
 import { publicPhotosAreOpen, vipPhotosAreProtected } from "@/lib/cloudinary";
 import { VideoField } from "./video-field";
+import { readBoardOnce } from "@/lib/firebase/availability-admin";
+import { projectWithBoard } from "@/lib/project-board";
 
 /**
  * The project editor — create and update.
@@ -280,15 +282,15 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
     if (creating) return;
 
     let alive = true;
-    readProject(slug)
-      .then((found) => {
+    Promise.all([readProject(slug), readBoardOnce(slug)])
+      .then(([found, board]) => {
         if (!alive) return;
         if (!found) {
           setError(ui.projectNotFound);
           setLoading(false);
           return;
         }
-        setDraft(draftOf(found));
+        setDraft(draftOf(projectWithBoard(found, board ? { units: board.units, updatedAt: null } : null)));
         setLoading(false);
       })
       .catch(() => {

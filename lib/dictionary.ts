@@ -528,6 +528,8 @@ export const dict = {
   },
 
   card: {
+    noAvailability: t("Hazırda mövcud deyil", "Şu anda müsait değil", "Currently unavailable", "ამჟამად თავისუფალი არ არის", "Сейчас недоступно"),
+    priceOnRequest: t("Qiymət sorğu ilə", "Fiyat talep üzerine", "Price on request", "ფასი მოთხოვნით", "Цена по запросу"),
     startingPrice: t(
       "Başlanğıc qiymət",
       "Başlangıç fiyatı",

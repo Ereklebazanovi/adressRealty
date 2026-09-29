@@ -122,6 +122,8 @@ export type UnitPlan = {
    * instead of in the price list.
    */
   name: Localized;
+  /** Original board layout, kept when a broker gives the plan a nicer name. */
+  boardPlan?: string;
   areaSqm: number;
   priceFromUsd: number;
   /**

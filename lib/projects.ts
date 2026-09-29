@@ -329,15 +329,19 @@ function parsePlans(value: unknown): UnitPlan[] {
       let id = planIdOf(raw.id);
       if (id && seen.has(id)) id = "";
       if (id) seen.add(id);
-      const areaSqm = int(raw.areaSqm, 0, 1, 10_000);
+      const boardPlan = str(raw.boardPlan, 60);
+      const boardArea = Number(raw.areaSqm);
+      const areaSqm = boardPlan && Number.isFinite(boardArea) && boardArea > 0 && boardArea <= 10_000
+        ? boardArea : int(raw.areaSqm, 0, 1, 10_000);
       const priceFromUsd = int(raw.priceFromUsd, 0, 1);
       // An apartment with no size and no price is a blank row in the editor,
       // not a layout. The name is allowed to be missing — `projectProblems`
       // is what decides whether an unnamed one may be published.
-      if (!areaSqm || !priceFromUsd) return null;
+      if (!areaSqm || (!priceFromUsd && !boardPlan)) return null;
       return {
         id,
         name: parsePlanName(raw.name, raw.type),
+        ...(boardPlan ? { boardPlan } : {}),
         areaSqm,
         priceFromUsd,
         planImage: str(raw.planImage, LIMITS.url),
@@ -435,12 +439,13 @@ function parseVisibility(value: unknown): Visibility {
  * table call this too, so what the broker sees is what the site will print.
  */
 export function headlineOf(
-  plans: readonly Pick<UnitPlan, "priceFromUsd" | "areaSqm" | "soldOut">[],
+  plans: readonly Pick<UnitPlan, "priceFromUsd" | "areaSqm" | "soldOut" | "boardPlan">[],
 ) {
   const forSale = plans.filter((plan) => !plan.soldOut);
-  const basis = forSale.length > 0 ? forSale : plans;
+  const basis = forSale.length > 0 || plans.some((plan) => plan.boardPlan) ? forSale : plans;
+  const prices = basis.map((plan) => plan.priceFromUsd).filter((price) => price > 0);
   return {
-    priceUsd: basis.length ? Math.min(...basis.map((plan) => plan.priceFromUsd)) : 0,
+    priceUsd: prices.length ? Math.min(...prices) : 0,
     minAreaSqm: basis.length ? Math.min(...basis.map((plan) => plan.areaSqm)) : 0,
   };
 }

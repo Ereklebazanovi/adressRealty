@@ -85,6 +85,7 @@ function answer(documents: unknown[], status = 200) {
     ? documents.map((document) => ({ document, readTime }))
     : [{ readTime }];
   globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    if (String(url).includes("/availability/")) return new Response("{}", { status: 404 });
     calls.push({ url: String(url), init });
     return new Response(JSON.stringify(body), { status });
   }) as typeof fetch;

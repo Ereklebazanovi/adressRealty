@@ -52,6 +52,7 @@ export type PlanDraft = {
   /** Never empty on a draft: minted here, so every row saves with one. */
   id: string;
   name: Localized;
+  boardPlan?: string;
   areaSqm: string;
   priceFromUsd: string;
   planImage: string;
@@ -75,6 +76,7 @@ export function planDraftsOf(plans: UnitPlan[]): PlanDraft[] {
     return {
       id,
       name: { ...plan.name },
+      ...(plan.boardPlan ? { boardPlan: plan.boardPlan } : {}),
       areaSqm: String(plan.areaSqm),
       priceFromUsd: String(plan.priceFromUsd),
       planImage: plan.planImage,
@@ -94,6 +96,7 @@ export function planDraftsOf(plans: UnitPlan[]): PlanDraft[] {
  * print under the row, or `null` when there is nothing to say.
  */
 function planRowProblem(row: PlanDraft): string | null {
+  if (row.boardPlan) return null;
   // An untouched row is the one the "add" button just made. It is not a
   // mistake yet, so it says nothing.
   const started =
@@ -236,7 +239,7 @@ export function PlansEditor({
                     <button
                       type="button"
                       onClick={() => set(index, { soldOut: !row.soldOut })}
-                      disabled={disabled}
+                      disabled={disabled || Boolean(row.boardPlan)}
                       aria-pressed={row.soldOut}
                       className={cn(
                         "inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[0.75rem] transition-colors disabled:cursor-not-allowed disabled:opacity-50",
@@ -250,7 +253,7 @@ export function PlansEditor({
                     </button>
                     <RowRemove
                       label={ui.remove}
-                      disabled={disabled}
+                      disabled={disabled || Boolean(row.boardPlan)}
                       onClick={() => onChange(rows.filter((_, i) => i !== index))}
                     />
                   </span>
@@ -275,7 +278,7 @@ export function PlansEditor({
                       onChange={(value) => set(index, { areaSqm: value })}
                       inputMode="numeric"
                       placeholder="54"
-                      disabled={disabled}
+                      disabled={disabled || Boolean(row.boardPlan)}
                     />
                     <Field
                       label={ui.planPrice}
@@ -283,9 +286,11 @@ export function PlansEditor({
                       onChange={(value) => set(index, { priceFromUsd: value })}
                       inputMode="numeric"
                       placeholder="121000"
-                      disabled={disabled}
+                      disabled={disabled || Boolean(row.boardPlan)}
                     />
                   </div>
+
+                  {row.boardPlan && <p className="text-xs text-petrol/70">ფასი, ფართი და ხელმისაწვდომობა ბინების ცხრილიდან განახლდება. აქ შეცვალეთ სახელი და სურათი.</p>}
 
                   {/* The same upload slot the gallery uses. A plan arrives as a
                       PDF export or a JPEG from the developer, never as a URL. */}
@@ -335,7 +340,7 @@ export function PlansEditor({
 
       <AddRow
         label={ui.planAdd}
-        disabled={disabled}
+        disabled={disabled || rows.some((row) => Boolean(row.boardPlan))}
         onClick={() => onChange([...rows, blankPlanDraft(rows)])}
       />
     </div>

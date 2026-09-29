@@ -205,7 +205,7 @@ export function offerRows(
     rows.push({ label: say(offerCopy.area), value: `${plan.areaSqm} ${unit}` });
     rows.push({ label: say(offerCopy.priceFrom), value: usd(plan.priceFromUsd) });
   } else {
-    rows.push({ label: say(offerCopy.priceFrom), value: usd(project.priceUsd) });
+    rows.push({ label: say(offerCopy.priceFrom), value: project.priceUsd > 0 ? usd(project.priceUsd) : say(dict.card.priceOnRequest) });
     rows.push({ label: say(offerCopy.area), value: `${project.minAreaSqm} ${unit}` });
   }
 

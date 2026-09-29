@@ -6,6 +6,8 @@ import { locationKey } from "../locations";
 import { parseProjectDoc, toProject, type ProjectDoc } from "../projects";
 import { COLLECTIONS } from "./collections";
 import { privilegedDb } from "./admin";
+import { readPrivilegedAvailability } from "./availability-privileged";
+import { projectWithBoard } from "../project-board";
 
 /**
  * Full portfolio for trusted server paths only. Admin pages must not call
@@ -17,7 +19,7 @@ export async function readPrivilegedProjects(): Promise<Project[]> {
   const snapshot = await privilegedDb().collection(COLLECTIONS.projects).get();
   const docs = snapshot.docs.map((entry) => parseProjectDoc(entry.id, entry.data()));
   const rank = new Map(repoProjects.map((entry, index) => [entry.slug, (index + 1) * 10]));
-  return docs
+  return Promise.all(docs
     .filter((doc) =>
       doc.plans.length > 0 &&
       Boolean(doc.name) &&
@@ -28,7 +30,7 @@ export async function readPrivilegedProjects(): Promise<Project[]> {
       (a.order || rank.get(a.slug) || 1_000_000) - (b.order || rank.get(b.slug) || 1_000_000) ||
       a.slug.localeCompare(b.slug),
     )
-    .map(toProject);
+    .map(async (doc) => toProject(projectWithBoard(doc, await readPrivilegedAvailability(doc.slug)))));
 }
 
 export async function readPrivilegedProject(slug: string): Promise<Project | null> {
@@ -37,6 +39,6 @@ export async function readPrivilegedProject(slug: string): Promise<Project | nul
   if (!doc.exists) return null;
   const project = parseProjectDoc(slug, doc.data());
   return project.plans.length > 0 && project.name && project.image && locationKey(project.location)
-    ? toProject(project)
+    ? toProject(projectWithBoard(project, await readPrivilegedAvailability(slug)))
     : null;
 }
