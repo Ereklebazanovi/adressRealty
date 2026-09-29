@@ -707,6 +707,16 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           </button>
         ))}
 
+        {!creating && (
+          <button
+            type="button"
+            onClick={() => document.getElementById("availability-board")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            className="rounded-md bg-brand-600/10 px-2 py-1 text-[0.74rem] font-medium text-brand-700 hover:bg-brand-600/20"
+          >
+            {ui.actionApartments}
+          </button>
+        )}
+
         <button
           type="button"
           onClick={() => setOpenSections(allSections(!allOpen))}

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { AlertTriangle, Check, ExternalLink, FileDown, Grid3x3, Save, Trash2, Upload } from "lucide-react";
-import { deleteBoard, readBoardOnce, saveBoard, type StoredBoard } from "@/lib/firebase/availability-admin";
+import { BoardConflictError, deleteBoard, readBoardOnce, saveBoard, type StoredBoard } from "@/lib/firebase/availability-admin";
 import { readProject } from "@/lib/firebase/projects-admin";
 import {
   AVAILABILITY_COLUMNS,
@@ -12,6 +12,7 @@ import {
   parseAvailabilitySheet,
   planIndexOf,
   plansOf,
+  removedAvailabilityUnits,
   type AvailabilityUnit,
   type SheetProblem,
 } from "@/lib/availability";
@@ -20,6 +21,7 @@ import { XLSX_MIME } from "@/lib/xlsx";
 import { readXlsxSheet, XlsxError } from "@/lib/xlsx-read";
 import { cn } from "@/lib/utils";
 import { useAuth } from "./auth-provider";
+import { AvailabilityDirectEdit } from "./availability-direct-edit";
 import { availabilityWorkbook } from "./availability-template";
 import { refreshSite } from "./refresh-site";
 import { Button, Callout, SectionCard, Table, TableFrame, Td, Th } from "./ui";
@@ -30,14 +32,13 @@ import { availabilityUi as ui, formatWhen } from "./copy";
  * project form and saved separately from it (`availability/{slug}`) - see
  * lib/availability.ts for why the two are apart.
  *
- * The flow is the one an office with a spreadsheet already follows: download
- * the template (or the current board), edit it in Excel, upload it. The file
- * is read here in the browser; if a single row is wrong the panel lists
- * every problem - row, column, what was there - and saves nothing, because
- * a board that says "available" on a sold apartment is worse than none.
+ * The direct board handles daily changes. Excel remains the bulk path, read
+ * in the browser; if one row is wrong the panel lists every problem and saves
+ * nothing. An upload also names omitted apartments before replacing the
+ * board, because a missing row could be a sale or a broken spreadsheet.
  */
 
-type Pending = { fileName: string; units: AvailabilityUnit[]; problems: SheetProblem[] };
+type Pending = { fileName: string; units: AvailabilityUnit[]; problems: SheetProblem[]; basis: StoredBoard | null };
 type Status = { kind: "idle" } | { kind: "busy" } | { kind: "ok"; text: string } | { kind: "error"; text: string };
 
 const SHOWN_PROBLEMS = 60;
@@ -80,6 +81,7 @@ export function AvailabilityAdmin({ slug }: { slug: string }) {
   const [board, setBoard] = useState<StoredBoard | null | undefined>(undefined);
   const [plans, setPlans] = useState<UnitPlan[]>([]);
   const [pending, setPending] = useState<Pending | null>(null);
+  const [ackRemoved, setAckRemoved] = useState(false);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
 
   useEffect(() => {
@@ -90,9 +92,10 @@ export function AvailabilityAdmin({ slug }: { slug: string }) {
   async function onPick(file: File | undefined) {
     if (!file) return;
     setStatus({ kind: "busy" });
+    setAckRemoved(false);
     try {
       const sheet = await readXlsxSheet(new Uint8Array(await file.arrayBuffer()));
-      setPending({ fileName: file.name, ...parseAvailabilitySheet(sheet.rows, sheet.dates) });
+      setPending({ fileName: file.name, basis: board ?? null, ...parseAvailabilitySheet(sheet.rows, sheet.dates) });
       setStatus({ kind: "idle" });
     } catch (error) {
       setPending(null);
@@ -106,15 +109,23 @@ export function AvailabilityAdmin({ slug }: { slug: string }) {
 
   async function onSave() {
     if (!pending || pending.problems.length > 0 || !user) return;
+    const removed = pending.basis ? removedAvailabilityUnits(pending.basis.units, pending.units) : [];
+    if (removed.length > 0 && !ackRemoved) return;
     setStatus({ kind: "busy" });
     try {
-      await saveBoard(slug, pending.units, pending.fileName, user.uid);
+      const saved = await saveBoard(slug, pending.units, pending.fileName, user.uid, pending.basis);
       const refreshed = await refreshSite(user);
-      setBoard({ units: pending.units, fileName: pending.fileName, updatedAt: new Date() });
+      setBoard(saved);
       setPending(null);
       setStatus({ kind: "ok", text: refreshed === "refreshed" ? ui.saved : ui.savedDelayed });
-    } catch {
-      setStatus({ kind: "error", text: ui.failed });
+    } catch (error) {
+      if (error instanceof BoardConflictError) {
+        setBoard(await readBoardOnce(slug).catch(() => null));
+        setPending(null);
+        setStatus({ kind: "error", text: ui.conflict });
+      } else {
+        setStatus({ kind: "error", text: ui.failed });
+      }
     }
   }
 
@@ -125,6 +136,7 @@ export function AvailabilityAdmin({ slug }: { slug: string }) {
       await deleteBoard(slug);
       await refreshSite(user);
       setBoard(null);
+      setPending(null);
       setStatus({ kind: "ok", text: ui.saved });
     } catch {
       setStatus({ kind: "error", text: ui.failed });
@@ -134,8 +146,14 @@ export function AvailabilityAdmin({ slug }: { slug: string }) {
   const busy = status.kind === "busy";
 
   return (
-    <SectionCard icon={<Grid3x3 className="size-3.5" />} title={ui.title} hint={ui.hint}>
+    <SectionCard id="availability-board" icon={<Grid3x3 className="size-3.5" />} title={ui.title} hint={ui.hint}>
       <div className="flex flex-col gap-4">
+        {board && <AvailabilityDirectEdit slug={slug} board={board} onChanged={setBoard} />}
+        <details open={!board} className="rounded-md border border-rule bg-surface-2 px-4 py-3">
+          <summary className="cursor-pointer text-[0.82rem] font-medium text-petrol">
+            {board ? ui.bulkTitle : ui.firstUploadTitle}
+          </summary>
+          <div className="mt-4 flex flex-col gap-4">
         {/*
          * What this is for, before any button. Added 2026-09-28, when the
          * first person to download the template asked whether the feature was
@@ -231,6 +249,9 @@ export function AvailabilityAdmin({ slug }: { slug: string }) {
         {pending && pending.problems.length === 0 && (
           <Checked
             pending={pending}
+            current={pending.basis?.units ?? []}
+            ackRemoved={ackRemoved}
+            onAckRemoved={setAckRemoved}
             plans={plans}
             busy={busy}
             onSave={() => void onSave()}
@@ -245,6 +266,8 @@ export function AvailabilityAdmin({ slug }: { slug: string }) {
               <li key={line}>{line}</li>
             ))}
           </ul>
+        </details>
+          </div>
         </details>
       </div>
     </SectionCard>
@@ -291,12 +314,18 @@ function Problems({ problems }: { problems: SheetProblem[] }) {
 
 function Checked({
   pending,
+  current,
+  ackRemoved,
+  onAckRemoved,
   plans,
   busy,
   onSave,
   onCancel,
 }: {
   pending: Pending;
+  current: readonly AvailabilityUnit[];
+  ackRemoved: boolean;
+  onAckRemoved: (value: boolean) => void;
   plans: UnitPlan[];
   busy: boolean;
   onSave: () => void;
@@ -307,6 +336,7 @@ function Checked({
   const blocks = blocksOf(pending.units).filter(Boolean);
   // A warning, not an error: an unmatched layout still shows, as text.
   const unmatched = plansOf(pending.units).filter((plan) => planIndexOf(plan, plans) < 0);
+  const removed = removedAvailabilityUnits(current, pending.units);
 
   return (
     <div className="flex flex-col gap-3 rounded-md border border-rule bg-surface-2 p-4">
@@ -321,8 +351,18 @@ function Checked({
           {ui.unmatched(unmatched.join(", "))}
         </Callout>
       )}
+      {removed.length > 0 && (
+        <Callout tone="danger" icon={<AlertTriangle className="size-3.5" />}>
+          <p>{ui.removedWarning(removed.length)}</p>
+          <p className="mt-1 text-[0.75rem]">{removed.slice(0, 12).map((unit) => `${unit.block} ${unit.number}`.trim()).join(", ")}{removed.length > 12 ? ` +${removed.length - 12}` : ""}</p>
+          <label className="mt-2 flex items-start gap-2 text-[0.76rem]">
+            <input type="checkbox" checked={ackRemoved} onChange={(event) => onAckRemoved(event.target.checked)} />
+            {ui.confirmRemoved}
+          </label>
+        </Callout>
+      )}
       <div className="flex flex-wrap gap-2">
-        <Button variant="primary" icon={<Save className="size-3.5" />} busy={busy} onClick={onSave}>
+        <Button variant="primary" icon={<Save className="size-3.5" />} busy={busy} disabled={removed.length > 0 && !ackRemoved} onClick={onSave}>
           {ui.save}
         </Button>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>

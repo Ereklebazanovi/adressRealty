@@ -172,12 +172,15 @@ get made most often.
   item's `note` are one message to one person, in the language they were
   written to. A price quoted for one specific unit goes in the note; there is
   no field for it.
-- **Availability is a spreadsheet, not a form.** `availability/{slug}` holds
-  a project's apartment board, uploaded as .xlsx from its editor screen
-  (`lib/availability.ts`, read by `lib/xlsx-read.ts`). One bad row blocks
-  the whole upload. The number, layout and block columns of the template are
-  Text, because Excel turns "7-02" into a date; the reader reports a date
-  where a name belongs. No document: the project page is as it was.
+- **Availability has two office paths.** A broker changes one apartment
+  directly on the project editor's board; Excel is for the first upload or
+  bulk changes, so founders do not need to download a workbook for a sale.
+  `availability/{slug}` holds the board. A direct edit checks the latest row
+  before writing; an .xlsx upload replaces the board only after every row
+  validates and omitted apartments are acknowledged. The number, layout and
+  block columns of the template are Text, because Excel turns "7-02" into a
+  date; the reader reports a date where a name belongs. With no board, the
+  project page is as it was.
 - **A contact is an email address or a phone number, and either alone is
   enough.** WhatsApp is the agency's primary channel, so most of the people
   the office talks to have given a number and nothing else; a book that

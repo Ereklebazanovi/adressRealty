@@ -7,11 +7,11 @@ import type { Cell } from "./xlsx";
  * status, so a visitor sees what is left the way a developer's sales office
  * shows it.
  *
- * ## Why a spreadsheet, and why this format
+ * ## Why both direct edits and a spreadsheet
  *
- * The office keeps availability in Excel already, and a building is hundreds
- * of rows: nobody will type them into a form. So the panel hands out a
- * template, the broker fills or pastes into it, and uploads it back. The
+ * A founder changes one sale on the board without downloading a workbook.
+ * A new building or a developer's price list is hundreds of rows, though,
+ * so the panel also hands out a template for bulk upload. The
  * columns are ours - floor, apartment number, layout, area, price, view,
  * status, and an optional block for developments of several buildings - and
  * the header row is matched by name in Georgian, English or Russian rather
@@ -23,7 +23,8 @@ import type { Cell } from "./xlsx";
  * A board with a wrong status is worse than no board: "available" on a sold
  * apartment is a promise the office has to take back on the phone. So a
  * single bad row blocks the upload, and the panel lists each one - row,
- * column, what was there - for the broker to fix in the file.
+ * column, what was there - for the broker to fix in the file. Direct edits
+ * reuse this validator and check the row against the latest stored version.
  *
  * ## Separate from the project, on purpose
  *
@@ -377,9 +378,9 @@ export function parseAvailabilitySheet(rows: Cell[][], dates: ReadonlySet<string
 }
 
 /**
- * The sheet a broker downloads: the header row, then the board as stored -
- * so the way to change three statuses is to download, edit three cells and
- * upload, not to retype the building.
+ * The sheet a broker downloads: the header row, then the board as stored.
+ * Useful when a developer sends many changes at once; a single status change
+ * is made on the direct board instead.
  */
 export function availabilityRows(units: readonly AvailabilityUnit[]): Cell[][] {
   return [
@@ -395,6 +396,43 @@ export function availabilityRows(units: readonly AvailabilityUnit[]): Cell[][] {
       STATUS_WORD_KA[unit.status],
     ]),
   ];
+}
+
+/**
+ * A direct edit changes one apartment in the latest board, not the copy the
+ * broker loaded minutes ago. The original row is the optimistic lock; another
+ * broker's change to that apartment must be reviewed instead of overwritten.
+ * Reuse the spreadsheet parser so the two editing paths enforce one format.
+ */
+export function replaceAvailabilityUnit(
+  units: readonly AvailabilityUnit[],
+  original: AvailabilityUnit,
+  candidate: AvailabilityUnit,
+): { units: AvailabilityUnit[]; error?: never } | { units?: never; error: "missing" | "changed" | "invalid" | "duplicate" } {
+  const keyOf = (unit: AvailabilityUnit) => `${unit.block.trim().toLowerCase()}\u0000${unit.number.trim().toLowerCase()}`;
+  const index = units.findIndex((unit) => keyOf(unit) === keyOf(original));
+  if (index < 0) return { error: "missing" };
+  if (JSON.stringify(units[index]) !== JSON.stringify(original)) return { error: "changed" };
+
+  const parsed = parseAvailabilitySheet(availabilityRows([candidate]));
+  if (parsed.problems.length > 0 || parsed.units.length !== 1) return { error: "invalid" };
+  const next = parsed.units[0];
+  if (units.some((unit, at) => at !== index && keyOf(unit) === keyOf(next))) {
+    return { error: "duplicate" };
+  }
+  const updated = [...units];
+  updated[index] = next;
+  return { units: updated };
+}
+
+/** An upload is a replacement: omitted rows would disappear from the site. */
+export function removedAvailabilityUnits(
+  current: readonly AvailabilityUnit[],
+  incoming: readonly AvailabilityUnit[],
+): AvailabilityUnit[] {
+  const keyOf = (unit: AvailabilityUnit) => `${unit.block.trim().toLowerCase()}\u0000${unit.number.trim().toLowerCase()}`;
+  const next = new Set(incoming.map(keyOf));
+  return current.filter((unit) => !next.has(keyOf(unit)));
 }
 
 /* -------------------------------- stored --------------------------------- */

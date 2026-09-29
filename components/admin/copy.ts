@@ -651,6 +651,7 @@ export const ui = {
 
   actionEdit: "რედაქტირება",
   actionPreview: "საიტზე ნახვა (ახალი ფანჯარა)",
+  actionApartments: "ბინების შეცვლა",
   actionDelete: "პროექტის წაშლა",
 
   projectIdentity: "იდენტობა",
@@ -1326,10 +1327,15 @@ export const pagesUi = {
 
 /**
  * The availability board on the project screen (2026-09-27): template out,
- * spreadsheet in, every bad row named before anything is saved. See
+ * spreadsheet in for bulk updates, every bad row named before saving. See
  * lib/availability.ts.
  */
 export const availabilityUi = {
+  bulkTitle: "ბევრი ბინის ერთად განახლება Excel-ით",
+  firstUploadTitle: "პირველი ბინების ატვირთვა Excel-ით",
+  removedWarning: (count: number) => `ახალ ფაილში ${count} არსებული ბინა აღარ არის. შენახვის შემდეგ ისინი საიტიდან გაქრება. გადაამოწმეთ, ფაილში შეცდომით ხომ არ გამოგრჩათ.`,
+  confirmRemoved: "გადავამოწმე დაკარგული ბინები და ვადასტურებ მათ საიტიდან მოცილებას.",
+  conflict: "ამ შახმატის მონაცემები სხვამ შეცვალა. სია განახლდა; შეამოწმეთ ფაილი და ხელახლა ატვირთეთ.",
   title: "ბინების შახმატი",
   hint: "ყოველი ბინა ცალკე, სტატუსით და ფასით, პროექტის გვერდზე. არასავალდებულოა.",
   purpose:
@@ -1348,7 +1354,7 @@ export const availabilityUi = {
   upload: "Excel-ის ატვირთვა",
   reading: "იკითხება…",
   current: (file: string, count: number, when: string) =>
-    `ატვირთულია: ${file || "ფაილი"} · ${count} ბინა · ${when}`,
+    `${count} ბინა · ბოლო განახლება ${when} · საწყისი ფაილი: ${file || "უცნობია"}`,
   none: "შახმატი ჯერ არ არის ატვირთული.",
   remove: "შახმატის წაშლა",
   removeConfirm: "შახმატი წაიშლება და პროექტის გვერდი დაბრუნდება, როგორც იყო. გავაგრძელო?",
@@ -1415,6 +1421,43 @@ export const availabilityUi = {
     "ფასი დოლარში, მთლიანი ბინის. ცარიელი ფასი საიტზე ჩანს როგორც „ფასი მოთხოვნით“; გაყიდულ ბინაზე ფასი არ ჩანს.",
     "ხედი: ზღვა, მთა, ქალაქი, პარკი, ტბა, ეზო. რამდენიმე, მძიმით: „ზღვა, ქალაქი“.",
     "გეგმარება დაწერეთ ისე, როგორც პროექტის გეგმარებებშია (მაგ. „1+1“): მაშინ საიტი ბინასთან მის ნახაზს აჩვენებს.",
-    "სტატუსის შესაცვლელად: ჩამოტვირთეთ მიმდინარე შახმატი, შეცვალეთ უჯრა და ატვირთეთ ხელახლა.",
+    "ერთი ბინის შესაცვლელად გამოიყენეთ ზემოთ მოცემული შახმატი. Excel გამოიყენეთ ბევრი ბინის ერთად განახლებისას.",
   ],
+} as const;
+
+/** Routine apartment edits on the board, without opening a spreadsheet. */
+export const availabilityDirectUi = {
+  title: "ბინის შეცვლა პირდაპირ აქ",
+  hint: "აირჩიეთ ბინა სართულზე ან მოძებნეთ ნომრით. შეცვალეთ მონაცემი და შეინახეთ. Excel საჭიროა მხოლოდ ბევრი ბინის ერთად ატვირთვისას.",
+  counts: (available: number, reserved: number, sold: number) =>
+    `თავისუფალი ${available} · დაჯავშნილი ${reserved} · გაყიდული ${sold}`,
+  block: "ბლოკი",
+  singleBlock: "ერთი შენობა",
+  search: "ბინის ძებნა",
+  searchPlaceholder: "ბლოკი ან ნომერი",
+  noMatch: "ბინა ვერ მოიძებნა.",
+  apartment: (block: string, number: string, status: string) =>
+    `ბინა ${block ? `${block} ` : ""}${number}, ${status}`,
+  legend: "ნარინჯისფერი: თავისუფალი · მუქი: დაჯავშნილი · გადახაზული: გაყიდული",
+  choose: "შესაცვლელად აირჩიეთ ბინა მარცხნივ.",
+  edit: "ბინა",
+  number: "ბინის ნომერი",
+  floor: "სართული",
+  area: "ფართი, მ²",
+  plan: "გეგმარება",
+  price: "მთლიანი ფასი, $",
+  priceRequest: "ფასი მოთხოვნით",
+  status: "სტატუსი",
+  statuses: { available: "თავისუფალი", reserved: "დაჯავშნილი", sold: "გაყიდული" },
+  views: "ხედი",
+  viewLabels: { sea: "ზღვა", mountain: "მთა", city: "ქალაქი", park: "პარკი", lake: "ტბა", yard: "ეზო" },
+  reviewTitle: "შეამოწმეთ, რა შეიცვლება:",
+  invalid: "შეამოწმეთ სართული, ფართი, ფასი და სხვა ველები. ცვლილება არ შენახულა.",
+  duplicate: "ამ ბლოკში ასეთი ნომრის ბინა უკვე არის.",
+  save: "ბინის შენახვა",
+  reset: "ცვლილების გაუქმება",
+  saved: "ბინა შენახულია. საიტი განახლდა.",
+  savedDelayed: "ბინა შენახულია. საიტი ერთ საათში განახლდება.",
+  conflict: "ამ ბინის მონაცემები სხვამ შეცვალა. სია განახლდა, გადაამოწმეთ და სცადეთ ხელახლა.",
+  failed: "ბინა ვერ შეინახა. სცადეთ ხელახლა.",
 } as const;

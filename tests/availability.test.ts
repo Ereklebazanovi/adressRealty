@@ -12,6 +12,8 @@ import {
   parseAvailability,
   parseAvailabilitySheet,
   planIndexOf,
+  removedAvailabilityUnits,
+  replaceAvailabilityUnit,
   statusOf,
   viewsOf,
   type AvailabilityUnit,
@@ -205,6 +207,34 @@ describe("the stored board", () => {
   it("is no board when nothing on it is usable", () => {
     assert.equal(parseAvailability({ units: [] }), null);
     assert.equal(parseAvailability(null), null);
+  });
+});
+
+describe("direct edits and replacement uploads", () => {
+  const first: AvailabilityUnit = {
+    block: "A", floor: 2, number: "201", plan: "Studio", areaSqm: 40,
+    priceUsd: 80000, views: ["city"], status: "available",
+  };
+  const second: AvailabilityUnit = { ...first, number: "202", priceUsd: 90000 };
+
+  it("changes one apartment while preserving every other row", () => {
+    const result = replaceAvailabilityUnit([first, second], first, { ...first, status: "sold", priceUsd: 81000 });
+    assert.deepEqual(result.units, [{ ...first, status: "sold", priceUsd: 81000 }, second]);
+  });
+
+  it("refuses an edit to a row that changed after loading", () => {
+    const result = replaceAvailabilityUnit([{ ...first, priceUsd: 82000 }, second], first, { ...first, status: "sold" });
+    assert.equal(result.error, "changed");
+  });
+
+  it("refuses duplicate numbers and invalid values", () => {
+    assert.equal(replaceAvailabilityUnit([first, second], first, { ...first, number: "202" }).error, "duplicate");
+    assert.equal(replaceAvailabilityUnit([first, second], first, { ...first, areaSqm: -1 }).error, "invalid");
+  });
+
+  it("identifies rows an uploaded workbook would erase, across blocks", () => {
+    const otherBlock = { ...first, block: "B" };
+    assert.deepEqual(removedAvailabilityUnits([first, second, otherBlock], [first, otherBlock]), [second]);
   });
 });
 
