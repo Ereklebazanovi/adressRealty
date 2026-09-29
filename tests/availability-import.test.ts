@@ -4,7 +4,7 @@ import { buildWorkbook, type Cell } from "@/lib/xlsx";
 import { readXlsxWorkbook, type WorkbookSheet } from "@/lib/xlsx-read";
 import { availabilityRows, type AvailabilityUnit } from "@/lib/availability";
 import { availabilityWorkbook } from "@/components/admin/availability-template";
-import { initialChoices, proposeWorkbook, reviewBoard, completeBoard, validateProposedBoard } from "@/lib/availability-import";
+import { answerPrice, bedroomColumnsOf, groupIssues, initialChoices, openQuestions, proposeWorkbook, reviewBoard, completeBoard, validateProposedBoard } from "@/lib/availability-import";
 
 // Synthetic data reproduces the delivery's structure, not its client records:
 // reordered sheets, two prices, duplicate Balcony, unnamed RESERV, hidden scope.
@@ -21,11 +21,11 @@ describe("developer workbook proposals",()=> {
     assert.deepEqual(sheets.map(s=>s.name),["One","Two"]);
     assert.equal(sheets[1].rows[1][1],"B201");
   });
-  it("requires a choice for ambiguous prices, unknown layout and missing status",()=> {
+  it("requires a choice for ambiguous prices and unknown layout; blank status starts as available",()=> {
     const sheets=[sheet("First")], choices=initialChoices(sheets);
     assert.equal(choices[0].columns.price,undefined);
     assert.equal(choices[0].grouping,"");
-    assert.equal(choices[0].blankStatus,"");
+    assert.equal(choices[0].blankStatus,"available");
     assert.ok(proposeWorkbook(sheets,choices).issues.length>0);
   });
   it("matches a real-shaped file after explicit choices and never interprets colours",()=> {
@@ -118,5 +118,47 @@ describe("bulk review and persistence validation",()=> {
     assert.equal(validateProposedBoard([{...base,priceUsd:-4}]),false);
     assert.equal(validateProposedBoard([]),false);
     assert.equal(availabilityRows([base]).length,2);
+  });
+});
+
+/*
+ * The review asks questions instead of listing errors (2026-09-29): the first
+ * real workbook gave 223 row errors that were three decisions repeated.
+ */
+describe("open questions",()=> {
+  it("asks the price question once for sheets with the same two prices",()=> {
+    const sheets=[sheet("DA"),sheet("DB")];
+    const questions=openQuestions(sheets,initialChoices(sheets));
+    const price=questions.filter(q=>q.kind==="price");
+    assert.equal(price.length,1);
+    assert.deepEqual(price[0].kind==="price" && price[0].sheets,[0,1]);
+  });
+  it("offers the mislabelled bedroom column by its values",()=> {
+    const sheets=[sheet("DB")];
+    const [choice]=initialChoices(sheets);
+    const offered=bedroomColumnsOf(sheets[0],choice).map(o=>o.column);
+    assert.ok(offered.includes(7), "the second Balcony column holds 1 and 0");
+    // Only small whole numbers are offered; area columns such as TOTAL AREA are not.
+    assert.ok(!offered.includes(6));
+  });
+  it("leaves no question once they are answered, and the rows then read",()=> {
+    const sheets=[sheet("DA"),sheet("DB")];
+    let choices=initialChoices(sheets);
+    for (const q of openQuestions(sheets,choices)) {
+      if (q.kind==="price") choices=answerPrice(sheets,choices,q,"20% Down Payment total price");
+      if (q.kind==="grouping") choices=choices.map((c,i)=>i===q.sheet ? {...c,grouping:"bedrooms" as const,columns:{...c.columns,bedrooms:q.bedrooms[0].column}} : c);
+    }
+    assert.deepEqual(openQuestions(sheets,choices),[]);
+    // Same apartments on both sheets: the only errors left are the duplicates.
+    const result=proposeWorkbook(sheets,choices);
+    assert.equal(result.units.length,2);
+    assert.ok(result.issues.every(issue=>issue.field==="number"));
+    assert.equal(result.units[0].priceUsd,80000);
+  });
+  it("counts identical errors once",()=> {
+    const groups=groupIssues([
+      {sheet:"A",row:2,field:"status",message:"empty"},{sheet:"A",row:3,field:"status",message:"empty"},{sheet:"B",row:2,field:"price",message:"bad"},
+    ]);
+    assert.deepEqual(groups.map(g=>[g.message,g.issues.length]),[["empty",2],["bad",1]]);
   });
 });

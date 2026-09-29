@@ -190,8 +190,13 @@ get made most often.
   project page is as it was.
 - **Developer workbooks are proposals, never automatic writes.** All sheets
   can be selected; hidden sheets and our template's examples start excluded.
-  The broker maps ambiguous columns, chooses a total USD price and explicitly
-  assigns meaning to blank statuses. Colours only produce review warnings.
+  Blank status starts as available (developers delete sold units), stated on
+  screen and changeable. What the reader cannot decide is asked as a short
+  list of questions above everything else (which of two prices, which column
+  is bedrooms - offered by its values), each asked once across sheets; row
+  errors are grouped by message, never listed hundreds deep (2026-09-29, the
+  first real workbook showed 223 errors that were three questions). Colours
+  only produce review warnings.
   Missing apartments are kept or marked sold, never silently deleted. The
   review lists source rows, changes and errors; a transaction compares the
   board captured on upload. `lib/availability-import.ts` is the reader/review

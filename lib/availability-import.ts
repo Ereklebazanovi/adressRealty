@@ -17,7 +17,13 @@ export type SheetChoice = {
   enabled: boolean;
   headerRow: number;
   columns: Partial<Record<ImportKey, number>>;
-  /** Required when a row has no explicit status, never silently available. */
+  /**
+   * What an empty status cell means. Starts as available (2026-09-29): a
+   * developer's price list deletes sold apartments and marks reservations,
+   * so blank is available in practice, and asking about it on every upload
+   * buried the real questions under 288 identical errors. Not silent - the
+   * review says so above the questions, and one select changes it.
+   */
   blankStatus: UnitStatus | "";
   grouping: "layout" | "bedrooms" | "single" | "";
   defaultBlock: string;
@@ -76,7 +82,7 @@ export function chooseSheet(sheet: WorkbookSheet, sheetCount = 1): SheetChoice {
     if (found.length === 1) columns[field.key] = found[0];
   }
   return {
-    enabled: !sheet.hidden, headerRow, columns, blankStatus: "",
+    enabled: !sheet.hidden, headerRow, columns, blankStatus: "available",
     grouping: columns.plan !== undefined ? "layout" : columns.bedrooms !== undefined ? "bedrooms" : "",
     defaultBlock: columns.block === undefined && columns.building === undefined && sheetCount > 1 ? sheet.name : "",
     excludedRows: [],
@@ -222,4 +228,108 @@ export function validateProposedBoard(units: readonly AvailabilityUnit[]): boole
     const parsed = parseAvailabilitySheet(availabilityRows(units));
     return parsed.problems.length === 0 && parsed.units.length === units.length && parsed.units.every((unit,index)=>sameUnit(unit,units[index]));
   } catch { return false; }
+}
+
+/* ----------------------------- open questions ----------------------------- */
+
+/**
+ * The few decisions the office has to make, pulled out of the per-sheet
+ * column editors and shown together above everything else. The first real
+ * workbook produced 223 row errors that were three questions repeated; the
+ * office should see the three questions.
+ *
+ * A question that is identical on several sheets (the same two price
+ * headings on DA and DB) is asked once and answered for all of them.
+ */
+export type ColumnOption = { column: number; header: string; examples: string[] };
+export type ImportQuestion =
+  | { kind: "price"; sheets: number[]; options: { header: string; examples: string[] }[] }
+  | { kind: "grouping"; sheet: number; bedrooms: ColumnOption[]; layouts: ColumnOption[] }
+  | { kind: "column"; sheet: number; field: "number" | "floor" | "area" | "price" };
+
+function examplesOf(sheet: WorkbookSheet, headerRow: number, column: number) {
+  return sheet.rows.slice(headerRow + 1, headerRow + 4).map(row => text(row[column]) || "ცარიელი");
+}
+
+function usedColumns(choice: SheetChoice) {
+  return new Set(Object.values(choice.columns).filter((column): column is number => column !== undefined && column >= 0));
+}
+
+/**
+ * Columns that look like a bedroom count: small whole numbers (0-6) in most
+ * rows, and not already taken by another field. This is how the first
+ * workbook's second "Balcony" column - really the bedroom count - is offered
+ * to the office instead of being hunted for.
+ */
+export function bedroomColumnsOf(sheet: WorkbookSheet, choice: SheetChoice): ColumnOption[] {
+  const header = sheet.rows[choice.headerRow] ?? [];
+  const body = sheet.rows.slice(choice.headerRow + 1, choice.headerRow + 41).filter(row => row.some(cell => text(cell)));
+  const width = Math.max(header.length, ...body.map(row => row.length), 0);
+  const taken = usedColumns(choice);
+  const out: ColumnOption[] = [];
+  for (let column = 0; column < width; column++) {
+    if (taken.has(column) || !body.length) continue;
+    const values = body.map(row => text(row[column])).filter(Boolean);
+    if (values.length < body.length * 0.6) continue;
+    const whole = values.every(value => /^\d+(?:\.0+)?$/.test(value) && Number(value) <= 6);
+    if (!whole || new Set(values).size < 2) continue;
+    out.push({ column, header: text(header[column]) || "უსათაურო სვეტი", examples: examplesOf(sheet, choice.headerRow, column) });
+  }
+  // A heading that says bedrooms goes first.
+  return out.sort((a, b) => Number(columnCandidates([b.header], "bedrooms").length) - Number(columnCandidates([a.header], "bedrooms").length));
+}
+
+export function openQuestions(sheets: WorkbookSheet[], choices: SheetChoice[]): ImportQuestion[] {
+  const questions: ImportQuestion[] = [];
+  const priceGroups = new Map<string, { sheets: number[]; options: { header: string; examples: string[] }[] }>();
+  sheets.forEach((sheet, index) => {
+    const choice = choices[index];
+    if (!choice?.enabled) return;
+    const header = sheet.rows[choice.headerRow] ?? [];
+    for (const field of ["number", "floor", "area"] as const) {
+      if (choice.columns[field] === undefined) questions.push({ kind: "column", sheet: index, field });
+    }
+    if (choice.columns.price === undefined) {
+      const candidates = columnCandidates(header, "price");
+      if (candidates.length > 1) {
+        const labels = candidates.map(column => text(header[column]));
+        const key = labels.map(label => norm(label)).join("|");
+        const group = priceGroups.get(key) ?? { sheets: [], options: candidates.map(column => ({ header: text(header[column]), examples: examplesOf(sheet, choice.headerRow, column) })) };
+        group.sheets.push(index);
+        priceGroups.set(key, group);
+      } else {
+        questions.push({ kind: "column", sheet: index, field: "price" });
+      }
+    }
+    const needsGrouping = !choice.grouping ||
+      (choice.grouping === "layout" && (choice.columns.plan ?? -1) < 0) ||
+      (choice.grouping === "bedrooms" && (choice.columns.bedrooms ?? -1) < 0);
+    if (needsGrouping) {
+      const layouts = columnCandidates(header, "plan").map(column => ({ column, header: text(header[column]), examples: examplesOf(sheet, choice.headerRow, column) }));
+      questions.push({ kind: "grouping", sheet: index, bedrooms: bedroomColumnsOf(sheet, choice), layouts });
+    }
+  });
+  for (const group of priceGroups.values()) questions.unshift({ kind: "price", ...group });
+  return questions;
+}
+
+/** Answer a price question on every sheet it was asked for. */
+export function answerPrice(sheets: WorkbookSheet[], choices: SheetChoice[], question: Extract<ImportQuestion, { kind: "price" }>, header: string): SheetChoice[] {
+  return choices.map((choice, index) => {
+    if (!question.sheets.includes(index)) return choice;
+    const row = sheets[index].rows[choice.headerRow] ?? [];
+    const column = row.findIndex(cell => norm(text(cell)) === norm(header));
+    return column < 0 ? choice : { ...choice, columns: { ...choice.columns, price: column } };
+  });
+}
+
+/** Row errors that say the same thing, counted once. */
+export function groupIssues(issues: readonly ImportIssue[]) {
+  const groups = new Map<string, { message: string; issues: ImportIssue[] }>();
+  for (const issue of issues) {
+    const group = groups.get(issue.message) ?? { message: issue.message, issues: [] };
+    group.issues.push(issue);
+    groups.set(issue.message, group);
+  }
+  return [...groups.values()].sort((a, b) => b.issues.length - a.issues.length);
 }

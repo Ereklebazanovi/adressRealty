@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { AlertTriangle, Upload } from "lucide-react";
 import { readXlsxWorkbook, XlsxError, type WorkbookSheet } from "@/lib/xlsx-read";
-import { IMPORT_FIELDS, chooseSheet, completeBoard, initialChoices, proposeWorkbook, reviewBoard, validateProposedBoard, type ImportIssue, type SheetChoice } from "@/lib/availability-import";
+import { IMPORT_FIELDS, answerPrice, chooseSheet, completeBoard, groupIssues, initialChoices, openQuestions, proposeWorkbook, reviewBoard, validateProposedBoard, type ImportIssue, type ImportQuestion, type SheetChoice } from "@/lib/availability-import";
 import { STATUS_WORD_KA, VIEW_WORD_KA, type AvailabilityUnit } from "@/lib/availability";
 import { plansFromBoard } from "@/lib/project-board";
 import { pick, sourceLocale } from "@/lib/i18n";
@@ -28,11 +28,12 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
   const [missing, setMissing] = useState<"" | "keep" | "sold">("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [blankStatusBulk, setBlankStatusBulk] = useState<SheetChoice["blankStatus"]>("");
+  const [blankStatusBulk, setBlankStatusBulk] = useState<SheetChoice["blankStatus"]>("available");
   const sequence = useRef(0);
   const proposal = useMemo(()=>file ? proposeWorkbook(file.sheets,choices) : null,[file,choices]);
   const diff = useMemo(()=>proposal && file ? reviewBoard(file.basis,proposal.units) : null,[file,proposal]);
   const plans = useMemo(()=>proposal ? plansFromBoard([],proposal.units) : [],[proposal]);
+  const questions = useMemo(()=>file ? openQuestions(file.sheets,choices) : [],[file,choices]);
 
   function change(index: number, patch: Partial<SheetChoice>) {
     setChoices(old=>old.map((choice,i)=>i===index ? {...choice,...patch} : choice));
@@ -42,7 +43,7 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
     if (!picked) return;
     const ticket=++sequence.current;
     setBusy(true); setError(""); setReviewing(false); setAck(false); setMissing("");
-    setBlankStatusBulk("");
+    setBlankStatusBulk("available");
     try {
       const sheets=await readXlsxWorkbook(new Uint8Array(await picked.arrayBuffer()));
       if(ticket!==sequence.current) return;
@@ -71,15 +72,18 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
     {error && <Callout tone="danger" icon={<AlertTriangle className="size-4" />}>{error}</Callout>}
     {file && proposal && diff && <>
       <p className="break-all text-sm font-medium text-petrol">{file.name}</p>
-      <label className="block text-sm text-petrol">ყველა მონიშნულ ფურცელში ცარიელი სტატუსი ნიშნავს
+      <ReadyLine questions={questions.length} units={proposal.units.length} issues={proposal.issues.length} />
+      <label className="block text-sm text-petrol">ცარიელი სტატუსი ჩავთვალეთ:
         <select disabled={locked} className={control} value={blankStatusBulk} onChange={event=>{
           const value=event.target.value as SheetChoice["blankStatus"];
           setBlankStatusBulk(value);setChoices(old=>old.map(choice=>choice.enabled ? {...choice,blankStatus:value} : choice));setReviewing(false);setAck(false);
-        }}><option value="">გადასამოწმებელია / თითო ფურცელში ცალკე ავირჩევ</option>{Object.entries(STATUS_WORD_KA).map(([value,label])=><option value={value} key={value}>{label}</option>)}</select>
-        <span className="mt-1 block text-xs text-petrol/70">მხოლოდ მაშინ აირჩიეთ, თუ დეველოპერმა მნიშვნელობა დაადასტურა. თითოეული ფურცლისთვის არჩევანის შეცვლაც შეგიძლიათ.</span>
+        }}>{Object.entries(STATUS_WORD_KA).map(([value,label])=><option value={value} key={value}>{label}</option>)}<option value="">არ ვიცი, თითო ბინაზე შევამოწმებ</option></select>
+        <span className="mt-1 block text-xs text-petrol/70">დეველოპერები გაყიდულ ბინას ფაილიდან შლიან და დაჯავშნილს წერენ, ამიტომ ცარიელი ჩვეულებრივ თავისუფალს ნიშნავს.</span>
       </label>
+      {questions.length>0 && <Questions questions={questions} sheets={file.sheets} choices={choices} disabled={locked}
+        onChange={next=>{setChoices(next);setReviewing(false);setAck(false);setMissing("");setError("");}} />}
       <fieldset disabled={locked} className="min-w-0 space-y-3 disabled:opacity-60">
-        <legend className="mb-2 text-sm font-semibold text-petrol">1. რომელი ფურცლები ეკუთვნის ამ პროექტს?</legend>
+        <legend className="mb-2 text-sm font-semibold text-petrol">ფურცლები, რომლებიც ამ პროექტს ეკუთვნის</legend>
         {file.sheets.map((sheet,index)=> {
           const choice=choices[index];
           const header=sheet.rows[choice.headerRow] ?? [];
@@ -89,8 +93,8 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
               <input type="checkbox" checked={choice.enabled} onChange={e=>change(index,{enabled:e.target.checked})} />
               <span className="break-all">{sheet.name}{sheet.hidden ? " (დამალული ფურცელი)" : ""}</span>
             </label>
-            {choice.enabled && <details open={index===0} className="mt-2">
-              <summary className="cursor-pointer text-sm text-petrol/80">სვეტების შემოწმება{choice.columns.price===undefined ? " · აირჩიეთ ფასი" : ""}{!choice.grouping ? " · აირჩიეთ გეგმარება" : ""}{!choice.blankStatus && choice.columns.status===undefined ? " · ცარიელი სტატუსი შესამოწმებელია" : ""}</summary>
+            {choice.enabled && <details className="mt-2">
+              <summary className="cursor-pointer text-xs text-petrol/70">სვეტების ხელით შეცვლა (ჩვეულებრივ საჭირო არ არის)</summary>
               <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <label className="text-xs text-petrol/80">სათაურების რიგი
                   <input type="number" min={1} max={sheet.rows.length} value={choice.headerRow+1} className={control} onChange={e=> {
@@ -127,16 +131,19 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
           </div>;
         })}
       </fieldset>
-      <Button disabled={locked} onClick={()=>{setReviewing(true);setAck(false);}}>2. შედეგის შემოწმება</Button>
+      <Button disabled={locked || questions.length>0} onClick={()=>{setReviewing(true);setAck(false);}}>შედეგის შემოწმება</Button>
       {reviewing && <div className="space-y-4 rounded-lg border border-rule bg-surface-2 p-4">
         <p className="font-medium text-petrol">{proposal.units.length} ბინა · {proposal.issues.length} შეცდომა</p>
         {proposal.issues.length>0 && <>
           <Callout tone="danger" icon={<AlertTriangle className="size-4" />}>შენახვა შეჩერებულია. გაასწორეთ სვეტების არჩევანი ან ფაილი. მხოლოდ არასაბინაო რიგი გამოტოვეთ.</Callout>
+          <GroupedIssues issues={proposal.issues} />
+          <details><summary className="cursor-pointer text-xs text-petrol/70">ყველა შეცდომა რიგ-რიგად</summary>
           <IssueList issues={proposal.issues} onExclude={issue=> {
             const index=file.sheets.findIndex(sheet=>sheet.name===issue.sheet);
             if(index<0 || issue.row<=choices[index].headerRow+1) return;
             if(confirm(`რიგი ${issue.row} ბინას არ შეიცავს და უნდა გამოვტოვოთ?`)) change(index,{excludedRows:[...choices[index].excludedRows,issue.row-1]});
           }} />
+          </details>
         </>}
         <div className="grid gap-2 sm:grid-cols-2">
           {diff.blocks.map(block=><p key={block.block} className="text-sm text-petrol/80">{block.block || "ერთი შენობა"}: {block.total} ბინა ({block.available} თავისუფალი, {block.reserved} დაჯავშნილი, {block.sold} გაყიდული)</p>)}
@@ -153,7 +160,7 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
         <div><p className="text-sm font-medium text-petrol">საიტის გეგმარებები (მხოლოდ თავისუფალი ბინებიდან)</p>
           {plans.map(plan=><p className="mt-1 text-sm text-petrol/80" key={plan.id}>{pick(plan.name,sourceLocale)}: {plan.areaSqm} მ²-დან · {plan.soldOut ? "თავისუფალი აღარ არის" : plan.priceFromUsd ? `$${formatAmount(plan.priceFromUsd)}-დან` : "ფასი მოთხოვნით"}</p>)}
         </div>
-        {proposal.warnings.length>0 && <details><summary className="cursor-pointer text-sm font-medium text-petrol">შესამოწმებელი მინიშნებები ({proposal.warnings.length})</summary><IssueList issues={proposal.warnings} /></details>}
+        {proposal.warnings.length>0 && <details><summary className="cursor-pointer text-sm font-medium text-petrol">შესამოწმებელი მინიშნებები ({proposal.warnings.length})</summary><GroupedIssues issues={proposal.warnings} /></details>}
         <details><summary className="cursor-pointer text-sm text-petrol">ყველა მიღებული ბინა ({proposal.units.length})</summary>
           <div className="mt-3 max-h-96 overflow-auto"><table className="w-full min-w-[700px] text-left text-xs text-petrol/80"><thead><tr>{["ფურცელი / რიგი","ბლოკი","ბინა","სართული","გეგმარება","მ²","ფასი $","სტატუსი","ხედი"].map(label=><th className="p-2" key={label}>{label}</th>)}</tr></thead><tbody>{proposal.units.map((unit,i)=><tr key={i} className="border-t border-rule">{[`${proposal.sources[i].sheet} / ${proposal.sources[i].row}`,unit.block,unit.number,unit.floor,unit.plan,unit.areaSqm,unit.priceUsd ?? "მოთხოვნით",STATUS_WORD_KA[unit.status],unit.views.map(view=>VIEW_WORD_KA[view]).join(", ") || "-"] .map((value,j)=><td className="p-2" key={j}>{value}</td>)}</tr>)}</tbody></table></div>
         </details>
@@ -168,5 +175,59 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
 const control="mt-1 block min-h-11 w-full min-w-0 rounded-md border border-rule bg-surface px-2 py-2 text-sm text-petrol";
 const priceText=(price:number|null)=>price===null ? "მოთხოვნით" : `$${formatAmount(price)}`;
 function IssueList({issues,onExclude}:{issues:ImportIssue[];onExclude?:(issue:ImportIssue)=>void}) {
-  return <ul className="mt-3 max-h-80 space-y-3 overflow-auto text-xs leading-relaxed text-petrol/80">{issues.map((issue,index)=><li key={index} className="break-words">{issue.sheet} · რიგი {issue.row} · {IMPORT_FIELDS.find(field=>field.key===issue.field)?.label ?? "რიგი"}: {issue.message} {issue.value && <strong>{issue.value}</strong>}{onExclude && <button type="button" className="ml-2 min-h-9 underline" onClick={()=>onExclude(issue)}>ეს რიგი ბინა არ არის</button>}</li>)}</ul>;
+  return <ul className="mt-3 max-h-80 space-y-3 overflow-auto text-xs leading-relaxed text-petrol/80">{issues.map((issue,index)=><li key={index} className="break-words">{issue.sheet} · რიგი {issue.row} · {IMPORT_FIELDS.find(field=>field.key===issue.field)?.label ?? "რიგი"}: {issue.message} {issue.value && <strong>{issue.value}</strong>}{onExclude && <button type="button" className="ml-2 min-h-9 underline" onClick={()=>onExclude(issue)}>გამოტოვება (ეს რიგი ბინა არ არის)</button>}</li>)}</ul>;
+}
+
+/**
+ * One line that says where the upload stands, before any detail: ready, or
+ * how many questions are left. The office reads this first.
+ */
+function ReadyLine({questions,units,issues}:{questions:number;units:number;issues:number}) {
+  if (questions>0) return <p className="rounded-md bg-brand-600/10 px-3 py-2 text-sm font-medium text-petrol">დარჩა {questions} კითხვა. უპასუხეთ ქვემოთ, და ბინები მზად იქნება.</p>;
+  if (issues>0) return <p className="rounded-md bg-danger/10 px-3 py-2 text-sm font-medium text-petrol">{units} ბინა წაიკითხა, მაგრამ ფაილში {issues} შეცდომაა. დააჭირეთ „შედეგის შემოწმებას“.</p>;
+  return <p className="rounded-md bg-brand-600/10 px-3 py-2 text-sm font-medium text-petrol">✓ {units} ბინა მზადაა. დააჭირეთ „შედეგის შემოწმებას“.</p>;
+}
+
+const fieldLabel = (field: string) => IMPORT_FIELDS.find(f=>f.key===field)?.label ?? field;
+
+/** The decisions, each with the file's own headings and example values. */
+function Questions({questions,sheets,choices,disabled,onChange}:{questions:ImportQuestion[];sheets:WorkbookSheet[];choices:SheetChoice[];disabled:boolean;onChange:(next:SheetChoice[])=>void}) {
+  const patch=(index:number,value:Partial<SheetChoice>)=>onChange(choices.map((choice,i)=>i===index ? {...choice,...value} : choice));
+  return <div className="space-y-4 rounded-lg border border-brand-600/40 p-3">
+    <p className="text-sm font-semibold text-petrol">კითხვები ფაილზე</p>
+    {questions.map((question,i)=>{
+      if (question.kind==="price") return <div key={i} className="space-y-2 text-sm text-petrol">
+        <p>{question.sheets.map(index=>sheets[index].name).join(", ")}: ფაილში ორი ან მეტი ფასია. რომელი ვაჩვენოთ საიტზე?</p>
+        <div className="flex flex-wrap gap-2">{question.options.map(option=><Button key={option.header} size="sm" disabled={disabled} onClick={()=>onChange(answerPrice(sheets,choices,question,option.header))}>{option.header} · მაგ.: {option.examples.join(", ")}</Button>)}</div>
+      </div>;
+      if (question.kind==="grouping") {
+        const sheet=sheets[question.sheet];
+        return <div key={i} className="space-y-2 text-sm text-petrol">
+          <p>{sheet.name}: რითი დავაჯგუფოთ ბინები ტიპებად (სტუდიო, 1 საძინებელი...)?</p>
+          <div className="flex flex-wrap gap-2">
+            {question.bedrooms.map(option=><Button key={"b"+option.column} size="sm" disabled={disabled} onClick={()=>patch(question.sheet,{grouping:"bedrooms",columns:{...choices[question.sheet].columns,bedrooms:option.column}})}>საძინებლები: სვეტი {option.column+1} „{option.header}“ · მაგ.: {option.examples.join(", ")}</Button>)}
+            {question.layouts.map(option=><Button key={"l"+option.column} size="sm" disabled={disabled} onClick={()=>patch(question.sheet,{grouping:"layout",columns:{...choices[question.sheet].columns,plan:option.column}})}>გეგმარება: „{option.header}“ · მაგ.: {option.examples.join(", ")}</Button>)}
+            <Button size="sm" variant="ghost" disabled={disabled} onClick={()=>patch(question.sheet,{grouping:"single"})}>ყველა ერთ ჯგუფში</Button>
+          </div>
+          {question.bedrooms.length===0 && question.layouts.length===0 && <p className="text-xs text-petrol/70">შესაფერისი სვეტი ვერ ვიპოვეთ. ხელით აირჩიეთ ფურცლის „სვეტების ხელით შეცვლაში“.</p>}
+        </div>;
+      }
+      const sheet=sheets[question.sheet], choice=choices[question.sheet], header=sheet.rows[choice.headerRow] ?? [];
+      return <label key={i} className="block text-sm text-petrol">{sheet.name}: რომელ სვეტშია „{fieldLabel(question.field)}“?
+        <select disabled={disabled} className={control} value="" onChange={e=>patch(question.sheet,{columns:{...choice.columns,[question.field]:Number(e.target.value)}})}>
+          <option value="">აირჩიეთ სვეტი</option>
+          {question.field==="price" && <option value={-1}>ფასი არ არის (ფასი მოთხოვნით)</option>}
+          {header.map((cell,col)=><option key={col} value={col}>{col+1}. {String(cell ?? "უსათაურო სვეტი")}</option>)}
+        </select>
+      </label>;
+    })}
+  </div>;
+}
+
+/** "288 rows: status is empty" instead of 288 lines saying it. */
+function GroupedIssues({issues}:{issues:ImportIssue[]}) {
+  return <ul className="space-y-2 text-sm text-petrol">{groupIssues(issues).map(group=><li key={group.message}>
+    <strong>{group.issues.length} რიგი:</strong> {group.message}
+    <span className="block text-xs text-petrol/70">მაგ.: {group.issues.slice(0,3).map(issue=>`${issue.sheet} · რიგი ${issue.row}${issue.value ? ` (${issue.value})` : ""}`).join("; ")}</span>
+  </li>)}</ul>;
 }
