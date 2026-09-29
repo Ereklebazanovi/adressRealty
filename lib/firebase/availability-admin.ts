@@ -1,7 +1,7 @@
 import { Timestamp, deleteDoc, doc, getDoc, runTransaction, serverTimestamp } from "firebase/firestore";
 import { COLLECTIONS } from "./collections";
 import { getDb } from "./app";
-import { parseAvailability, replaceAvailabilityUnit, type AvailabilityUnit } from "../availability";
+import { parseAvailability, replaceAvailabilityUnit, sameUnits, type AvailabilityUnit } from "../availability";
 
 /**
  * The panel's side of `availability/{slug}`, through the web SDK as the
@@ -48,7 +48,7 @@ export async function saveBoard(
     const loadedTime = expected?.updatedAt?.getTime() ?? null;
     const currentTime = actualTime instanceof Timestamp ? actualTime.toMillis() : null;
     if (snapshot.exists() !== Boolean(expected) || currentTime !== loadedTime ||
-      (expected && JSON.stringify(snapshot.data()?.units) !== JSON.stringify(expected.units))) {
+      (expected && !sameUnits(parseAvailability({ units: snapshot.data()?.units })?.units ?? [], expected.units))) {
       throw new BoardConflictError();
     }
     transaction.set(reference, {
@@ -78,7 +78,7 @@ export async function saveUnit(
     const parsed = parseAvailability({ units: data.units });
     // The defensive public parser may drop a malformed row. Writing that
     // reduced array back would silently erase it, so stop for manual review.
-    if (!parsed || JSON.stringify(parsed.units) !== JSON.stringify(data.units)) throw new BoardConflictError();
+    if (!parsed || parsed.units.length !== data.units.length) throw new BoardConflictError();
     const change = replaceAvailabilityUnit(parsed.units, original, candidate);
     if (change.error === "missing" || change.error === "changed") throw new BoardConflictError();
     if (change.error) throw new Error(`Invalid apartment edit: ${change.error}`);

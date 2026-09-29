@@ -14,6 +14,8 @@ import {
   planIndexOf,
   removedAvailabilityUnits,
   replaceAvailabilityUnit,
+  sameUnit,
+  sameUnits,
   statusOf,
   viewsOf,
   type AvailabilityUnit,
@@ -343,5 +345,33 @@ describe("the downloaded workbook", () => {
     ];
     const sheet = await readXlsxSheet(availabilityWorkbook(board, plans));
     assert.deepEqual(parseAvailabilitySheet(sheet.rows, sheet.dates).units, board);
+  });
+});
+
+/*
+ * Firestore returns a stored map in its own key order - measured on the live
+ * board: status, number, areaSqm, priceUsd, views, plan, block, floor. The
+ * first direct editor compared stored and parsed rows with JSON.stringify and
+ * so reported a conflict on every save. Identity is the fields, not the order.
+ */
+describe("comparing stored and parsed apartments", () => {
+  const parsed = { block: "D-A", floor: 2, number: "211", plan: "სტუდიო", areaSqm: 41.5, priceUsd: 72940, views: ["sea" as const, "yard" as const], status: "available" as const };
+  const asFirestoreReturnsIt = { status: "available" as const, number: "211", areaSqm: 41.5, priceUsd: 72940, views: ["sea" as const, "yard" as const], plan: "სტუდიო", block: "D-A", floor: 2 };
+
+  it("treats the same apartment in another key order as the same", () => {
+    assert.equal(sameUnit(parsed, asFirestoreReturnsIt), true);
+    assert.equal(sameUnits([parsed], [asFirestoreReturnsIt]), true);
+  });
+
+  it("still sees a real change", () => {
+    assert.equal(sameUnit(parsed, { ...asFirestoreReturnsIt, status: "reserved" }), false);
+    assert.equal(sameUnit(parsed, { ...asFirestoreReturnsIt, priceUsd: 7294 }), false);
+    assert.equal(sameUnits([parsed], []), false);
+  });
+
+  it("lets a direct edit through when the stored row came back reordered", () => {
+    const result = replaceAvailabilityUnit([asFirestoreReturnsIt], parsed, { ...parsed, status: "reserved" });
+    assert.equal(result.error, undefined);
+    assert.equal(result.units?.[0].status, "reserved");
   });
 });

@@ -9,6 +9,7 @@ import {
   countsOf,
   floorsOf,
   replaceAvailabilityUnit,
+  sameUnit,
   type AvailabilityUnit,
   type UnitStatus,
   type UnitView,
@@ -122,8 +123,20 @@ export function AvailabilityDirectEdit({
   }, [board.units, query]);
   const candidate = draft ? candidateOf(draft) : null;
   const validation = selected && candidate ? replaceAvailabilityUnit(board.units, selected, candidate) : null;
-  const changed = selected && candidate && JSON.stringify(selected) !== JSON.stringify(candidate);
-  const valid = Boolean(validation && !validation.error && changed);
+  const changed = selected && candidate && !sameUnit(selected, candidate);
+  /*
+   * A price that moves by more than 30% is far likelier a typo than a
+   * repricing - one zero too many or too few is a factor of ten. It needs an
+   * explicit "yes, this price is right", tied to the exact figure, so
+   * editing the price again asks again.
+   */
+  const priceJump = Boolean(
+    selected?.priceUsd && candidate?.priceUsd &&
+    Math.abs(candidate.priceUsd - selected.priceUsd) / selected.priceUsd > 0.3,
+  );
+  const [confirmedPrice, setConfirmedPrice] = useState<number | null>(null);
+  const priceOk = !priceJump || confirmedPrice === candidate?.priceUsd;
+  const valid = Boolean(validation && !validation.error && changed && priceOk);
   const changes = selected && candidate ? changesOf(selected, candidate) : [];
 
   function choose(unit: AvailabilityUnit) {
@@ -267,6 +280,17 @@ export function AvailabilityDirectEdit({
                     {changes.map((change) => <li key={change.label}>{change.label}: {change.before} → {change.after}</li>)}
                   </ul>
                 </div>
+              )}
+              {priceJump && candidate?.priceUsd && selected?.priceUsd && (
+                <label className="flex items-start gap-2 rounded-md border border-danger/40 bg-danger/5 p-2 text-[0.75rem] text-petrol/90">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5"
+                    checked={confirmedPrice === candidate.priceUsd}
+                    onChange={(event) => setConfirmedPrice(event.target.checked ? candidate.priceUsd : null)}
+                  />
+                  <span>{ui.priceJump(selected.priceUsd, candidate.priceUsd)}</span>
+                </label>
               )}
               {draft && !candidate && <p className="text-[0.75rem] text-danger">{ui.invalid}</p>}
               {validation?.error && <p className="text-[0.75rem] text-danger">{validation.error === "duplicate" ? ui.duplicate : ui.invalid}</p>}

@@ -399,6 +399,26 @@ export function availabilityRows(units: readonly AvailabilityUnit[]): Cell[][] {
 }
 
 /**
+ * Whether two apartments are the same, field by field.
+ *
+ * Not `JSON.stringify(a) === JSON.stringify(b)`: that compares key ORDER
+ * too, and Firestore hands a stored map back in its own order
+ * (status, number, areaSqm, ...) while the parser builds block, floor,
+ * number, ... So on the live board every comparison of stored against
+ * parsed failed, and every direct edit and upload reported a conflict
+ * (measured on tbilisi-boulevard, 2026-09-29).
+ */
+export function sameUnit(a: AvailabilityUnit, b: AvailabilityUnit): boolean {
+  const canonical = (unit: AvailabilityUnit) =>
+    JSON.stringify([unit.block, unit.floor, unit.number, unit.plan, unit.areaSqm, unit.priceUsd ?? null, [...unit.views], unit.status]);
+  return canonical(a) === canonical(b);
+}
+
+export function sameUnits(a: readonly AvailabilityUnit[], b: readonly AvailabilityUnit[]): boolean {
+  return a.length === b.length && a.every((unit, index) => sameUnit(unit, b[index]));
+}
+
+/**
  * A direct edit changes one apartment in the latest board, not the copy the
  * broker loaded minutes ago. The original row is the optimistic lock; another
  * broker's change to that apartment must be reviewed instead of overwritten.
@@ -412,7 +432,7 @@ export function replaceAvailabilityUnit(
   const keyOf = (unit: AvailabilityUnit) => `${unit.block.trim().toLowerCase()}\u0000${unit.number.trim().toLowerCase()}`;
   const index = units.findIndex((unit) => keyOf(unit) === keyOf(original));
   if (index < 0) return { error: "missing" };
-  if (JSON.stringify(units[index]) !== JSON.stringify(original)) return { error: "changed" };
+  if (!sameUnit(units[index], original)) return { error: "changed" };
 
   const parsed = parseAvailabilitySheet(availabilityRows([candidate]));
   if (parsed.problems.length > 0 || parsed.units.length !== 1) return { error: "invalid" };

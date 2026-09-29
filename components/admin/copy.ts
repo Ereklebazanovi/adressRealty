@@ -1452,6 +1452,8 @@ export const availabilityDirectUi = {
   views: "ხედი",
   viewLabels: { sea: "ზღვა", mountain: "მთა", city: "ქალაქი", park: "პარკი", lake: "ტბა", yard: "ეზო" },
   reviewTitle: "შეამოწმეთ, რა შეიცვლება:",
+  priceJump: (before: number, after: number) =>
+    `ფასი ძალიან შეიცვალა: $${before.toLocaleString("en-US")} → $${after.toLocaleString("en-US")}. შეამოწმეთ ნულები. თუ სწორია, მონიშნეთ და შეინახეთ.`,
   invalid: "შეამოწმეთ სართული, ფართი, ფასი და სხვა ველები. ცვლილება არ შენახულა.",
   duplicate: "ამ ბლოკში ასეთი ნომრის ბინა უკვე არის.",
   save: "ბინის შენახვა",
