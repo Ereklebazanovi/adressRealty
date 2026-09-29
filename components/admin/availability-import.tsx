@@ -73,7 +73,7 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
     {file && proposal && diff && <>
       <p className="break-all text-sm font-medium text-petrol">{file.name}</p>
       <ReadyLine questions={questions.length} units={proposal.units.length} issues={proposal.issues.length} />
-      <label className="block text-sm text-petrol">ცარიელი სტატუსი ჩავთვალეთ:
+      <label className="block text-sm text-petrol">ცარიელი სტატუსი ჩაითვალოს:
         <select disabled={locked} className={control} value={blankStatusBulk} onChange={event=>{
           const value=event.target.value as SheetChoice["blankStatus"];
           setBlankStatusBulk(value);setChoices(old=>old.map(choice=>choice.enabled ? {...choice,blankStatus:value} : choice));setReviewing(false);setAck(false);
@@ -198,15 +198,15 @@ function Questions({questions,sheets,choices,disabled,onChange}:{questions:Impor
     {questions.map((question,i)=>{
       if (question.kind==="price") return <div key={i} className="space-y-2 text-sm text-petrol">
         <p>{question.sheets.map(index=>sheets[index].name).join(", ")}: ფაილში ორი ან მეტი ფასია. რომელი ვაჩვენოთ საიტზე?</p>
-        <div className="flex flex-wrap gap-2">{question.options.map(option=><Button key={option.header} size="sm" disabled={disabled} onClick={()=>onChange(answerPrice(sheets,choices,question,option.header))}>{option.header} · მაგ.: {option.examples.join(", ")}</Button>)}</div>
+        <div className="flex flex-wrap gap-2">{question.options.map(option=><Button key={option.header} size="sm" disabled={disabled} onClick={()=>onChange(answerPrice(sheets,choices,question,option.header))}>{option.header} · მაგ.: {option.examples.join(", ")}{option.note ? ` · ${option.note}` : ""}</Button>)}</div>
       </div>;
       if (question.kind==="grouping") {
         const sheet=sheets[question.sheet];
         return <div key={i} className="space-y-2 text-sm text-petrol">
           <p>{sheet.name}: რითი დავაჯგუფოთ ბინები ტიპებად (სტუდიო, 1 საძინებელი...)?</p>
           <div className="flex flex-wrap gap-2">
-            {question.bedrooms.map(option=><Button key={"b"+option.column} size="sm" disabled={disabled} onClick={()=>patch(question.sheet,{grouping:"bedrooms",columns:{...choices[question.sheet].columns,bedrooms:option.column}})}>საძინებლები: სვეტი {option.column+1} „{option.header}“ · მაგ.: {option.examples.join(", ")}</Button>)}
-            {question.layouts.map(option=><Button key={"l"+option.column} size="sm" disabled={disabled} onClick={()=>patch(question.sheet,{grouping:"layout",columns:{...choices[question.sheet].columns,plan:option.column}})}>გეგმარება: „{option.header}“ · მაგ.: {option.examples.join(", ")}</Button>)}
+            {question.bedrooms.map(option=><Button key={"b"+option.column} size="sm" disabled={disabled} onClick={()=>patch(question.sheet,{grouping:"bedrooms",columns:{...choices[question.sheet].columns,bedrooms:option.column}})}>საძინებლები: სვეტი {option.column+1} „{option.header}“ · მაგ.: {option.examples.join(", ")}{option.note ? ` · ${option.note}` : ""}</Button>)}
+            {question.layouts.map(option=><Button key={"l"+option.column} size="sm" disabled={disabled} onClick={()=>patch(question.sheet,{grouping:"layout",columns:{...choices[question.sheet].columns,plan:option.column}})}>გეგმარება: „{option.header}“ · მაგ.: {option.examples.join(", ")}{option.note ? ` · ${option.note}` : ""}</Button>)}
             <Button size="sm" variant="ghost" disabled={disabled} onClick={()=>patch(question.sheet,{grouping:"single"})}>ყველა ერთ ჯგუფში</Button>
           </div>
           {question.bedrooms.length===0 && question.layouts.length===0 && <p className="text-xs text-petrol/70">შესაფერისი სვეტი ვერ ვიპოვეთ. ხელით აირჩიეთ ფურცლის „სვეტების ხელით შეცვლაში“.</p>}

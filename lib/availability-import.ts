@@ -241,14 +241,27 @@ export function validateProposedBoard(units: readonly AvailabilityUnit[]): boole
  * A question that is identical on several sheets (the same two price
  * headings on DA and DB) is asked once and answered for all of them.
  */
-export type ColumnOption = { column: number; header: string; examples: string[] };
+export type ColumnOption = { column: number; header: string; examples: string[]; note: string };
 export type ImportQuestion =
-  | { kind: "price"; sheets: number[]; options: { header: string; examples: string[] }[] }
+  | { kind: "price"; sheets: number[]; options: { header: string; examples: string[]; note: string }[] }
   | { kind: "grouping"; sheet: number; bedrooms: ColumnOption[]; layouts: ColumnOption[] }
   | { kind: "column"; sheet: number; field: "number" | "floor" | "area" | "price" };
 
+/**
+ * Three filled values from the column, and - when only some rows have one -
+ * how many. The first rows of a full-payment price column are blank (only
+ * special offers carry it), and "blank, blank, blank" read as broken; "only
+ * 20 of 31 apartments have it" says why it is not the main price.
+ */
 function examplesOf(sheet: WorkbookSheet, headerRow: number, column: number) {
-  return sheet.rows.slice(headerRow + 1, headerRow + 4).map(row => text(row[column]) || "ცარიელი");
+  const rows = sheet.rows.slice(headerRow + 1).filter(row => row.some(cell => text(cell)));
+  return rows.map(row => text(row[column])).filter(Boolean).slice(0, 3);
+}
+
+function noteOf(sheet: WorkbookSheet, headerRow: number, column: number) {
+  const rows = sheet.rows.slice(headerRow + 1).filter(row => row.some(cell => text(cell)));
+  const filled = rows.filter(row => text(row[column])).length;
+  return filled < rows.length ? `მხოლოდ ${filled} ბინას აქვს ${rows.length}-დან` : "";
 }
 
 function usedColumns(choice: SheetChoice) {
@@ -273,7 +286,7 @@ export function bedroomColumnsOf(sheet: WorkbookSheet, choice: SheetChoice): Col
     if (values.length < body.length * 0.6) continue;
     const whole = values.every(value => /^\d+(?:\.0+)?$/.test(value) && Number(value) <= 6);
     if (!whole || new Set(values).size < 2) continue;
-    out.push({ column, header: text(header[column]) || "უსათაურო სვეტი", examples: examplesOf(sheet, choice.headerRow, column) });
+    out.push({ column, header: text(header[column]) || "უსათაურო სვეტი", examples: examplesOf(sheet, choice.headerRow, column), note: noteOf(sheet, choice.headerRow, column) });
   }
   // A heading that says bedrooms goes first.
   return out.sort((a, b) => Number(columnCandidates([b.header], "bedrooms").length) - Number(columnCandidates([a.header], "bedrooms").length));
@@ -281,7 +294,7 @@ export function bedroomColumnsOf(sheet: WorkbookSheet, choice: SheetChoice): Col
 
 export function openQuestions(sheets: WorkbookSheet[], choices: SheetChoice[]): ImportQuestion[] {
   const questions: ImportQuestion[] = [];
-  const priceGroups = new Map<string, { sheets: number[]; options: { header: string; examples: string[] }[] }>();
+  const priceGroups = new Map<string, { sheets: number[]; options: { header: string; examples: string[]; note: string }[] }>();
   sheets.forEach((sheet, index) => {
     const choice = choices[index];
     if (!choice?.enabled) return;
@@ -294,7 +307,7 @@ export function openQuestions(sheets: WorkbookSheet[], choices: SheetChoice[]): 
       if (candidates.length > 1) {
         const labels = candidates.map(column => text(header[column]));
         const key = labels.map(label => norm(label)).join("|");
-        const group = priceGroups.get(key) ?? { sheets: [], options: candidates.map(column => ({ header: text(header[column]), examples: examplesOf(sheet, choice.headerRow, column) })) };
+        const group = priceGroups.get(key) ?? { sheets: [], options: candidates.map(column => ({ header: text(header[column]), examples: examplesOf(sheet, choice.headerRow, column), note: noteOf(sheet, choice.headerRow, column) })) };
         group.sheets.push(index);
         priceGroups.set(key, group);
       } else {
@@ -305,7 +318,7 @@ export function openQuestions(sheets: WorkbookSheet[], choices: SheetChoice[]): 
       (choice.grouping === "layout" && (choice.columns.plan ?? -1) < 0) ||
       (choice.grouping === "bedrooms" && (choice.columns.bedrooms ?? -1) < 0);
     if (needsGrouping) {
-      const layouts = columnCandidates(header, "plan").map(column => ({ column, header: text(header[column]), examples: examplesOf(sheet, choice.headerRow, column) }));
+      const layouts = columnCandidates(header, "plan").map(column => ({ column, header: text(header[column]), examples: examplesOf(sheet, choice.headerRow, column), note: noteOf(sheet, choice.headerRow, column) }));
       questions.push({ kind: "grouping", sheet: index, bedrooms: bedroomColumnsOf(sheet, choice), layouts });
     }
   });
