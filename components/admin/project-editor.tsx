@@ -78,6 +78,7 @@ import { amenityLabel, statusLabel, ui } from "./copy";
 import { refreshSite } from "./refresh-site";
 import { useAuth } from "./auth-provider";
 import { publicPhotosAreOpen, vipPhotosAreProtected } from "@/lib/cloudinary";
+import { VideoField } from "./video-field";
 
 /**
  * The project editor — create and update.
@@ -1070,6 +1071,13 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
               },
             }))
           }
+          disabled={busy}
+        />
+        <VideoField
+          // Keyed by slug so switching projects resets the typed text.
+          key={doc.slug}
+          videoId={doc.videoId}
+          onChange={(videoId) => patch({ videoId })}
           disabled={busy}
         />
       </SectionCard>

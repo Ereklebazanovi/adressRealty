@@ -22,6 +22,7 @@ import {
 import { Gallery } from "./gallery";
 import { FloorPlans } from "./floor-plans";
 import { AvailabilityBoard } from "./availability-board";
+import { ProjectVideo } from "./project-video";
 import { ContactBar } from "./contact-bar";
 import { LocationMap } from "./location-map";
 import { LeadForm } from "@/components/site/lead-form";
@@ -227,6 +228,19 @@ export function ProjectDetail({
             <SectionLabel text={t(dict.detail.galleryHeading)} />
             <div className="mt-8">
               <Gallery images={gallery} projectName={project.name} />
+            </div>
+          </Reveal>
+        </section>
+      )}
+
+      {/* The developer's film, straight after the photographs it extends.
+          Absent when the broker has not pasted one - see lib/youtube.ts. */}
+      {project.videoId && (
+        <section className="mx-auto w-full max-w-7xl px-5 pb-20 sm:px-6 lg:pb-24">
+          <Reveal>
+            <SectionLabel text={t(dict.detail.videoHeading)} />
+            <div className="mx-auto mt-8 max-w-5xl">
+              <ProjectVideo videoId={project.videoId} projectName={project.name} />
             </div>
           </Reveal>
         </section>

@@ -192,6 +192,8 @@ export type Project = {
   mapQuery?: string;
   /** See `Visibility`. Optional for the same reason as `mapQuery`: absent is public. */
   visibility?: Visibility;
+  /** A YouTube video id (lib/youtube.ts); absent means no video section. */
+  videoId?: string;
 };
 
 const l = (

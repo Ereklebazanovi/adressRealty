@@ -16,6 +16,7 @@ import {
   type Visibility,
 } from "./data";
 import { locales, localeMeta, sourceLocale, type Localized } from "./i18n";
+import { youtubeIdOf } from "./youtube";
 
 /**
  * Projects as they are stored in Firestore.
@@ -76,6 +77,11 @@ export type ProjectDoc = {
   highlight: Localized;
   /** Public, or kept off every list on the site. See `Visibility`. */
   visibility: Visibility;
+  /**
+   * The project's film, as a YouTube id; `""` for none. Re-parsed on read,
+   * so a hand-edited document holding a whole URL still plays.
+   */
+  videoId: string;
 };
 
 /**
@@ -395,6 +401,7 @@ export function parseProjectDoc(id: string, data: unknown): ProjectDoc {
     about: parseLocalized(raw.about),
     highlight: parseLocalized(raw.highlight),
     visibility: parseVisibility(raw.visibility),
+    videoId: youtubeIdOf(str(raw.videoId, LIMITS.url)),
   };
 }
 
@@ -472,6 +479,7 @@ export function toProject(doc: ProjectDoc): Project {
     roi: doc.roi,
     highlight: doc.highlight,
     visibility: doc.visibility,
+    ...(doc.videoId ? { videoId: doc.videoId } : {}),
   };
 }
 
@@ -581,6 +589,7 @@ export function blankProjectDoc(): ProjectDoc {
     about: emptyLocalized(),
     highlight: emptyLocalized(),
     visibility: "public",
+    videoId: "",
   };
 }
 
@@ -612,6 +621,7 @@ export function docFromProject(project: Project, order: number): ProjectDoc {
     about: project.about,
     highlight: project.highlight,
     visibility: project.visibility ?? "public",
+    videoId: project.videoId ?? "",
   };
 }
 

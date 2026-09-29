@@ -1199,6 +1199,8 @@ export const dict = {
       "О проекте",
     ),
     galleryHeading: t("Qalereya", "Galeri", "Gallery", "გალერეა", "Галерея"),
+    videoHeading: t("Video", "Video", "Video", "ვიდეო", "Видео"),
+    videoPlay: t("Videonu oynat", "Videoyu oynat", "Play the video", "ვიდეოს ჩართვა", "Смотреть видео"),
     galleryHint: t(
       "Böyütmək üçün şəklə toxunun",
       "Büyütmek için görsele dokunun",
