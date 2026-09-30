@@ -9,6 +9,7 @@ import {
   type GalleryImage,
   type Handover,
   type ImageKind,
+  type LayoutImage,
   type PlanBadge,
   type Project,
   type ProjectStatus,
@@ -17,6 +18,7 @@ import {
 } from "./data";
 import { locales, localeMeta, sourceLocale, type Localized } from "./i18n";
 import { youtubeIdOf } from "./youtube";
+import { parseLayoutImages } from "./layout-images";
 
 /**
  * Projects as they are stored in Firestore.
@@ -82,6 +84,8 @@ export type ProjectDoc = {
    * so a hand-edited document holding a whole URL still plays.
    */
   videoId: string;
+  /** Drawings per apartment area or number - see `LayoutImage` in data.ts. */
+  layoutImages: LayoutImage[];
 };
 
 /**
@@ -406,6 +410,7 @@ export function parseProjectDoc(id: string, data: unknown): ProjectDoc {
     highlight: parseLocalized(raw.highlight),
     visibility: parseVisibility(raw.visibility),
     videoId: youtubeIdOf(str(raw.videoId, LIMITS.url)),
+    layoutImages: parseLayoutImages(raw.layoutImages),
   };
 }
 
@@ -485,6 +490,7 @@ export function toProject(doc: ProjectDoc): Project {
     highlight: doc.highlight,
     visibility: doc.visibility,
     ...(doc.videoId ? { videoId: doc.videoId } : {}),
+    ...(doc.layoutImages.length ? { layoutImages: doc.layoutImages } : {}),
   };
 }
 
@@ -597,6 +603,7 @@ export function blankProjectDoc(): ProjectDoc {
     highlight: emptyLocalized(),
     visibility: "public",
     videoId: "",
+    layoutImages: [],
   };
 }
 
@@ -629,6 +636,7 @@ export function docFromProject(project: Project, order: number): ProjectDoc {
     highlight: project.highlight,
     visibility: project.visibility ?? "public",
     videoId: project.videoId ?? "",
+    layoutImages: project.layoutImages ?? [],
   };
 }
 

@@ -87,6 +87,14 @@ export type ImageKind =
  */
 export type GalleryImage = { src: string; kind: ImageKind };
 
+/**
+ * A drawing or render for particular apartments, chosen on the board by
+ * apartment number or by area (see lib/layout-images.ts). `block` limits it
+ * to one building ("D-A", or "E" for every E building); `number` is a
+ * comma-separated list of apartment numbers, empty to match by area.
+ */
+export type LayoutImage = { image: string; areaSqm: number | null; block: string; number: string };
+
 /** `null` handover means the building is already delivered. */
 export type Handover = { year: number; quarter: number } | null;
 
@@ -196,6 +204,8 @@ export type Project = {
   visibility?: Visibility;
   /** A YouTube video id (lib/youtube.ts); absent means no video section. */
   videoId?: string;
+  /** Pictures per apartment area or number; see `LayoutImage`. */
+  layoutImages?: LayoutImage[];
 };
 
 const l = (

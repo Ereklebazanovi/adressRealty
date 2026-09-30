@@ -121,6 +121,15 @@ get made most often.
   plan ids, pictures and translations survive. No available price means price
   on request, never a fallback to a sold price. Without a board the manual
   plans work as before. See `lib/project-board.ts`.
+- **An apartment shows its own drawing when there is one** (the founders,
+  2026-09-30: one 52 m² render for every one-bedroom from 41 to 84 m² was
+  wrong). `ProjectDoc.layoutImages` holds drawings tied to an area, a block
+  and/or apartment numbers; the board picks number first, then the closest
+  area within 1 m², a block's own drawing before a general render
+  (`lib/layout-images.ts`). No fit shows the type's picture captioned as an
+  example. The editor reads the area from the file name ("42 კვ.მ.png").
+  Transparent PNG renders must be flattened on white: converting one to JPEG
+  without it gave the live site black plans.
 - **An apartment has a stable `id`.** Anything that points at one beyond a
   single request - a selection link, anything stored - uses `UnitPlan.id`,
   never the array index: a reorder or a deleted row repoints an index at a

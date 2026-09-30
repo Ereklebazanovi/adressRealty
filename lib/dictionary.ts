@@ -1399,6 +1399,14 @@ export const dict = {
     view: t("Mənzərə", "Manzara", "View", "ხედი", "Вид"),
     price: t("Qiymət", "Fiyat", "Price", "ფასი", "Цена"),
     onRequest: t("Sorğu ilə", "Talep üzerine", "On request", "მოთხოვნით", "По запросу"),
+    /** Under a type's picture shown for an apartment with no drawing of its own. */
+    exampleLayout: t(
+      "Bu tip üçün nümunə plan",
+      "Bu tip için örnek plan",
+      "Example layout for this type",
+      "ამ ტიპის სანიმუშო გეგმა",
+      "Пример планировки этого типа",
+    ),
     none: t(
       "Filtrə uyğun mənzil yoxdur.",
       "Filtreye uyan daire yok.",

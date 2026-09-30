@@ -113,6 +113,8 @@ export type UploadedImage = {
   url: string;
   width: number;
   height: number;
+  /** The name the file had on the broker's machine - it often carries the area. */
+  fileName?: string;
 };
 
 export function uploadEndpoint(cloudName: string) {
@@ -124,8 +126,9 @@ export function vipPhotosAreProtected(project: {
   image: string;
   gallery: readonly { src: string }[];
   plans: readonly { planImage: string }[];
+  layoutImages?: readonly { image: string }[];
 }): boolean {
-  const images = [project.image, ...project.gallery.map((entry) => entry.src), ...project.plans.map((plan) => plan.planImage)]
+  const images = [project.image, ...project.gallery.map((entry) => entry.src), ...project.plans.map((plan) => plan.planImage), ...(project.layoutImages ?? []).map((entry) => entry.image)]
     .filter(Boolean);
   return images.every((url) => /^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/authenticated\//.test(url));
 }
@@ -134,8 +137,9 @@ export function publicPhotosAreOpen(project: {
   image: string;
   gallery: readonly { src: string }[];
   plans: readonly { planImage: string }[];
+  layoutImages?: readonly { image: string }[];
 }): boolean {
-  const images = [project.image, ...project.gallery.map((entry) => entry.src), ...project.plans.map((plan) => plan.planImage)]
+  const images = [project.image, ...project.gallery.map((entry) => entry.src), ...project.plans.map((plan) => plan.planImage), ...(project.layoutImages ?? []).map((entry) => entry.image)]
     .filter(Boolean);
   return images.every((url) => !url.includes("/image/authenticated/"));
 }

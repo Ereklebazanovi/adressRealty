@@ -81,6 +81,7 @@ import { refreshSite } from "./refresh-site";
 import { useAuth } from "./auth-provider";
 import { publicPhotosAreOpen, vipPhotosAreProtected } from "@/lib/cloudinary";
 import { VideoField } from "./video-field";
+import { LayoutImagesEditor } from "./layout-images-editor";
 import { readBoardOnce, type StoredBoard } from "@/lib/firebase/availability-admin";
 import { projectWithBoard } from "@/lib/project-board";
 import type { AvailabilityUnit } from "@/lib/availability";
@@ -1137,6 +1138,20 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           disabled={busy}
         />
         <DerivedFromPlans rows={plans} locale={activeLocale} />
+        <LayoutImagesEditor
+          rows={doc.layoutImages}
+          vip={doc.visibility === "vip"}
+          onChange={(layoutImages) => patch({ layoutImages })}
+          // Against current state, like the gallery: a folder dropped at once
+          // appends every drawing rather than overwriting its way to one.
+          onAppend={(row) =>
+            edit((current) => ({
+              ...current,
+              doc: { ...current.doc, layoutImages: [...current.doc.layoutImages, row] },
+            }))
+          }
+          disabled={busy}
+        />
       </SectionCard>}
 
       {/* --------------------------- amenities ---------------------------- */}

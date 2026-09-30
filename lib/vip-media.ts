@@ -21,6 +21,9 @@ export function protectVipProject(project: Project, kind: VipLinkKind, token: st
       ...plan,
       planImage: plan.planImage ? path(`plan-${index}`) : "",
     })),
+    ...(project.layoutImages
+      ? { layoutImages: project.layoutImages.map((entry, index) => ({ ...entry, image: path(`layout-${index}`) })) }
+      : {}),
   };
 }
 
@@ -31,6 +34,8 @@ export function vipSourceOf(project: Project, slot: string): string | null {
   if (gallery) return project.gallery[Number(gallery[1])]?.src ?? null;
   const plan = /^plan-(\d{1,2})$/.exec(slot);
   if (plan) return project.plans[Number(plan[1])]?.planImage ?? null;
+  const layout = /^layout-(\d{1,3})$/.exec(slot);
+  if (layout) return project.layoutImages?.[Number(layout[1])]?.image ?? null;
   return null;
 }
 

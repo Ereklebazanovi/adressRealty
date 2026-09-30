@@ -20,7 +20,7 @@ export async function GET(
   ctx: RouteContext<"/api/vip-media/[kind]/[token]/[slug]/[slot]">,
 ) {
   const { kind, token, slug, slot } = await ctx.params;
-  if (!/^[a-z0-9-]{1,80}$/.test(slug) || !/^(cover|gallery-\d{1,3}|plan-\d{1,2})$/.test(slot)) return missing();
+  if (!/^[a-z0-9-]{1,80}$/.test(slug) || !/^(cover|gallery-\d{1,3}|plan-\d{1,2}|layout-\d{1,3})$/.test(slot)) return missing();
 
   if (kind === "vip") {
     const access = await readVipAccess(token);

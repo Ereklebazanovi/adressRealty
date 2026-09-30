@@ -78,6 +78,15 @@ describe("protectVipProject", () => {
     assert.ok(!JSON.stringify(shown).includes("res.cloudinary.com"));
   });
 
+  it("rewrites per-apartment drawings too, and resolves their slots", () => {
+    const vip = { ...project("vip"), layoutImages: [{ image: authenticated("address-realty/projects/78.png"), areaSqm: 78.1, block: "D-A", number: "" }] } as Project;
+    const shown = media.protectVipProject(vip, "s", "abc");
+    assert.equal(shown.layoutImages?.[0].image, "/api/vip-media/s/abc/lake-house/layout-0");
+    assert.equal(shown.layoutImages?.[0].areaSqm, 78.1);
+    assert.equal(media.vipSourceOf(vip, "layout-0"), vip.layoutImages![0].image);
+    assert.equal(media.vipSourceOf(vip, "layout-1"), null);
+  });
+
   it("encodes the link and the slug into the path", () => {
     assert.equal(
       media.vipMediaPath("s", "a/b?c", "x y", "cover"),

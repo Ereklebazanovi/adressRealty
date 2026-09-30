@@ -229,7 +229,7 @@ export function ImageUpload({
             percent: Math.round(((index + percent / 100) / chosen.length) * 100),
           }),
         );
-        onUploaded(uploaded);
+        onUploaded({ ...uploaded, fileName: original.name });
       }
       setState({ phase: "idle" });
     } catch (error) {
