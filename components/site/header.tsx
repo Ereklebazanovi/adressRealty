@@ -90,7 +90,9 @@ export function SiteHeader() {
            * bar ran 136px past the window, the theme toggle and WhatsApp off
            * screen. The language switcher gave the room back: in the same
            * lg-to-xl band it folds into a menu (`LocaleMenu`), the five
-           * pills again from 1280px up.
+           * pills again from 1280px up. On smaller screens the same compact
+           * menu stays in the bar beside the burger, so changing language
+           * does not require opening the navigation overlay.
            */}
           <nav className="hidden items-center gap-5 lg:flex xl:gap-7">
             {nav.map((item) => {
@@ -146,12 +148,10 @@ export function SiteHeader() {
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* Five locales are too wide for the bar below lg, where the same
-                switcher sits inside the overlay menu instead. */}
-            <LocaleMenu className="hidden lg:block xl:hidden" />
-            <LocaleSwitcher className="hidden xl:flex" />
-
-            <ThemeToggle />
+            {/* The full switcher needs the widest bar. On a narrow phone the
+                theme control remains in the overlay to leave room for the
+                language menu beside the burger. */}
+            <ThemeToggle className="hidden sm:inline-flex" />
 
             <a
               href={whatsappHref}
@@ -165,6 +165,9 @@ export function SiteHeader() {
                   where the bar needs the room - see the note on the nav. */}
               <span className="lg:sr-only xl:not-sr-only">WhatsApp</span>
             </a>
+
+            <LocaleMenu className="xl:hidden" />
+            <LocaleSwitcher className="hidden xl:flex" />
 
             <button
               type="button"
@@ -267,9 +270,9 @@ export function SiteHeader() {
 }
 
 /**
- * The switcher folded into one button, for the lg-to-xl band where the bar
- * has no room for five pills (see the note on the nav). Closes on a choice,
- * on Escape and on a click anywhere else.
+ * The switcher folded into one button where the bar has no room for five
+ * pills (see the note on the nav). Closes on a choice, on Escape and on a
+ * click anywhere else.
  */
 function LocaleMenu({ className }: { className?: string }) {
   const { t, locale } = useLocale();
@@ -301,7 +304,7 @@ function LocaleMenu({ className }: { className?: string }) {
         aria-expanded={open}
         aria-haspopup="true"
         aria-label={`${t(dict.header.language)}: ${localeMeta[locale].endonym}`}
-        className="inline-flex h-9 items-center gap-1 rounded-lg border border-rule px-3 text-[0.7rem] font-medium tracking-[0.1em] text-petrol transition-colors hover:border-petrol/30"
+        className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-rule px-2.5 text-[0.7rem] font-medium tracking-[0.1em] text-petrol transition-colors hover:border-petrol/30 sm:px-3"
       >
         {localeMeta[locale].label}
         <ChevronDown className={cn("size-3.5 text-petrol/70 transition-transform", open && "rotate-180")} />
