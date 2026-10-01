@@ -252,50 +252,38 @@ export function ProjectDetail({
 
       {/* --------------------------- Infrastructure -----------------------
        *
-       * Hidden when nothing is selected, like the gallery above: the grid is
-       * drawn from a bordered, hairline-divided container, so an empty one is
-       * a visible empty box rather than nothing at all.
+       * The broker chooses and orders these in the editor. Keep that order,
+       * but give the short list the weight of an editorial detail rather than
+       * a full-width table. An odd final item spans the list so no dummy cell
+       * is needed. As with the gallery, an empty selection has no section.
        */}
       {project.amenities.length > 0 && (
         <section className="border-y border-rule bg-surface-2">
-          <div className="mx-auto w-full max-w-7xl px-5 py-20 sm:px-6 lg:py-24">
+          <div className="mx-auto grid w-full max-w-7xl gap-8 px-5 py-14 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.6fr)] lg:gap-16 lg:py-20">
             <Reveal>
               <SectionLabel text={t(dict.detail.amenitiesHeading)} />
             </Reveal>
 
             <Reveal
               delay={1}
-              className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-rule bg-rule sm:grid-cols-2 lg:grid-cols-3"
+              className="grid content-start border-t border-rule sm:grid-cols-2 sm:gap-x-10"
             >
-              {project.amenities.map((amenity) => {
+              {project.amenities.map((amenity, index) => {
                 const Icon = amenityIcons[amenity];
                 return (
                   <div
                     key={amenity}
-                    className="flex items-center gap-4 bg-surface px-6 py-6 transition-colors duration-500 hover:bg-surface-2"
+                    className={`flex min-h-15 items-center gap-4 border-b border-rule py-3.5 ${index === project.amenities.length - 1 && project.amenities.length % 2 === 1 ? "sm:col-span-2" : ""}`}
                   >
-                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-brand-600/30 bg-brand-600/10 text-brand-600">
-                      <Icon className="size-[1.05rem]" />
+                    <span className="inline-flex size-8 shrink-0 items-center justify-center text-brand-600" aria-hidden="true">
+                      <Icon className="size-[1.1rem]" strokeWidth={1.6} />
                     </span>
-                    <span className="text-[0.9rem] text-petrol/85">
+                    <span className="text-[0.9rem] leading-snug text-petrol/90">
                       {t(amenityLabels[amenity])}
                     </span>
                   </div>
                 );
               })}
-              {/*
-               * Blank cells to finish the last row. The hairlines are the
-               * container's `bg-rule` showing through a 1px gap, so a short
-               * last row - five amenities in three columns - left a slab of
-               * rule colour where the sixth cell would be. Counted per column
-               * count, and shown only at the breakpoint that needs them.
-               */}
-              {Array.from({ length: (3 - (project.amenities.length % 3)) % 3 }, (_, i) => (
-                <div key={`fill-lg-${i}`} aria-hidden="true" className="hidden bg-surface lg:block" />
-              ))}
-              {project.amenities.length % 2 === 1 && (
-                <div aria-hidden="true" className="hidden bg-surface sm:max-lg:block" />
-              )}
             </Reveal>
           </div>
         </section>
