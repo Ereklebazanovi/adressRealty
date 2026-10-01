@@ -14,6 +14,12 @@ const RAIL_PATH =
  * fills as you scroll and a control point rides the path ahead of it. Desktop
  * only — on a phone it would compete with the content for the left margin
  * that does not exist there.
+ *
+ * From 1400px, not 2xl (1536): the content is max-w-7xl (1280px), so a
+ * 1440px laptop already has an 80px margin, and the rail needs 48. At 2xl it
+ * missed every MacBook, and the founders asked where it had gone (2026-10-01)
+ * after seeing it on a larger screen. Below 1400 the margin closes and the
+ * rail would sit on the copy.
  */
 export function ScrollRail() {
   const reduce = useReducedMotion();
@@ -32,7 +38,7 @@ export function ScrollRail() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed top-1/2 left-5 z-30 hidden -translate-y-1/2 2xl:block"
+      className="pointer-events-none fixed top-1/2 left-5 z-30 hidden -translate-y-1/2 min-[1400px]:block"
     >
       <svg
         width="28"
