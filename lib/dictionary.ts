@@ -4,9 +4,9 @@ import type { Localized } from "./i18n";
  * UI chrome strings. Business content (projects, advantages) lives in
  * lib/data.ts so copy and catalogue can be edited separately.
  *
- * AZ/TR/RU copy is a first pass written for the launch demo — have a native
- * speaker review it before the public domain goes live, especially AZ, which
- * is the default locale the target audience sees first.
+ * The founder's 2026-10-01 review replaces the specified selling copy in
+ * all five languages. Unreviewed interface strings keep their wording;
+ * changing a language must not change the service being described.
  */
 
 const t = (
@@ -232,27 +232,24 @@ export const dict = {
       "Грузия",
     ),
     /**
-     * The headline leads on yield now, not on exclusivity.
-     *
-     * "Exclusive portfolio" describes the agency; "high-yield" describes what
-     * the reader gets, and this audience is buying a return rather than an
-     * address. The subtitle carries the three things that close the sale and
-     * were previously scattered down the page: direct developer pricing, 0%
-     * buyer commission, and a payment plan.
+     * The founder's review includes buyers looking for a home as well as
+     * investors. A promised yield excluded the first group and implied a
+     * return before any apartment had been assessed. Purchase terms stay
+     * specific to the project rather than promising every buyer installments.
      */
     title: t(
-      "Gürcüstanda yüksək gəlirli daşınmaz əmlak və investisiya portfeli",
-      "Gürcistan'da yüksek getirili gayrimenkul ve yatırım portföyü",
-      "High-Yield Real Estate & Investment Portfolio in Georgia",
-      "შემოსავლიანი ინვესტიცია საქართველოს პრემიუმ უძრავ ქონებაში",
-      "Высокодоходная недвижимость и инвестиционный портфель в Грузии",
+      "Gürcüstanda investisiya və yaşayış üçün daşınmaz əmlak",
+      "Gürcistan’da yatırım ve yaşam için gayrimenkul",
+      "Real estate in Georgia for investment and living",
+      "უძრავი ქონება საქართველოში ინვესტიციისა და საცხოვრებლად",
+      "Недвижимость для инвестиций и жизни в Грузии",
     ),
     subtitle: t(
-      "Aparıcı tərtibatçılardan birbaşa qiymətlərlə seçilmiş investisiya layihələri və premium iqamətgahlar. Alıcı üçün 0% komissiya, çevik daxili hissə-hissə ödəniş və tam hüquqi dəstək.",
-      "Geliştiricilerden doğrudan fiyatlarla seçkin yatırım projeleri ve birinci sınıf rezidanslar. Alıcı için %0 komisyon, esnek taksit planları ve tam yasal destek.",
-      "Curated investment developments and prime residences at direct developer prices. 0% buyer commission, flexible payment plans, and full legal support.",
-      "რჩეული საინვესტიციო პროექტები და პრემიუმ რეზიდენციები პირდაპირი დეველოპერული ფასებით. 0% საკომისიო მყიდველისთვის, მოქნილი შიდა განვადება და სრული იურიდიული მხარდაჭერა.",
-      "Избранные инвестиционные проекты и премиальные резиденции по прямым ценам от застройщиков. 0% комиссии для покупателя, гибкая рассрочка и полное юридическое сопровождение.",
+      "Tbilisi, Batumi və Gürcüstanın digər bölgələrində layihələr seçirik. Birbaşa developer qiymətləri, alıcı üçün 0% komissiya və sövdələşmənin tam müşayiəti.",
+      "Tiflis, Batum ve Gürcistan’ın diğer bölgelerindeki projeleri seçiyoruz. Doğrudan geliştirici fiyatları, alıcı için %0 komisyon ve işlem sürecinin baştan sona takibi.",
+      "We select projects in Tbilisi, Batumi and other locations across Georgia. Direct developer prices, 0% buyer commission and full transaction support.",
+      "ვარჩევთ პროექტებს თბილისში, ბათუმსა და საქართველოს სხვა ლოკაციებში. დეველოპერის პირდაპირი ფასები, მყიდველისთვის 0% საკომისიო და გარიგების სრული მხარდაჭერა.",
+      "Подбираем проекты в Тбилиси, Батуми и других локациях по всей Грузии. Прямые цены от застройщиков, 0% комиссии для покупателя и полное сопровождение сделки.",
     ),
     statCommission: t(
       "alıcı üçün komissiya",
@@ -433,25 +430,25 @@ export const dict = {
 
   projects: {
     eyebrow: t(
-      "Seçilmiş portfel",
-      "Seçkin portföy",
-      "Curated showcase",
-      "შერჩეული პორტფელი",
-      "Избранный портфель",
+      "Seçilmiş layihələr",
+      "Seçilmiş projeler",
+      "Selected projects",
+      "შერჩეული პროექტები",
+      "Отобранные проекты",
     ),
     title: t(
-      "Seçimini özümüz etdiyimiz layihələr",
-      "Seçimini bizzat yaptığımız projeler",
-      "Projects we select ourselves",
-      "შერჩეული პროექტები, რომლებსაც ჩვენ თვითონ ვირჩევთ",
-      "Проекты, которые мы отбираем сами",
+      "Seçim meyarlarımızdan keçən layihələr",
+      "Seçim kriterlerimizden geçen projeler",
+      "Projects that pass our selection process",
+      "პროექტები, რომლებიც ჩვენს შერჩევის კრიტერიუმებს გადიან",
+      "Проекты, которые проходят наш отбор",
     ),
     description: t(
-      "Portfelə yalnız developeri, yerləşməsi və maliyyə modeli bizim tərəfimizdən yoxlanılmış layihələr düşür. Hər obyekt üzrə birbaşa qiymət və gəlirliliyin real hesablamasını alırsınız.",
-      "Portföye yalnızca geliştiricisini, konumunu ve finansal modelini bizzat incelediğimiz projeler girer. Her birim için doğrudan fiyatı ve getirinin gerçek hesabını alırsınız.",
-      "Only projects whose developer, location and financial model we have vetted ourselves make it into the portfolio. For every unit you get the direct price and a realistic return calculation.",
-      "პორტფელში მხოლოდ ის პროექტები ხვდება, რომელთა დეველოპერი, ლოკაცია და ფინანსური მოდელი ჩვენ თვითონ შევამოწმეთ. თითოეულ ბინაზე მიიღებთ პირდაპირ ფასს და უკუგების რეალურ გათვლას.",
-      "В портфель попадают только проекты, чьего застройщика, локацию и финансовую модель мы проверили сами. По каждой квартире вы получаете прямую цену и реальный расчёт доходности.",
+      "Seçimimizə yalnız developer, lokasiya və alış şərtləri tərəfimizdən yoxlanılmış layihələri daxil edirik. Hər mənzil üzrə birbaşa qiyməti və təxmini gəlir potensialını göstəririk.",
+      "Portföyümüze yalnızca geliştiricisi, konumu ve satın alma koşulları tarafımızdan incelenen projeleri dahil ediyoruz. Her daire için doğrudan fiyatı ve tahmini getiri potansiyelini gösteriyoruz.",
+      "We include only projects that have passed our review of the developer, location and purchase terms. For each apartment, we show the direct price and estimated return potential.",
+      "შერჩევაში მხოლოდ იმ პროექტებს ვამატებთ, რომელთა დეველოპერი, ლოკაცია და შეძენის პირობები ჩვენ მიერ არის შემოწმებული. თითოეული ბინისთვის გაჩვენებთ პირდაპირ ფასსა და სავარაუდო შემოსავლის პოტენციალს.",
+      "Мы включаем в подборку только проекты после проверки застройщика, локации и условий покупки. По каждой квартире показываем прямую цену и расчёт потенциальной доходности.",
     ),
     /** {n} = matches, {total} = catalogue size */
     found: t(
@@ -512,18 +509,18 @@ export const dict = {
      * top of a list somebody arrived at from an advertisement for the list.
      */
     catalogueTitle: t(
-      "Bütün portfel",
-      "Tüm portföy",
-      "The whole portfolio",
-      "სრული პორტფელი",
-      "Весь портфель",
+      "Layihələr",
+      "Projeler",
+      "Projects",
+      "პროექტები",
+      "Проекты",
     ),
     catalogueDescription: t(
-      "Yerləşməyə, təhvil mərhələsinə və büdcəyə görə süzgəcdən keçirin. Hər kartda başlanğıc qiymət, gəlirlilik və mənzil planları var.",
-      "Konuma, teslim aşamasına ve bütçeye göre filtreleyin. Her kartta başlangıç fiyatı, getiri ve daire planları var.",
-      "Filter by location, by stage of delivery and by budget. Every card carries the starting price, the yield and the layouts.",
-      "გაფილტრეთ ლოკაციის, ჩაბარების ეტაპისა და ბიუჯეტის მიხედვით. ყველა ბარათზეა საწყისი ფასი, უკუგება და ბინების გეგმები.",
-      "Фильтруйте по локации, стадии сдачи и бюджету. На каждой карточке стартовая цена, доходность и планировки.",
+      "Lokasiyanı, layihənin statusunu və büdcəni seçin. Hər layihə səhifəsində başlanğıc qiyməti, əsas məlumatlar və mövcud planlaşdırmalar göstərilir.",
+      "Konum, proje durumu ve bütçenizi seçin. Her proje sayfasında başlangıç fiyatı, temel bilgiler ve mevcut planlar yer alır.",
+      "Choose a location, project status and budget. Each project page includes the starting price, key details and available layouts.",
+      "აირჩიეთ ლოკაცია, პროექტის სტატუსი და ბიუჯეტი. თითოეული პროექტის გვერდზე მითითებულია საწყისი ფასი, ძირითადი ინფორმაცია და ხელმისაწვდომი გეგმარებები.",
+      "Выберите локацию, статус проекта и бюджет. В карточке каждого проекта указаны стартовая цена, основные параметры и доступные планировки.",
     ),
   },
 
@@ -619,18 +616,18 @@ export const dict = {
       "Почему Adress Realty",
     ),
     title: t(
-      "Biz brokerik, developer deyilik - və bu sizin xeyrinizə işləyir",
-      "Biz aracıyız, geliştirici değiliz - ve bu sizin lehinize çalışır",
-      "We are brokers, not developers - and that works in your favour",
-      "ჩვენ ბროკერი ვართ, დეველოპერი არა - და ეს თქვენს სასარგებლოდ მუშაობს",
-      "Мы брокеры, а не застройщики - и это работает в вашу пользу",
+      "Biz konkret developeri deyil, alıcının maraqlarını təmsil edirik",
+      "Belirli bir geliştiriciyi değil, alıcının çıkarlarını temsil ediyoruz",
+      "We represent the buyer, not a specific developer",
+      "ჩვენ ვიცავთ მყიდველის ინტერესებს და არა კონკრეტული დეველოპერის ინტერესებს",
+      "Мы представляем интересы покупателя, а не конкретного застройщика",
     ),
     description: t(
-      "Satmalı olduğumuz öz binamız yoxdur. Ona görə də anbarımızda olanı yox, investor üçün ən sağlam olanı seçirik.",
-      "Satmak zorunda olduğumuz kendi bloğumuz yok. Bu yüzden deposunda olanı değil, yatırımcı için en sağlıklı olanı seçiyoruz.",
-      "We have no building of our own that we need to sell. So we pick what is soundest for the investor, not what happens to be in our inventory.",
-      "ჩვენ არ გვაქვს საკუთარი კორპუსი, რომელიც უნდა გავყიდოთ. ამიტომ ვირჩევთ იმას, რაც ინვესტორისთვის ყველაზე ჯანსაღია, და არა იმას, რაც ჩვენს საწყობშია.",
-      "У нас нет собственного корпуса, который надо продать. Поэтому мы выбираем то, что здоровее для инвестора, а не то, что лежит у нас на складе.",
+      "Biz bir layihəyə və ya bir developerə bağlı deyilik. Buna görə bazardakı təklifləri müqayisə edib məqsəd və büdcənizə ən uyğun variantları seçə bilirik.",
+      "Tek bir projeye veya geliştiriciye bağlı değiliz. Bu sayede piyasadaki seçenekleri karşılaştırıp hedeflerinize ve bütçenize en uygun olanları seçebiliyoruz.",
+      "We are not tied to a single project or developer. This allows us to compare the market and select options that best match your goals and budget.",
+      "ჩვენ არ ვართ მიბმული ერთ პროექტზე ან დეველოპერზე. ამიტომ შეგვიძლია შევადაროთ ბაზრის შეთავაზებები და შევარჩიოთ ის ვარიანტები, რომლებიც ყველაზე მეტად შეესაბამება თქვენს მიზნებსა და ბიუჯეტს.",
+      "Мы не привязаны к одному проекту или застройщику. Поэтому можем сравнивать предложения рынка и выбирать то, что лучше соответствует вашим целям и бюджету.",
     ),
   },
 
@@ -740,11 +737,11 @@ export const dict = {
     ),
     /** When no project is marked VIP yet. No count, no promise of a date. */
     collectionEmpty: t(
-      "Yeni layihələr kolleksiyaya şəxsi qaydada əlavə olunur. Hazırda nəyin açıq olduğunu menecerinizdən soruşun.",
-      "Yeni projeler koleksiyona özel olarak eklenir. Şu anda neyin açık olduğunu yöneticinize sorun.",
-      "New projects are added to the collection privately. Ask your manager what is open right now.",
-      "ახალი პროექტები კოლექციას პირადად ემატება. ჰკითხეთ მენეჯერს, რა არის ახლა ღია.",
-      "Новые проекты добавляются в коллекцию закрыто. Спросите менеджера, что открыто сейчас.",
+      "Kolleksiyaya mütəmadi olaraq yeni qapalı təkliflər əlavə olunur. Hazırda hansı layihələrin əlçatan olduğunu menecerinizdən dəqiqləşdirin.",
+      "Koleksiyona düzenli olarak yeni özel teklifler eklenir. Şu anda hangi projelerin açık olduğunu danışmanınıza sorun.",
+      "New private offers are regularly added to the collection. Ask your manager which projects are currently available.",
+      "კოლექციას რეგულარულად ემატება ახალი დახურული შეთავაზებები. ჰკითხეთ მენეჯერს, რომელი პროექტებია ამჟამად ხელმისაწვდომი.",
+      "Новые закрытые предложения регулярно добавляются в коллекцию. Уточните у менеджера, какие проекты доступны сейчас.",
     ),
     formTitle: t(
       "Giriş istəyin və ya ödənişi təsdiqləyin",
@@ -935,11 +932,11 @@ export const dict = {
       "Прямой контакт",
     ),
     title: t(
-      "WhatsApp‑a yazın və büdcənizə uyğun seçim alın",
-      "WhatsApp'tan yazın ve bütçenize uygun seçkiyi alın",
-      "Message us on WhatsApp and get a selection matched to your budget",
-      "მოგვწერეთ WhatsApp‑ზე და მიიღეთ შერჩევა თქვენს ბიუჯეტზე",
-      "Напишите в WhatsApp и получите подборку под ваш бюджет",
+      "Büdcənizə uyğun əmlak seçimlərini WhatsApp-da əldə edin",
+      "Bütçenize uygun gayrimenkul seçeneklerini WhatsApp’tan alın",
+      "Get a selection of properties within your budget on WhatsApp",
+      "მიიღეთ თქვენი ბიუჯეტის შესაბამისი უძრავი ქონების შერჩევა WhatsApp-ში",
+      "Получите подборку объектов под ваш бюджет в WhatsApp",
     ),
     description: t(
       "Büdcənizi və məqsədinizi deyin (yaşamaq, yoxsa investisiya üçün), konkret obyektləri qiymətləri, planları və gəlirlilik hesabı ilə göndərək. Konsultasiya pulsuzdur.",
@@ -1021,11 +1018,11 @@ export const dict = {
 
   footer: {
     about: t(
-      "Premium investisiya agentliyi. Gürcüstanın premium yerləşmələrində seçilmiş layihələr - birbaşa qiymətlərlə və tam hüquqi müşayiətlə.",
-      "Premium yatırım ajansı. Gürcistan'ın premium konumlarında seçkin projeler - doğrudan fiyatlarla ve eksiksiz hukuki destekle.",
-      "A premium real estate and investment agency. Curated projects across Georgia's premium locations - at direct prices and with full legal support.",
-      "პრემიუმ უძრავი ქონების სააგენტო. შერჩეული პროექტები საქართველოს პრემიუმ ლოკაციებზე - პირდაპირი ფასებით და სრული იურიდიული თანხლებით.",
-      "Премиальное инвестиционное агентство. Отобранные проекты в премиальных локациях Грузии - по прямым ценам и с полным юридическим сопровождением.",
+      "Gürcüstanda daşınmaz əmlak üzrə investisiya agentliyi. Tbilisi, Batumi və digər perspektivli bölgələrdə layihələr seçir və əmlak seçimindən mülkiyyət qeydiyyatına qədər alış prosesini müşayiət edirik.",
+      "Gürcistan’da gayrimenkul yatırım danışmanlığı. Tiflis, Batum ve diğer potansiyel bölgelerde projeler seçiyor; gayrimenkul seçiminden mülkiyet kaydına kadar satın alma sürecini takip ediyoruz.",
+      "Real estate investment agency in Georgia. We select projects in Tbilisi, Batumi and other promising locations and support your purchase from property selection to ownership registration.",
+      "უძრავი ქონების საინვესტიციო სააგენტო საქართველოში. ვარჩევთ პროექტებს თბილისში, ბათუმსა და სხვა პერსპექტიულ ლოკაციებში და გახლავართ შეძენის პროცესში ობიექტის არჩევიდან საკუთრების რეგისტრაციამდე.",
+      "Инвестиционное агентство недвижимости в Грузии. Подбираем проекты в Тбилиси, Батуми и других перспективных локациях и сопровождаем покупку от выбора объекта до регистрации собственности.",
     ),
     navHeading: t(
       "Naviqasiya",
@@ -1979,11 +1976,11 @@ export const dict = {
       "Инвестиционный тур по Грузии",
     ),
     description: t(
-      "Gəlin və obyektləri öz gözünüzlə görün. Qarşılamadan imzaya qədər hər şeyi biz təşkil edirik, siz yalnız qərar verirsiniz.",
-      "Gelin ve birimleri kendi gözünüzle görün. Karşılamadan imzaya kadar her şeyi biz organize ediyoruz, siz yalnızca karar veriyorsunuz.",
-      "Come and see the buildings for yourself. We arrange everything from the airport to the signature; you only decide.",
-      "ჩამოდით და ობიექტები საკუთარი თვალით ნახეთ. დახვედრიდან ხელმოწერამდე ყველაფერს ჩვენ ვაწყობთ, თქვენ მხოლოდ წყვეტთ.",
-      "Приезжайте и посмотрите объекты своими глазами. Всё от встречи в аэропорту до подписи организуем мы, вы только решаете.",
+      "Gürcüstana gəlin və layihələri yerində qiymətləndirin. Hava limanında qarşılanmadan obyekt baxışlarına və sövdələşmənin müşayiətinə qədər hər şeyi biz təşkil edirik. Sizə yalnız uyğun variantı seçmək qalır.",
+      "Gürcistan’a gelin ve projeleri yerinde değerlendirin. Havalimanı karşılamasından proje ziyaretlerine ve işlem sürecine kadar her şeyi biz organize ediyoruz. Size yalnızca uygun seçeneği belirlemek kalıyor.",
+      "Come to Georgia and assess the projects in person. We organise everything: airport pickup, property viewings and transaction support. You only need to choose the option that suits you.",
+      "ჩამოდით საქართველოში და პროექტები ადგილზე შეაფასეთ. ჩვენ ვაორგანიზებთ ყველაფერს: აეროპორტში დახვედრას, ობიექტების დათვალიერებას და გარიგების მხარდაჭერას. თქვენ მხოლოდ შესაფერისი ვარიანტის არჩევა დაგრჩებათ.",
+      "Приезжайте и оцените проекты лично. Мы организуем всё: встречу в аэропорту, просмотры объектов и сопровождение сделки. Вам остаётся выбрать подходящий вариант.",
     ),
 
     step1Title: t(
@@ -2008,11 +2005,11 @@ export const dict = {
       "Частный тур по отобранным объектам",
     ),
     step2Body: t(
-      "Büdcənizə uyğun layihələri siz gəlməmişdən seçirik və yalnız onları gəzirik. Tikinti meydançası, hazır mənzil, ətraf, qonşuluq: hamısı yerində.",
-      "Bütçenize uygun projeleri siz gelmeden seçiyoruz ve yalnızca onları geziyoruz. Şantiye, hazır daire, çevre, komşuluk: hepsi yerinde.",
-      "We shortlist the projects that fit your budget before you land, and visit only those. The site, a finished apartment, the street, the neighbours: all of it in person.",
-      "თქვენს ბიუჯეტზე მორგებულ პროექტებს ჩამოსვლამდე ვარჩევთ და მხოლოდ მათ ვათვალიერებთ. სამშენებლო მოედანი, მზა ბინა, გარემო, სამეზობლო: ყველაფერი ადგილზე.",
-      "Проекты под ваш бюджет отбираем до вашего приезда и смотрим только их. Стройка, готовая квартира, окружение, соседство: всё на месте.",
+      "Gəlişinizdən əvvəl büdcə və məqsədlərinizə uyğun layihələri seçirik ki, yerində yalnız uyğun variantlara baxasınız. Layihəni, hazır mənzilləri, tikintinin gedişini və ətraf ərazini şəxsən qiymətləndirə bilərsiniz.",
+      "Gelmeden önce bütçenize ve hedeflerinize uygun projeleri seçiyoruz; böylece yalnızca size uygun seçenekleri yerinde inceliyorsunuz. Projeyi, hazır daireleri, inşaatın ilerleyişini ve çevreyi bizzat değerlendirebilirsiniz.",
+      "Before you arrive, we select projects based on your budget and goals, so you only visit relevant options. You can assess the project, completed units, construction progress and neighbourhood in person.",
+      "თქვენს ჩამოსვლამდე შევარჩევთ პროექტებს თქვენი ბიუჯეტისა და მიზნების მიხედვით, რათა ადგილზე მხოლოდ შესაბამის ვარიანტებს გაეცნოთ. პირადად შეძლებთ პროექტის, დასრულებული ბინების, მშენებლობის მიმდინარეობისა და უბნის შეფასებას.",
+      "До вашего приезда мы подберём проекты под ваш бюджет и цели, чтобы на месте смотреть только подходящие варианты. Вы сможете оценить сам проект, готовые квартиры, ход строительства и район лично.",
     ),
     step3Title: t(
       "Hüquqi müşayiət və sənədləşmə",
@@ -2022,11 +2019,11 @@ export const dict = {
       "Юридическое сопровождение и сделка",
     ),
     step3Body: t(
-      "Müqaviləni yoxlayırıq, notariusa və Ədliyyə Evinə sizinlə gedirik, ödənişi bank köçürməsi ya da kriptovalyuta ilə birlikdə aparırıq.",
-      "Sözleşmeyi inceliyoruz, notere ve Adalet Evi'ne sizinle gidiyoruz, ödemeyi banka transferi ya da kripto ile birlikte yürütüyoruz.",
-      "We check the contract, come with you to the notary and the Public Service Hall, and carry the payment with you, by bank transfer or in crypto.",
-      "ვამოწმებთ ხელშეკრულებას, ერთად მივდივართ ნოტარიუსთან და იუსტიციის სახლში, გადახდას საბანკო გადარიცხვით ან კრიპტოთი თქვენთან ერთად ვატარებთ.",
-      "Проверяем договор, идём вместе к нотариусу и в Дом юстиции, платёж банковским переводом или криптой проводим вместе с вами.",
+      "Müqaviləni yoxlayır, notarius və Ədliyyə Evində sizi müşayiət edir, ödənişin bank köçürməsi və ya kriptovalyuta ilə təşkilinə kömək edirik.",
+      "Sözleşmeyi kontrol ediyor, noter ve Adalet Evi işlemlerinde size eşlik ediyor, banka havalesi veya kripto para ile ödemenin organize edilmesine yardımcı oluyoruz.",
+      "We review the contract, accompany you to the notary and Public Service Hall, and help organise payment by bank transfer or cryptocurrency.",
+      "ვამოწმებთ ხელშეკრულებას, გახლავართ ნოტარიუსთან და იუსტიციის სახლში და გეხმარებით გადახდის ორგანიზებაში საბანკო გადარიცხვით ან კრიპტოვალუტით.",
+      "Проверяем договор, сопровождаем вас у нотариуса и в Доме юстиции и помогаем организовать расчёт банковским переводом или криптовалютой.",
     ),
 
     /** The booking form. Name, phone and the buttons reuse `dict.form`. */

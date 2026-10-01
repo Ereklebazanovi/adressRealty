@@ -1,6 +1,7 @@
 import { advantages } from "./data";
 import { dict } from "./dictionary";
 import { locales, sourceLocale, type Localized } from "./i18n";
+import { revisedPageText } from "./page-copy-revisions";
 
 /**
  * Page content the office edits in the panel - `pages/{id}` in Firestore.
@@ -77,38 +78,38 @@ export type VipPageContent = {
 export const DEFAULT_VIP_PAGE: VipPageContent = {
   eyebrow: t("Adress Realty VIP", "Adress Realty VIP", "Adress Realty VIP", "Adress Realty VIP", "Adress Realty VIP"),
   title: t(
-    "Açıq bazara çıxmayan layihələrə giriş",
-    "Açık piyasaya çıkmayan projelere erişim",
-    "Access to projects that never reach the open market",
-    "წვდომა პროექტებზე, რომლებიც ღია ბაზარზე არ გამოდის",
-    "Доступ к проектам, которые не выходят на открытый рынок",
+    "Açıq satış başlamazdan əvvəl qapalı təkliflərə və layihələrə çıxış",
+    "Halka açık satış başlamadan önce özel tekliflere ve projelere erişim",
+    "Access to private offers and projects before the public sales launch",
+    "წვდომა დახურულ შეთავაზებებსა და პროექტებზე საჯარო გაყიდვების დაწყებამდე",
+    "Доступ к закрытым предложениям и проектам до публичного старта продаж",
   ),
   lead: t(
-    "İnvestorlar üçün şəxsi üzvlük: fərdi menecer, ilkin satışlara və qapalı təqdimatlara ilk giriş, saytda dərc olunmayan layihələr. Diqqət Batumidədir, kolleksiya isə bütün Gürcüstanı əhatə edir.",
-    "Yatırımcılar için özel üyelik: kişisel yönetici, ön satışlara ve kapalı sunumlara ilk erişim, sitede yayınlanmayan projeler. Odak Batum, koleksiyon ise tüm Gürcistan'ı kapsıyor.",
-    "A private membership for investors: a personal manager, first access to pre-sales and closed presentations, and projects that are not listed on the site. The focus is Batumi, and the collection covers the whole of Georgia.",
-    "პირადი წევრობა ინვესტორებისთვის: პერსონალური მენეჯერი, პირველი წვდომა წინასწარ გაყიდვებსა და დახურულ პრეზენტაციებზე, და პროექტები, რომლებიც საიტზე არ ქვეყნდება. აქცენტი ბათუმზეა, კოლექცია კი მთელ საქართველოს მოიცავს.",
-    "Закрытое членство для инвесторов: персональный менеджер, первый доступ к предпродажам и закрытым презентациям и проекты, которые не публикуются на сайте. В фокусе Батуми, а коллекция охватывает всю Грузию.",
+    "İnvestorlar üçün qapalı proqram: şəxsi menecer, yeni layihələrə erkən çıxış, qapalı təqdimatlar və saytda dərc olunmayan təkliflər. Əsas fokus Batumidir, lakin seçim bütün Gürcüstanı əhatə edir.",
+    "Yatırımcılara özel program: kişisel danışman, yeni projelere erken erişim, özel sunumlar ve web sitesinde yayınlanmayan teklifler. Ana odak Batum olmakla birlikte seçenekler tüm Gürcistan’ı kapsar.",
+    "A private programme for investors: a dedicated manager, early access to new projects, private presentations and offers that are not published on the website. The main focus is Batumi, while the selection covers all of Georgia.",
+    "დახურული პროგრამა ინვესტორებისთვის: პერსონალური მენეჯერი, ახალ პროექტებზე ადრეული წვდომა, დახურული პრეზენტაციები და შეთავაზებები, რომლებიც საიტზე არ ქვეყნდება. ძირითადი ფოკუსი ბათუმია, თუმცა შერჩევა მთელ საქართველოს მოიცავს.",
+    "Закрытая программа для инвесторов: персональный менеджер, ранний доступ к новым проектам, закрытым презентациям и предложениям, которые не публикуются на сайте. Основной фокус - Батуми, при этом подборка охватывает всю Грузию.",
   ),
   benefits: [
     {
       title: t("Fərdi menecer", "Kişisel yönetici", "A personal manager", "პერსონალური მენეჯერი", "Персональный менеджер"),
       body: t(
-        "Məqsədlərinizi və büdcənizi bilən bir nəfər: yalnız dəyərli təklifləri gətirir və hər alışda yanınızda olur.",
-        "Hedeflerinizi ve bütçenizi bilen tek bir kişi: yalnızca zamanınıza değer teklifleri getirir ve her alımda yanınızdadır.",
-        "One person who knows your goals and budget, brings you only the offers worth your time and stays with you through every purchase.",
-        "ერთი ადამიანი, რომელმაც იცის თქვენი მიზნები და ბიუჯეტი, მოგიტანთ მხოლოდ ღირებულ შეთავაზებებს და ყოველ შენაძენზე გვერდით გიდგათ.",
-        "Один человек, который знает ваши цели и бюджет, приносит только стоящие предложения и сопровождает каждую покупку.",
+        "Şəxsi meneceriniz məqsəd və büdcənizi bilir, yalnız uyğun variantları təklif edir və hər alış prosesində sizi müşayiət edir.",
+        "Kişisel danışmanınız hedeflerinizi ve bütçenizi bilir, yalnızca uygun seçenekleri sunar ve her satın alma sürecinde size eşlik eder.",
+        "Your dedicated manager understands your goals and budget, recommends only suitable options and supports you throughout each purchase.",
+        "პერსონალური მენეჯერი იცნობს თქვენს მიზნებსა და ბიუჯეტს, გთავაზობთ მხოლოდ შესაბამის ვარიანტებს და გახლავთ თითოეული შეძენის პროცესში.",
+        "Персональный менеджер знает ваши цели и бюджет, предлагает только подходящие варианты и сопровождает каждую покупку.",
       ),
     },
     {
       title: t("İlkin satışlara ilk giriş", "Ön satışlara ilk erişim", "First access to pre-sales", "პირველი წვდომა წინასწარ გაყიდვებზე", "Первый доступ к предпродажам"),
       body: t(
-        "Layihə bazara elan edilməzdən əvvəl start qiymətləri və erkən mərhələlər.",
-        "Proje piyasaya duyurulmadan önce başlangıç fiyatları ve erken etaplar.",
-        "Launch prices and early phases, before a project is announced to the market.",
-        "სტარტ-ფასები და ადრეული ეტაპები, სანამ პროექტი ბაზარზე გამოცხადდება.",
-        "Стартовые цены и ранние этапы, пока проект ещё не объявлен на рынке.",
+        "Açıq satış başlamazdan əvvəl layihələrə və ilkin qiymətlərə erkən çıxış.",
+        "Halka açık satış başlamadan önce projelere ve lansman fiyatlarına erken erişim.",
+        "Early access to projects and launch prices before public sales begin.",
+        "პროექტებსა და საწყის ფასებზე ადრეული წვდომა საჯარო გაყიდვების დაწყებამდე.",
+        "Ранний доступ к проектам и стартовым ценам до публичного запуска продаж.",
       ),
     },
     {
@@ -182,11 +183,11 @@ export const DEFAULT_VIP_PAGE: VipPageContent = {
     {
       title: t("Linkinizi alın", "Bağlantınızı alın", "Receive your link", "მიიღეთ ბმული", "Получите ссылку"),
       body: t(
-        "Tam kolleksiyaya şəxsi link. Yeni layihələr ona avtomatik əlavə olunur.",
-        "Tüm koleksiyona kişisel bağlantı. Yeni projeler otomatik olarak eklenir.",
-        "A personal link to the whole collection. New projects are added to it automatically.",
-        "პერსონალური ბმული სრულ კოლექციაზე. ახალი პროექტები მას ავტომატურად ემატება.",
-        "Персональная ссылка на всю коллекцию. Новые проекты добавляются в неё автоматически.",
+        "Giriş aktivləşdirildikdən sonra bütün VIP kolleksiyaya çıxış verən şəxsi link alacaqsınız. Yeni təkliflər həmin linkdə avtomatik görünəcək.",
+        "Erişiminiz aktif olduğunda tüm VIP koleksiyonuna ulaşabileceğiniz kişisel bir bağlantı alırsınız. Yeni teklifler bu bağlantıya otomatik olarak eklenir.",
+        "Once your access is activated, you will receive a personal link to the full VIP collection. New offers will appear there automatically.",
+        "წვდომის გააქტიურების შემდეგ მიიღებთ პერსონალურ ბმულს მთელ VIP კოლექციაზე. ახალი შეთავაზებები მასში ავტომატურად გამოჩნდება.",
+        "После подключения вы получите персональную ссылку с доступом ко всей VIP-коллекции. Новые предложения будут появляться в ней автоматически.",
       ),
     },
   ],
@@ -221,8 +222,22 @@ export function parseLocalizedText(
     // panel and public page share this parser, so both show the owner's
     // confirmed spelling without rewriting unrelated stored copy.
     out[locale] = typeof entry === "string"
-      ? entry.trim().slice(0, max).replaceAll(legacyBrand, "Adress Realty")
+      ? entry.trim().slice(0, max).replaceAll(legacyBrand, "Adress Realty").replaceAll("\u2014", "-")
       : "";
+  }
+  return out;
+}
+
+/**
+ * Apply the founder's review only to page copy, not broker names or packages
+ * that also share the localized-text validator. Revise before the length
+ * limit: truncating a legacy sentence first would hide an exact match.
+ */
+function parseReviewedText(value: unknown, fallback: Localized, max: number): Localized {
+  const parsed = parseLocalizedText(value, fallback, Number.MAX_SAFE_INTEGER);
+  const out = {} as Localized;
+  for (const locale of locales) {
+    out[locale] = revisedPageText(parsed[locale], locale).slice(0, max);
   }
   return out;
 }
@@ -246,11 +261,11 @@ export function parseBlocks(
   for (const entry of value) {
     if (!entry || typeof entry !== "object") continue;
     const raw = entry as Record<string, unknown>;
-    const title = parseLocalizedText(raw.title, EMPTY, PAGE_LIMITS.blockTitle);
+    const title = parseReviewedText(raw.title, EMPTY, PAGE_LIMITS.blockTitle);
     if (!title[sourceLocale]) continue;
     blocks.push({
       title,
-      body: parseLocalizedText(raw.body, EMPTY, PAGE_LIMITS.blockBody),
+      body: parseReviewedText(raw.body, EMPTY, PAGE_LIMITS.blockBody),
     });
     if (blocks.length === max) break;
   }
@@ -263,7 +278,7 @@ export function parseVipPage(data: unknown): VipPageContent {
     data && typeof data === "object" ? (data as Record<string, unknown>) : {};
   const d = DEFAULT_VIP_PAGE;
   const text = (key: keyof VipPageContent, max: number) =>
-    parseLocalizedText(raw[key], d[key] as Localized, max);
+    parseReviewedText(raw[key], d[key] as Localized, max);
 
   return {
     eyebrow: text("eyebrow", PAGE_LIMITS.short),
@@ -333,11 +348,11 @@ export const DEFAULT_WHY_GEORGIA_PAGE: WhyGeorgiaContent = {
     "Между горами и морем",
   ),
   lead: t(
-    "Gürcüstan ev almaq üçün bir-birindən çox fərqli yerlər təklif edən kiçik bir ölkədir: il boyu yaşayan paytaxt, yay üçün qurulmuş dəniz şəhəri, onların arasında isə dağlar, kurortlar və şərab bölgələri. Hər birini necə gördüyümüzü və hansının hansı alıcıya uyğun olduğunu danışırıq.",
-    "Gürcistan, ev sahibi olmak için birbirinden çok farklı yerler sunan küçük bir ülke: yıl boyu yaşayan bir başkent, yaz için kurulmuş bir sahil şehri ve aralarında dağlar, tatil beldeleri ve şarap bölgeleri. Her birini nasıl gördüğümüzü ve hangisinin hangi alıcıya uyduğunu anlatıyoruz.",
-    "Georgia is a small country with very different places to own a home: a capital that lives all year round, a seaside city built for summer, and mountains, resorts and wine country in between. Here is how we see each of them, and which buyer each one suits.",
-    "საქართველო პატარა ქვეყანაა, სადაც სახლის შეძენა ძალიან განსხვავებულ ადგილებშია შესაძლებელი: დედაქალაქი, რომელიც მთელი წელი ცოცხლობს, ზღვისპირა ქალაქი, რომელიც ზაფხულისთვის შეიქმნა, და მათ შორის მთები, კურორტები და ღვინის მხარე. აქ მოგიყვებით, როგორ ვხედავთ თითოეულს და რომელი რომელ მყიდველს უხდება.",
-    "Грузия - небольшая страна с очень разными местами для покупки жилья: столица, которая живёт круглый год, приморский город, созданный для лета, а между ними горы, курорты и винодельческие края. Рассказываем, как мы видим каждое из них и какому покупателю что подходит.",
+    "Gürcüstanın daşınmaz əmlak bazarı regionlara görə ciddi fərqlənir. Tbilisidə tələb ilboyu davam edir, Batumi kurort və investisiya daşınmaz əmlakı ilə seçilir, dağ və şərab regionları isə ikinci ev, istirahət və müəyyən investisiya strategiyaları üçün uyğundur.",
+    "Gürcistan’ın gayrimenkul piyasası bölgelere göre önemli ölçüde değişir. Tiflis’te yıl boyunca talep bulunurken, Batum tatil ve yatırım amaçlı gayrimenkulde öne çıkar; dağ ve şarap bölgeleri ise ikinci ev, dinlenme ve belirli yatırım stratejileri için uygundur.",
+    "Georgia’s real estate market varies significantly by region. Tbilisi is driven by year-round demand, Batumi by resort and investment property, while mountain and wine regions suit second homes, leisure and selected investment strategies.",
+    "საქართველოს უძრავი ქონების ბაზარი რეგიონების მიხედვით მნიშვნელოვნად განსხვავდება. თბილისში მოთხოვნა მთელი წლის განმავლობაშია, ბათუმი საკურორტო და საინვესტიციო უძრავი ქონებით გამოირჩევა, ხოლო მთიანი და ღვინის რეგიონები მეორე სახლისთვის, დასვენებისა და ცალკეული საინვესტიციო სტრატეგიებისთვის არის შესაფერისი.",
+    "Рынок недвижимости Грузии сильно различается в зависимости от региона. Тбилиси ориентирован на круглогодичный спрос, Батуми - на курортную и инвестиционную недвижимость, а горные и винодельческие регионы подходят для отдыха, второго дома и отдельных инвестиционных стратегий.",
   ),
   // კლიენტის ფაქტს ელოდება: figures (growth, visitors, rental returns, price
   // per square metre) go here only with the client's number and its source.
@@ -395,11 +410,11 @@ export const DEFAULT_WHY_GEORGIA_PAGE: WhyGeorgiaContent = {
   georgiaImage: "",
 
   tbilisiTitle: t(
-    "İl boyu yaşayan paytaxt",
-    "Yıl boyu yaşayan başkent",
-    "A capital that lives all year",
-    "დედაქალაქი, რომელიც მთელი წელი ცოცხლობს",
-    "Столица, которая живёт круглый год",
+    "Tbilisi - ilboyu tələbin olduğu bazar",
+    "Tiflis - yıl boyunca talep gören bir pazar",
+    "Tbilisi - a market with year-round demand",
+    "თბილისი - ბაზარი მთელი წლის მოთხოვნით",
+    "Тбилиси - рынок с круглогодичным спросом",
   ),
   tbilisiBody: t(
     "Tbilisi Gürcüstanın biznesi, universitetləri və mədəni həyatıdır və qışda boşalmır. Köhnə Tbilisi eyvanlarını və həyətlərini qoruyur, Vake və Saburtalo köklü yaşayış rayonlarıdır, yeni layihələr isə göllərin ətrafında və şəhərin kənarlarında ucalır. Burada tələb şəhərdə yaşayanlardan gəlir: ailələrdən, mütəxəssislərdən və uzunmüddətli kirayəçilərdən.",
@@ -444,11 +459,11 @@ export const DEFAULT_WHY_GEORGIA_PAGE: WhyGeorgiaContent = {
 
   batumiTitle: t("Qara dəniz sahili", "Karadeniz kıyısı", "The Black Sea coast", "შავი ზღვის სანაპირო", "Черноморское побережье"),
   batumiBody: t(
-    "Batumi Gürcüstanın dəniz şəhəridir: bulvar, sahil boyu qüllələr və onların arxasında yaxın dağlar. Onun ritmi mövsümə tabedir, yayda canlı, qışda sakit, və buradakı bir çox yeni layihə tətil kirayəsi nəzərə alınaraq tikilir. VIP kolleksiyamızın mərkəzi də buradadır.",
-    "Batum, Gürcistan'ın sahil şehri: bulvar, kıyı boyunca kuleler ve hemen arkalarında dağlar. Ritmi mevsime bağlı, yazın hareketli, kışın sakin; buradaki birçok yeni proje tatil kiralaması düşünülerek inşa ediliyor. VIP koleksiyonumuzun odağı da burası.",
-    "Batumi is Georgia's seaside city: the boulevard, the towers along the shore and the mountains close behind them. Its rhythm follows the season, busy in summer and calm in winter, and many new projects here are built with holiday letting in mind. It is also where our VIP collection is focused.",
-    "ბათუმი საქართველოს ზღვისპირა ქალაქია: ბულვარი, სანაპიროს გასწვრივ აღმართული კოშკები და მათ უკან ახლოს მდგარი მთები. მისი რიტმი სეზონს მიჰყვება, ზაფხულში ხმაურიანია, ზამთარში მშვიდი, და აქ ბევრი ახალი პროექტი დასასვენებლად გაქირავების გათვლით შენდება. ჩვენი VIP კოლექციის აქცენტიც ბათუმზეა.",
-    "Батуми - приморский город Грузии: бульвар, башни вдоль берега и горы совсем рядом за ними. Его ритм подчиняется сезону, летом оживлённый, зимой спокойный, и многие новые проекты здесь строятся с расчётом на курортную аренду. Здесь же и фокус нашей VIP-коллекции.",
+    "Batumi mövsümiliyin aydın hiss olunduğu Gürcüstanın ən böyük kurort daşınmaz əmlak bazarıdır. Yeni layihələrin bir çoxu qısamüddətli kirayə və investisiya tələbinə yönəlib. VIP kolleksiyamızın əhəmiyyətli hissəsi də burada cəmlənib.",
+    "Batum, belirgin sezonluk yapıya sahip Gürcistan’ın en büyük tatil gayrimenkul pazarlarından biridir. Yeni projelerin önemli bir kısmı kısa dönem kiralama ve yatırım talebine yöneliktir. VIP koleksiyonumuzun önemli bir bölümü de burada yoğunlaşır.",
+    "Batumi is Georgia’s largest resort property market and has pronounced seasonality. Many new developments are designed for short-term rental and investment demand. A significant part of our VIP collection is focused here.",
+    "ბათუმი საქართველოს უდიდესი საკურორტო უძრავი ქონების ბაზარია და მკვეთრი სეზონურობით გამოირჩევა. ბევრი ახალი პროექტი მოკლევადიან გაქირავებასა და საინვესტიციო მოთხოვნაზეა ორიენტირებული. ჩვენი VIP კოლექციის მნიშვნელოვანი ნაწილიც სწორედ აქ არის კონცენტრირებული.",
+    "Батуми - крупнейший курортный рынок Грузии с выраженной сезонностью. Многие новые проекты ориентированы на краткосрочную аренду и инвестиционный спрос. Именно здесь сосредоточена значительная часть нашей VIP-коллекции.",
   ),
   batumiPoints: [
     {
@@ -464,11 +479,11 @@ export const DEFAULT_WHY_GEORGIA_PAGE: WhyGeorgiaContent = {
     {
       title: t("Dəniz mənzərəsi", "Deniz manzarası", "The sea view", "ხედი ზღვაზე", "Вид на море"),
       body: t(
-        "Mənzərə qiymətin bir hissəsidir: seçməzdən əvvəl binanın mərtəbələrini və tərəflərini müqayisə edirik.",
-        "Manzara fiyatın bir parçası: seçmeden önce binanın katlarını ve cephelerini karşılaştırıyoruz.",
-        "The view is part of the price: we compare the floors and the sides of the building before you choose.",
-        "ხედი ფასის ნაწილია: არჩევამდე შენობის სართულებსა და მხარეებს ერთმანეთს ვადარებთ.",
-        "Вид - часть цены: перед выбором мы сравниваем этажи и стороны здания.",
+        "Mənzərənin xüsusiyyətləri mənzilin qiymətinə və likvidliyinə birbaşa təsir edir. Buna görə seçim zamanı mərtəbəni, istiqaməti və binadakı yerləşməni müqayisə edirik.",
+        "Manzara özellikleri dairenin fiyatını ve likiditesini doğrudan etkiler. Bu nedenle seçim yaparken katı, yönü ve binadaki konumu karşılaştırıyoruz.",
+        "View characteristics directly affect an apartment’s price and liquidity, so we compare floor level, orientation and position within the building when selecting a property.",
+        "ხედის მახასიათებლები პირდაპირ მოქმედებს ბინის ფასსა და ლიკვიდობაზე, ამიტომ შერჩევისას ვადარებთ სართულს, მიმართულებასა და შენობაში მდებარეობას.",
+        "Видовые характеристики напрямую влияют на стоимость и ликвидность квартиры, поэтому при подборе мы сравниваем этаж, ориентацию и расположение объекта.",
       ),
     },
     {
@@ -491,7 +506,7 @@ export function parseWhyGeorgiaPage(data: unknown): WhyGeorgiaContent {
     data && typeof data === "object" ? (data as Record<string, unknown>) : {};
   const d = DEFAULT_WHY_GEORGIA_PAGE;
   const text = (key: string, fallback: Localized, max: number) =>
-    parseLocalizedText(raw[key], fallback, max);
+    parseReviewedText(raw[key], fallback, max);
 
   const out = {
     eyebrow: text("eyebrow", d.eyebrow, PAGE_LIMITS.short),
@@ -542,26 +557,26 @@ export type AboutPageContent = {
 export const DEFAULT_ABOUT_PAGE: AboutPageContent = {
   eyebrow: t("Haqqımızda", "Hakkımızda", "About us", "ჩვენ შესახებ", "О нас"),
   title: t(
-    "Gürcüstanda alıcı üçün seçilmiş daşınmaz əmlak",
-    "Gürcistan'da alıcı için seçilmiş gayrimenkul",
-    "Real estate in Georgia, chosen for the buyer",
-    "უძრავი ქონება საქართველოში, შერჩეული მყიდველისთვის",
-    "Недвижимость в Грузии, отобранная для покупателя",
+    "Məqsədlərinizə uyğun seçilmiş Gürcüstan daşınmaz əmlakı",
+    "Hedeflerinize göre seçilmiş Gürcistan gayrimenkulleri",
+    "Real estate in Georgia selected around your goals",
+    "უძრავი ქონება საქართველოში, შერჩეული თქვენი მიზნების მიხედვით",
+    "Недвижимость в Грузии, подобранная под ваши цели",
   ),
   lead: t(
-    "Adress Realty bütün Gürcüstanda işləyən premium daşınmaz əmlak və investisiya agentliyidir. Xarici və yerli investorlar üçün layihələr seçir, qiymətləri birbaşa developerlərdən alır və alışın hər addımını, ilk söhbətdən mülkiyyətin qeydiyyatına qədər, özümüz aparırıq. Bunun üçün heç nə ödəmirsiniz: haqqımızı developer ödəyir.",
-    "Adress Realty, tüm Gürcistan'da çalışan premium bir gayrimenkul ve yatırım ajansıdır. Yabancı ve yerli yatırımcılar için projeler seçiyor, fiyatları doğrudan geliştiricilerden alıyor ve alımın her adımını, ilk görüşmeden mülkiyetin tesciline kadar biz yürütüyoruz. Bunun için hiçbir şey ödemezsiniz: ücretimizi geliştirici karşılar.",
-    "Adress Realty is a premium real estate and investment agency working across Georgia. We choose projects for foreign and local investors, take our prices directly from the developers and lead every step of the purchase, from the first conversation to the registration of ownership. You pay nothing for it: the developer covers our fee.",
-    "Adress Realty პრემიუმ უძრავი ქონების და საინვესტიციო სააგენტოა, რომელიც მთელ საქართველოში მუშაობს. ვარჩევთ პროექტებს უცხოელი და ადგილობრივი ინვესტორებისთვის, ფასებს პირდაპირ დეველოპერებისგან ვიღებთ და ყიდვის ყველა ნაბიჯს ჩვენ ვუძღვებით, პირველი საუბრიდან საკუთრების რეგისტრაციამდე. თქვენ ამაში არაფერს იხდით: ჩვენს ანაზღაურებას დეველოპერი ფარავს.",
-    "Adress Realty - премиальное агентство недвижимости и инвестиций, работающее по всей Грузии. Мы отбираем проекты для иностранных и местных инвесторов, берём цены напрямую у застройщиков и ведём каждый шаг покупки, от первого разговора до регистрации права собственности. Вы за это ничего не платите: наше вознаграждение покрывает застройщик.",
+    "Adress Realty Gürcüstan üzrə fəaliyyət göstərən daşınmaz əmlak investisiya agentliyidir. Yaşayış və investisiya üçün layihələr seçir, qiymətləri birbaşa developerlərdən alır və ilk müraciətdən mülkiyyət qeydiyyatına qədər alış prosesini müşayiət edirik. Alıcı üçün xidmətimiz pulsuzdur: xidmət haqqımızı developer ödəyir.",
+    "Adress Realty, Gürcistan genelinde faaliyet gösteren bir gayrimenkul yatırım danışmanlığıdır. Yaşam ve yatırım amaçlı projeler seçiyor, fiyatları doğrudan geliştiricilerden alıyor ve ilk başvurudan mülkiyet kaydına kadar satın alma sürecini takip ediyoruz. Alıcı için hizmetimiz ücretsizdir; hizmet bedelimizi geliştirici öder.",
+    "Adress Realty is a real estate investment agency operating across Georgia. We select properties for living and investment, obtain prices directly from developers and support the purchase from the first enquiry through ownership registration. Our service is free for buyers: the developer pays our fee.",
+    "Adress Realty არის უძრავი ქონების საინვესტიციო სააგენტო, რომელიც მთელ საქართველოში მუშაობს. ვარჩევთ პროექტებს საცხოვრებლად და ინვესტიციისთვის, ფასებს პირდაპირ დეველოპერებისგან ვიღებთ და შეძენის პროცესს პირველი მიმართვიდან საკუთრების რეგისტრაციამდე სრულად ვუჭერთ მხარს. მყიდველისთვის ჩვენი მომსახურება უფასოა: ანაზღაურებას დეველოპერი იხდის.",
+    "Adress Realty - инвестиционное агентство недвижимости, работающее по всей Грузии. Мы подбираем проекты для жизни и инвестиций, получаем цены напрямую от застройщиков и сопровождаем покупку от первого обращения до регистрации права собственности. Для покупателя наши услуги бесплатны: вознаграждение выплачивает застройщик.",
   ),
   whoTitle: t("Biz kimik", "Biz kimiz", "Who we are", "ვინ ვართ", "Кто мы"),
   whoBody: t(
-    "Başqa ölkədə mənzil almaq çox vaxt satıcının sözünə güvənmək deməkdir. Biz alıcının tərəfindəyik: satmaq üçün öz binamız yoxdur, ona görə də yeganə işimiz sizin üçün ən etibarlı variantı tapmaqdır. Developerlərlə birbaşa işləyirik, tərəfdaşlıq müqavilələri isə bizə start qiymətlərinə, qapalı mərhələlərə və açıq bazara heç vaxt çıxmayan mənzillərə giriş verir.",
-    "Başka bir ülkede daire almak çoğu zaman satıcının sözüne güvenmek demektir. Biz alıcının tarafındayız: satacak kendi binamız yok, bu yüzden tek işimiz sizin için en güvenilir seçeneği bulmak. Geliştiricilerle doğrudan çalışıyoruz; iş ortaklığı anlaşmaları bize başlangıç fiyatlarına, kapalı etaplara ve açık piyasaya hiç çıkmayan dairelere erişim sağlıyor.",
-    "Buying an apartment in another country often means relying on the seller's word. We stand on the buyer's side: we have no building of our own to sell, so our only job is to find the option you can trust most. We work with developers directly, and partnership agreements give us access to launch prices, closed phases and apartments that never reach the open market.",
-    "უცხო ქვეყანაში ბინის ყიდვა ხშირად გამყიდველის სიტყვის იმედად დარჩენას ნიშნავს. ჩვენ მყიდველის მხარეს ვდგავართ: საკუთარი კორპუსი არ გვაქვს გასაყიდი, ამიტომ ჩვენი საქმე მხოლოდ ისაა, რომ თქვენთვის ყველაზე სანდო ვარიანტი ვიპოვოთ. დეველოპერებთან პირდაპირ ვმუშაობთ, და პარტნიორული ხელშეკრულებები გვაძლევს წვდომას სტარტ-ფასებზე, დახურულ ეტაპებზე და ბინებზე, რომლებიც ღია ბაზარზე არ გამოდის.",
-    "Купить квартиру в другой стране часто значит полагаться на слово продавца. Мы на стороне покупателя: у нас нет собственного дома на продажу, поэтому наша задача одна - найти для вас самый надёжный вариант. Мы работаем с застройщиками напрямую, а партнёрские соглашения дают нам доступ к стартовым ценам, закрытым этапам и квартирам, которые не выходят на открытый рынок.",
+    "Başqa ölkədə daşınmaz əmlak alarkən layihənin, sənədlərin və sövdələşmə şərtlərinin müstəqil yoxlanması xüsusilə vacibdir. Biz alıcının maraqlarını təmsil edir və yalnız bir developerə və ya layihəyə bağlı deyilik.",
+    "Başka bir ülkede gayrimenkul satın alırken proje, belgeler ve işlem koşullarının bağımsız olarak incelenmesi özellikle önemlidir. Biz alıcının çıkarlarını temsil ederiz ve tek bir geliştiriciye veya projeye bağlı değiliz.",
+    "When buying property in another country, independent review of the project, documents and transaction terms is especially important. We represent the buyer and are not tied to a single developer or project.",
+    "სხვა ქვეყანაში უძრავი ქონების შეძენისას განსაკუთრებით მნიშვნელოვანია პროექტის, დოკუმენტებისა და გარიგების პირობების დამოუკიდებელი შემოწმება. ჩვენ ვიცავთ მყიდველის ინტერესებს და არ ვართ მიბმული ერთ დეველოპერზე ან პროექტზე.",
+    "При покупке недвижимости в другой стране особенно важно независимо проверить проект, документы и условия сделки. Мы представляем интересы покупателя и не привязаны к одному застройщику или проекту.",
   ),
   image: "",
   principlesTitle: t("Prinsiplərimiz", "İlkelerimiz", "Our principles", "ჩვენი პრინციპები", "Наши принципы"),
@@ -569,11 +584,11 @@ export const DEFAULT_ABOUT_PAGE: AboutPageContent = {
     {
       title: t("Alıcı üçün işləyirik", "Alıcı için çalışıyoruz", "We work for the buyer", "ვმუშაობთ მყიდველისთვის", "Работаем на покупателя"),
       body: t(
-        "Haqqımızı developer ödəyir, ona görə də qiymət developerin satış ofisindəki ilə tam eynidir. Tövsiyəmiz heç bir binaya bağlı deyil.",
-        "Ücretimizi geliştirici öder; bu yüzden fiyat, geliştiricinin satış ofisindekiyle tamamen aynıdır. Tavsiyemiz hiçbir binaya bağlı değildir.",
-        "The developer pays our fee, so the price is exactly what it is at the developer's sales office. Our advice is not tied to any one building.",
-        "ჩვენს ანაზღაურებას დეველოპერი იხდის, ამიტომ ფასი ზუსტად იგივეა, რაც დეველოპერის გაყიდვების ოფისში. ჩვენი რჩევა არც ერთ კორპუსზე არ არის მიბმული.",
-        "Наше вознаграждение платит застройщик, поэтому цена ровно та же, что в его отделе продаж. Наш совет не привязан ни к одному дому.",
+        "Xidmət haqqımızı developer ödədiyi üçün alıcı developerin satış ofisindəki qiymətlə eyni qiyməti ödəyir. Biz bir layihəyə və ya developerə bağlı deyilik.",
+        "Hizmet bedelimizi geliştirici ödediği için alıcı, geliştiricinin satış ofisindeki fiyatla aynı fiyatı öder. Tek bir projeye veya geliştiriciye bağlı değiliz.",
+        "The developer pays our fee, so the buyer pays the same price as in the developer’s sales office. We are not tied to any single project or developer.",
+        "ჩვენს ანაზღაურებას დეველოპერი იხდის, ამიტომ მყიდველი იხდის იმავე ფასს, რასაც დეველოპერის გაყიდვების ოფისში. ჩვენ არ ვართ მიბმული ერთ პროექტზე ან დეველოპერზე.",
+        "Наше вознаграждение выплачивает застройщик, поэтому цена для покупателя остаётся такой же, как в отделе продаж. Мы не привязаны к одному проекту или застройщику.",
       ),
     },
     {
@@ -587,7 +602,7 @@ export const DEFAULT_ABOUT_PAGE: AboutPageContent = {
       ),
     },
     {
-      title: t("Sənədləri biz həll edirik", "Evrakları biz hallederiz", "We handle the paperwork", "საბუთებს ჩვენ ვაგვარებთ", "Документы берём на себя"),
+      title: t("Sövdələşmənin hüquqi müşayiəti", "İşlemin hukuki takibi", "Legal support for the transaction", "გარიგების იურიდიული მხარდაჭერა", "Юридическое сопровождение сделки"),
       body: t(
         "Müqavilənin yoxlanılması, ictimai reyestrdən çıxarış, xarici alıcının sənədləri, notarius və qeydiyyat. Gələ bilmirsinizsə, hər şey etibarnamə ilə edilir. Bank köçürməsi və ya kriptovalyuta (USDT, BTC) ilə ödəyə bilərsiniz.",
         "Sözleşme kontrolü, tapu sicilinden kayıt örneği, yabancı alıcının belgeleri, noter ve tescil. Gelemiyorsanız her şey vekaletnameyle yapılır. Banka havalesi ya da kripto para (USDT, BTC) ile ödeyebilirsiniz.",
@@ -599,11 +614,11 @@ export const DEFAULT_ABOUT_PAGE: AboutPageContent = {
     {
       title: t("Bütün Gürcüstan", "Tüm Gürcistan", "The whole of Georgia", "მთელი საქართველო", "Вся Грузия"),
       body: t(
-        "Tbilisi və Batumi, həmçinin onlardan kənardakı bütün premium yerlər: dağlar, sahil, şərab bölgəsi.",
-        "Tiflis ve Batum ile ötesindeki tüm premium konumlar: dağlar, kıyı, şarap bölgesi.",
-        "Tbilisi and Batumi, and every premium location beyond them: the mountains, the coast, the wine country.",
-        "თბილისი და ბათუმი, და ყველა პრემიუმ ლოკაცია მათ მიღმა: მთა, ზღვისპირეთი, ღვინის მხარე.",
-        "Тбилиси и Батуми, и все премиальные локации за их пределами: горы, побережье, винный край.",
+        "Tbilisi, Batumi və Gürcüstanın digər perspektivli bölgələrində - sahil, dağ və şərabçılıq regionlarında çalışırıq.",
+        "Tiflis, Batum ve Gürcistan’ın diğer potansiyel bölgelerinde; sahil, dağ ve şarap bölgeleri dahil olmak üzere çalışıyoruz.",
+        "We work in Tbilisi, Batumi and other promising locations across Georgia, including the coast, mountain resorts and wine regions.",
+        "ვმუშაობთ თბილისში, ბათუმსა და საქართველოს სხვა პერსპექტიულ ლოკაციებში - სანაპიროზე, მთიან და მეღვინეობის რეგიონებში.",
+        "Работаем в Тбилиси, Батуми и других перспективных локациях по всей Грузии: на побережье, в горах и винодельческих регионах.",
       ),
     },
   ],
@@ -632,11 +647,11 @@ export const DEFAULT_ABOUT_PAGE: AboutPageContent = {
     {
       title: t("Baxış", "Gezinti", "Viewings", "დათვალიერება", "Просмотры"),
       body: t(
-        "Yerində, hava limanından təşkil etdiyimiz turla. Gələ bilməsəniz, alışı uzaqdan aparırıq.",
-        "Yerinde, havalimanından itibaren düzenlediğimiz bir turla. Gelemezseniz alımı uzaktan yürütüyoruz.",
-        "In person, on a tour we arrange from the airport. If you cannot come, we carry out the purchase remotely.",
-        "ადგილზე, ტურით, რომელსაც აეროპორტიდან ვაწყობთ. თუ ჩამოსვლა არ გამოგივათ, ყიდვას დისტანციურად ვატარებთ.",
-        "На месте, в туре, который мы организуем от аэропорта. Если приехать не получится, проводим покупку удалённо.",
+        "Hava limanında qarşılanmadan başlayan obyekt baxışları və investisiya turu təşkil edirik. Gürcüstana gələ bilmirsinizsə, alış prosesini məsafədən də müşayiət edirik.",
+        "Havalimanı karşılamasıyla başlayan proje ziyaretleri ve yatırım turu organize ediyoruz. Gürcistan’a gelemiyorsanız satın alma sürecini uzaktan da takip ediyoruz.",
+        "We organise property viewings and an investment tour starting with airport pickup. If you cannot travel, we can support the purchase remotely.",
+        "ვაორგანიზებთ ობიექტების დათვალიერებასა და საინვესტიციო ტურს, რომელიც აეროპორტში დახვედრით იწყება. თუ ჩამოსვლას ვერ ახერხებთ, შეძენის პროცესს დისტანციურადაც ვუჭერთ მხარს.",
+        "Организуем просмотры и инвестиционный тур, начиная со встречи в аэропорту. Если вы не можете приехать, сопровождаем покупку дистанционно.",
       ),
     },
     {
@@ -658,7 +673,7 @@ export function parseAboutPage(data: unknown): AboutPageContent {
     data && typeof data === "object" ? (data as Record<string, unknown>) : {};
   const d = DEFAULT_ABOUT_PAGE;
   const text = (key: keyof AboutPageContent, max: number) =>
-    parseLocalizedText(raw[key], d[key] as Localized, max);
+    parseReviewedText(raw[key], d[key] as Localized, max);
 
   return {
     eyebrow: text("eyebrow", PAGE_LIMITS.short),
@@ -770,7 +785,7 @@ export function parseHomePage(data: unknown): HomePageContent {
     data && typeof data === "object" ? (data as Record<string, unknown>) : {};
   const d = DEFAULT_HOME_PAGE;
   const text = (key: keyof HomePageContent, max: number) =>
-    parseLocalizedText(raw[key], d[key] as Localized, max);
+    parseReviewedText(raw[key], d[key] as Localized, max);
 
   return {
     heroEyebrow: text("heroEyebrow", PAGE_LIMITS.short),
