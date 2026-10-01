@@ -38,6 +38,18 @@ function blockFits(image: LayoutImage, unit: AvailabilityUnit) {
   return !image.block || clean(unit.block).startsWith(clean(image.block));
 }
 
+/**
+ * Whether a picture was drawn for this building or these apartments, rather
+ * than being one of the developer's general renders matched by area alone.
+ * Tbilisi Boulevard's renders folder is named by rounded area and says
+ * nothing about the building: its "46 m²" render carries the label B109 and
+ * was showing on C-A A412 (the user, 2026-10-01). A render like that is the
+ * right size of picture, not this apartment's plan, and the board says so.
+ */
+export function isOwnDrawing(image: LayoutImage): boolean {
+  return Boolean(image.block.trim() || image.number.trim());
+}
+
 export function layoutImageFor(unit: AvailabilityUnit, images: readonly LayoutImage[] = []): LayoutImage | null {
   const number = clean(unit.number);
   const named = images.find((image) => blockFits(image, unit) && numbersOf(image.number).includes(number));

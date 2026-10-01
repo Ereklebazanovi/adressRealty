@@ -1407,6 +1407,14 @@ export const dict = {
       "ამ ტიპის სანიმუშო გეგმა",
       "Пример планировки этого типа",
     ),
+    /** Under a general render matched by area, not drawn for this apartment. */
+    similarLayout: t(
+      "Oxşar sahəli mənzil nümunəsi",
+      "Benzer büyüklükte bir daire örneği",
+      "Example of a similar-sized apartment",
+      "მსგავსი ფართის ბინის მაგალითი",
+      "Пример квартиры похожей площади",
+    ),
     none: t(
       "Filtrə uyğun mənzil yoxdur.",
       "Filtreye uyan daire yok.",

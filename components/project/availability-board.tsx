@@ -20,7 +20,7 @@ import {
   type UnitView,
 } from "@/lib/availability";
 import type { Project } from "@/lib/data";
-import { layoutImageFor } from "@/lib/layout-images";
+import { isOwnDrawing, layoutImageFor } from "@/lib/layout-images";
 import { dict, fill } from "@/lib/dictionary";
 import { leadProjectOf } from "@/lib/leads";
 import { cn, formatAmount } from "@/lib/utils";
@@ -255,7 +255,7 @@ function UnitDetail({ unit, project }: { unit: AvailabilityUnit; project: Projec
 
   const planIndex = planIndexOf(unit.plan, project.plans);
   const plan = planIndex >= 0 ? project.plans[planIndex] : null;
-  const own = layoutImageFor(unit, project.layoutImages);
+  const drawing = layoutImageFor(unit, project.layoutImages);
   const layout = unit.plan ? layoutName(unit.plan, project, t) : "";
   const title = fill(t(dict.availability.apartment), { n: unit.number });
   const forSale = unit.status === "available";
@@ -315,22 +315,30 @@ function UnitDetail({ unit, project }: { unit: AvailabilityUnit; project: Projec
        * This apartment's own drawing when the project has one for its number
        * or area; otherwise the type's picture, said to be an example. Showing
        * one 52 m² render for every one-bedroom flat from 41 to 84 m² is what
-       * the founders caught (2026-09-30) - see lib/layout-images.ts.
+       * the founders caught (2026-09-30) - see lib/layout-images.ts. A general
+       * render matched by area alone is captioned too: it is the right size,
+       * not necessarily this plan.
        */}
-      {(own || plan?.planImage) && (
+      {(drawing || plan?.planImage) && (
         <figure className="mt-5">
           <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-rule bg-white">
             <Image
-              key={own?.image ?? plan?.planImage}
-              src={own?.image ?? plan!.planImage}
-              unoptimized={(own?.image ?? plan!.planImage).startsWith("/api/vip-media/")}
+              key={drawing?.image ?? plan?.planImage}
+              src={drawing?.image ?? plan!.planImage}
+              unoptimized={(drawing?.image ?? plan!.planImage).startsWith("/api/vip-media/")}
               alt={`${project.name} - ${title}`}
               fill
               sizes="(min-width: 1024px) 360px, 90vw"
               className="object-contain p-3"
             />
           </div>
-          {!own && <figcaption className="mt-1.5 text-[0.72rem] text-petrol/70">{t(dict.availability.exampleLayout)}</figcaption>}
+          {!drawing ? (
+            <figcaption className="mt-1.5 text-[0.72rem] text-petrol/70">{t(dict.availability.exampleLayout)}</figcaption>
+          ) : (
+            !isOwnDrawing(drawing) && (
+              <figcaption className="mt-1.5 text-[0.72rem] text-petrol/70">{t(dict.availability.similarLayout)}</figcaption>
+            )
+          )}
         </figure>
       )}
 

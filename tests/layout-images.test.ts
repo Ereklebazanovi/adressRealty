@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { areaFromFileName, layoutImageFor, parseLayoutImages } from "@/lib/layout-images";
+import { areaFromFileName, isOwnDrawing, layoutImageFor, parseLayoutImages } from "@/lib/layout-images";
 import type { AvailabilityUnit } from "@/lib/availability";
 import type { LayoutImage } from "@/lib/data";
 
@@ -45,6 +45,16 @@ describe("layoutImageFor", () => {
   it("returns nothing when no area is close, so the board shows the type's example", () => {
     assert.equal(layoutImageFor(unit("C-A", "A117", 31), images), null);
     assert.equal(layoutImageFor(unit("C-A", "A117", 31), []), null);
+  });
+});
+
+describe("isOwnDrawing", () => {
+  it("counts a picture tied to a building or to apartment numbers, not a general render", () => {
+    assert.equal(isOwnDrawing(img("da-41.6", 41.6, "D-A")), true);
+    assert.equal(isOwnDrawing(img("db-202", null, "", "202")), true);
+    // The developer's "46 m²" render: labelled B109 inside, shown on C-A A412.
+    assert.equal(isOwnDrawing(img("render-46", 46)), false);
+    assert.equal(isOwnDrawing(img("render-46", 46, "  ", " ")), false);
   });
 });
 
