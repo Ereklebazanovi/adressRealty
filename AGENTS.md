@@ -127,11 +127,15 @@ get made most often.
   and/or apartment numbers; the board picks number first, then the closest
   area within 1 m², a block's own drawing before a general render
   (`lib/layout-images.ts`). No fit shows the type's picture captioned as an
-  example. A general render (no block, no number) matched by area alone is
-  captioned as a similar-sized example, never passed off as the apartment's
-  plan: Tbilisi Boulevard's "46 m²" render is labelled B109 inside and was
-  showing on C-A A412 (2026-10-01). The editor reads the area from the file
-  name ("42 კვ.მ.png").
+  example. A picture counts as the apartment's own plan only when it names
+  the apartment's number (`layoutMatchFor`); a match by area, even an
+  exact one, is captioned as a similar-sized example. The check of every
+  Tbilisi Boulevard drawing (2026-10-01) is why: the general "46 m²" render
+  is labelled B109 inside and was showing on C-A A412, and the D-A drawings
+  print apartment numbers the price list does not share (drawing 210 and the
+  list's 212 are both 40.9 m², different positions). Read the label on a
+  drawing before writing numbers into it. The editor reads the area from
+  the file name ("42 კვ.მ.png").
   Transparent PNG renders must be flattened on white: converting one to JPEG
   without it gave the live site black plans.
 - **An apartment has a stable `id`.** Anything that points at one beyond a

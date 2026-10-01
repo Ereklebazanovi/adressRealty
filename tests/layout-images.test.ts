@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { areaFromFileName, isOwnDrawing, layoutImageFor, parseLayoutImages } from "@/lib/layout-images";
+import { areaFromFileName, layoutImageFor, layoutMatchFor, parseLayoutImages } from "@/lib/layout-images";
 import type { AvailabilityUnit } from "@/lib/availability";
 import type { LayoutImage } from "@/lib/data";
 
@@ -48,13 +48,32 @@ describe("layoutImageFor", () => {
   });
 });
 
-describe("isOwnDrawing", () => {
-  it("counts a picture tied to a building or to apartment numbers, not a general render", () => {
-    assert.equal(isOwnDrawing(img("da-41.6", 41.6, "D-A")), true);
-    assert.equal(isOwnDrawing(img("db-202", null, "", "202")), true);
-    // The developer's "46 m²" render: labelled B109 inside, shown on C-A A412.
-    assert.equal(isOwnDrawing(img("render-46", 46)), false);
-    assert.equal(isOwnDrawing(img("render-46", 46, "  ", " ")), false);
+describe("layoutMatchFor", () => {
+  const images = [
+    img("render-46", 46),
+    img("da-41.6", 41.6, "D-A"),
+    img("db-202", null, "D-B", "202, 302"),
+  ];
+  const exact = (u: AvailabilityUnit) => layoutMatchFor(u, images)?.exact;
+
+  it("calls a picture the apartment's own only when it names the apartment", () => {
+    assert.equal(exact(unit("D-B", "302", 35.5)), true);
+  });
+
+  it("calls anything looser a similar-sized example", () => {
+    // D-A's drawings print numbers the price list does not share: a 41.5 m²
+    // flat matched to the 41.6 m² drawing may be a different position.
+    assert.equal(exact(unit("D-A", "211", 41.5)), false);
+    // Not even at the exact area: drawing 210 and the list's 212 are both
+    // 40.9 m² and are different positions.
+    assert.equal(exact(unit("D-A", "212", 41.6)), false);
+    // The developer's "46 m²" render is labelled B109 inside: right size, no
+    // more, even at the same area.
+    assert.equal(exact(unit("C-A", "A412", 46)), false);
+  });
+
+  it("matches nothing when nothing fits", () => {
+    assert.equal(layoutMatchFor(unit("C-A", "A117", 60), images), null);
   });
 });
 

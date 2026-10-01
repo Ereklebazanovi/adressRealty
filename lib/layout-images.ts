@@ -38,16 +38,30 @@ function blockFits(image: LayoutImage, unit: AvailabilityUnit) {
   return !image.block || clean(unit.block).startsWith(clean(image.block));
 }
 
+export type LayoutMatch = {
+  image: LayoutImage;
+  /** Drawn for this apartment, as far as the developer's material shows. */
+  exact: boolean;
+};
+
 /**
- * Whether a picture was drawn for this building or these apartments, rather
- * than being one of the developer's general renders matched by area alone.
- * Tbilisi Boulevard's renders folder is named by rounded area and says
- * nothing about the building: its "46 m²" render carries the label B109 and
- * was showing on C-A A412 (the user, 2026-10-01). A render like that is the
- * right size of picture, not this apartment's plan, and the board says so.
+ * The picture for an apartment, and whether the board may present it as that
+ * apartment's plan rather than as a similar-sized example.
+ *
+ * Exact means the picture names this apartment's number, and nothing else.
+ * Area is how a picture is found, never proof that it is this apartment's:
+ * the check of every Tbilisi Boulevard drawing (the user, 2026-10-01) found
+ * the general "46 m²" render labelled B109 inside and showing on C-A A412,
+ * and D-A drawings that print numbers the price list does not share - drawing
+ * 210 is 40.9 m², and so is the list's 212, a different position. Even an
+ * exact area in the same building was wrong there, so an exact-area rule was
+ * tried and dropped the same day. A broker who has read the label on a
+ * drawing writes the numbers in, and only then does the caption go.
  */
-export function isOwnDrawing(image: LayoutImage): boolean {
-  return Boolean(image.block.trim() || image.number.trim());
+export function layoutMatchFor(unit: AvailabilityUnit, images: readonly LayoutImage[] = []): LayoutMatch | null {
+  const image = layoutImageFor(unit, images);
+  if (!image) return null;
+  return { image, exact: numbersOf(image.number).includes(clean(unit.number)) };
 }
 
 export function layoutImageFor(unit: AvailabilityUnit, images: readonly LayoutImage[] = []): LayoutImage | null {

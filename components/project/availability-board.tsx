@@ -20,7 +20,7 @@ import {
   type UnitView,
 } from "@/lib/availability";
 import type { Project } from "@/lib/data";
-import { isOwnDrawing, layoutImageFor } from "@/lib/layout-images";
+import { layoutMatchFor } from "@/lib/layout-images";
 import { dict, fill } from "@/lib/dictionary";
 import { leadProjectOf } from "@/lib/leads";
 import { cn, formatAmount } from "@/lib/utils";
@@ -255,7 +255,8 @@ function UnitDetail({ unit, project }: { unit: AvailabilityUnit; project: Projec
 
   const planIndex = planIndexOf(unit.plan, project.plans);
   const plan = planIndex >= 0 ? project.plans[planIndex] : null;
-  const drawing = layoutImageFor(unit, project.layoutImages);
+  const match = layoutMatchFor(unit, project.layoutImages);
+  const drawing = match?.image ?? null;
   const layout = unit.plan ? layoutName(unit.plan, project, t) : "";
   const title = fill(t(dict.availability.apartment), { n: unit.number });
   const forSale = unit.status === "available";
@@ -315,9 +316,9 @@ function UnitDetail({ unit, project }: { unit: AvailabilityUnit; project: Projec
        * This apartment's own drawing when the project has one for its number
        * or area; otherwise the type's picture, said to be an example. Showing
        * one 52 m² render for every one-bedroom flat from 41 to 84 m² is what
-       * the founders caught (2026-09-30) - see lib/layout-images.ts. A general
-       * render matched by area alone is captioned too: it is the right size,
-       * not necessarily this plan.
+       * the founders caught (2026-09-30) - see lib/layout-images.ts. A picture
+       * matched by area alone, not by number or the building's exact area, is
+       * captioned too: it is the right size, not necessarily this plan.
        */}
       {(drawing || plan?.planImage) && (
         <figure className="mt-5">
@@ -335,7 +336,7 @@ function UnitDetail({ unit, project }: { unit: AvailabilityUnit; project: Projec
           {!drawing ? (
             <figcaption className="mt-1.5 text-[0.72rem] text-petrol/70">{t(dict.availability.exampleLayout)}</figcaption>
           ) : (
-            !isOwnDrawing(drawing) && (
+            !match?.exact && (
               <figcaption className="mt-1.5 text-[0.72rem] text-petrol/70">{t(dict.availability.similarLayout)}</figcaption>
             )
           )}
