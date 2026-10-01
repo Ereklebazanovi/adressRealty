@@ -81,6 +81,7 @@ import { refreshSite } from "./refresh-site";
 import { useAuth } from "./auth-provider";
 import { publicPhotosAreOpen, vipPhotosAreProtected } from "@/lib/cloudinary";
 import { VideoField } from "./video-field";
+import { ParkingField } from "./parking-field";
 import { LayoutImagesEditor } from "./layout-images-editor";
 import { readBoardOnce, type StoredBoard } from "@/lib/firebase/availability-admin";
 import { projectWithBoard } from "@/lib/project-board";
@@ -1047,6 +1048,14 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
               disabled={busy}
             />
           </div>
+
+          <ParkingField
+            // Keyed by slug so switching projects resets the typed figures.
+            key={doc.slug}
+            parking={doc.parking}
+            onChange={(parking) => patch({ parking })}
+            disabled={busy}
+          />
 
           {/* Handover is one field with two shapes — a date, or "delivered". */}
           <div className="rounded-md border border-rule bg-surface-2/60 p-3">

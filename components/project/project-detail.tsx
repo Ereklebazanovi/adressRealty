@@ -23,6 +23,7 @@ import { Gallery } from "./gallery";
 import { FloorPlans } from "./floor-plans";
 import { AvailabilityBoard } from "./availability-board";
 import { ProjectVideo } from "./project-video";
+import { ProjectParking } from "./project-parking";
 import { ContactBar } from "./contact-bar";
 import { LocationMap } from "./location-map";
 import { LeadForm } from "@/components/site/lead-form";
@@ -338,6 +339,21 @@ export function ProjectDetail({
           <div className="mt-10">
             <AvailabilityBoard availability={availability} project={project} />
           </div>
+        </section>
+      )}
+
+      {/* ----------------------------- Parking ---------------------------- */}
+      {/* After the apartments, because it is bought with one: the question a
+          buyer asks once they have picked a flat. Only when the project has
+          any - see `Parking` in lib/data.ts. */}
+      {project.parking && (
+        <section className="mx-auto w-full max-w-7xl border-t border-rule px-5 py-20 sm:px-6 lg:py-24">
+          <Reveal>
+            <SectionLabel text={t(dict.detail.parkingHeading)} />
+            <div className="mt-10">
+              <ProjectParking project={project} parking={project.parking} />
+            </div>
+          </Reveal>
         </section>
       )}
 

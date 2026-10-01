@@ -206,6 +206,27 @@ export type Project = {
   videoId?: string;
   /** Pictures per apartment area or number; see `LayoutImage`. */
   layoutImages?: LayoutImage[];
+  /** The project's parking, when it sells any; see `Parking`. */
+  parking?: Parking;
+};
+
+/**
+ * Parking sold alongside the apartments (Tbilisi Boulevard, 2026-10-01: one
+ * price for every space). Three figures, not a board of numbered spaces: the
+ * developer prices them alike and the office sells "a space", so a per-space
+ * list would be 207 rows for the founders to keep current and nothing for a
+ * buyer to choose between. If a project ever prices spaces differently, that
+ * is the time for a board.
+ *
+ * `spaces` is how many the project has, as the developer's plans count them,
+ * not how many are left: nobody reports parking sales to the office, and a
+ * "left" figure nobody updates is the one that would be wrong. Zero means
+ * not stated, for each of the three.
+ */
+export type Parking = {
+  spaces: number;
+  areaSqm: number;
+  priceUsd: number;
 };
 
 const l = (

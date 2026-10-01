@@ -10,6 +10,7 @@ import {
   type Handover,
   type ImageKind,
   type LayoutImage,
+  type Parking,
   type PlanBadge,
   type Project,
   type ProjectStatus,
@@ -86,6 +87,8 @@ export type ProjectDoc = {
   videoId: string;
   /** Drawings per apartment area or number - see `LayoutImage` in data.ts. */
   layoutImages: LayoutImage[];
+  /** `null` when the project sells no parking, or nobody has said. */
+  parking: Parking | null;
 };
 
 /**
@@ -411,7 +414,24 @@ export function parseProjectDoc(id: string, data: unknown): ProjectDoc {
     visibility: parseVisibility(raw.visibility),
     videoId: youtubeIdOf(str(raw.videoId, LIMITS.url)),
     layoutImages: parseLayoutImages(raw.layoutImages),
+    parking: parseParking(raw.parking),
   };
+}
+
+/**
+ * Each figure on its own: a bad price leaves the count standing. All three
+ * missing is no parking, so the page draws no empty section.
+ */
+export function parseParking(value: unknown): Parking | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  const area = Number(raw.areaSqm);
+  const parking: Parking = {
+    spaces: int(raw.spaces, 0, 0, 10_000),
+    areaSqm: Number.isFinite(area) && area > 0 && area <= 1000 ? Math.round(area * 10) / 10 : 0,
+    priceUsd: int(raw.priceUsd, 0, 0, 10_000_000),
+  };
+  return parking.spaces || parking.areaSqm || parking.priceUsd ? parking : null;
 }
 
 /**
@@ -491,6 +511,7 @@ export function toProject(doc: ProjectDoc): Project {
     visibility: doc.visibility,
     ...(doc.videoId ? { videoId: doc.videoId } : {}),
     ...(doc.layoutImages.length ? { layoutImages: doc.layoutImages } : {}),
+    ...(doc.parking ? { parking: doc.parking } : {}),
   };
 }
 
@@ -604,6 +625,7 @@ export function blankProjectDoc(): ProjectDoc {
     visibility: "public",
     videoId: "",
     layoutImages: [],
+    parking: null,
   };
 }
 
@@ -637,6 +659,7 @@ export function docFromProject(project: Project, order: number): ProjectDoc {
     visibility: project.visibility ?? "public",
     videoId: project.videoId ?? "",
     layoutImages: project.layoutImages ?? [],
+    parking: project.parking ?? null,
   };
 }
 

@@ -1203,6 +1203,20 @@ export const dict = {
     galleryHeading: t("Qalereya", "Galeri", "Gallery", "გალერეა", "Галерея"),
     videoHeading: t("Video", "Video", "Video", "ვიდეო", "Видео"),
     videoPlay: t("Videonu oynat", "Videoyu oynat", "Play the video", "ვიდეოს ჩართვა", "Смотреть видео"),
+    /** The parking section (2026-10-01); see `Parking` in lib/data.ts. */
+    parkingHeading: t("Parkinq", "Otopark", "Parking", "პარკინგი", "Паркинг"),
+    /** The project's total, not what is left - see `Parking`. */
+    parkingSpaces: t("Layihədə yerlər", "Projedeki yer sayısı", "Spaces in the project", "ადგილები პროექტში", "Мест в проекте"),
+    parkingArea: t("Bir yerin sahəsi", "Bir yerin alanı", "Area per space", "ერთი ადგილის ფართი", "Площадь места"),
+    parkingPrice: t("Bir yerin qiyməti", "Yer başına fiyat", "Price per space", "ერთი ადგილის ფასი", "Цена за место"),
+    parkingAsk: t("Parkinq haqqında soruşun", "Otoparkı sorun", "Ask about parking", "იკითხეთ პარკინგის შესახებ", "Спросить о паркинге"),
+    parkingEnquiry: t(
+      "Salam! {project} layihəsində parkinq yeri ilə maraqlanıram. Boş yerlər və şərtlər haqqında yaza bilərsinizmi?",
+      "Merhaba! {project} projesinde bir otopark yeriyle ilgileniyorum. Boş yerleri ve koşulları yazabilir misiniz?",
+      "Hello! I am interested in a parking space at {project}. Could you tell me which spaces are free and the terms?",
+      "გამარჯობა! {project}-ში პარკინგის ადგილი მაინტერესებს. შეგიძლიათ მომწეროთ, რომელი ადგილებია თავისუფალი და რა პირობებით?",
+      "Здравствуйте! Интересует парковочное место в {project}. Подскажите, какие места свободны и на каких условиях?",
+    ),
     galleryHint: t(
       "Böyütmək üçün şəklə toxunun",
       "Büyütmek için görsele dokunun",

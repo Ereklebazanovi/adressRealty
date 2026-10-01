@@ -138,6 +138,13 @@ get made most often.
   the file name ("42 კვ.მ.png").
   Transparent PNG renders must be flattened on white: converting one to JPEG
   without it gave the live site black plans.
+- **Parking is three figures, not a board** (2026-10-01: Tbilisi Boulevard
+  prices every space at $22,000). `ProjectDoc.parking` holds spaces in the
+  project, area per space and price per space; the page shows them with a
+  WhatsApp button, and which spaces are free is the broker's answer. The
+  count is the project's total, never "left": nobody reports parking sales
+  to the office. Add numbered spaces only when a developer prices them
+  differently.
 - **An apartment has a stable `id`.** Anything that points at one beyond a
   single request - a selection link, anything stored - uses `UnitPlan.id`,
   never the array index: a reorder or a deleted row repoints an index at a
