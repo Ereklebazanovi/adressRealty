@@ -38,10 +38,12 @@ export function ProjectParking({ project, parking }: { project: Project; parking
   return (
     <div className="flex flex-col gap-8 rounded-2xl border border-rule bg-surface p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
       <div className="flex items-start gap-5">
-        <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-brand-600/30 bg-brand-600/10 text-brand-600">
+        {/* Not on a phone: beside three facts it squeezed "ერთი ადგილის
+            ფართი" into a column one word wide. */}
+        <span className="hidden size-11 shrink-0 items-center justify-center rounded-xl border border-brand-600/30 bg-brand-600/10 text-brand-600 sm:inline-flex">
           <CarFront className="size-5" />
         </span>
-        <dl className="grid grid-cols-2 gap-x-10 gap-y-5 sm:flex sm:gap-x-12">
+        <dl className="grid w-full grid-cols-2 gap-x-6 gap-y-5 sm:flex sm:w-auto sm:gap-x-12">
           {facts.map(([label, value, note]) => (
             <div key={label}>
               <dt className="eyebrow text-petrol/70">{label}</dt>
