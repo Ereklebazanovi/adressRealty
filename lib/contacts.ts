@@ -129,7 +129,7 @@ export function isEmailish(value: string): boolean {
 /**
  * Everything a person can legitimately put between the digits of a number.
  *
- * Stripped rather than rejected: `+995 557 62 42 43`, `(995) 557-624243` and
+ * Stripped rather than rejected: `+995 555 12 34 56`, `(995) 555-123456` and
  * `995.557.624243` are the same number written by three people, and a broker
  * pasting a column out of WhatsApp should not have to tidy it first.
  */
