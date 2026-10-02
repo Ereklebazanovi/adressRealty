@@ -52,7 +52,6 @@ type Draft = {
   instagramUrl: string;
   facebookUrl: string;
   tiktokUrl: string;
-  youtubeUrl: string;
   linkedinUrl: string;
 };
 
@@ -68,7 +67,6 @@ function toDraft(settings: SiteSettings): Draft {
     instagramUrl: settings.instagramUrl,
     facebookUrl: settings.facebookUrl,
     tiktokUrl: settings.tiktokUrl,
-    youtubeUrl: settings.youtubeUrl,
     linkedinUrl: settings.linkedinUrl,
   };
 }
@@ -176,7 +174,7 @@ export function SettingsForm({
   });
   const dirty = saved ? !sameSettings(parsed, saved) : false;
   const invalidSocial = ([
-    "instagramUrl", "facebookUrl", "tiktokUrl", "youtubeUrl", "linkedinUrl",
+    "instagramUrl", "facebookUrl", "tiktokUrl", "linkedinUrl",
   ] as const).some((key) => Boolean(draft[key].trim()) && !parsed[key]);
 
   // The rate is the one field where a silent fallback would mislead: the
@@ -375,7 +373,6 @@ export function SettingsForm({
           <Field label="Instagram" value={draft.instagramUrl} onChange={(value) => set("instagramUrl", value)} placeholder="https://instagram.com/..." disabled={busy} invalid={Boolean(draft.instagramUrl.trim()) && !parsed.instagramUrl} />
           <Field label="Facebook" value={draft.facebookUrl} onChange={(value) => set("facebookUrl", value)} placeholder="https://facebook.com/..." disabled={busy} invalid={Boolean(draft.facebookUrl.trim()) && !parsed.facebookUrl} />
           <Field label="TikTok" value={draft.tiktokUrl} onChange={(value) => set("tiktokUrl", value)} placeholder="https://tiktok.com/@..." disabled={busy} invalid={Boolean(draft.tiktokUrl.trim()) && !parsed.tiktokUrl} />
-          <Field label="YouTube" value={draft.youtubeUrl} onChange={(value) => set("youtubeUrl", value)} placeholder="https://youtube.com/@..." disabled={busy} invalid={Boolean(draft.youtubeUrl.trim()) && !parsed.youtubeUrl} />
           <Field label="LinkedIn" value={draft.linkedinUrl} onChange={(value) => set("linkedinUrl", value)} placeholder="https://linkedin.com/company/..." disabled={busy} invalid={Boolean(draft.linkedinUrl.trim()) && !parsed.linkedinUrl} />
         </div>
         {invalidSocial && <Callout tone="danger" className="mt-3">{ui.settingsSocialInvalid}</Callout>}

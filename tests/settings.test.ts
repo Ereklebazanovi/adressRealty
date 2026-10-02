@@ -49,7 +49,7 @@ describe("parseSettings", () => {
     assert.equal(parsed.instagramUrl, "https://www.instagram.com/adressrealty/");
     assert.equal(parsed.facebookUrl, "");
     assert.equal(parsed.tiktokUrl, "");
-    assert.equal(parsed.youtubeUrl, "");
+    assert.equal("youtubeUrl" in parsed, false);
     assert.equal(sameSettings(DEFAULT_SETTINGS, parsed), false);
   });
 });

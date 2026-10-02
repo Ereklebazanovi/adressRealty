@@ -1,0 +1,35 @@
+{
+  "loop": {
+    "src": "/projects/tbilisi-boulevard/loop-v1.mp4",
+    "srcSmall": "/projects/tbilisi-boulevard/loop-small-v1.mp4",
+    "poster": "/projects/tbilisi-boulevard/loop-poster-v1.jpg"
+  },
+  "films": [
+    {
+      "src": "/projects/tbilisi-boulevard/architecture-v1.mp4",
+      "srcSmall": "/projects/tbilisi-boulevard/architecture-small-v1.mp4",
+      "poster": "/projects/tbilisi-boulevard/architecture-poster-v1.jpg",
+      "title": {
+        "az": "Tbilisi Boulevard: memarlıq filmi",
+        "tr": "Tbilisi Boulevard: mimari film",
+        "en": "Tbilisi Boulevard: architectural film",
+        "ka": "Tbilisi Boulevard: არქიტექტურული ფილმი",
+        "ru": "Tbilisi Boulevard: архитектурный фильм"
+      },
+      "durationSec": 161
+    },
+    {
+      "src": "/projects/tbilisi-boulevard/lifestyle-v1.mp4",
+      "srcSmall": "/projects/tbilisi-boulevard/lifestyle-small-v1.mp4",
+      "poster": "/projects/tbilisi-boulevard/lifestyle-poster-v1.jpg",
+      "title": {
+        "az": "Tbilisi Boulevard-da bir gün",
+        "tr": "Tbilisi Boulevard'da bir gün",
+        "en": "A day at Tbilisi Boulevard",
+        "ka": "ერთი დღე Tbilisi Boulevard-ში",
+        "ru": "Один день в Tbilisi Boulevard"
+      },
+      "durationSec": 60
+    }
+  ]
+}

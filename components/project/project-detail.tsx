@@ -22,7 +22,8 @@ import {
 import { Gallery } from "./gallery";
 import { FloorPlans } from "./floor-plans";
 import { AvailabilityBoard } from "./availability-board";
-import { ProjectVideo } from "./project-video";
+import { ProjectFilms } from "./project-films";
+import { ProjectLoop } from "./project-loop";
 import { ProjectParking } from "./project-parking";
 import { ContactBar } from "./contact-bar";
 import { LocationMap } from "./location-map";
@@ -151,10 +152,11 @@ export function ProjectDetail({
                 alt=""
                 fill
                 preload
-                quality={88}
+                quality={90}
                 sizes="(min-width: 1280px) 1100px, 100vw"
                 className="object-cover object-center"
               />
+              {project.visibility !== "vip" && project.motion?.loop && <ProjectLoop clip={project.motion.loop} />}
             </Parallax>
           </ViewTransition>
           <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8 border-t border-rule pt-8 sm:flex sm:flex-wrap sm:gap-x-14 sm:gap-y-7">
@@ -237,15 +239,13 @@ export function ProjectDetail({
         </section>
       )}
 
-      {/* The developer's film, straight after the photographs it extends.
-          Absent when the broker has not pasted one - see lib/youtube.ts. */}
-      {project.videoId && (
+      {/* Static films extend the gallery without fetching video until a tap.
+          Guard VIP here too, even for a project supplied outside the parser. */}
+      {project.visibility !== "vip" && !!project.motion?.films.length && (
         <section className="mx-auto w-full max-w-7xl px-5 pb-20 sm:px-6 lg:pb-24">
           <Reveal>
-            <SectionLabel text={t(dict.detail.videoHeading)} />
-            <div className="mx-auto mt-8 max-w-5xl">
-              <ProjectVideo videoId={project.videoId} projectName={project.name} />
-            </div>
+            <SectionLabel text={t(dict.detail.filmsHeading)} />
+            <ProjectFilms films={project.motion.films} />
           </Reveal>
         </section>
       )}

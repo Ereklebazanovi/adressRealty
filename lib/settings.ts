@@ -41,7 +41,6 @@ export type SiteSettings = {
   instagramUrl: string;
   facebookUrl: string;
   tiktokUrl: string;
-  youtubeUrl: string;
   linkedinUrl: string;
 };
 
@@ -74,7 +73,6 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   instagramUrl: "",
   facebookUrl: "",
   tiktokUrl: "",
-  youtubeUrl: "",
   linkedinUrl: "",
 };
 
@@ -167,7 +165,6 @@ export function parseSettings(raw: unknown): SiteSettings {
     instagramUrl: socialUrl(d.instagramUrl, ["instagram.com"]),
     facebookUrl: socialUrl(d.facebookUrl, ["facebook.com", "fb.com"]),
     tiktokUrl: socialUrl(d.tiktokUrl, ["tiktok.com"]),
-    youtubeUrl: socialUrl(d.youtubeUrl, ["youtube.com", "youtu.be"]),
     linkedinUrl: socialUrl(d.linkedinUrl, ["linkedin.com"]),
   };
 }
@@ -185,7 +182,6 @@ export function sameSettings(a: SiteSettings, b: SiteSettings) {
     a.instagramUrl === b.instagramUrl &&
     a.facebookUrl === b.facebookUrl &&
     a.tiktokUrl === b.tiktokUrl &&
-    a.youtubeUrl === b.youtubeUrl &&
     a.linkedinUrl === b.linkedinUrl
   );
 }

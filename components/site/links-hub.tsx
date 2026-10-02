@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {
   ArrowUpRight, BriefcaseBusiness, Building2, Camera, ChevronRight, Crown,
-  MapPinned, Music2, Phone, Plane, PlayCircle, UsersRound,
+  MapPinned, Music2, Phone, Plane, UsersRound,
   type LucideIcon,
 } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
@@ -38,7 +38,6 @@ export function LinksHub({ projects }: { projects: HubProject[] }) {
     { name: "Instagram", href: settings.instagramUrl, icon: Camera },
     { name: "Facebook", href: settings.facebookUrl, icon: UsersRound },
     { name: "TikTok", href: settings.tiktokUrl, icon: Music2 },
-    { name: "YouTube", href: settings.youtubeUrl, icon: PlayCircle },
     { name: "LinkedIn", href: settings.linkedinUrl, icon: BriefcaseBusiness },
   ].filter((social) => social.href);
 

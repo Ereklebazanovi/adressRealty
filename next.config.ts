@@ -1,6 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  headers() {
+    // These filenames are versioned at every edit. Public delivery avoids
+    // another storage service; immutable caching limits repeat video traffic.
+    return [{
+      source: "/projects/:slug/:file(.+\\.(?:mp4|jpg))",
+      headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+    }];
+  },
   experimental: {
     /*
      * What buys the site a branded 404 at all.

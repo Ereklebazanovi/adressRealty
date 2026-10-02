@@ -202,13 +202,17 @@ export type Project = {
   mapQuery?: string;
   /** See `Visibility`. Optional for the same reason as `mapQuery`: absent is public. */
   visibility?: Visibility;
-  /** A YouTube video id (lib/youtube.ts); absent means no video section. */
-  videoId?: string;
+  /** Versioned public films; VIP media must never use these static paths. */
+  motion?: ProjectMotion;
   /** Pictures per apartment area or number; see `LayoutImage`. */
   layoutImages?: LayoutImage[];
   /** The project's parking, when it sells any; see `Parking`. */
   parking?: Parking;
 };
+
+export type MotionClip = { src: string; srcSmall: string; poster: string };
+export type ProjectFilm = MotionClip & { title: Localized; durationSec: number };
+export type ProjectMotion = { loop: MotionClip | null; films: ProjectFilm[] };
 
 /**
  * Parking sold alongside the apartments (Tbilisi Boulevard, 2026-10-01: one

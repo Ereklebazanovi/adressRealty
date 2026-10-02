@@ -1198,8 +1198,8 @@ export const dict = {
       "О проекте",
     ),
     galleryHeading: t("Qalereya", "Galeri", "Gallery", "გალერეა", "Галерея"),
-    videoHeading: t("Video", "Video", "Video", "ვიდეო", "Видео"),
-    videoPlay: t("Videonu oynat", "Videoyu oynat", "Play the video", "ვიდეოს ჩართვა", "Смотреть видео"),
+    filmsHeading: t("Layihə filmləri", "Proje filmleri", "Project films", "პროექტის ფილმები", "Фильмы о проекте"),
+    filmPlay: t("Filmi oynat", "Filmi oynat", "Play the film", "ფილმის ჩართვა", "Смотреть фильм"),
     /** The parking section (2026-10-01); see `Parking` in lib/data.ts. */
     parkingHeading: t("Parkinq", "Otopark", "Parking", "პარკინგი", "Паркинг"),
     /** The project's total, not what is left - see `Parking`. */

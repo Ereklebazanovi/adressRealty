@@ -615,6 +615,8 @@ service cloud.firestore {
                         'phoneAltIntl',
                         'whatsappE164', 'email',
                         'instagramUrl', 'facebookUrl', 'tiktokUrl',
+                        // Retired social key retained only because old
+                        // documents survive merge saves. It is never read.
                         'youtubeUrl', 'linkedinUrl',
                         'updatedAt', 'updatedBy'
                       ])

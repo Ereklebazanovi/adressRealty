@@ -102,6 +102,17 @@ get made most often.
 
 ## Content model
 
+- **Project motion is public only.** `ProjectDoc.motion` holds an optional
+  muted loop and named films in five languages. Versioned MP4/JPEG files live
+  under `public/projects/<slug>/` with immutable caching: the existing Vercel
+  hosting avoids another storage service and keeps repeat traffic small.
+  Every file stays under 45 MB. Developers prepare the renditions; the panel
+  previews, edits film names and removes them. Loops load on hover or in view,
+  films only on tap. Reduced motion and Save-Data leave the photo standing.
+  VIP projects have no motion because static paths are public. YouTube's
+  project `videoId` field is retired and ignored when old documents are read.
+  The social `youtubeUrl` is also ignored; its legacy settings-rule allowance
+  remains so merging an old settings document still works.
 - Every translatable value is `Localized<T>` - all five locales - resolved
   through `pick()` in `lib/i18n.ts`. Never read a locale key directly.
 - `sourceLocale` is `ka` (what the broker writes and what closes every

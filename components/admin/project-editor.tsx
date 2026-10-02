@@ -80,7 +80,7 @@ import { amenityLabel, statusLabel, ui } from "./copy";
 import { refreshSite } from "./refresh-site";
 import { useAuth } from "./auth-provider";
 import { publicPhotosAreOpen, vipPhotosAreProtected } from "@/lib/cloudinary";
-import { VideoField } from "./video-field";
+import { MotionField } from "./motion-field";
 import { ParkingField } from "./parking-field";
 import { LayoutImagesEditor } from "./layout-images-editor";
 import { readBoardOnce, type StoredBoard } from "@/lib/firebase/availability-admin";
@@ -1228,11 +1228,10 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           }
           disabled={busy}
         />
-        <VideoField
-          // Keyed by slug so switching projects resets the typed text.
-          key={doc.slug}
-          videoId={doc.videoId}
-          onChange={(videoId) => patch({ videoId })}
+        <MotionField
+          motion={doc.motion}
+          vip={doc.visibility === "vip"}
+          onChange={(motion) => patch({ motion })}
           disabled={busy}
         />
       </SectionCard>}

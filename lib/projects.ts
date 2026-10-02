@@ -11,6 +11,8 @@ import {
   type ImageKind,
   type LayoutImage,
   type Parking,
+  type MotionClip,
+  type ProjectMotion,
   type PlanBadge,
   type Project,
   type ProjectStatus,
@@ -18,7 +20,6 @@ import {
   type Visibility,
 } from "./data";
 import { locales, localeMeta, sourceLocale, type Localized } from "./i18n";
-import { youtubeIdOf } from "./youtube";
 import { parseLayoutImages } from "./layout-images";
 
 /**
@@ -80,11 +81,8 @@ export type ProjectDoc = {
   highlight: Localized;
   /** Public, or kept off every list on the site. See `Visibility`. */
   visibility: Visibility;
-  /**
-   * The project's film, as a YouTube id; `""` for none. Re-parsed on read,
-   * so a hand-edited document holding a whole URL still plays.
-   */
-  videoId: string;
+  /** Static public media, deliberately absent on VIP projects. */
+  motion: ProjectMotion | null;
   /** Drawings per apartment area or number - see `LayoutImage` in data.ts. */
   layoutImages: LayoutImage[];
   /** `null` when the project sells no parking, or nobody has said. */
@@ -412,10 +410,41 @@ export function parseProjectDoc(id: string, data: unknown): ProjectDoc {
     about: parseLocalized(raw.about),
     highlight: parseLocalized(raw.highlight),
     visibility: parseVisibility(raw.visibility),
-    videoId: youtubeIdOf(str(raw.videoId, LIMITS.url)),
+    motion: parseVisibility(raw.visibility) === "public" ? parseMotion(raw.motion) : null,
     layoutImages: parseLayoutImages(raw.layoutImages),
     parking: parseParking(raw.parking),
   };
+}
+
+/**
+ * Only files we ship can become media sources. No remote hosts, encoded
+ * traversal, query strings or legacy videoId: those would defeat the public
+ * hosting boundary. A broken film does not take a valid loop off the page.
+ */
+export function parseMotion(value: unknown): ProjectMotion | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const raw = value as Record<string, unknown>;
+  const path = (value: unknown, extension: string) =>
+    typeof value === "string" && value.length <= LIMITS.url &&
+    new RegExp(`^/projects/[a-z0-9]+(?:-[a-z0-9]+)*/[a-z0-9]+(?:-[a-z0-9]+)*\\.${extension}$`).test(value) ? value : "";
+  const clip = (value: unknown): MotionClip | null => {
+    if (!value || typeof value !== "object") return null;
+    const row = value as Record<string, unknown>;
+    const src = path(row.src, "mp4");
+    const poster = path(row.poster, "jpg");
+    // A bad small rendition falls back to the validated main file.
+    return src && poster ? { src, srcSmall: path(row.srcSmall, "mp4") || src, poster } : null;
+  };
+  const loop = clip(raw.loop);
+  const films = (Array.isArray(raw.films) ? raw.films.slice(0, 8) : []).flatMap((value) => {
+    const media = clip(value);
+    if (!media) return [];
+    const row = value as Record<string, unknown>;
+    const title = parseLocalized(row.title);
+    if (!locales.some((locale) => title[locale])) return [];
+    return [{ ...media, title, durationSec: int(row.durationSec, 0, 0, 7200) }];
+  });
+  return loop || films.length ? { loop, films } : null;
 }
 
 /**
@@ -509,7 +538,7 @@ export function toProject(doc: ProjectDoc): Project {
     roi: doc.roi,
     highlight: doc.highlight,
     visibility: doc.visibility,
-    ...(doc.videoId ? { videoId: doc.videoId } : {}),
+    ...(doc.visibility === "public" && doc.motion ? { motion: doc.motion } : {}),
     ...(doc.layoutImages.length ? { layoutImages: doc.layoutImages } : {}),
     ...(doc.parking ? { parking: doc.parking } : {}),
   };
@@ -623,7 +652,7 @@ export function blankProjectDoc(): ProjectDoc {
     about: emptyLocalized(),
     highlight: emptyLocalized(),
     visibility: "public",
-    videoId: "",
+    motion: null,
     layoutImages: [],
     parking: null,
   };
@@ -657,7 +686,7 @@ export function docFromProject(project: Project, order: number): ProjectDoc {
     about: project.about,
     highlight: project.highlight,
     visibility: project.visibility ?? "public",
-    videoId: project.videoId ?? "",
+    motion: project.visibility === "vip" ? null : parseMotion(project.motion),
     layoutImages: project.layoutImages ?? [],
     parking: project.parking ?? null,
   };

@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Parallax } from "@/components/ui/parallax";
+import { ProjectLoop } from "@/components/project/project-loop";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { useLocale } from "./locale-context";
 import { useSettings } from "./settings-context";
@@ -86,6 +87,7 @@ export function ProjectCard({
               loading={eager ? "eager" : undefined}
               className="object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.05]"
             />
+            {project.visibility !== "vip" && project.motion?.loop && <ProjectLoop clip={project.motion.loop} card />}
           </Parallax>
         </ViewTransition>
 
