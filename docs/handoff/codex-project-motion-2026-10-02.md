@@ -58,25 +58,28 @@ cuts inside the loop. `ffmpeg` 9 is installed on this machine.
    `blankProjectDoc`, with tests in the style of `tests/parking.test.ts`.
    Suggested shape, change it if you have a better one:
    `motion: { loop: { src, srcSmall, poster } | null; films: { src, srcSmall, poster, title: Localized, durationSec }[] } | null`.
-   Only `https://` URLs on the Blob host are accepted.
+   Only site paths under `/projects/` ending in `.mp4` or `.jpg` are accepted.
 5. **The panel** shows the project's loop and films (preview, names editable
-   in five languages, remove). Uploading new video from the panel is not
-   part of this task (the office cannot cut or compress video; that is a
-   later phase), but leave the shape ready for it.
+   in five languages, remove). Adding new video is not a panel task: the
+   office cannot cut or compress video, so a new project's files are
+   prepared and committed by a developer. Say so in the panel, in plain
+   Georgian, where the video section is.
 
 ## Hosting and limits (decided)
 
-- **Vercel Blob**, not Cloudinary and not `public/`. Cloudinary is on the
-  free plan: 25 credits a month, video uploads capped at 100 MB, and every
-  GB delivered spends a credit. The repo should not carry 60 MB binaries.
-  The user's Vercel Pro includes 1 TB/month of data transfer (then $0.15/GB);
-  Blob storage is $0.023/GB-month and its transfer counts in that 1 TB.
-- The user creates the Blob store (Vercel -> Storage -> Create -> Blob ->
-  connect to `adressrealty`, all environments), which adds
-  `BLOB_READ_WRITE_TOKEN`. Pull it with `vercel env pull` into a scratch
-  file, never commit it, never print it. Upload with `@vercel/blob` `put`
-  (multipart) from a local script, not through a Route Handler (4.5 MB
-  body limit).
+- **Static files in the repo, under `public/projects/<slug>/`**, served by
+  Vercel like `public/heroVideo.mp4` already is. Not Vercel Blob (the user
+  does not want another service or key on his account, which hosts twelve
+  other projects) and not Cloudinary (free plan: 25 credits a month, video
+  uploads capped at 100 MB, every GB delivered spends a credit).
+- The user's Vercel Pro includes 1 TB/month of data transfer, shared by all
+  his projects, then $0.15/GB. This project's video must stay a small part
+  of it: the bandwidth rules below are what keep it there.
+- GitHub refuses files over 100 MB and warns over 50 MB: **every file stays
+  under 45 MB**. Version the file names (`loop-v1.mp4`) and serve
+  `/projects/*` video and posters with a long immutable `Cache-Control`
+  (`next.config` `headers()`; check the Next 16 docs), so a returning
+  visitor does not fetch them again.
 - Budgets per file (H.264 High, `+faststart`, yuv420p, so every browser and
   every iPhone plays it):
 
@@ -85,19 +88,24 @@ cuts inside the loop. `ffmpeg` 9 is installed on this machine.
   | loop | 1600 px wide, no audio | <= 4 MB |
   | loop small | 960 px wide, no audio | <= 1.5 MB |
   | poster (per loop and per film) | JPEG, 1600 px | <= 250 KB |
-  | film | 1920x1080, AAC 128k | <= 90 MB for 161 s |
-  | film small | 1280x720, AAC 96k | <= 40 MB |
+  | 3D film | 1920x1080, AAC 128k | <= 45 MB for 161 s (about 2 Mb/s video) |
+  | 3D film small | 1280x720, AAC 96k | <= 25 MB |
+  | lifestyle film | 1920x1080, AAC 128k | <= 20 MB for 60 s |
+  | lifestyle film small | 1280x720, AAC 96k | <= 10 MB |
 
-  Keep the masters and intermediates outside the repo (scratchpad).
+  Two-pass or CRF with a `-maxrate`/`-bufsize` cap; look at the result at
+  full screen before accepting it (architectural renders band and smear
+  first in skies and on plain walls). Keep the masters and intermediates
+  outside the repo (scratchpad).
 - Bandwidth rules: nothing video-sized is fetched on page load. The loop is
   fetched on hover or on scroll-into-view; the films only on tap. Under
   `prefers-reduced-motion` (use `lib/use-reduced-motion.ts`, never
   `motion/react`'s hook - `AGENTS.md` says why) or `navigator.connection.saveData`,
   no loop plays and the photograph stays.
-- **VIP projects get no motion.** Blob URLs are public, and a VIP project's
-  media must stay behind `/api/vip-media` (see `AGENTS.md`). The parser or
-  the editor must refuse motion on a VIP project, and VIP pages must not
-  render it. Add a test.
+- **VIP projects get no motion.** Files in `public/` are public to anyone
+  with the path, and a VIP project's media must stay behind
+  `/api/vip-media` (see `AGENTS.md`). The parser or the editor must refuse
+  motion on a VIP project, and VIP pages must not render it. Add a test.
 
 ## Live data
 
@@ -119,6 +127,7 @@ caches project reads for an hour; a production redeploy refreshes it.
   Report the measured file sizes and the project page's first-load bytes.
 - Copy rules hold in all five languages (no em dashes, "apartment", brand
   "Adress Realty").
-- `AGENTS.md` updated (motion field, Blob as the video host and why, YouTube
-  retired, VIP has no motion). Commit and push; say what you could not
+- `AGENTS.md` updated (motion field, video as versioned static files under
+  `public/projects/` and why, the 45 MB cap, YouTube retired, VIP has no
+  motion). Commit and push; say what you could not
   verify.
