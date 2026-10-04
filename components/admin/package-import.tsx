@@ -21,7 +21,9 @@ import { Button, Callout } from "./ui";
  * edit a local form and use its existing save/publication action afterwards.
  */
 type Result = { extraction: AiExtraction; input: ReviewInput; paid: number; unknown: number };
-const dollars = (micro: number) => `$${(micro / 1_000_000).toFixed(7)}`;
+// Cents, rounded up: the office reads a price, not a meter. Rounding up means
+// a ceiling shown here is never lower than the one the server enforces.
+const dollars = (micro: number) => `$${(Math.ceil(micro / 10_000) / 100).toFixed(2)}`;
 const control = "min-h-11 rounded-md border border-rule bg-surface px-3 py-2 text-sm text-petrol";
 
 export function PackageImport({ current, onApply, onFacts, onDrawing, vip, disabled = false, applyLabel, keepAbsentBlocks = false }: {
