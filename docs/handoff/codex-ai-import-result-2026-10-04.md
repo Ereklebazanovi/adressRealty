@@ -62,11 +62,12 @@ No client document or API key is committed.
 
 ## Verification
 
-- `npm test`: 323 tests pass, including 23 new AI import checks. These never
+- `npm test`: 326 tests pass, including 23 new AI import checks and three
+  build-privacy regressions. These never
   call a paid endpoint; SDK/network responses are mocked.
 - `npm run lint`: no errors or warnings.
 - `npm run build`: production build and private-project static-asset scan
-  pass. The scan checked 95 assets. The existing Node module-type advisory
+  pass. The existing Node module-type advisory
   is informational, not a build failure.
 - Installed Microsoft Edge, controlled with Playwright, checked the actual
   panel components on desktop and a 390-pixel viewport. Anonymous access to
@@ -83,6 +84,10 @@ No client document or API key is committed.
   removed QA route all passed without page errors.
 - Next.js and its ESLint config were updated from 16.3.5 to 16.3.8 after the
   dependency audit found the patched [next/og advisory](https://github.com/vercel/next.js/security/advisories/GHSA-vcvr-r3jv-pc5j).
+  Vercel's first build compiled successfully but the old privacy scanner
+  expected a standalone `vip.rsc` that the adapter did not emit. The scanner
+  now inventories every actual VIP artefact (including segmented RSC), keeps
+  HTML mandatory for each locale, and tests leaks in HTML/RSC/browser assets.
 
 The known-answer Boulevard acceptance is **pending**, not passed. The
 workbook named in the handoff is absent at the supplied Desktop path; the
