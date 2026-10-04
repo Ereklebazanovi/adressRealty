@@ -5,11 +5,13 @@ import { AlertTriangle, Check, FileDown, Grid3x3, Trash2 } from "lucide-react";
 import { BoardConflictError, deleteBoard, readBoardOnce, saveBoard, type StoredBoard } from "@/lib/firebase/availability-admin";
 import { readProject } from "@/lib/firebase/projects-admin";
 import type { UnitPlan } from "@/lib/data";
+import type { LayoutImage } from "@/lib/data";
+import type { ProjectDoc } from "@/lib/projects";
 import { pick, sourceLocale } from "@/lib/i18n";
 import { XLSX_MIME } from "@/lib/xlsx";
 import { useAuth } from "./auth-provider";
 import { AvailabilityDirectEdit } from "./availability-direct-edit";
-import { AvailabilityImport } from "./availability-import";
+import { PackageImport } from "./package-import";
 import { availabilityWorkbook } from "./availability-template";
 import { refreshSite } from "./refresh-site";
 import { Button, Callout, SectionCard } from "./ui";
@@ -21,7 +23,7 @@ import { availabilityUi as ui, formatWhen } from "./copy";
  * not at confirmation: a colleague's intervening sale must stop that upload.
  * A failed read stays a failure, never masquerading as an empty board.
  */
-export function AvailabilityAdmin({slug,onChanged}:{slug:string;onChanged?:(board:StoredBoard|null)=>void}) {
+export function AvailabilityAdmin({slug,onChanged,onFacts,onDrawing,vip=false}:{slug:string;onChanged?:(board:StoredBoard|null)=>void;onFacts?:(facts:Partial<ProjectDoc>,fields:string[])=>void;onDrawing?:(drawing:LayoutImage)=>void;vip?:boolean}) {
   const {user}=useAuth();
   const [board,setBoard]=useState<StoredBoard|null|undefined>(undefined);
   const [plans,setPlans]=useState<UnitPlan[]>([]);
@@ -47,16 +49,16 @@ export function AvailabilityAdmin({slug,onChanged}:{slug:string;onChanged?:(boar
     try {await deleteBoard(slug);await refreshSite(user);changed(null);setNotice(ui.saved);}
     catch {setError(ui.failed);} finally {setBusy(false);}
   }
-  return <SectionCard id="availability-board" icon={<Grid3x3 className="size-4"/>} title={ui.title} hint="ერთი ბინის ცვლილება ქვემოთ გააკეთეთ. დეველოპერის ახალი ფასებისთვის ატვირთეთ Excel.">
+  return <SectionCard id="availability-board" icon={<Grid3x3 className="size-4"/>} title={ui.title} hint="ერთი ბინის ცვლილება ქვემოთ გააკეთეთ. დეველოპერის ახალი ფასებისთვის ერთად ატვირთეთ მისი ფაილები.">
     <div className="space-y-4">
       {error && <Callout tone="danger" icon={<AlertTriangle className="size-4"/>}>{error}</Callout>}
       {notice && <Callout tone="success" icon={<Check className="size-4"/>}>{notice}</Callout>}
       {board && <AvailabilityDirectEdit slug={slug} board={board} onChanged={changed}/>}
       <details open={!board} className="rounded-lg border border-rule p-4">
-        <summary className="cursor-pointer text-sm font-medium text-petrol">{board ? "დეველოპერის ახალი Excel / საერთო ცვლილებები" : "ბინების პირველი ატვირთვა"}</summary>
+        <summary className="cursor-pointer text-sm font-medium text-petrol">{board ? "დეველოპერის ახალი ფაილები / საერთო ცვლილებები" : "ბინების პირველი ატვირთვა"}</summary>
         <div className="mt-4 space-y-4">
           {board && <p className="text-xs text-petrol/70">{ui.current(board.fileName,board.units.length,formatWhen(board.updatedAt))}</p>}
-          <AvailabilityImport current={board?.units??[]} disabled={board===undefined || busy} onApply={async (units,fileName,basis)=> {
+          <PackageImport current={board?.units??[]} disabled={board===undefined || busy} onFacts={onFacts} onDrawing={onDrawing} vip={vip} onApply={async (units,fileName,basis)=> {
             if(!user || board===undefined) throw new Error("დაელოდეთ ცხრილის ჩატვირთვას.");
             setNotice("");
             try {

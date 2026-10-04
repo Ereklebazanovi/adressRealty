@@ -89,7 +89,9 @@ import type { AvailabilityUnit } from "@/lib/availability";
 import { countsOf } from "@/lib/availability";
 import { PROJECT_STEPS, newProjectProblems, parseLocalProjectDraft, projectFromImportedBoard } from "@/lib/project-onboarding";
 import { publishProject } from "@/lib/firebase/project-publish";
-import { AvailabilityImport } from "./availability-import";
+import { PackageImport } from "./package-import";
+import { factLabel } from "@/lib/ai-import";
+import type { LayoutImage } from "@/lib/data";
 import { AvailabilityAdmin } from "./availability-admin";
 
 /**
@@ -248,6 +250,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
   const [localReady, setLocalReady] = useState(!creating);
   const [localNotice, setLocalNotice] = useState("");
   const [publishConfirmed, setPublishConfirmed] = useState(false);
+  const [aiFields, setAiFields] = useState<string[]>([]);
   const published = useRef(false);
   const localKey = user ? `adress-project-draft-v1:${user.uid}` : "";
 
@@ -265,6 +268,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
         if (restored) {
           setDraft(restored.draft); setBoardUnits(restored.units); setBoardFile(restored.fileName);
           setGuideStep(restored.step); setWithoutBoard(restored.withoutBoard);
+          setAiFields(restored.proposedFields??[]);
           setLocalNotice("მონახაზი აღდგენილია. ის ჯერ გამოქვეყნებული არ არის.");
         }
       } catch { setLocalNotice("ამ მოწყობილობაზე მონახაზის აღდგენა ვერ მოხერხდა."); }
@@ -277,12 +281,12 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
     if (!creating || !localReady || !localKey || published.current) return;
     const timer = setTimeout(() => {
       try {
-        localStorage.setItem(localKey, JSON.stringify({version:1,draft,units:boardUnits,fileName:boardFile,step:guideStep,withoutBoard}));
+        localStorage.setItem(localKey, JSON.stringify({version:1,draft,units:boardUnits,fileName:boardFile,step:guideStep,withoutBoard,proposedFields:aiFields}));
         setLocalNotice("მონახაზი ამ მოწყობილობაზე შენახულია. საიტზე გამოქვეყნებული არ არის.");
       } catch { setLocalNotice("მონახაზი ვერ შეინახა. გვერდს დასრულებამდე ნუ დახურავთ."); }
     }, 200);
     return () => clearTimeout(timer);
-  }, [creating, localReady, localKey, draft, boardUnits, boardFile, guideStep, withoutBoard]);
+  }, [creating, localReady, localKey, draft, boardUnits, boardFile, guideStep, withoutBoard, aiFields]);
 
   // Opens in the language the broker writes in, not the one visitors land on.
   const [activeLocale, setActiveLocale] = useState<Locale>(sourceLocale);
@@ -373,6 +377,18 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
     setSavedOnce(false);
     setRefresh(null);
   };
+
+  function applyProposedFacts(facts: Partial<ProjectDoc>, fields: string[]) {
+    edit(current => ({...current,doc:{...current.doc,...facts},numbers:{...current.numbers,
+      ...(facts.floors !== undefined ? {floors:String(facts.floors)} : {}),
+      ...(facts.handover ? {handoverYear:String(facts.handover.year)} : {}),
+    },...(facts.handover !== undefined ? {delivered:facts.handover === null} : {})}));
+    setAiFields(previous => [...new Set([...previous,...fields])]);
+  }
+  function appendProposedDrawing(drawing: LayoutImage) {
+    edit(current => ({...current,doc:{...current.doc,layoutImages:[...current.doc.layoutImages,drawing]}}));
+    setAiFields(previous => [...new Set([...previous,"layoutImages"])]);
+  }
 
   /**
    * The document as it would be stored, run through the real parser.
@@ -708,12 +724,14 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
             <Button disabled={busy} onClick={()=>patch({visibility:"vip"})} aria-pressed={doc.visibility==="vip"}>VIP</Button>
           </ChoiceRow>
           <p className="text-xs text-petrol/70">ფოტოების ატვირთვამდე აირჩიეთ საჯარო ან VIP პროექტი.</p>
-          <p className="text-xs text-petrol/70">PDF, ვიდეო და ნახაზები მოგვიანებით შეამოწმეთ. ფასების ფოტოს ან PDF-ს ჯერ ვერ ვკითხულობთ: დეველოპერს სთხოვეთ Excel ან ბინები ხელით დაამატეთ.</p>
+          <p className="text-xs text-petrol/70">ფასების ფაილები, PDF და ნახაზები ერთად აირჩიეთ. ვიდეო ცალკე დაამატეთ პროექტის მონაცემებში.</p>
           {boardUnits.length>0 && <p className="text-sm text-petrol">მიღებულია {boardUnits.length} ბინა ({boardCounts.available} თავისუფალი, {boardCounts.reserved} დაჯავშნილი). შეგიძლიათ შემდეგ ნაბიჯზე გადასვლა.</p>}
-          <AvailabilityImport current={boardUnits} disabled={busy} applyLabel="მონახაზში გამოყენება და გაგრძელება" onApply={async (units,fileName)=> {
+          <PackageImport current={boardUnits} disabled={busy} vip={doc.visibility==="vip"} onFacts={applyProposedFacts} onDrawing={appendProposedDrawing} applyLabel="მონახაზში გამოყენება და გაგრძელება" onApply={async (units,fileName)=> {
             const generated=projectFromImportedBoard(parsed,units);
             setBoardUnits(units);setBoardFile(fileName);setWithoutBoard(false);
-            edit(current=>({...current,plans:planDraftsOf(generated.plans),numbers:{...current.numbers,floors:String(generated.floors),pricePerSqmUsd:generated.pricePerSqmUsd ? String(generated.pricePerSqmUsd) : ""}}));
+            // A selected brochure fact has already been confirmed. Highest
+            // apartment floor is only an initial suggestion when none exists.
+            edit(current=>({...current,plans:planDraftsOf(generated.plans),numbers:{...current.numbers,floors:aiFields.includes("floors") ? current.numbers.floors : String(generated.floors),pricePerSqmUsd:generated.pricePerSqmUsd ? String(generated.pricePerSqmUsd) : ""}}));
             goToStep(1);
           }}/>
           {!boardUnits.length && <Button onClick={()=>{setWithoutBoard(true);goToStep(1);}}>ცხრილი ჯერ არ მაქვს, ხელით გავაგრძელებ</Button>}
@@ -727,7 +745,8 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
         </>}
       </section>}
 
-      {!creating && <AvailabilityAdmin slug={slug} onChanged={boardChanged}/>}
+      {aiFields.length>0 && <Callout>ფაილებიდან მიღებული შემოთავაზებები: {aiFields.map(field=>field==="layoutImages" ? "ნახაზები" : factLabel(field)).join(", ")}. ფორმაში გადაამოწმეთ; {creating ? "გამოქვეყნებას" : "პროექტის შენახვას"} მხოლოდ დასრულების შემდეგ დააჭირეთ.</Callout>}
+      {!creating && <AvailabilityAdmin slug={slug} onChanged={boardChanged} onFacts={applyProposedFacts} onDrawing={appendProposedDrawing} vip={doc.visibility==="vip"}/>}
 
       {problems.length > 0 && (!creating || guideStep===5) && (
         <div className="rounded-md border border-rule bg-surface-2 px-3 py-2.5">

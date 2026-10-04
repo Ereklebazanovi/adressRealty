@@ -1,0 +1,61 @@
+import { verifyAdmin, bearerToken } from "@/lib/firebase/verify-admin";
+import { claimAiCall } from "@/lib/firebase/ai-import-budget";
+import { AI_BODY_BYTES, emptyUsage, parseAiExtraction } from "@/lib/ai-import";
+import { authoriseCall, beginRun, messageResult, nextRun, parsePart, quoteRequest, requestFor, sdkClient } from "@/lib/ai-import-server";
+
+/** Small sequential requests stream progress, but only a complete result is reviewable. */
+export const runtime = "nodejs";
+export const maxDuration = 300;
+const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
+async function boundedBody(request: Request) {
+  if (Number(request.headers.get("content-length")) > AI_BODY_BYTES) throw new Error("ფაილის ნაწილი მეტისმეტად დიდია.");
+  const reader = request.body?.getReader();
+  if (!reader) throw new Error("ფაილი არ მიგვიღია.");
+  const chunks: Uint8Array[] = []; let bytes = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; bytes += value.byteLength; if (bytes > AI_BODY_BYTES) { await reader.cancel(); throw new Error("ფაილის ნაწილი მეტისმეტად დიდია."); } chunks.push(value); }
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+}
+export async function POST(request: Request) {
+  try {
+    const admin = await verifyAdmin(request);
+    if (!admin.ok) return json({ error: "წაკითხვა მხოლოდ ოფისის თანამშრომლისთვის არის ხელმისაწვდომი." }, admin.status);
+    if (!process.env.ANTHROPIC_API_KEY) return json({ error: "წაკითხვის სერვისი ჯერ მზად არ არის." }, 503);
+    const body = await boundedBody(request);
+    if (body.action === "begin") return json(beginRun(admin.uid, body.quotes));
+    const kind = body.kind === "reconcile" ? "reconcile" : "extract";
+    const payload = kind === "extract" ? parsePart(body.part) : (() => {
+      if (!Array.isArray(body.files) || body.files.length > 100 || !body.files.every((f: { id: string; name: string }) => typeof f.id === "string" && typeof f.name === "string" && f.name.length <= 200) || !Array.isArray(body.extractions) || body.extractions.length > 24) throw new Error("წაკითხული ნაწილები არასწორია.");
+      return { files: body.files, extractions: body.extractions.map((e: unknown) => parseAiExtraction(e, body.files)) };
+    })();
+    if (body.action === "quote") return json(await quoteRequest(admin.uid, payload, kind));
+    if (body.action !== "read") return json({ error: "მოქმედება ვერ ამოვიცანით." }, 400);
+    const { quote, run } = authoriseCall(admin.uid, payload, body.quote, body.run);
+    await claimAiCall(admin.uid, bearerToken(request), quote, run);
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({
+      async start(controller) {
+        const send = (value: unknown) => { try { controller.enqueue(encoder.encode(JSON.stringify(value) + "\n")); } catch { /* A disconnected browser does not justify another paid call. */ } };
+        send({ type: "progress", message: "ფაილი იკითხება..." });
+        let aborted = false;
+        const sdkStream = sdkClient().messages.stream(requestFor(payload, kind, quote.maxOutput));
+        const abort = () => { aborted = true; sdkStream.abort(); };
+        request.signal.addEventListener("abort", abort, { once: true });
+        sdkStream.on("streamEvent", () => send({ type: "progress", message: "მონაცემებს ვამოწმებთ..." }));
+        try {
+          const result = messageResult(await sdkStream.finalMessage(), quote.files);
+          send({ type: "result", ...result, run: nextRun(run, quote, result.cost) });
+        } catch {
+          // No usage may survive an interrupted upstream stream. Reserve the
+          // full quote, disclose uncertainty, stop the run, never show $0.
+          send({ type: "result", error: aborted ? "წაკითხვა შეწყდა." : "წაკითხვა შეწყდა. ხარჯის ზუსტი პასუხი ვერ მივიღეთ; თავიდან ავტომატურად არ გავიმეორებთ.", usage: emptyUsage(), cost: null, reserved: quote.reserve, run: nextRun(run, quote, quote.reserve) });
+        } finally { request.signal.removeEventListener("abort", abort); try { controller.close(); } catch { /* cancelled */ } }
+      },
+    });
+    return new Response(stream, { headers: { "content-type": "application/x-ndjson", "cache-control": "no-store, no-transform", "x-accel-buffering": "no" } });
+  } catch (error) {
+    // SDK errors may contain request headers or developer material. Never log
+    // them and never return raw messages from an upstream service.
+    const safe = error instanceof Error && /^[\u10a0-\u10ff]/.test(error.message) ? error.message : "ფაილის წაკითხვა ვერ დაიწყო. შეამოწმეთ ფაილები და სცადეთ მოგვიანებით.";
+    return json({ error: safe }, 400);
+  }
+}

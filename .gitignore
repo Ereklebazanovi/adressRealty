@@ -14,6 +14,7 @@
 /coverage
 # Browser QA screenshots and disposable Chrome profiles stay local.
 /artifacts/
+/.cache/
 
 # next.js
 /.next/

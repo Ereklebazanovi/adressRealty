@@ -235,7 +235,29 @@ get made most often.
   Missing apartments are kept or marked sold, never silently deleted. The
   review lists source rows, changes and errors; a transaction compares the
   board captured on upload. `lib/availability-import.ts` is the reader/review
-  boundary for future inputs. No paid reader has been added.
+  boundary for future inputs.
+- **Developer packages can be read with AI** (2026-10-04). The new-project
+  guide and existing-project board accept Excel/CSV, PDFs and images together.
+  The browser prepares tables, PDF pages and white-ground images; no original
+  developer file is stored by us. A workbook the existing reader understands
+  without questions takes the free path. Otherwise the server-only official
+  Anthropic SDK uses `claude-opus-5-5`; `ANTHROPIC_API_KEY` is Sensitive in
+  Vercel Production/Preview, never public, printed, logged or committed.
+  Free counting precedes a broker's explicit spending approval. Extraction
+  and reconciliation together have a hard $3 maximum, including output;
+  reported cost comes from usage, including cache writes and reads. A small
+  structured record envelope avoids the API's grammar-size limit; ordinary
+  apartment, project and drawing parsers validate every record on the server.
+  Signed one-use approvals and `aiImportUsage/{uid}` counters/claim hashes use
+  the broker's credentials and enforce 30 paid requests per hour across
+  instances. No developer content is in those spending records. Their rules
+  must be published before paid reads work. A proposal never writes a project
+  or board: apartments use the existing acknowledged review and conflict-
+  checked transaction, facts edit the form only after explicit selection,
+  and chosen drawings use the existing uploader. Numbers require a visible
+  printed label and a broker's confirmation; area-only matches stay examples.
+  Interrupted reads are never automatically retried; unknown usage is shown
+  as a reserved upper bound instead of claiming a zero-dollar cost.
 - **New projects are reviewed before publication.** The six-step guide keeps
   one unfinished draft per broker in this browser's local storage. It does
   not create a public Firestore draft. The final action validates and creates

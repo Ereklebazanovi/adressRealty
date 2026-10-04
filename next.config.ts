@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/api/pdf-worker": ["./node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs"],
+  },
   headers() {
     // These filenames are versioned at every edit. Public delivery avoids
     // another storage service; immutable caching limits repeat video traffic.

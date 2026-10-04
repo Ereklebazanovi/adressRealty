@@ -108,6 +108,12 @@ function putFile(
   });
 }
 
+/** The package review uses this same signed uploader for chosen drawings. */
+export async function uploadReviewedDrawing(file: File, idToken: string, vip: boolean) {
+  const ticket = await requestTicket(idToken, vip);
+  return putFile(file, ticket, () => {});
+}
+
 /**
  * One image slot: a preview when there is an image, a drop target when not.
  *

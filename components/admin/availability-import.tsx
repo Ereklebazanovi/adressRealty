@@ -1,39 +1,50 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Upload } from "lucide-react";
 import { readXlsxWorkbook, XlsxError, type WorkbookSheet } from "@/lib/xlsx-read";
-import { IMPORT_FIELDS, answerPrice, chooseSheet, completeBoard, groupIssues, initialChoices, openQuestions, proposeWorkbook, reviewBoard, validateProposedBoard, type ImportIssue, type ImportQuestion, type SheetChoice } from "@/lib/availability-import";
+import { IMPORT_FIELDS, answerPrice, chooseSheet, completeBoard, groupIssues, initialChoices, openQuestions, reviewBoard, validateProposedBoard, type ImportIssue, type ImportQuestion, type ProposedBoard, type SheetChoice } from "@/lib/availability-import";
 import { STATUS_WORD_KA, VIEW_WORD_KA, type AvailabilityUnit } from "@/lib/availability";
 import { plansFromBoard } from "@/lib/project-board";
 import { pick, sourceLocale } from "@/lib/i18n";
 import { formatAmount } from "@/lib/utils";
 import { Button, Callout } from "./ui";
+import { mergeSourceBoards, proposeWorkbookGroups } from "@/lib/ai-import-review";
 
 /**
  * One review for every input source. This component owns no account or write:
  * an existing project commits through a transaction, a new project keeps the
  * accepted rows locally until publication. The visible choices are identical.
  */
-export function AvailabilityImport({ current, onApply, applyLabel = "ცხრილის შენახვა", disabled = false }: {
+export type ReviewInput = { name: string; sheets: WorkbookSheet[]; choices: SheetChoice[]; basis: AvailabilityUnit[]; groups?: number[] };
+export function AvailabilityImport({ current, onApply, applyLabel = "ცხრილის შენახვა", disabled = false, initialInput, additionalBoard, onPreview }: {
   current: readonly AvailabilityUnit[];
   onApply: (units: AvailabilityUnit[], fileName: string, basis: AvailabilityUnit[]) => Promise<void>;
   applyLabel?: string;
   disabled?: boolean;
+  initialInput?: ReviewInput;
+  additionalBoard?: ProposedBoard;
+  onPreview?: (units: AvailabilityUnit[], questions: number) => void;
 }) {
-  const [file, setFile] = useState<{ name: string; sheets: WorkbookSheet[]; basis: AvailabilityUnit[] } | null>(null);
-  const [choices, setChoices] = useState<SheetChoice[]>([]);
+  const [file, setFile] = useState<{ name: string; sheets: WorkbookSheet[]; basis: AvailabilityUnit[] } | null>(initialInput ?? null);
+  const [choices, setChoices] = useState<SheetChoice[]>(initialInput?.choices ?? []);
   const [reviewing, setReviewing] = useState(false);
   const [ack, setAck] = useState(false);
   const [missing, setMissing] = useState<"" | "keep" | "sold">("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [blankStatusBulk, setBlankStatusBulk] = useState<SheetChoice["blankStatus"]>("available");
+  const [sourceWinners, setSourceWinners] = useState<Record<string,string>>({});
   const sequence = useRef(0);
-  const proposal = useMemo(()=>file ? proposeWorkbook(file.sheets,choices) : null,[file,choices]);
+  const merged = useMemo(()=> {
+    if (!file) return null;
+    return mergeSourceBoards([...proposeWorkbookGroups(file.sheets,choices,initialInput?.groups),...(additionalBoard ? [additionalBoard] : [])],sourceWinners);
+  },[file,choices,additionalBoard,initialInput?.groups,sourceWinners]);
+  const proposal=merged?.board??null;
   const diff = useMemo(()=>proposal && file ? reviewBoard(file.basis,proposal.units) : null,[file,proposal]);
   const plans = useMemo(()=>proposal ? plansFromBoard([],proposal.units) : [],[proposal]);
   const questions = useMemo(()=>file ? openQuestions(file.sheets,choices) : [],[file,choices]);
+  useEffect(() => { onPreview?.(proposal?.units ?? [],questions.length+(merged?.conflicts.length??0)); },[proposal,questions.length,merged?.conflicts.length,onPreview]);
 
   function change(index: number, patch: Partial<SheetChoice>) {
     setChoices(old=>old.map((choice,i)=>i===index ? {...choice,...patch} : choice));
@@ -54,7 +65,7 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
     } finally { if(ticket===sequence.current) setBusy(false); }
   }
   async function apply() {
-    if(!file || !proposal || proposal.issues.length || !ack || !diff || (diff.missing.length && !missing)) return;
+    if(!file || !proposal || proposal.issues.length || !ack || !diff || merged?.conflicts.length || (diff.missing.length && !missing)) return;
     const units=completeBoard(file.basis,proposal.units,missing || "keep");
     if(!validateProposedBoard(units)) {setError("მიღებული ცხრილი ვერ შემოწმდა. გადაამოწმეთ ბინების რაოდენობა და მონაცემები.");return;}
     setBusy(true); setError("");
@@ -64,25 +75,28 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
   }
   const locked=busy || disabled;
   return <div className="space-y-4">
-    <p className="text-sm text-petrol/80">ატვირთეთ დეველოპერის Excel. აირჩიეთ ამ პროექტის ფურცლები და შეამოწმეთ სვეტები. ფაილის ატვირთვა საიტზე არაფერს ცვლის.</p>
+    {!initialInput && <><p className="text-sm text-petrol/80">ატვირთეთ დეველოპერის Excel. აირჩიეთ ამ პროექტის ფურცლები და შეამოწმეთ სვეტები. ფაილის ატვირთვა საიტზე არაფერს ცვლის.</p>
     <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-md bg-brand-600 px-4 py-2 text-sm text-on-brand">
       <Upload className="size-4" />{busy ? "მუშავდება..." : "Excel-ის არჩევა"}
       <input aria-label="დეველოპერის Excel" type="file" accept=".xlsx" className="sr-only" disabled={locked} onChange={event=>{void upload(event.target.files?.[0]);event.target.value="";}} />
-    </label>
+    </label></>}
     {error && <Callout tone="danger" icon={<AlertTriangle className="size-4" />}>{error}</Callout>}
     {file && proposal && diff && <>
       <p className="break-all text-sm font-medium text-petrol">{file.name}</p>
-      <ReadyLine questions={questions.length} units={proposal.units.length} issues={proposal.issues.length} />
-      <label className="block text-sm text-petrol">ცარიელი სტატუსი ჩაითვალოს:
+      <ReadyLine questions={questions.length+(merged?.conflicts.length??0)} units={proposal.units.length} issues={proposal.issues.length} />
+      {file.sheets.length>0 && <label className="block text-sm text-petrol">ცარიელი სტატუსი ჩაითვალოს:
         <select disabled={locked} className={control} value={blankStatusBulk} onChange={event=>{
           const value=event.target.value as SheetChoice["blankStatus"];
           setBlankStatusBulk(value);setChoices(old=>old.map(choice=>choice.enabled ? {...choice,blankStatus:value} : choice));setReviewing(false);setAck(false);
         }}>{Object.entries(STATUS_WORD_KA).map(([value,label])=><option value={value} key={value}>{label}</option>)}<option value="">არ ვიცი, თითო ბინაზე შევამოწმებ</option></select>
         <span className="mt-1 block text-xs text-petrol/70">დეველოპერები გაყიდულ ბინას ფაილიდან შლიან და დაჯავშნილს წერენ, ამიტომ ცარიელი ჩვეულებრივ თავისუფალს ნიშნავს.</span>
-      </label>
+      </label>}
       {questions.length>0 && <Questions questions={questions} sheets={file.sheets} choices={choices} disabled={locked}
         onChange={next=>{setChoices(next);setReviewing(false);setAck(false);setMissing("");setError("");}} />}
-      <fieldset disabled={locked} className="min-w-0 space-y-3 disabled:opacity-60">
+      {merged?.conflicts.map(conflict=><label key={conflict.id} className="block rounded-lg border border-brand-600/40 p-3 text-sm text-petrol">ფაილებში ბინის მონაცემები განსხვავდება. რომელი ფაილის მონაცემებით გავაგრძელოთ?
+        <select disabled={locked} className={control} value={sourceWinners[conflict.id]??""} onChange={e=>{setSourceWinners({...sourceWinners,[conflict.id]:e.target.value});setAck(false);}}><option value="">აირჩიეთ ფაილი</option>{conflict.files.map(name=><option key={name}>{name}</option>)}</select>
+      </label>)}
+      {file.sheets.length>0 && <fieldset disabled={locked} className="min-w-0 space-y-3 disabled:opacity-60">
         <legend className="mb-2 text-sm font-semibold text-petrol">ფურცლები, რომლებიც ამ პროექტს ეკუთვნის</legend>
         {file.sheets.map((sheet,index)=> {
           const choice=choices[index];
@@ -130,8 +144,8 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
             </details>}
           </div>;
         })}
-      </fieldset>
-      <Button disabled={locked || questions.length>0} onClick={()=>{setReviewing(true);setAck(false);}}>შედეგის შემოწმება</Button>
+      </fieldset>}
+      <Button disabled={locked || questions.length>0 || !!merged?.conflicts.length} onClick={()=>{setReviewing(true);setAck(false);}}>შედეგის შემოწმება</Button>
       {reviewing && <div className="space-y-4 rounded-lg border border-rule bg-surface-2 p-4">
         <p className="font-medium text-petrol">{proposal.units.length} ბინა · {proposal.issues.length} შეცდომა</p>
         {proposal.issues.length>0 && <>
@@ -165,7 +179,7 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
           <div className="mt-3 max-h-96 overflow-auto"><table className="w-full min-w-[700px] text-left text-xs text-petrol/80"><thead><tr>{["ფურცელი / რიგი","ბლოკი","ბინა","სართული","გეგმარება","მ²","ფასი $","სტატუსი","ხედი"].map(label=><th className="p-2" key={label}>{label}</th>)}</tr></thead><tbody>{proposal.units.map((unit,i)=><tr key={i} className="border-t border-rule">{[`${proposal.sources[i].sheet} / ${proposal.sources[i].row}`,unit.block,unit.number,unit.floor,unit.plan,unit.areaSqm,unit.priceUsd ?? "მოთხოვნით",STATUS_WORD_KA[unit.status],unit.views.map(view=>VIEW_WORD_KA[view]).join(", ") || "-"] .map((value,j)=><td className="p-2" key={j}>{value}</td>)}</tr>)}</tbody></table></div>
         </details>
         <label className="flex items-start gap-3 text-sm leading-relaxed text-petrol"><input type="checkbox" disabled={locked} checked={ack} onChange={e=>setAck(e.target.checked)} />შევამოწმე ფურცლები, ფასის სვეტი, ცარიელი სტატუსის მნიშვნელობა და მინიშნებები. შედეგი სწორია.</label>
-        <Button variant="primary" busy={busy} disabled={locked || !ack || proposal.issues.length>0 || (diff.missing.length>0 && !missing)} onClick={()=>void apply()}>{applyLabel}</Button>
+        <Button variant="primary" busy={busy} disabled={locked || !ack || proposal.issues.length>0 || !!merged?.conflicts.length || (diff.missing.length>0 && !missing)} onClick={()=>void apply()}>{applyLabel}</Button>
       </div>}
       <Button variant="ghost" disabled={locked} onClick={()=>{setFile(null);setError("");}}>ატვირთვის გაუქმება</Button>
     </>}

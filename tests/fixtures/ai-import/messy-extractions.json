@@ -1,0 +1,17 @@
+{
+  "units": [
+    {"block":"A","floor":7,"number":"7-02","plan":"1 საძინებელი","areaSqm":52.4,"priceUsd":104800,"views":["city"],"status":"available","source":{"file":"scan.pdf","sheet":"","page":1,"row":0},"priceOptions":[{"label":"Standard","priceUsd":104800},{"label":"Full payment","priceUsd":99560}],"blankStatus":true},
+    {"block":"A","floor":8,"number":"008","plan":"სტუდიო","areaSqm":32,"priceUsd":64000,"views":[],"status":"reserved","source":{"file":"phone.jpg","sheet":"","page":1,"row":0},"priceOptions":[],"blankStatus":false}
+  ],
+  "facts":[
+    {"field":"name","value":"Example Residence","source":{"file":"brochure.pdf","sheet":"","page":1,"row":0}},
+    {"field":"location","value":"ქუთაისი","source":{"file":"brochure.pdf","sheet":"","page":1,"row":0}},
+    {"field":"floors","value":"18","source":{"file":"brochure.pdf","sheet":"","page":1,"row":0}},
+    {"field":"handover","value":"{\"year\":2028,\"quarter\":4}","source":{"file":"brochure.pdf","sheet":"","page":1,"row":0}}
+  ],
+  "drawings":[
+    {"fileId":"drawing","page":1,"areaSqm":52.4,"block":"A","printedNumbers":["7-02"],"evidence":"Apartment 7-02","source":{"file":"drawing.png","sheet":"","page":1,"row":0}},
+    {"fileId":"area","page":1,"areaSqm":32,"block":"A","printedNumbers":[],"evidence":"32 m2","source":{"file":"32.png","sheet":"","page":1,"row":0}}
+  ],
+  "mappings":[],"questions":[],"missing":["B ბლოკის ნახაზები არ არის."]
+}

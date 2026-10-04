@@ -15,10 +15,11 @@ export type ProjectDraft = {
 export type LocalProjectDraft = {
   version: 1; draft: ProjectDraft; units: AvailabilityUnit[]; fileName: string;
   step: number; withoutBoard: boolean;
+  proposedFields?: string[];
 };
 
 export const PROJECT_STEPS = [
-  {title:"ფასების ფაილი",hint:"ატვირთეთ დეველოპერის Excel და დაადასტურეთ მიღებული ბინები."},
+  {title:"დეველოპერის ფაილები",hint:"ერთად აირჩიეთ Excel, PDF და სურათები. შეაფასეთ წაკითხვის ხარჯი და გადაამოწმეთ მიღებული შემოთავაზებები."},
   {title:"გეგმარებები",hint:"ფასი და ფართი უკვე დათვლილია. დაამატეთ გეგმარების ნახაზები და სურვილისამებრ შეცვალეთ სახელები."},
   {title:"ფოტოები",hint:"აირჩიეთ მთავარი ფოტო, შემდეგ დაამატეთ პროექტის სხვა ფოტოები. დიდი სურათები ავტომატურად შემცირდება."},
   {title:"პროექტის მონაცემები",hint:"მიუთითეთ სახელი, დეველოპერი, მდებარეობა და დასრულების ვადა. ფაილში არმოცემული ფაქტები გადაამოწმეთ დეველოპერთან."},
@@ -58,6 +59,7 @@ export function parseLocalProjectDraft(value:unknown):LocalProjectDraft|null {
   const short=(value:unknown,max=32)=>typeof value==="string" ? value.slice(0,max) : "";
   return {
     version:1,units:raw.units,fileName:short(raw.fileName,200),step:Math.max(0,Math.min(5,Math.round(Number(raw.step)||0))),withoutBoard:raw.withoutBoard===true,
+    proposedFields:Array.isArray(raw.proposedFields) ? raw.proposedFields.filter(f=>typeof f==="string" && ["name","developer","location","district","handover","floors","amenities","about","highlight","status","layoutImages"].includes(f)).slice(0,11) : [],
     draft:{
       doc:parseProjectDoc(short(draft.doc.slug,80),draft.doc),delivered:draft.delivered===true,
       numbers:{floors:short(draft.numbers.floors),pricePerSqmUsd:short(draft.numbers.pricePerSqmUsd),handoverYear:short(draft.numbers.handoverYear),order:short(draft.numbers.order)},
