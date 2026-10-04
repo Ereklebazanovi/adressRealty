@@ -62,7 +62,7 @@ No client document or API key is committed.
 
 ## Verification
 
-- `npm test`: 326 tests pass, including 23 new AI import checks and three
+- `npm test`: 327 tests pass, including 23 new AI import checks and four
   build-privacy regressions. These never
   call a paid endpoint; SDK/network responses are mocked.
 - `npm run lint`: no errors or warnings.
@@ -86,8 +86,9 @@ No client document or API key is committed.
   dependency audit found the patched [next/og advisory](https://github.com/vercel/next.js/security/advisories/GHSA-vcvr-r3jv-pc5j).
   Vercel's first build compiled successfully but the old privacy scanner
   expected a standalone `vip.rsc` that the adapter did not emit. The scanner
-  now inventories every actual VIP artefact (including segmented RSC), keeps
-  HTML mandatory for each locale, and tests leaks in HTML/RSC/browser assets.
+  now uses the installed Next route-cache helper to locate adapter output,
+  inventories every actual VIP artefact (including segmented RSC), keeps HTML
+  mandatory for each locale, and tests leaks in HTML/RSC/browser assets.
 
 The known-answer Boulevard acceptance is **pending**, not passed. The
 workbook named in the handoff is absent at the supplied Desktop path; the

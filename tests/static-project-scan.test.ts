@@ -2,8 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { scanStaticProjects } from "../scripts/static-project-scan.mjs";
+import cacheKeys from "next/dist/server/lib/route-cache-key.js";
+import type { RouteKind } from "next/dist/server/route-kind.js";
 
 // These are synthetic build outputs, not client data. Both adapter layouts
 // must keep the privacy gate effective, including its fail-closed inventory.
@@ -32,4 +34,12 @@ test("VIP privacy scan detects ordinary RSC, HTML and browser bundle leaks",()=>
 test("VIP privacy scan refuses missing public HTML rather than passing an empty inventory",()=>fixture(async(root,vip)=>{
   await rm(join(vip,"vip.html"));
   await assert.rejects(()=>scanStaticProjects(root,["Private example"],["en"]),/Missing public VIP HTML/);
+}));
+test("VIP privacy scan finds Next adapter route-cache output without a legacy locale directory",()=>fixture(async(root,vip)=>{
+  const prefix=join(root,".next/server",cacheKeys.getRouteCacheKey("/en/vip",{kind:"APP_PAGE" as RouteKind,sourceRoute:"/[locale]/vip/page"}));
+  await mkdir(dirname(prefix),{recursive:true});
+  await writeFile(`${prefix}.html`,"safe teaser");
+  await writeFile(`${prefix}.rsc`,"Private example");
+  await rm(join(vip,"vip.html"));
+  assert.equal((await scanStaticProjects(root,["Private example"],["en"])).failures.length,1);
 }));

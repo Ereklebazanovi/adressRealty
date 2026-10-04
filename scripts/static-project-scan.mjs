@@ -1,11 +1,13 @@
 import { readdir, readFile } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
+import cacheKeys from "next/dist/server/lib/route-cache-key.js";
 
 /**
  * Build adapters do not always emit vip.rsc beside vip.html. Inventory the
- * actual VIP artefacts, including segmented RSC directories, rather than
- * skipping serialization or requiring one adapter's filename. HTML remains
- * mandatory so a wrong build root cannot quietly pass an empty scan.
+ * actual VIP artefacts, including segmented RSC directories. With an adapter,
+ * Next 16.3 writes these under route-cache using a source-route hash, not the
+ * legacy app directory. Use the installed Next helper rather than copying
+ * that private naming algorithm. HTML remains mandatory for every locale.
  */
 export async function scanStaticProjects(root, needles, locales) {
   const failures = [];
@@ -26,16 +28,24 @@ export async function scanStaticProjects(root, needles, locales) {
   }
   await scan(join(root, ".next", "static"));
   for (const locale of locales) {
-    const directory = join(root, ".next", "server", "app", locale);
-    const entries = await readdir(directory, { withFileTypes: true });
-    if (!entries.some(entry => entry.name === "vip.html" && entry.isFile())) {
-      throw new Error(`Missing public VIP HTML for ${locale}`);
+    const prefixes = [
+      join(root, ".next", "server", "app", locale, "vip"),
+      join(root, ".next", "server", cacheKeys.getRouteCacheKey(`/${locale}/vip`, { kind: "APP_PAGE", sourceRoute: "/[locale]/vip/page" })),
+    ];
+    let htmlFound = false;
+    for (const prefix of prefixes) {
+      const directory = dirname(prefix), name = basename(prefix);
+      let entries;
+      try { entries = await readdir(directory, { withFileTypes: true }); }
+      catch (error) { if (error.code === "ENOENT") continue; throw error; }
+      htmlFound ||= entries.some(entry => entry.name === `${name}.html` && entry.isFile());
+      for (const entry of entries.filter(entry => entry.name.startsWith(`${name}.`))) {
+        const path = join(directory, entry.name);
+        if (entry.isDirectory()) await scan(path);
+        else if (entry.isFile()) await check(path);
+      }
     }
-    for (const entry of entries.filter(entry => entry.name.startsWith("vip."))) {
-      const path = join(directory, entry.name);
-      if (entry.isDirectory()) await scan(path);
-      else if (entry.isFile()) await check(path);
-    }
+    if (!htmlFound) throw new Error(`Missing public VIP HTML for ${locale}`);
   }
   return { files, failures };
 }
