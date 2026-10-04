@@ -95,7 +95,11 @@ export function tableParts(workbook: PackageWorkbook): PackagePart[] {
     // Hidden and template examples start excluded; the office can include
     // any of them. Every selected sheet is sent with its original coordinates.
     if (!choice.enabled) return;
-    const entry = { name: sheet.name, hidden: sheet.hidden, selected: true, rows: sheet.rows.map((cells, row) => ({ row: row + 1, cells, dates: [...sheet.dates].filter(v => v.startsWith(`${row}:`)), coloured: sheet.colouredRows.has(row) })) };
+    // Excel's used range includes formatting hundreds of rows below the last
+    // apartment. Sending those empty cells cost more than the actual figures
+    // in the first real package. Keep original row coordinates, including
+    // gaps, so removing empty rows never changes a source citation or mapping.
+    const entry = { name: sheet.name, hidden: sheet.hidden, selected: true, rows: sheet.rows.map((cells, row) => ({ row: row + 1, cells, dates: [...sheet.dates].filter(v => v.startsWith(`${row}:`)), coloured: sheet.colouredRows.has(row) })).filter(({ cells }) => cells.some(cell => typeof cell === "number" || (typeof cell === "string" && cell.trim().length > 0))) };
     const text = JSON.stringify(entry);
     if (text.length > LIMIT_TEXT) {
       flush();

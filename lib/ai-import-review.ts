@@ -20,6 +20,11 @@ export function packageReviewInput(p: PreparedPackage, extraction: AiExtraction,
       if (mapped.field === "price" && (priceQuestion || openQuestions([sheet], [choice]).some(q => q.kind === "price"))) continue;
       if (planQuestion && ["plan", "bedrooms"].includes(mapped.field)) continue;
       if (mapped.column >= Math.max(0, ...sheet.rows.map(r => r.length))) continue;
+      // The ordinary reader already finds explicit status words in unnamed
+      // notes. Treating the whole column as status instead made offer prose
+      // invalid and blocked apartments. Named status columns stay strict;
+      // notes neither become statuses nor hide the actual reserved markers.
+      if (mapped.field === "status" && !String(sheet.rows[mapping.headerRow]?.[mapped.column] ?? "").trim()) continue;
       columns[mapped.field as keyof SheetChoice["columns"]] = mapped.column;
     }
     return { ...choice, columns, headerRow: mapping.headerRow < sheet.rows.length ? mapping.headerRow : choice.headerRow,

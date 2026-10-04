@@ -4,7 +4,7 @@ for(const key of ["API_KEY","AUTH_DOMAIN","PROJECT_ID","STORAGE_BUCKET","MESSAGI
 process.env.ANTHROPIC_API_KEY="offline-test-key-not-a-credential";
 const {claimAiCall}=await import("../lib/firebase/ai-import-budget");
 const {POST}=await import("../app/api/admin/ai-import/route");
-const {hashPayload}=await import("../lib/ai-import-server");
+const {hashPayload,quoteRequest}=await import("../lib/ai-import-server");
 const quote={uid:"broker",nonce:"12345678-1234-1234-1234-123456789abc",hash:"digest",input:1,maxOutput:1,reserve:100,kind:"extract" as const,files:[],expires:Date.now()+60000};
 const run={uid:"broker",id:"run",quotes:[quote.nonce],spent:0,ceiling:10000,expires:Date.now()+60000};
 
@@ -52,5 +52,19 @@ test("authenticated quote uses only the free SDK counting endpoint and caps actu
    const oversized=new Request("http://localhost/api/admin/ai-import",{method:"POST",body:"x".repeat(4_000_001),headers:{authorization:"Bearer offline"}});
    assert.equal((await POST(oversized)).status,400);
    assert.ok(hashPayload(part).length===64);
+ }finally{globalThis.fetch=original;}
+});
+test("a multi-sheet workbook reserves enough output for mappings and questions before spending",async()=>{
+ const original=globalThis.fetch;
+ globalThis.fetch=async(input)=>{
+  assert.ok(String(input).endsWith("/messages/count_tokens"));
+  return Response.json({input_tokens:28000});
+ };
+ try{
+  const part={id:"p",fileId:"f",name:"book.xlsx",kind:"text" as const,mediaType:"text/plain" as const,data:JSON.stringify({sheets:Array.from({length:6},(_,i)=>({name:String(i),rows:[]}))}),page:0,rows:0};
+  const multi=await quoteRequest("broker",part,"extract");
+  const single=await quoteRequest("broker",{...part,data:JSON.stringify({sheets:[{name:"one",rows:[]}]})},"extract");
+  assert.equal(multi.maxOutput,8192);assert.equal(single.maxOutput,4096);
+  assert.equal(multi.reserve-single.reserve,(8192-4096)*20);
  }finally{globalThis.fetch=original;}
 });

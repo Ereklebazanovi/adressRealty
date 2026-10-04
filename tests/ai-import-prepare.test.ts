@@ -31,6 +31,20 @@ test("selected PDF pages and hidden sheets are excluded before token counting",(
   const sheet={name:"Hidden",hidden:true,rows:[["Floor"]],dates:new Set<string>(),colouredRows:new Set<number>()};
   assert.equal(tableParts({fileId:"f",name:"book.xlsx",sheets:[sheet],choices:initialChoices([sheet])}).length,0);
 });
+test("formatted empty rows cost no tokens and surviving cells keep original coordinates",()=>{
+  const rows: (string|number|null)[][] = [[], ["Floor", "Apartment No", "Bedrooms", "Area m2", "Price USD"], [2, "002", 0, 32, 64000], [null, "  "], [3, "003", 1, 45, "#FORMULA_NO_RESULT"], ...Array.from({length:1000},()=>[null,null,null])];
+  const sheet={name:"Apartments",hidden:false,rows,dates:new Set(["4:0"]),colouredRows:new Set([4])};
+  const parts=tableParts({fileId:"f",name:"formatted.xlsx",sheets:[sheet],choices:initialChoices([sheet])});
+  assert.equal(parts.length,1);
+  const sent=JSON.parse(parts[0].data).sheets[0].rows;
+  assert.deepEqual(sent.map((r:{row:number})=>r.row),[2,3,5]);
+  assert.equal(sent[1].cells[2],0);
+  assert.equal(sent[1].cells[1],"002");
+  assert.equal(sent[2].cells[4],"#FORMULA_NO_RESULT");
+  assert.deepEqual(sent[2].dates,["4:0"]);
+  assert.equal(sent[2].coloured,true);
+  assert.ok(parts[0].data.length<1000);
+});
 test("AI cannot bypass a workbook price question, or exclude original apartment rows",async()=>{
   const original=new File([readFileSync(new URL("./fixtures/ai-import/russian.csv",import.meta.url))],"russian.csv"),sheets=await readPackageWorkbook(original);
   const pkg:PreparedPackage={files:[{id:"f",name:original.name,original,enabled:true}],parts:[],workbooks:[{fileId:"f",name:original.name,sheets,choices:initialChoices(sheets)}]};
@@ -50,6 +64,18 @@ test("contradictory source boards ask once and equal repeated evidence is dedupl
   assert.equal(mergeSourceBoards([board("one.csv",64000),board("two.csv",64000)],{}).board.units.length,1);
   const unresolved=mergeSourceBoards([board("one.csv",64000),board("two.csv",67000)],{});assert.equal(unresolved.conflicts.length,1);
   const q=unresolved.conflicts[0];const resolved=mergeSourceBoards([board("one.csv",64000),board("two.csv",67000)],{[q.id]:"two.csv"});assert.equal(resolved.conflicts.length,0);assert.equal(resolved.board.units[0].priceUsd,67000);
+});
+test("an AI status mapping cannot turn unnamed offer notes into invalid apartments",()=>{
+  const original=new File([],"mixed-notes.xlsx");
+  const sheet={name:"Apartments",hidden:false,rows:[["Block","Floor","Apartment No","Bedrooms","Area m2","Price USD",null],["A",1,"001",0,32,64000,"Special offer for full payment"],["A",1,"002",1,45,90000,"RESERV"]],dates:new Set<string>(),colouredRows:new Set<number>()};
+  const pkg:PreparedPackage={files:[{id:"f",name:original.name,original,enabled:true}],parts:[],workbooks:[{fileId:"f",name:original.name,sheets:[sheet],choices:initialChoices([sheet])}]};
+  const e=emptyExtraction();e.mappings.push({fileId:"f",sheet:sheet.name,headerRow:0,columns:[{field:"status",column:6}],grouping:"bedrooms",defaultBlock:"",excludedRows:[]});
+  const input=packageReviewInput(pkg,e,[]),board=proposeWorkbook(input.sheets,input.choices);
+  assert.equal(board.issues.length,0);assert.equal(board.units.length,2);
+  assert.deepEqual(board.units.map(u=>u.status),["available","reserved"]);
+  sheet.rows[0][6]="Status";
+  const named=packageReviewInput({...pkg,workbooks:[{...pkg.workbooks[0],choices:initialChoices([sheet])}]},e,[]);
+  assert.ok(proposeWorkbook(named.sheets,named.choices).issues.some(i=>i.field==="status"));
 });
 test("reconciliation cannot add guessed apartment numbers to original drawings",()=>{
   const e=emptyExtraction();e.drawings.push({fileId:"f",page:1,areaSqm:32,block:"",printedNumbers:[],evidence:"32 m2",source:{file:"32.png",page:1,sheet:"",row:0}});
