@@ -243,9 +243,14 @@ get made most often.
   without questions takes the free path. Otherwise the server-only official
   Anthropic SDK uses `claude-opus-5-5`; `ANTHROPIC_API_KEY` is Sensitive in
   Vercel Production/Preview, never public, printed, logged or committed.
-  Free counting precedes a broker's explicit spending approval. Extraction
-  and reconciliation together have a hard $3 maximum, including output;
-  reported cost comes from usage, including cache writes and reads. A small
+  Adding files appends by name, size and modification time; individual files
+  can be removed without losing the rest. Free counting precedes one broker
+  approval for the entire package. Consecutive extraction steps and one final
+  comparison of every step each have a hard $3 maximum, including output;
+  the whole package is capped at $10. Over-cap packages ask the office to
+  deselect pages. The guided draft merges by block and apartment number;
+  blocks absent from a later package keep their earlier apartments by default.
+  Reported cost comes from usage, including cache writes and reads. A small
   structured record envelope avoids the API's grammar-size limit; ordinary
   apartment, project and drawing parsers validate every record on the server.
   Signed one-use approvals and `aiImportUsage/{uid}` counters/claim hashes use

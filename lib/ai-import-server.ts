@@ -4,6 +4,7 @@ import type { ContentBlockParam, MessageCreateParamsNonStreaming, Message } from
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { AI_BODY_BYTES, AI_EXTRACTION_SCHEMA, AI_IMPORT_CAP_USD, AI_IMPORT_MODEL, AI_MAX_OUTPUT, AI_MAX_PARTS, emptyUsage, maxCostMicroUsd, parseAiExtraction, usageMicroUsd, type AiExtraction, type AiUsage, type PackagePart } from "./ai-import";
 import { ALL_AMENITIES, ALL_STATUSES } from "./projects";
+import { planPackageRuns } from "./ai-import-plan";
 
 /**
  * The key signs one-use quotes as well as authorising the SDK. No quote can
@@ -16,7 +17,8 @@ export type Quote = { uid: string; nonce: string; hash: string; input: number; m
 // wire vocabulary explicitly: domain words (areaSqm, views) were otherwise
 // used as mapping fields, and "grouping" was mistaken for building identity.
 const RECORD_VOCABULARY = `Required record vocabulary: mapping.columns[].field is ONLY block, building, floor, number, plan, bedrooms, area, price, view, status. These are mapping keys, so use area (NOT areaSqm), price (NOT priceUsd), view (NOT views). A numeric bedroom-count column maps to bedrooms, never plan. mapping.grouping describes the apartment layout naming, ONLY "bedrooms" (count), "layout" (explicit layout-name column), "single" (one common layout), or "" (office must choose). It NEVER groups block/building identity. question.field is ONLY priceUsd, status, plan, other; questions about drawings use other, never a dotted field. Omit unknown mapping columns entirely rather than guessing. A drawing filename may supply its AREA when visibly named by area, but never its apartment NUMBER. A printed alphanumeric label stays intact, e.g. a letter prefix is part of the printed label; uncertain labels become an other question and no guessed link.`;
-export type RunTicket = { uid: string; id: string; quotes: string[]; spent: number; ceiling: number; expires: number };
+export type RunTicket = { uid: string; id: string; quotes: string[]; spent: number; ceiling: number; expires: number; kind?: "combined" | "extract" | "reconcile" };
+type PackageTicket = { uid: string; runs: { id: string; ceiling: number }[]; ceiling: number; reconciliation: number; expires: number };
 const key = () => { const value = process.env.ANTHROPIC_API_KEY; if (!value) throw new Error("წაკითხვის სერვისი ჯერ მზად არ არის."); return value; };
 export const hashPayload = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 export function signTicket(value: unknown) {
@@ -71,21 +73,48 @@ export async function quoteRequest(uid: string, payload: Parameters<typeof reque
   const quote: Quote = { uid, nonce: randomUUID(), hash: hashPayload(payload), input: counted.input_tokens, maxOutput: output, reserve: maxCostMicroUsd(counted.input_tokens, output), kind, files, expires: Date.now() + 60 * 60_000 };
   return { ticket: signTicket(quote), reserve: quote.reserve, maxOutput: output, input: counted.input_tokens };
 }
-export function beginRun(uid: string, tokens: string[]) {
-  if (!tokens.length || tokens.length > AI_MAX_PARTS) throw new Error("აირჩიეთ უფრო მცირე პაკეტი.");
+export function beginRun(uid: string, tokens: string[], mode: "combined" | "extract" | "reconcile" = "combined") {
+  if (!Array.isArray(tokens) || !tokens.length || tokens.length > AI_MAX_PARTS) throw new Error("აირჩიეთ წასაკითხი გვერდები.");
   const quotes = tokens.map(t => readTicket<Quote>(t, uid));
-  if (quotes.some(q => q.kind !== "extract") || new Set(quotes.map(q => q.nonce)).size !== quotes.length) throw new Error("ფასის დადასტურება არასწორია.");
+  const kind = quotes.length === 1 && quotes[0].kind === "reconcile" && mode === "combined" ? "reconcile" : mode;
+  if ((kind === "reconcile" ? quotes.length !== 1 || quotes[0].kind !== "reconcile" : quotes.some(q => q.kind !== "extract")) || new Set(quotes.map(q => q.nonce)).size !== quotes.length) throw new Error("ფასის დადასტურება არასწორია.");
   // Reconciliation is not yet known, so reserve its full possible input and
   // output now. It is counted again for free when its actual input is ready.
-  const reconciliation = maxCostMicroUsd(quotes.reduce((n, q) => n + q.maxOutput, 0) + 6000, 8000);
+  const reconciliation = kind === "combined" ? maxCostMicroUsd(quotes.reduce((n, q) => n + q.maxOutput, 0) + 6000, 8000) : 0;
   const ceiling = quotes.reduce((n, q) => n + q.reserve, 0) + reconciliation;
-  if (ceiling > AI_IMPORT_CAP_USD * 1_000_000) throw new Error("პაკეტის შესაძლო ფასი $3-ს აღემატება. აირჩიეთ ნაკლები ფაილი და ნაწილებად გააგრძელეთ.");
-  const run: RunTicket = { uid, id: randomUUID(), quotes: quotes.map(q => q.nonce), spent: 0, ceiling, expires: Date.now() + 60 * 60_000 };
+  if (ceiling > AI_IMPORT_CAP_USD * 1_000_000) throw new Error("ამ ნაბიჯის მაქსიმალური ხარჯი $3-ს აღემატება. მოხსენით არასაჭირო გვერდები და თავიდან შეაფასეთ.");
+  const run: RunTicket = { uid, id: randomUUID(), quotes: quotes.map(q => q.nonce), spent: 0, ceiling, kind, expires: Date.now() + 60 * 60_000 };
   return { ticket: signTicket(run), ceiling, reconciliation };
+}
+export function beginPackage(uid: string, tokens: string[]) {
+  if (!Array.isArray(tokens)) throw new Error("ფასის დადასტურება არასწორია.");
+  const quotes = tokens.map(t => readTicket<Quote>(t, uid));
+  if (quotes.some(q => q.kind !== "extract") || new Set(quotes.map(q => q.nonce)).size !== quotes.length) throw new Error("ფასის დადასტურება არასწორია.");
+  const plan = planPackageRuns(quotes);
+  const runs = plan.runs.map(step => ({ ...step, ticket: beginRun(uid, step.indices.map(i => tokens[i]), "extract").ticket }));
+  const approval: PackageTicket = { uid, runs: runs.map(r => ({ id: readTicket<RunTicket>(r.ticket, uid).id, ceiling: r.ceiling })), ceiling: plan.ceiling, reconciliation: plan.reconciliation, expires: Date.now() + 60 * 60_000 };
+  return { ...plan, runs, ticket: signTicket(approval) };
+}
+/** Reconciliation has its own quote and one-use chain. For a package, all
+ * extraction steps must be complete and its original approval still bounds
+ * spending; the last extraction ticket alone cannot authorise this call.
+ */
+export function beginReconcileRun(uid: string, token: string, packageToken?: string, completed: string[] = []) {
+  const quote = readTicket<Quote>(token, uid);
+  if (quote.kind !== "reconcile") throw new Error("შედარების ფასის დადასტურება არასწორია.");
+  if (packageToken) {
+    const approved = readTicket<PackageTicket>(packageToken, uid);
+    if (!Array.isArray(completed) || completed.length !== approved.runs.length || quote.reserve > approved.reconciliation) throw new Error("პაკეტის ყველა ნაბიჯი ჯერ არ დასრულებულა ან შეფასებული ხარჯი შეიცვალა. თავიდან შეაფასეთ.");
+    const runs = completed.map(t => readTicket<RunTicket>(t, uid));
+    if (runs.some((r, i) => r.id !== approved.runs[i].id || r.kind !== "extract" || r.quotes.length || r.ceiling !== approved.runs[i].ceiling || r.spent > r.ceiling) || runs.reduce((n, r) => n + r.spent, 0) + quote.reserve > approved.ceiling) throw new Error("პაკეტის ყველა ნაბიჯი ჯერ არ დასრულებულა ან შეფასებული ხარჯი შეიცვალა. თავიდან შეაფასეთ.");
+  }
+  return beginRun(uid, [token], "reconcile");
 }
 export function authoriseCall(uid: string, payload: unknown, quoteToken: string, runToken: string) {
   const quote = readTicket<Quote>(quoteToken, uid), run = readTicket<RunTicket>(runToken, uid);
-  if (quote.hash !== hashPayload(payload) || (quote.kind === "extract" && !run.quotes.includes(quote.nonce)) || (quote.kind === "reconcile" && run.quotes.length>0) || run.spent + quote.reserve > run.ceiling || run.ceiling > AI_IMPORT_CAP_USD * 1_000_000) throw new Error("ამ წაკითხვის ფასი ლიმიტს აღემატება ან ფაილები შეიცვალა. თავიდან შეაფასეთ.");
+  const kind = run.kind ?? "combined";
+  const allowed = kind === "combined" ? quote.kind === "extract" ? run.quotes.includes(quote.nonce) : run.quotes.length === 0 : kind === quote.kind && run.quotes.includes(quote.nonce);
+  if (quote.hash !== hashPayload(payload) || !allowed || run.spent + quote.reserve > run.ceiling || run.ceiling > AI_IMPORT_CAP_USD * 1_000_000) throw new Error("ამ წაკითხვის ფასი ლიმიტს აღემატება ან ფაილები შეიცვალა. თავიდან შეაფასეთ.");
   return { quote, run };
 }
 export function messageResult(message: Message, files: Quote["files"]) {

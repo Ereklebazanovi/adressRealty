@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AvailabilityUnit } from "@/lib/availability";
 import { packageReviewInput } from "@/lib/ai-import-review";
-import { AI_IMPORT_CAP_USD, AI_MAX_PARTS, emptyExtraction, factDisplay, factLabel, proposedFacts, reconcileExtractions, resolveAiBoard, sourceText, type AiDrawing, type AiExtraction, type AiUsage } from "@/lib/ai-import";
-import { flattenPackageImage, freeWorkbook, preparePackage, renderPackagePage, selectedParts, type PreparedPackage } from "@/lib/ai-import-prepare";
+import { emptyExtraction, factDisplay, factLabel, proposedFacts, reconcileExtractions, resolveAiBoard, sourceText, type AiDrawing, type AiExtraction } from "@/lib/ai-import";
+import { AI_PACKAGE_CAP_USD, planPackageRuns } from "@/lib/ai-import-plan";
+import { runApprovedPackage, type PackageEstimate, type QuoteResult, type ReadResult } from "@/lib/ai-import-flow";
+import { addedPackageFiles, appendPackage, removePackageFile, flattenPackageImage, freeWorkbook, renderPackagePage, selectedParts, type PreparedPackage } from "@/lib/ai-import-prepare";
 import type { LayoutImage } from "@/lib/data";
 import { layoutMatchFor } from "@/lib/layout-images";
 import { type ProjectDoc } from "@/lib/projects";
@@ -18,13 +20,11 @@ import { Button, Callout } from "./ui";
  * the ordinary board review can invoke onApply; project/drawing suggestions
  * edit a local form and use its existing save/publication action afterwards.
  */
-type QuoteResult = { ticket: string; reserve: number; input: number; maxOutput: number };
-type ReadResult = { extraction?: AiExtraction; usage: AiUsage; cost: number | null; reserved?: number; run: string; error?: string };
 type Result = { extraction: AiExtraction; input: ReviewInput; paid: number; unknown: number };
 const dollars = (micro: number) => `$${(micro / 1_000_000).toFixed(7)}`;
 const control = "min-h-11 rounded-md border border-rule bg-surface px-3 py-2 text-sm text-petrol";
 
-export function PackageImport({ current, onApply, onFacts, onDrawing, vip, disabled = false, applyLabel }: {
+export function PackageImport({ current, onApply, onFacts, onDrawing, vip, disabled = false, applyLabel, keepAbsentBlocks = false }: {
   current: readonly AvailabilityUnit[];
   onApply: (units: AvailabilityUnit[], fileName: string, basis: AvailabilityUnit[]) => Promise<void>;
   onFacts?: (facts: Partial<ProjectDoc>, fields: string[]) => void;
@@ -32,10 +32,11 @@ export function PackageImport({ current, onApply, onFacts, onDrawing, vip, disab
   vip: boolean;
   disabled?: boolean;
   applyLabel?: string;
+  keepAbsentBlocks?: boolean;
 }) {
   const { user } = useAuth();
   const [pkg, setPkg] = useState<PreparedPackage | null>(null), [result, setResult] = useState<Result | null>(null);
-  const [estimate, setEstimate] = useState<{ quotes: QuoteResult[]; run: string; ceiling: number } | null>(null);
+  const [estimate, setEstimate] = useState<PackageEstimate | null>(null);
   const [busy, setBusy] = useState(false), [progress, setProgress] = useState(""), [error, setError] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [paid, setPaid] = useState(0), [unknown, setUnknown] = useState(0);
@@ -43,6 +44,7 @@ export function PackageImport({ current, onApply, onFacts, onDrawing, vip, disab
   const [previewUnits, setPreviewUnits] = useState<AvailabilityUnit[]>([]), [workbookQuestions, setWorkbookQuestions] = useState(0);
   const preview = useCallback((units: AvailabilityUnit[], questions: number) => { setPreviewUnits(units); setWorkbookQuestions(questions); },[]);
   const basis = useRef<AvailabilityUnit[]>([]), abort = useRef<AbortController | null>(null);
+  const preparing = useRef(false);
   const locked = disabled || busy;
   const resolved = useMemo(() => result ? resolveAiBoard(result.extraction, answers) : null, [result, answers]);
   const parsedFacts = useMemo(() => {
@@ -50,7 +52,7 @@ export function PackageImport({ current, onApply, onFacts, onDrawing, vip, disab
     const chosen = result?.extraction.facts.filter((f, i) => factSelection[f.field] === i) ?? [];
     return { facts: proposedFacts(chosen, issues), issues };
   }, [result, factSelection]);
-  async function request(body: unknown, streaming = false): Promise<QuoteResult | { ticket: string; ceiling: number } | ReadResult> {
+  async function request(body: unknown, streaming = false): Promise<QuoteResult | PackageEstimate | { ticket: string; ceiling: number } | ReadResult> {
     if (!user) throw new Error("შედით ოფისის ანგარიშით.");
     const response = await fetch("/api/admin/ai-import", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${await user.getIdToken()}` }, body: JSON.stringify(body), signal: abort.current?.signal });
     if (!response.ok || !streaming) {
@@ -77,12 +79,14 @@ export function PackageImport({ current, onApply, onFacts, onDrawing, vip, disab
     return final;
   }
   async function choose(files: File[]) {
-    setBusy(true); setError(""); setResult(null); setEstimate(null); setAnswers({}); setFactSelection({}); setPaid(0); setUnknown(0); basis.current = [...current];
-    try { setPkg(await preparePackage(files, setProgress)); }
-    catch (e) { setPkg(null); setError(e instanceof Error ? e.message : "ფაილები ვერ მომზადდა."); }
-    finally { setBusy(false); setProgress(""); }
+    if (preparing.current || !addedPackageFiles(pkg, files).length) return;
+    preparing.current = true;
+    setBusy(true); setError(""); setResult(null); setEstimate(null); setAnswers({}); setFactSelection({}); setPreviewUnits([]); setWorkbookQuestions(0); setPaid(0); setUnknown(0); basis.current = [...current];
+    try { setPkg(await appendPackage(pkg, files, setProgress)); }
+    catch (e) { setError(e instanceof Error ? e.message : "ფაილები ვერ მომზადდა."); }
+    finally { preparing.current = false; setBusy(false); setProgress(""); }
   }
-  const invalidate = () => { setEstimate(null); setResult(null); setAnswers({}); };
+  const invalidate = () => { setEstimate(null); setResult(null); setAnswers({}); setPreviewUnits([]); setWorkbookQuestions(0); basis.current = [...current]; };
   function reviewInput(p: PreparedPackage, extraction: AiExtraction): ReviewInput {
     return packageReviewInput(p,extraction,basis.current);
   }
@@ -95,68 +99,55 @@ export function PackageImport({ current, onApply, onFacts, onDrawing, vip, disab
       const quotes: QuoteResult[] = [];
       const parts = selectedParts(pkg);
       if (!parts.length) throw new Error("აირჩიეთ ერთი წასაკითხი ფაილი ან ფურცელი მაინც.");
-      if (parts.length>AI_MAX_PARTS) throw new Error("არჩეულია 24-ზე მეტი ნაწილი. ქვემოთ მოხსენით არასაჭირო გვერდები ან ფაილები და ნაწილებად გააგრძელეთ.");
       for (const [i, part] of parts.entries()) { setProgress(`ფასის შეფასება: ${i + 1}/${parts.length} · ${part.name}`); quotes.push(await request({ action: "quote", part }) as QuoteResult); }
-      const plan = await request({ action: "begin", quotes: quotes.map(q => q.ticket) }) as { ticket: string; ceiling: number };
-      setEstimate({ quotes, run: plan.ticket, ceiling: plan.ceiling });
+      // Catch the package/page limits before starting any paid request. The
+      // server repeats this calculation from signed quotes, never UI numbers.
+      planPackageRuns(quotes);
+      const plan = await request({ action: "plan", quotes: quotes.map(q => q.ticket) }) as PackageEstimate;
+      setEstimate({ ...plan, quotes });
     } catch (e) { setError(e instanceof Error ? e.message : "ფასი ვერ შევაფასეთ."); }
     finally { setBusy(false); setProgress(""); abort.current = null; }
   }
   async function readPackage() {
     if (!pkg || !estimate) return;
     setBusy(true); setError(""); abort.current = new AbortController();
-    let spent = 0, uncertain = 0, run = estimate.run, pendingReserve = 0;
     try {
-      const extractions: AiExtraction[] = [], parts = selectedParts(pkg);
-      for (const [i, part] of parts.entries()) {
-        setProgress(`იკითხება ${i + 1}/${parts.length}: ${part.name}${part.page ? ` · გვერდი ${part.page}` : ""}`);
-        pendingReserve = estimate.quotes[i].reserve;
-        const r = await request({ action: "read", part, quote: estimate.quotes[i].ticket, run }, true) as ReadResult;
-        pendingReserve = 0; run = r.run;
-        if (r.cost === null) uncertain += r.reserved ?? estimate.quotes[i].reserve; else spent += r.cost;
-        setPaid(spent); setUnknown(uncertain);
-        if (r.error || !r.extraction) throw new Error(r.error || "ნაწილი ვერ წავიკითხეთ.");
-        extractions.push(r.extraction);
-      }
-      setProgress("ვადარებთ ფაილებს და ვამზადებთ საერთო შემოთავაზებას...");
       const files = pkg.files.filter(f => f.enabled).map(f => ({ id: f.id, name: f.name }));
-      const quote = await request({ action: "quote", kind: "reconcile", files, extractions }) as QuoteResult;
-      pendingReserve = quote.reserve;
-      const reconciled = await request({ action: "read", kind: "reconcile", files, extractions, quote: quote.ticket, run }, true) as ReadResult;
-      pendingReserve = 0;
-      if (reconciled.cost === null) uncertain += reconciled.reserved ?? quote.reserve; else spent += reconciled.cost;
-      setPaid(spent); setUnknown(uncertain);
-      if (reconciled.error || !reconciled.extraction) throw new Error(reconciled.error || "ფაილები ვერ შევადარეთ.");
-      const combined = reconcileExtractions(extractions,reconciled.extraction);
-      setResult({ extraction: combined, input: reviewInput(pkg, combined), paid: spent, unknown: uncertain });
+      const read = await runApprovedPackage(estimate, selectedParts(pkg), files, {
+        read: async body => await request(body, true) as ReadResult,
+        quote: async body => await request(body) as QuoteResult,
+        begin: async body => await request(body) as { ticket: string; ceiling: number },
+      }, (step, steps, part) => setProgress(`ნაბიჯი ${step} / ${steps}: ${part ? `${part.name}${part.page ? ` · გვერდი ${part.page}` : ""}` : "ყველა ფაილის შედარება"}`), (spent, uncertain) => { setPaid(spent); setUnknown(uncertain); });
+      const combined = reconcileExtractions(read.extractions, read.final);
+      setResult({ extraction: combined, input: reviewInput(pkg, combined), paid: read.paid, unknown: read.unknown });
       setEstimate(null);
     } catch (e) {
-      if (pendingReserve) { uncertain += pendingReserve; setUnknown(uncertain); }
       setError(e instanceof Error ? e.message : "წაკითხვა ვერ დასრულდა."); setEstimate(null);
     } finally { setBusy(false); setProgress(""); abort.current = null; }
   }
   return <div className="space-y-4">
-    <p className="text-sm leading-relaxed text-petrol/80">აირჩიეთ დეველოპერის ფაილები ერთად: Excel, CSV, PDF და სურათები. წაკითხვა მხოლოდ შესამოწმებელ შემოთავაზებას ამზადებს. საიტზე მონაცემებს თქვენი დადასტურება ცვლის.</p>
+    <p className="text-sm leading-relaxed text-petrol/80">დაამატეთ დეველოპერის Excel, CSV, PDF და სურათები. ფაილების დამატება რამდენჯერმე შეგიძლიათ; უკვე არჩეული ფაილები დარჩება. წაკითხვა მხოლოდ შესამოწმებელ შემოთავაზებას ამზადებს. საიტზე მონაცემებს თქვენი დადასტურება ცვლის.</p>
     <div onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (!locked) void choose(Array.from(e.dataTransfer.files)); }} className="rounded-lg border border-dashed border-rule bg-surface p-4">
-      <label className="flex min-h-11 w-fit cursor-pointer items-center rounded-md bg-brand-600 px-4 py-2 text-sm text-on-brand">ფაილების არჩევა ან აქ ჩამოგდება
+      <label className="flex min-h-11 w-fit cursor-pointer items-center rounded-md bg-brand-600 px-4 py-2 text-sm text-on-brand">ფაილების დამატება ან აქ ჩამოგდება
         <input aria-label="დეველოპერის ფაილები" type="file" multiple accept=".xlsx,.xls,.csv,.pdf,.png,.jpg,.jpeg,.webp" disabled={locked} className="sr-only" onChange={e => { void choose(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
       </label>
     </div>
     {progress && <p role="status" className="text-sm text-petrol">{progress}</p>}
     {error && <Callout tone="danger">{error}</Callout>}
     {(paid > 0 || unknown > 0) && <p className="text-sm font-medium text-petrol">წაკითხვის ხარჯი: {dollars(paid)}{unknown > 0 && ` · შეწყვეტილი წაკითხვის ზუსტი ხარჯი უცნობია (დარეზერვებულია მაქსიმუმ ${dollars(unknown)}).`}</p>}
-    {pkg && !result && <>
+    {pkg && <>
       <ul className="space-y-2 text-sm text-petrol">{pkg.files.map(f => <li key={f.id} className="rounded-md border border-rule p-3">
         <label className="flex min-h-9 items-center gap-3"><input type="checkbox" checked={f.enabled} disabled={locked} onChange={e => { invalidate(); setPkg({ ...pkg, files: pkg.files.map(v => v.id === f.id ? { ...v, enabled: e.target.checked } : v) }); }} /><span className="break-all">{f.name} · {(f.original.size / 1024 / 1024).toFixed(2)} მბ</span></label>
+        <Button variant="danger" disabled={locked} onClick={() => { invalidate(); const next = removePackageFile(pkg, f.id); setPkg(next.files.length ? next : null); }}>ფაილის ამოღება</Button>
         {f.enabled && pkg.parts.filter(p=>p.fileId===f.id).length>1 && <details className="ml-6"><summary className="cursor-pointer text-xs text-petrol/70">წასაკითხი გვერდების არჩევა</summary><div className="mt-2 grid grid-cols-3 gap-2">{pkg.parts.filter(p=>p.fileId===f.id).map(p=><label key={p.id} className="flex min-h-9 items-center gap-2"><input type="checkbox" checked={!pkg.excludedParts?.includes(p.id)} disabled={locked} onChange={e=>{invalidate();setPkg({...pkg,excludedParts:e.target.checked ? pkg.excludedParts?.filter(id=>id!==p.id) : [...(pkg.excludedParts??[]),p.id]});}}/>გვერდი {p.page}</label>)}</div></details>}
         {pkg.workbooks.filter(w => w.fileId === f.id && f.enabled).map(w => <div key={w.fileId} className="ml-6 space-y-1">{w.sheets.map((s, i) => <label key={s.name} className="flex min-h-9 items-center gap-2"><input type="checkbox" checked={w.choices[i].enabled} disabled={locked} onChange={e => { invalidate(); setPkg({ ...pkg, workbooks: pkg.workbooks.map(book => book === w ? { ...w, choices: w.choices.map((c, n) => n === i ? { ...c, enabled: e.target.checked } : c) } : book) }); }} />{s.name} · {s.rows.length} რიგი{s.hidden ? " (დამალული)" : ""}</label>)}</div>)}
       </li>)}</ul>
-      {!estimate && <div className="flex flex-wrap gap-2"><Button variant="primary" disabled={locked} onClick={() => void estimatePackage()}>ფასის შეფასება და წაკითხვა</Button><Button disabled={locked} onClick={() => {
+      {!result && !estimate && <div className="flex flex-wrap gap-2"><Button variant="primary" disabled={locked} onClick={() => void estimatePackage()}>ფასის შეფასება და წაკითხვა</Button><Button disabled={locked} onClick={() => {
         const input = reviewInput(pkg, emptyExtraction());
         if (!input.sheets.length || pkg.files.some(f => f.enabled && !pkg.workbooks.some(w => w.fileId === f.id))) { setError("ხელით წაკითხვა მხოლოდ Excel-სა და CSV-ზეა. PDF-სა და სურათებზე ჯერ ფასი შეაფასეთ."); return; }
         setResult({ extraction: emptyExtraction(), input, paid: 0, unknown: 0 });
       }}>ცხრილის ხელით შემოწმება (უფასო)</Button></div>}
-      {estimate && <div className="space-y-3 rounded-lg border border-brand-600/40 bg-surface p-4 text-sm text-petrol"><p>შეფასებული მაქსიმალური ხარჯი: <strong>{dollars(estimate.ceiling)}</strong>. შედის ყველა არჩეული ნაწილის წაკითხვა და ფაილების შედარება. საბოლოო ხარჯი გამოყენებული მოცულობით დაითვლება. ერთი წაკითხვის ლიმიტია ${AI_IMPORT_CAP_USD}.</p><div className="flex gap-2"><Button variant="primary" disabled={locked} onClick={() => void readPackage()}>გაგრძელება ({dollars(estimate.ceiling)}-მდე)</Button><Button disabled={locked} onClick={() => setEstimate(null)}>გაუქმება</Button></div></div>}
+      {!result && estimate && <div className="space-y-3 rounded-lg border border-brand-600/40 bg-surface p-4 text-sm text-petrol"><p>შეფასებული მაქსიმალური ხარჯი: <strong>{dollars(estimate.ceiling)}</strong> · {estimate.steps} ნაბიჯი. შედის ყველა არჩეული გვერდის წაკითხვა და ყველა ფაილის საერთო შედარება. ნაბიჯები ავტომატურად შესრულდება. საბოლოო ხარჯი გამოყენებული მოცულობით დაითვლება. პაკეტის ლიმიტია ${AI_PACKAGE_CAP_USD}.</p><div className="flex gap-2"><Button variant="primary" disabled={locked} onClick={() => void readPackage()}>გაგრძელება ({dollars(estimate.ceiling)}-მდე)</Button><Button disabled={locked} onClick={() => setEstimate(null)}>გაუქმება</Button></div></div>}
     </>}
     {result && resolved && <>
       <p className="text-sm font-semibold text-petrol">შემოთავაზება მზადაა. ჯერ არაფერი შენახულა.</p>
@@ -169,7 +160,7 @@ export function PackageImport({ current, onApply, onFacts, onDrawing, vip, disab
       {result.extraction.missing.length > 0 && <div className="space-y-2 rounded-lg border border-rule p-4"><p className="text-sm font-semibold text-petrol">დეველოპერთან მოსათხოვი</p><ul className="list-disc space-y-1 pl-5 text-sm text-petrol/80">{result.extraction.missing.map((m, i) => <li key={i}>{m}</li>)}</ul><Button onClick={() => {
         const text = result.extraction.missing.join("\n"), url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" })), link = document.createElement("a"); link.href = url; link.download = "developer-questions.txt"; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
       }}>სიის ჩამოტვირთვა</Button></div>}
-      {(result.input.sheets.length > 0 || resolved.board.units.length > 0 || resolved.board.issues.length > 0) && <AvailabilityImport key={JSON.stringify(answers)} current={current} initialInput={result.input} additionalBoard={resolved.board} disabled={locked || resolved.questions.length > 0} onApply={onApply} applyLabel={applyLabel} onPreview={preview} />}
+      {(result.input.sheets.length > 0 || resolved.board.units.length > 0 || resolved.board.issues.length > 0) && <AvailabilityImport key={JSON.stringify(answers)} current={current} initialInput={result.input} additionalBoard={resolved.board} disabled={locked || resolved.questions.length > 0} onApply={onApply} applyLabel={applyLabel} onPreview={preview} keepAbsentBlocks={keepAbsentBlocks} />}
       <Button disabled={locked} onClick={() => { setResult(null); setEstimate(null); setAnswers({}); }}>შემოთავაზების გაუქმება / სხვა ფაილები</Button>
     </>}
     {busy && <Button onClick={() => { abort.current?.abort(); }}>წაკითხვის შეწყვეტა</Button>}

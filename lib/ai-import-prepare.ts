@@ -131,16 +131,49 @@ export function freeWorkbook(pkg: PreparedPackage) {
   if (openQuestions(sheets, choices).length || proposeWorkbook(sheets, choices).issues.length) return null;
   return { sheets, choices, name: files.map(f => f.name).join(", ").slice(0, 200) };
 }
-export async function preparePackage(files: File[], progress: (message: string) => void): Promise<PreparedPackage> {
+export const packageFileKey = (file: File) => JSON.stringify([file.name, file.size, file.lastModified]);
+export function addedPackageFiles(pkg: PreparedPackage | null, incoming: readonly File[]) {
+  const seen = new Set(pkg?.files.map(f => packageFileKey(f.original)));
+  return incoming.filter(file => { const key = packageFileKey(file); if (seen.has(key)) return false; seen.add(key); return true; });
+}
+export function removePackageFile(pkg: PreparedPackage, id: string): PreparedPackage {
+  const removed = new Set(pkg.parts.filter(p => p.fileId === id).map(p => p.id));
+  return { files: pkg.files.filter(f => f.id !== id), parts: pkg.parts.filter(p => p.fileId !== id), workbooks: pkg.workbooks.filter(w => w.fileId !== id), excludedParts: pkg.excludedParts?.filter(p => !removed.has(p)) };
+}
+/** Prepare only additions. Existing page/sheet selections and source ids survive
+ * another drop, and a failed PDF addition leaves the earlier package intact.
+ */
+export async function appendPackage(pkg: PreparedPackage | null, incoming: readonly File[], progress: (message: string) => void) {
+  const additions = addedPackageFiles(pkg, incoming);
+  if (!additions.length) return pkg;
+  const originals = [...(pkg?.files.map(f => f.original) ?? []), ...additions];
+  validatePackageFiles(originals);
+  const names = new Set(pkg?.files.map(f => f.name));
+  const prepared = await preparePackage(additions, progress, names);
+  const combined = { files: [...(pkg?.files ?? []), ...prepared.files], parts: [...(pkg?.parts ?? []), ...prepared.parts], workbooks: [...(pkg?.workbooks ?? []), ...prepared.workbooks], excludedParts: pkg?.excludedParts };
+  validatePreparedPackage(combined);
+  return combined;
+}
+function validatePackageFiles(files: readonly File[]) {
   if (!files.length || files.length > 60 || files.reduce((n, f) => n + f.size, 0) > 160 * 1024 * 1024 || files.some(f => f.size > MAX_SOURCE_BYTES)) throw new Error("პაკეტი მეტისმეტად დიდია. ერთ ჯერზე ნაკლები ფაილი აირჩიეთ.");
-  if (new Set(files.map(f => f.name)).size !== files.length) throw new Error("ორი ფაილის სახელი ერთნაირია. სახელები განასხვავეთ და თავიდან აირჩიეთ.");
-  const pkg: PreparedPackage = { files: files.map((original, i) => ({ original, id: `file-${i}`, name: original.name, enabled: true })), parts: [], workbooks: [] };
+}
+export async function preparePackage(files: File[], progress: (message: string) => void, names = new Set<string>()): Promise<PreparedPackage> {
+  files = addedPackageFiles(null, files);
+  validatePackageFiles(files);
+  const pkg: PreparedPackage = { files: files.map(original => {
+    // Different versions with the same filename are real additions. Distinct
+    // source labels keep their contradictory rows distinguishable in review.
+    let name = original.name, version = 1;
+    while (names.has(name)) name = `${original.name} (${++version})`;
+    names.add(name);
+    return { original, id: `file-${crypto.randomUUID()}`, name, enabled: true };
+  }), parts: [], workbooks: [] };
   for (const f of pkg.files) {
     progress(`მზადდება: ${f.name}`);
-    if (/\.(xlsx|xls|csv)$/i.test(f.name)) {
+    if (/\.(xlsx|xls|csv)$/i.test(f.original.name)) {
       const sheets = await readPackageWorkbook(f.original);
       pkg.workbooks.push({ fileId: f.id, name: f.name, sheets, choices: initialChoices(sheets) });
-    } else if (/\.pdf$/i.test(f.name)) {
+    } else if (/\.pdf$/i.test(f.original.name)) {
       let pdf: PDFDocument;
       try { pdf = await PDFDocument.load(await f.original.arrayBuffer()); } catch { throw new Error(`${f.name}: PDF ვერ გაიხსნა. დაცვა მოხსენით ან სხვა ასლი აირჩიეთ.`); }
       if (pdf.getPageCount() > 100) throw new Error(`${f.name}: 100 გვერდზე მეტია. საჭირო გვერდები ცალკე ფაილად შეინახეთ.`);
@@ -150,13 +183,16 @@ export async function preparePackage(files: File[], progress: (message: string) 
         if (bytes.length > LIMIT_BINARY) { bytes = new Uint8Array(await (await renderPackagePage(f.original, page + 1)).arrayBuffer()); kind = "image"; }
         pkg.parts.push({ id: `${f.id}-page-${page + 1}`, fileId: f.id, name: f.name, page: page + 1, rows: 50, kind, mediaType: kind === "pdf" ? "application/pdf" : "image/jpeg", data: base64(bytes) });
       }
-    } else if (/\.(png|jpe?g|webp)$/i.test(f.name)) {
+    } else if (/\.(png|jpe?g|webp)$/i.test(f.original.name)) {
       const image = await flattenPackageImage(f.original);
       pkg.parts.push({ id: `${f.id}-image`, fileId: f.id, name: f.name, page: 1, rows: 50, kind: "image", mediaType: "image/jpeg", data: base64(new Uint8Array(await image.arrayBuffer())) });
     } else throw new Error(`${f.name}: აირჩიეთ Excel, CSV, PDF ან სურათი.`);
   }
+  validatePreparedPackage(pkg);
+  return pkg;
+}
+function validatePreparedPackage(pkg: PreparedPackage) {
   const parts = selectedParts(pkg);
   if (parts.reduce((n,p)=>n+p.data.length,0)>120_000_000) throw new Error("მომზადებული პაკეტი მეტისმეტად დიდია. ნაკლები ფაილი აირჩიეთ.");
   if (parts.some(p => new TextEncoder().encode(JSON.stringify(p)).length > AI_BODY_BYTES - 20000)) throw new Error("ერთ-ერთი ნაწილი მეტისმეტად დიდია. მცირე ასლი აირჩიეთ.");
-  return pkg;
 }

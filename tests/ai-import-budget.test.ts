@@ -68,3 +68,42 @@ test("a multi-sheet workbook reserves enough output for mappings and questions b
   assert.equal(multi.reserve-single.reserve,(8192-4096)*20);
  }finally{globalThis.fetch=original;}
 });
+
+test("route authorises a reconcile-only read and atomically refuses its replay before the mocked paid endpoint",async()=>{
+ const {emptyExtraction}=await import("../lib/ai-import");
+ const {signTicket,beginReconcileRun}=await import("../lib/ai-import-server");
+ const payload={files:[{id:"f",name:"file.pdf"}],extractions:[emptyExtraction(),emptyExtraction()]};
+ const q={...quote,nonce:"reconcile-once",hash:hashPayload(payload),kind:"reconcile" as const,reserve:10000,maxOutput:8000};
+ const token=signTicket(q),run=beginReconcileRun("broker",token);
+ const original=globalThis.fetch,claims=new Set<string>();let paid=0;
+ globalThis.fetch=async input=>{
+  const url=String(input);
+  if(url.includes("accounts:lookup"))return Response.json({users:[{localId:"broker"}]});
+  if(url.includes("/admins/"))return Response.json({});
+  if(url.endsWith("/aiImportUsage/broker"))return new Response("",{status:404});
+  if(url.endsWith("documents:commit")){
+   // The run receipt is identical on replay. No developer data is stored.
+   if(claims.size)return new Response("",{status:409});claims.add("claimed");return Response.json({});
+  }
+  if(url.endsWith("/messages")){
+   paid++;
+   const events=[
+    {type:"message_start",message:{id:"mock",type:"message",role:"assistant",model:"mock",content:[],stop_reason:null,stop_sequence:null,usage:{input_tokens:100,output_tokens:0}}},
+    {type:"content_block_start",index:0,content_block:{type:"text",text:""}},
+    {type:"content_block_delta",index:0,delta:{type:"text_delta",text:'{"records":[]}'}},
+    {type:"content_block_stop",index:0},
+    {type:"message_delta",delta:{stop_reason:"end_turn",stop_sequence:null},usage:{output_tokens:10}},
+    {type:"message_stop"},
+   ];
+   return new Response(events.map(e=>`event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(""),{headers:{"content-type":"text/event-stream"}});
+  }
+  throw new Error("Unexpected network call in mocked test");
+ };
+ const request=()=>new Request("http://localhost/api/admin/ai-import",{method:"POST",headers:{authorization:"Bearer offline"},body:JSON.stringify({action:"read",kind:"reconcile",...payload,quote:token,run:run.ticket})});
+ try{
+  const response=await POST(request());assert.equal(response.status,200);
+  const result=(await response.text()).trim().split("\n").map(line=>JSON.parse(line)).find(event=>event.type==="result");
+  assert.ok(result.extraction);assert.equal(result.error,undefined);assert.equal(paid,1);
+  assert.equal((await POST(request())).status,400);assert.equal(paid,1);
+ }finally{globalThis.fetch=original;}
+});

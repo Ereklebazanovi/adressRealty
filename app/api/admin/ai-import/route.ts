@@ -1,7 +1,8 @@
 import { verifyAdmin, bearerToken } from "@/lib/firebase/verify-admin";
 import { claimAiCall } from "@/lib/firebase/ai-import-budget";
 import { AI_BODY_BYTES, emptyUsage, parseAiExtraction } from "@/lib/ai-import";
-import { authoriseCall, beginRun, messageResult, nextRun, parsePart, quoteRequest, requestFor, sdkClient } from "@/lib/ai-import-server";
+import { AI_MAX_PACKAGE_PARTS } from "@/lib/ai-import-plan";
+import { authoriseCall, beginPackage, beginReconcileRun, beginRun, messageResult, nextRun, parsePart, quoteRequest, requestFor, sdkClient } from "@/lib/ai-import-server";
 
 /** Small sequential requests stream progress, but only a complete result is reviewable. */
 export const runtime = "nodejs";
@@ -21,10 +22,17 @@ export async function POST(request: Request) {
     if (!admin.ok) return json({ error: "წაკითხვა მხოლოდ ოფისის თანამშრომლისთვის არის ხელმისაწვდომი." }, admin.status);
     if (!process.env.ANTHROPIC_API_KEY) return json({ error: "წაკითხვის სერვისი ჯერ მზად არ არის." }, 503);
     const body = await boundedBody(request);
-    if (body.action === "begin") return json(beginRun(admin.uid, body.quotes));
+    if (body.action === "plan") return json(beginPackage(admin.uid, body.quotes));
+    if (body.action === "begin") {
+      if (body.kind === "reconcile") {
+        if (!Array.isArray(body.quotes) || body.quotes.length !== 1) throw new Error("შედარების ფასის დადასტურება არასწორია.");
+        return json(beginReconcileRun(admin.uid, body.quotes[0], body.package, body.completed));
+      }
+      return json(beginRun(admin.uid, body.quotes));
+    }
     const kind = body.kind === "reconcile" ? "reconcile" : "extract";
     const payload = kind === "extract" ? parsePart(body.part) : (() => {
-      if (!Array.isArray(body.files) || body.files.length > 100 || !body.files.every((f: { id: string; name: string }) => typeof f.id === "string" && typeof f.name === "string" && f.name.length <= 200) || !Array.isArray(body.extractions) || body.extractions.length > 24) throw new Error("წაკითხული ნაწილები არასწორია.");
+      if (!Array.isArray(body.files) || body.files.length > 100 || !body.files.every((f: { id: string; name: string }) => f && typeof f.id === "string" && typeof f.name === "string" && f.name.length <= 200) || !Array.isArray(body.extractions) || body.extractions.length > AI_MAX_PACKAGE_PARTS) throw new Error("წაკითხული ნაწილები არასწორია.");
       return { files: body.files, extractions: body.extractions.map((e: unknown) => parseAiExtraction(e, body.files)) };
     })();
     if (body.action === "quote") return json(await quoteRequest(admin.uid, payload, kind));

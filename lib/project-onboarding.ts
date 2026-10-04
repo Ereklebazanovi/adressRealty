@@ -1,5 +1,5 @@
 import type { AvailabilityUnit } from "./availability";
-import { validateProposedBoard } from "./availability-import";
+import { completeBoard, validateProposedBoard } from "./availability-import";
 import { publicPhotosAreOpen, vipPhotosAreProtected } from "./cloudinary";
 import type { UnitPlan } from "./data";
 import { newPlanId, parseLocalized, parseProjectDoc, PLAN_ID_PATTERN, projectProblems, type ProjectDoc } from "./projects";
@@ -35,6 +35,11 @@ export function projectFromImportedBoard(doc:ProjectDoc,units:AvailabilityUnit[]
     // developer's advertised market rate or whether higher floors are omitted.
     pricePerSqmUsd:rates.length ? Math.round(Math.min(...rates)) : 0,
   },{units,updatedAt:null});
+}
+
+/** Preserve earlier accepted rows even if this review captured an older draft. */
+export function mergeDraftImportedBoard(current: readonly AvailabilityUnit[], accepted: readonly AvailabilityUnit[]): AvailabilityUnit[] {
+  return completeBoard(current,accepted,"keep");
 }
 
 export function newProjectProblems(doc:ProjectDoc,units:AvailabilityUnit[],withoutBoard:boolean,handoverYear:string) {

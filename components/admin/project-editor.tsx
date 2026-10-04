@@ -87,7 +87,7 @@ import { readBoardOnce, type StoredBoard } from "@/lib/firebase/availability-adm
 import { projectWithBoard } from "@/lib/project-board";
 import type { AvailabilityUnit } from "@/lib/availability";
 import { countsOf } from "@/lib/availability";
-import { PROJECT_STEPS, newProjectProblems, parseLocalProjectDraft, projectFromImportedBoard } from "@/lib/project-onboarding";
+import { PROJECT_STEPS, mergeDraftImportedBoard, newProjectProblems, parseLocalProjectDraft, projectFromImportedBoard } from "@/lib/project-onboarding";
 import { publishProject } from "@/lib/firebase/project-publish";
 import { PackageImport } from "./package-import";
 import { factLabel } from "@/lib/ai-import";
@@ -726,9 +726,10 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           <p className="text-xs text-petrol/70">ფოტოების ატვირთვამდე აირჩიეთ საჯარო ან VIP პროექტი.</p>
           <p className="text-xs text-petrol/70">ფასების ფაილები, PDF და ნახაზები ერთად აირჩიეთ. ვიდეო ცალკე დაამატეთ პროექტის მონაცემებში.</p>
           {boardUnits.length>0 && <p className="text-sm text-petrol">მიღებულია {boardUnits.length} ბინა ({boardCounts.available} თავისუფალი, {boardCounts.reserved} დაჯავშნილი). შეგიძლიათ შემდეგ ნაბიჯზე გადასვლა.</p>}
-          <PackageImport current={boardUnits} disabled={busy} vip={doc.visibility==="vip"} onFacts={applyProposedFacts} onDrawing={appendProposedDrawing} applyLabel="მონახაზში გამოყენება და გაგრძელება" onApply={async (units,fileName)=> {
-            const generated=projectFromImportedBoard(parsed,units);
-            setBoardUnits(units);setBoardFile(fileName);setWithoutBoard(false);
+          <PackageImport current={boardUnits} keepAbsentBlocks disabled={busy} vip={doc.visibility==="vip"} onFacts={applyProposedFacts} onDrawing={appendProposedDrawing} applyLabel="მონახაზში გამოყენება და გაგრძელება" onApply={async (units,fileName)=> {
+            const merged=mergeDraftImportedBoard(boardUnits,units);
+            const generated=projectFromImportedBoard(parsed,merged);
+            setBoardUnits(merged);setBoardFile(fileName);setWithoutBoard(false);
             // A selected brochure fact has already been confirmed. Highest
             // apartment floor is only an initial suggestion when none exists.
             edit(current=>({...current,plans:planDraftsOf(generated.plans),numbers:{...current.numbers,floors:aiFields.includes("floors") ? current.numbers.floors : String(generated.floors),pricePerSqmUsd:generated.pricePerSqmUsd ? String(generated.pricePerSqmUsd) : ""}}));

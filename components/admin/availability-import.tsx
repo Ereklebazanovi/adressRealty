@@ -17,7 +17,7 @@ import { mergeSourceBoards, proposeWorkbookGroups } from "@/lib/ai-import-review
  * accepted rows locally until publication. The visible choices are identical.
  */
 export type ReviewInput = { name: string; sheets: WorkbookSheet[]; choices: SheetChoice[]; basis: AvailabilityUnit[]; groups?: number[] };
-export function AvailabilityImport({ current, onApply, applyLabel = "ცხრილის შენახვა", disabled = false, initialInput, additionalBoard, onPreview }: {
+export function AvailabilityImport({ current, onApply, applyLabel = "ცხრილის შენახვა", disabled = false, initialInput, additionalBoard, onPreview, keepAbsentBlocks = false }: {
   current: readonly AvailabilityUnit[];
   onApply: (units: AvailabilityUnit[], fileName: string, basis: AvailabilityUnit[]) => Promise<void>;
   applyLabel?: string;
@@ -25,6 +25,7 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
   initialInput?: ReviewInput;
   additionalBoard?: ProposedBoard;
   onPreview?: (units: AvailabilityUnit[], questions: number) => void;
+  keepAbsentBlocks?: boolean;
 }) {
   const [file, setFile] = useState<{ name: string; sheets: WorkbookSheet[]; basis: AvailabilityUnit[] } | null>(initialInput ?? null);
   const [choices, setChoices] = useState<SheetChoice[]>(initialInput?.choices ?? []);
@@ -41,7 +42,9 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
     return mergeSourceBoards([...proposeWorkbookGroups(file.sheets,choices,initialInput?.groups),...(additionalBoard ? [additionalBoard] : [])],sourceWinners);
   },[file,choices,additionalBoard,initialInput?.groups,sourceWinners]);
   const proposal=merged?.board??null;
-  const diff = useMemo(()=>proposal && file ? reviewBoard(file.basis,proposal.units) : null,[file,proposal]);
+  const scope = keepAbsentBlocks ? "incoming-blocks" : "all";
+  const diff = useMemo(()=>proposal && file ? reviewBoard(file.basis,proposal.units,scope) : null,[file,proposal,scope]);
+  const keptBlocks = useMemo(()=>proposal && file ? reviewBoard(file.basis,proposal.units).missing.length - reviewBoard(file.basis,proposal.units,scope).missing.length : 0,[file,proposal,scope]);
   const plans = useMemo(()=>proposal ? plansFromBoard([],proposal.units) : [],[proposal]);
   const questions = useMemo(()=>file ? openQuestions(file.sheets,choices) : [],[file,choices]);
   useEffect(() => { onPreview?.(proposal?.units ?? [],questions.length+(merged?.conflicts.length??0)); },[proposal,questions.length,merged?.conflicts.length,onPreview]);
@@ -66,7 +69,7 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
   }
   async function apply() {
     if(!file || !proposal || proposal.issues.length || !ack || !diff || merged?.conflicts.length || (diff.missing.length && !missing)) return;
-    const units=completeBoard(file.basis,proposal.units,missing || "keep");
+    const units=completeBoard(file.basis,proposal.units,missing || "keep",scope);
     if(!validateProposedBoard(units)) {setError("მიღებული ცხრილი ვერ შემოწმდა. გადაამოწმეთ ბინების რაოდენობა და მონაცემები.");return;}
     setBusy(true); setError("");
     try { await onApply(units,file.name,file.basis); setFile(null); }
@@ -163,6 +166,8 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
           {diff.blocks.map(block=><p key={block.block} className="text-sm text-petrol/80">{block.block || "ერთი შენობა"}: {block.total} ბინა ({block.available} თავისუფალი, {block.reserved} დაჯავშნილი, {block.sold} გაყიდული)</p>)}
         </div>
         <p className="text-sm text-petrol">ახალი: {diff.added.length} · ფასი შეიცვალა: {diff.changed.filter(c=>c.before.priceUsd!==c.after.priceUsd).length} · სტატუსი შეიცვალა: {diff.changed.filter(c=>c.before.status!==c.after.status).length} · ფაილში აღარ არის: {diff.missing.length}</p>
+        {keptBlocks>0 && <p className="text-sm text-petrol/80">ამ პაკეტში არმოცემული ბლოკებიდან {keptBlocks} ბინა არსებული მონაცემებით დარჩება.</p>
+        }
         <details className="text-sm text-petrol/80"><summary className="cursor-pointer">შეცვლილი ბინები ({diff.changed.length})</summary>
           <ul className="mt-2 max-h-72 space-y-2 overflow-auto">{diff.changed.map(({before,after})=><li key={`${after.block}/${after.number}`}>{after.block} {after.number}: {priceText(before.priceUsd)} → {priceText(after.priceUsd)} · {STATUS_WORD_KA[before.status]} → {STATUS_WORD_KA[after.status]} · {before.plan} → {after.plan} · {before.areaSqm} → {after.areaSqm} მ² · სართული {before.floor} → {after.floor}</li>)}</ul>
         </details>

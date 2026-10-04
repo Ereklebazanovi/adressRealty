@@ -202,12 +202,17 @@ export function proposeWorkbook(sheets: WorkbookSheet[], choices: SheetChoice[])
   return result;
 }
 
-export function reviewBoard(current: readonly AvailabilityUnit[], incoming: readonly AvailabilityUnit[]) {
+export type BoardReviewScope = "all" | "incoming-blocks";
+const blockIdentity = (block: string) => block.trim().toLowerCase();
+
+/** A later draft package describes its own blocks, not sales in absent blocks. */
+export function reviewBoard(current: readonly AvailabilityUnit[], incoming: readonly AvailabilityUnit[], scope: BoardReviewScope = "all") {
   const previous = new Map(current.map(unit=>[unitIdentity(unit),unit]));
   const next = new Set(incoming.map(unitIdentity));
+  const blocks = new Set(incoming.map(unit=>blockIdentity(unit.block)));
   return {
     added: incoming.filter(unit=>!previous.has(unitIdentity(unit))),
-    missing: current.filter(unit=>!next.has(unitIdentity(unit))),
+    missing: current.filter(unit=>!next.has(unitIdentity(unit)) && (scope === "all" || blocks.has(blockIdentity(unit.block)))),
     changed: incoming.flatMap(unit=> {
       const before = previous.get(unitIdentity(unit));
       return before && !sameUnit(before,unit) ? [{before,after:unit}] : [];
@@ -216,9 +221,10 @@ export function reviewBoard(current: readonly AvailabilityUnit[], incoming: read
   };
 }
 
-export function completeBoard(current: readonly AvailabilityUnit[], incoming: readonly AvailabilityUnit[], missing: "keep" | "sold"): AvailabilityUnit[] {
+export function completeBoard(current: readonly AvailabilityUnit[], incoming: readonly AvailabilityUnit[], missing: "keep" | "sold", scope: BoardReviewScope = "all"): AvailabilityUnit[] {
   const absent = reviewBoard(current,incoming).missing;
-  return [...incoming, ...absent.map(unit=>missing === "sold" ? {...unit,status:"sold" as const} : unit)];
+  const reviewed = new Set(reviewBoard(current,incoming,scope).missing.map(unitIdentity));
+  return [...incoming, ...absent.map(unit=>missing === "sold" && reviewed.has(unitIdentity(unit)) ? {...unit,status:"sold" as const} : unit)];
 }
 
 /** All writers use the same strict validator; defensive reads must not hide losses. */

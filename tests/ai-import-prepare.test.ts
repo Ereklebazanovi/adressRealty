@@ -1,10 +1,41 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {readPackageWorkbook,freeWorkbook,selectedParts,tableParts,type PreparedPackage} from "../lib/ai-import-prepare";
+import {addedPackageFiles,appendPackage,packageFileKey,preparePackage,removePackageFile,readPackageWorkbook,freeWorkbook,selectedParts,tableParts,type PreparedPackage} from "../lib/ai-import-prepare";
 import {initialChoices,openQuestions,proposeWorkbook} from "../lib/availability-import";
 import {emptyExtraction,parseAiExtraction,reconcileExtractions} from "../lib/ai-import";
 import {mergeSourceBoards,packageReviewInput} from "../lib/ai-import-review";
+
+test("adding files preserves prepared pages, selections and stable IDs; exact duplicates are ignored",async()=>{
+  const {PDFDocument}=await import("pdf-lib");
+  const doc=await PDFDocument.create();doc.addPage();doc.addPage();
+  const a=new File([new Uint8Array(await doc.save()).buffer],"one.pdf",{lastModified:10});
+  const pkg=await preparePackage([a],()=>{});pkg.excludedParts=[pkg.parts[1].id];pkg.files[0].enabled=false;
+  const b=new File([readFileSync(new URL("./fixtures/ai-import/russian.csv",import.meta.url))],"two.csv",{lastModified:20});
+  const duplicate=new File([await a.arrayBuffer()],a.name,{lastModified:a.lastModified});
+  assert.deepEqual(addedPackageFiles(pkg,[duplicate,b,b]),[b]);
+  const next=await appendPackage(pkg,[duplicate,b,b],()=>{});assert.ok(next);
+  assert.equal(next.files.length,2);assert.strictEqual(next.files[0],pkg.files[0]);assert.strictEqual(next.parts[0],pkg.parts[0]);
+  assert.deepEqual(next.excludedParts,pkg.excludedParts);assert.equal(next.files[0].enabled,false);
+  assert.notEqual(next.files[0].id,next.files[1].id);assert.deepEqual(selectedParts(next).map(p=>p.name),["two.csv"]);
+  assert.strictEqual(await appendPackage(next,[b],()=>{}),next);
+  const removed=removePackageFile(next,pkg.files[0].id);
+  assert.deepEqual(removed.files.map(f=>f.name),["two.csv"]);assert.equal(removed.parts.length,0);assert.deepEqual(removed.excludedParts,[]);assert.equal(removed.workbooks.length,1);
+  assert.equal(removePackageFile(next,next.files[1].id).workbooks.length,0);
+});
+
+test("same-name files deduplicate only with equal size AND modification time; failed additions keep the original",async()=>{
+  const bytes=readFileSync(new URL("./fixtures/ai-import/russian.csv",import.meta.url));
+  const a=new File([bytes],"list.csv",{lastModified:10});
+  const changedTime=new File([bytes],"list.csv",{lastModified:20});
+  const changedSize=new File([bytes,"\n"],"list.csv",{lastModified:10});
+  assert.notEqual(packageFileKey(a),packageFileKey(changedTime));assert.notEqual(packageFileKey(a),packageFileKey(changedSize));
+  const pkg=await appendPackage(null,[a,changedTime,changedSize],()=>{});assert.ok(pkg);
+  assert.deepEqual(pkg.files.map(f=>f.name),["list.csv","list.csv (2)","list.csv (3)"]);
+  assert.equal(new Set(pkg.files.map(f=>f.id)).size,3);
+  await assert.rejects(()=>appendPackage(pkg,[new File(["invalid"],"bad.pdf")],()=>{}));
+  assert.equal(pkg.files.length,3);
+});
 
 test("UTF-8 Russian/Turkish CSVs preserve headers and apartment identities",async()=>{
   for(const name of ["russian.csv","turkish-conflict.csv"]){
