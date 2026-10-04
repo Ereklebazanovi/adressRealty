@@ -5,12 +5,13 @@ import { fitWithin, MAX_SOURCE_BYTES } from "./image-shrink";
 import { AI_BODY_BYTES, type PackagePart } from "./ai-import";
 
 /**
- * Developer originals stay in this tab. No upload bucket or temporary public
+ * Developer originals stay in this broker's browser. No upload bucket or temporary public
  * URLs: PDFs are copied page by page, images flattened on white, and tables
  * carry actual sheet/row/column coordinates rather than a lossy CSV guess.
  */
 export type PackageWorkbook = { fileId: string; name: string; sheets: WorkbookSheet[]; choices: SheetChoice[] };
 export type PreparedPackage = { files: { id: string; name: string; original: File; enabled: boolean }[]; parts: PackagePart[]; workbooks: PackageWorkbook[]; excludedParts?: string[] };
+export type PackageFileIdentities = Record<string,{id:string;name:string}>;
 const LIMIT_BINARY = 2_600_000;
 const LIMIT_TEXT = 180_000;
 function base64(bytes: Uint8Array) {
@@ -89,7 +90,16 @@ export async function readPackageWorkbook(file: File): Promise<WorkbookSheet[]> 
 export function tableParts(workbook: PackageWorkbook): PackagePart[] {
   const parts: PackagePart[] = [];
   let batch: unknown[] = [], length = 0;
-  const flush = () => { if (batch.length) parts.push({ id: `${workbook.fileId}-table-${parts.length}`, fileId: workbook.fileId, name: workbook.name, kind: "text", mediaType: "text/plain", data: JSON.stringify({ sheets: batch }), page: 0, rows: 0 }); batch = []; length = 0; };
+  const flush = () => {
+    if(batch.length){
+      const data=JSON.stringify({sheets:batch});
+      // This is a local evidence-cache identity, not a spending signature.
+      // Changing selected sheets must not reuse an earlier paid mapping.
+      let a=2166136261,b=5381;for(let i=0;i<data.length;i++){a=Math.imul(a^data.charCodeAt(i),16777619);b=Math.imul(b,33)^data.charCodeAt(i);}
+      parts.push({id:`${workbook.fileId}-table-${parts.length}-${(a>>>0).toString(36)}${(b>>>0).toString(36)}`,fileId:workbook.fileId,name:workbook.name,kind:"text",mediaType:"text/plain",data,page:0,rows:0});
+    }
+    batch=[];length=0;
+  };
   workbook.sheets.forEach((sheet, index) => {
     const choice = workbook.choices[index];
     // Hidden and template examples start excluded; the office can include
@@ -143,13 +153,13 @@ export function removePackageFile(pkg: PreparedPackage, id: string): PreparedPac
 /** Prepare only additions. Existing page/sheet selections and source ids survive
  * another drop, and a failed PDF addition leaves the earlier package intact.
  */
-export async function appendPackage(pkg: PreparedPackage | null, incoming: readonly File[], progress: (message: string) => void) {
+export async function appendPackage(pkg: PreparedPackage | null, incoming: readonly File[], progress: (message: string) => void, remembered:PackageFileIdentities = {}) {
   const additions = addedPackageFiles(pkg, incoming);
   if (!additions.length) return pkg;
   const originals = [...(pkg?.files.map(f => f.original) ?? []), ...additions];
   validatePackageFiles(originals);
-  const names = new Set(pkg?.files.map(f => f.name));
-  const prepared = await preparePackage(additions, progress, names);
+  const names = new Set([...(pkg?.files.map(f => f.name)??[]),...Object.values(remembered).map(f=>f.name)]);
+  const prepared = await preparePackage(additions, progress, names,remembered);
   const combined = { files: [...(pkg?.files ?? []), ...prepared.files], parts: [...(pkg?.parts ?? []), ...prepared.parts], workbooks: [...(pkg?.workbooks ?? []), ...prepared.workbooks], excludedParts: pkg?.excludedParts };
   validatePreparedPackage(combined);
   return combined;
@@ -157,16 +167,31 @@ export async function appendPackage(pkg: PreparedPackage | null, incoming: reado
 function validatePackageFiles(files: readonly File[]) {
   if (!files.length || files.length > 60 || files.reduce((n, f) => n + f.size, 0) > 160 * 1024 * 1024 || files.some(f => f.size > MAX_SOURCE_BYTES)) throw new Error("პაკეტი მეტისმეტად დიდია. ერთ ჯერზე ნაკლები ფაილი აირჩიეთ.");
 }
-export async function preparePackage(files: File[], progress: (message: string) => void, names = new Set<string>()): Promise<PreparedPackage> {
+
+/** Filename is only a budget hint, never evidence for apartments or status. */
+export function tablePageHint(name: string, items: readonly { str?: string; transform?: number[] }[] = []) {
+  const text = items.map(i=>i.str??"").join(" ").toLowerCase();
+  const rows = new Set(items.filter(i=>/\d/.test(i.str??"")).map(i=>Math.round((i.transform?.[5]??0)*2)/2)).size;
+  // Count explicit N-prefixed apartment rows only on a table, not labels on
+  // drawings. This is a completeness check, never a source for unit values.
+  const numberedRows=new Set(items.filter(i=>/\bN\d+\b/i.test(i.str??"")).map(i=>Math.round((i.transform?.[5]??0)*2)/2)).size;
+  // Dimension labels on architectural drawings can have hundreds of numeric
+  // baselines. Density alone made the real 21 drawing pages reserve 32k each
+  // and refuse an otherwise affordable package. Require table vocabulary.
+  const tableLike=/ფას|price|цен|прайс|fiyat|qiymət/i.test(name) || (rows>=20 && /price|ფასი|ღირებულება|стоимость|fiyat|qiymət/.test(text)) || (numberedRows>=80 && /ბინა|apartment|квартир|daire|mənzil/i.test(text) && /ფართ|area|площад|alan|sahə/i.test(text));
+  return {rows:Math.max(50,rows),tableLike,...(tableLike && numberedRows>=10 && /ბინა|apartment|квартир|daire|mənzil/i.test(text) ? {expectedRows:numberedRows} : {})};
+}
+export async function preparePackage(files: File[], progress: (message: string) => void, names = new Set<string>(),remembered:PackageFileIdentities = {}): Promise<PreparedPackage> {
   files = addedPackageFiles(null, files);
   validatePackageFiles(files);
   const pkg: PreparedPackage = { files: files.map(original => {
     // Different versions with the same filename are real additions. Distinct
     // source labels keep their contradictory rows distinguishable in review.
-    let name = original.name, version = 1;
-    while (names.has(name)) name = `${original.name} (${++version})`;
+    const prior=remembered[packageFileKey(original)];
+    let name = prior?.name??original.name, version = 1;
+    if(!prior)while (names.has(name)) name = `${original.name} (${++version})`;
     names.add(name);
-    return { original, id: `file-${crypto.randomUUID()}`, name, enabled: true };
+    return { original, id: prior?.id??`file-${crypto.randomUUID()}`, name, enabled: true };
   }), parts: [], workbooks: [] };
   for (const f of pkg.files) {
     progress(`მზადდება: ${f.name}`);
@@ -177,15 +202,28 @@ export async function preparePackage(files: File[], progress: (message: string) 
       let pdf: PDFDocument;
       try { pdf = await PDFDocument.load(await f.original.arrayBuffer()); } catch { throw new Error(`${f.name}: PDF ვერ გაიხსნა. დაცვა მოხსენით ან სხვა ასლი აირჩიეთ.`); }
       if (pdf.getPageCount() > 100) throw new Error(`${f.name}: 100 გვერდზე მეტია. საჭირო გვერდები ცალკე ფაილად შეინახეთ.`);
+      const hints = new Map<number,ReturnType<typeof tablePageHint>>();
+      // Inspect selectable text locally. Scans still receive the filename
+      // hint; no extra paid classifier, file upload or request is needed.
+      if (typeof window !== "undefined") {
+        let task: ReturnType<(typeof import("pdfjs-dist/legacy/build/pdf.mjs"))["getDocument"]> | undefined;
+        try {
+          const pdfjs=await import("pdfjs-dist/legacy/build/pdf.mjs");pdfjs.GlobalWorkerOptions.workerSrc="/api/pdf-worker";
+          task=pdfjs.getDocument({data:new Uint8Array(await f.original.arrayBuffer())});const doc=await task.promise;
+          for(let n=1;n<=doc.numPages;n++) { const text=await (await doc.getPage(n)).getTextContent();hints.set(n,tablePageHint(f.original.name,text.items.filter((i): i is import("pdfjs-dist/types/src/display/api").TextItem=>"str" in i))); }
+        } catch { /* Image-only/protected text is not a reason to lose a prepared page. */ }
+        finally { await task?.destroy(); }
+      }
       for (let page = 0; page < pdf.getPageCount(); page++) {
+        progress(`მზადდება: ${f.name} · გვერდი ${page+1} / ${pdf.getPageCount()}`);
         const one = await PDFDocument.create(); const [copied] = await one.copyPages(pdf, [page]); one.addPage(copied);
         let bytes = await one.save(), kind: PackagePart["kind"] = "pdf";
         if (bytes.length > LIMIT_BINARY) { bytes = new Uint8Array(await (await renderPackagePage(f.original, page + 1)).arrayBuffer()); kind = "image"; }
-        pkg.parts.push({ id: `${f.id}-page-${page + 1}`, fileId: f.id, name: f.name, page: page + 1, rows: 50, kind, mediaType: kind === "pdf" ? "application/pdf" : "image/jpeg", data: base64(bytes) });
+        pkg.parts.push({ id: `${f.id}-page-${page + 1}`, fileId: f.id, name: f.name, page: page + 1, ...(hints.get(page+1)??tablePageHint(f.original.name)), kind, mediaType: kind === "pdf" ? "application/pdf" : "image/jpeg", data: base64(bytes) });
       }
     } else if (/\.(png|jpe?g|webp)$/i.test(f.original.name)) {
       const image = await flattenPackageImage(f.original);
-      pkg.parts.push({ id: `${f.id}-image`, fileId: f.id, name: f.name, page: 1, rows: 50, kind: "image", mediaType: "image/jpeg", data: base64(new Uint8Array(await image.arrayBuffer())) });
+      pkg.parts.push({ id: `${f.id}-image`, fileId: f.id, name: f.name, page: 1, ...tablePageHint(f.original.name), kind: "image", mediaType: "image/jpeg", data: base64(new Uint8Array(await image.arrayBuffer())) });
     } else throw new Error(`${f.name}: აირჩიეთ Excel, CSV, PDF ან სურათი.`);
   }
   validatePreparedPackage(pkg);

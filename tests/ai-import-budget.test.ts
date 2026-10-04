@@ -102,7 +102,8 @@ test("route authorises a reconcile-only read and atomically refuses its replay b
  const request=()=>new Request("http://localhost/api/admin/ai-import",{method:"POST",headers:{authorization:"Bearer offline"},body:JSON.stringify({action:"read",kind:"reconcile",...payload,quote:token,run:run.ticket})});
  try{
   const response=await POST(request());assert.equal(response.status,200);
-  const result=(await response.text()).trim().split("\n").map(line=>JSON.parse(line)).find(event=>event.type==="result");
+  const events=(await response.text()).trim().split("\n").map(line=>JSON.parse(line)),result=events.find(event=>event.type==="result");
+  assert.ok(events.some(event=>event.type==="progress" && event.cost===400 && event.elapsedMs>=0));
   assert.ok(result.extraction);assert.equal(result.error,undefined);assert.equal(paid,1);
   assert.equal((await POST(request())).status,400);assert.equal(paid,1);
  }finally{globalThis.fetch=original;}

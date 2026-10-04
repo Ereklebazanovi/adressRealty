@@ -21,7 +21,7 @@ test("all extracted apartments go through the ordinary strict parser, with origi
   const bad=structuredClone(fixture);bad.units[0].areaSqm=-52;bad.units[1].source.file="invented.pdf";
   const parsed=parseAiExtraction(bad,files);assert.equal(parsed.units.length,0);assert.equal(parsed.issues.length,2);
   const rounded=structuredClone(fixture);rounded.units[0].priceUsd=99.8;
-  assert.equal(parseAiExtraction(rounded,files).units.length,1);
+  const cents=parseAiExtraction(rounded,files);assert.equal(cents.units.length,2);assert.equal(cents.units[0].priceUsd,100);
 });
 test("multiple prices and blank statuses are questions once, never guessed away",()=>{
   const e=extraction();e.units.push({...e.units[0],number:"7-03"});
@@ -80,7 +80,7 @@ test("refused/truncated output is never a reviewable board but still reports pai
   assert.equal(messageResult({...base,stop_reason:"end_turn"} as Message,files).extraction?.units.length,2);
 });
 test("every SDK request uses structured output, correct effort, cached stable prompt, and no prefill",()=>{
-  const p=requestFor(part,"extract",4096);assert.equal(p.model,"claude-opus-5-5");assert.equal(p.output_config?.effort,"medium");assert.equal(p.output_config?.format?.type,"json_schema");assert.equal(p.messages.length,1);assert.equal(p.messages[0].role,"user");assert.equal(p.tool_choice,undefined);assert.equal(p.thinking,undefined);
+  const p=requestFor(part,"extract",4096);assert.equal(p.model,"claude-opus-5-5");assert.equal(p.output_config?.effort,"low");assert.equal(p.output_config?.format?.type,"json_schema");assert.equal(p.messages.length,1);assert.equal(p.messages[0].role,"user");assert.equal(p.tool_choice,undefined);assert.equal(p.thinking,undefined);
   assert.equal(requestFor({extractions:[],files},"reconcile").output_config?.effort,"high");
 });
 test("update review keeps or marks missing apartments sold, never deletes them",()=>{
@@ -93,5 +93,5 @@ test("reader and route have no publication or board write path; review acknowled
   const route=readFileSync(new URL("../app/api/admin/ai-import/route.ts",import.meta.url),"utf8");
   assert.match(route,/verifyAdmin\(request\)/);assert.doesNotMatch(route,/saveBoard|publishProject|saveProject/);assert.doesNotMatch(readFileSync(new URL("../lib/ai-import-server.ts",import.meta.url),"utf8"),/console\./);
   const review=readFileSync(new URL("../components/admin/availability-import.tsx",import.meta.url),"utf8");assert.match(review,/!ack/);assert.match(review,/completeBoard\(file.basis/);
-  const ui=readFileSync(new URL("../components/admin/package-import.tsx",import.meta.url),"utf8");assert.match(ui,/confirmed\[i\]/);assert.match(ui,/onApply=\{onApply\}/);assert.doesNotMatch(ui,/ANTHROPIC_API_KEY/);
+  const ui=readFileSync(new URL("../components/admin/package-import.tsx",import.meta.url),"utf8");assert.match(ui,/confirmed\[i\]/);assert.match(ui,/onApply=\{applyBoard\}/);assert.match(ui,/await onApply\(units,name,captured\)/);assert.doesNotMatch(ui,/ANTHROPIC_API_KEY/);
 });

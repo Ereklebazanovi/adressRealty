@@ -37,6 +37,25 @@ test("same-name files deduplicate only with equal size AND modification time; fa
   assert.equal(pkg.files.length,3);
 });
 
+test("removing then re-adding a source reuses its paid evidence identity and label",async()=>{
+  const bytes=readFileSync(new URL("./fixtures/ai-import/russian.csv",import.meta.url));
+  const a=new File([bytes],"list.csv",{lastModified:10}),b=new File([bytes],"list.csv",{lastModified:20});
+  const first=(await appendPackage(null,[a,b],()=>{}))!;
+  const remembered=Object.fromEntries(first.files.map(f=>[packageFileKey(f.original),{id:f.id,name:f.name}]));
+  const emptied=removePackageFile(removePackageFile(first,first.files[0].id),first.files[1].id);
+  const restored=(await appendPackage(emptied,[b,a],()=>{},remembered))!;
+  assert.equal(restored.files[0].id,first.files[1].id);assert.equal(restored.files[0].name,"list.csv (2)");
+  assert.equal(restored.files[1].id,first.files[0].id);assert.equal(restored.files[1].name,"list.csv");
+  assert.deepEqual(selectedParts(restored).map(p=>p.id),selectedParts(first).map(p=>p.id).reverse());
+});
+
+test("changing a workbook selection changes the paid mapping identity, so stale mappings cannot be reused",()=>{
+  const original=new File(["test"],"book.xlsx"),sheets=[{name:"A",hidden:false,rows:[["apartment"],["N1"]],dates:new Set<string>(),colouredRows:new Set<number>()},{name:"B",hidden:false,rows:[["apartment"],["N2"]],dates:new Set<string>(),colouredRows:new Set<number>()}];
+  const book={fileId:"f",name:original.name,sheets,choices:initialChoices(sheets).map(c=>({...c,enabled:true}))};
+  const all=tableParts(book)[0],onlyA=tableParts({...book,choices:book.choices.map((c,i)=>({...c,enabled:i===0}))})[0];
+  assert.notEqual(all.id,onlyA.id);assert.equal(tableParts(book)[0].id,all.id);
+});
+
 test("UTF-8 Russian/Turkish CSVs preserve headers and apartment identities",async()=>{
   for(const name of ["russian.csv","turkish-conflict.csv"]){
     const original=new File([readFileSync(new URL(`./fixtures/ai-import/${name}`,import.meta.url))],name);

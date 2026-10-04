@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, Check, FileDown, Grid3x3, Trash2 } from "lucide-react";
 import { BoardConflictError, deleteBoard, readBoardOnce, saveBoard, type StoredBoard } from "@/lib/firebase/availability-admin";
 import { readProject } from "@/lib/firebase/projects-admin";
@@ -23,13 +23,15 @@ import { availabilityUi as ui, formatWhen } from "./copy";
  * not at confirmation: a colleague's intervening sale must stop that upload.
  * A failed read stays a failure, never masquerading as an empty board.
  */
-export function AvailabilityAdmin({slug,onChanged,onFacts,onDrawing,vip=false}:{slug:string;onChanged?:(board:StoredBoard|null)=>void;onFacts?:(facts:Partial<ProjectDoc>,fields:string[])=>void;onDrawing?:(drawing:LayoutImage)=>void;vip?:boolean}) {
+export function AvailabilityAdmin({slug,onChanged,onFacts,onDrawing,vip=false,onImportBusyChange}:{slug:string;onChanged?:(board:StoredBoard|null)=>void;onFacts?:(facts:Partial<ProjectDoc>,fields:string[])=>void;onDrawing?:(drawing:LayoutImage)=>void;vip?:boolean;onImportBusyChange?:(busy:boolean)=>void}) {
   const {user}=useAuth();
   const [board,setBoard]=useState<StoredBoard|null|undefined>(undefined);
   const [plans,setPlans]=useState<UnitPlan[]>([]);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
   const [busy,setBusy]=useState(false);
+  const [importBusy,setImportBusy]=useState(false);
+  const importing=useCallback((value:boolean)=>{setImportBusy(value);onImportBusyChange?.(value);},[onImportBusyChange]);
   useEffect(()=> {
     let alive=true;
     void readBoardOnce(slug).then(value=>{if(alive)setBoard(value);},()=>{if(alive)setError("ბინების ცხრილი ვერ ჩაიტვირთა. განაახლეთ გვერდი და სცადეთ ხელახლა.");});
@@ -44,7 +46,7 @@ export function AvailabilityAdmin({slug,onChanged,onFacts,onDrawing,vip=false}:{
     document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   async function remove() {
-    if(!user || !confirm(ui.removeConfirm)) return;
+    if(!user || importBusy || !confirm(ui.removeConfirm)) return;
     setBusy(true);setError("");
     try {await deleteBoard(slug);await refreshSite(user);changed(null);setNotice(ui.saved);}
     catch {setError(ui.failed);} finally {setBusy(false);}
@@ -53,12 +55,12 @@ export function AvailabilityAdmin({slug,onChanged,onFacts,onDrawing,vip=false}:{
     <div className="space-y-4">
       {error && <Callout tone="danger" icon={<AlertTriangle className="size-4"/>}>{error}</Callout>}
       {notice && <Callout tone="success" icon={<Check className="size-4"/>}>{notice}</Callout>}
-      {board && <AvailabilityDirectEdit slug={slug} board={board} onChanged={changed}/>}
+      {board && !importBusy && <AvailabilityDirectEdit slug={slug} board={board} onChanged={changed}/>}
       <details open={!board} className="rounded-lg border border-rule p-4">
         <summary className="cursor-pointer text-sm font-medium text-petrol">{board ? "დეველოპერის ახალი ფაილები / საერთო ცვლილებები" : "ბინების პირველი ატვირთვა"}</summary>
         <div className="mt-4 space-y-4">
           {board && <p className="text-xs text-petrol/70">{ui.current(board.fileName,board.units.length,formatWhen(board.updatedAt))}</p>}
-          <PackageImport current={board?.units??[]} disabled={board===undefined || busy} onFacts={onFacts} onDrawing={onDrawing} vip={vip} onApply={async (units,fileName,basis)=> {
+          <PackageImport current={board?.units??[]} sessionKey={`project:${slug}`} onBusyChange={importing} disabled={board===undefined || busy} onFacts={onFacts} onDrawing={onDrawing} vip={vip} onApply={async (units,fileName,basis)=> {
             if(!user || board===undefined) throw new Error("დაელოდეთ ცხრილის ჩატვირთვას.");
             setNotice("");
             try {
@@ -75,8 +77,8 @@ export function AvailabilityAdmin({slug,onChanged,onFacts,onDrawing,vip=false}:{
             }
           }}/>
           <div className="flex flex-wrap gap-2">
-            <Button icon={<FileDown className="size-4"/>} onClick={download} disabled={board===undefined || busy}>{board ? ui.downloadCurrent : ui.download}</Button>
-            {board && <Button variant="ghost" icon={<Trash2 className="size-4"/>} disabled={busy} onClick={()=>void remove()}>{ui.remove}</Button>}
+            <Button icon={<FileDown className="size-4"/>} onClick={download} disabled={board===undefined || busy || importBusy}>{board ? ui.downloadCurrent : ui.download}</Button>
+            {board && <Button variant="ghost" icon={<Trash2 className="size-4"/>} disabled={busy || importBusy} onClick={()=>void remove()}>{ui.remove}</Button>}
           </div>
         </div>
       </details>

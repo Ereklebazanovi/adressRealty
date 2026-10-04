@@ -17,19 +17,21 @@ import { mergeSourceBoards, proposeWorkbookGroups } from "@/lib/ai-import-review
  * accepted rows locally until publication. The visible choices are identical.
  */
 export type ReviewInput = { name: string; sheets: WorkbookSheet[]; choices: SheetChoice[]; basis: AvailabilityUnit[]; groups?: number[] };
-export function AvailabilityImport({ current, onApply, applyLabel = "ცხრილის შენახვა", disabled = false, initialInput, additionalBoard, onPreview, keepAbsentBlocks = false }: {
+export function AvailabilityImport({ current, onApply, applyLabel = "ცხრილის შენახვა", disabled = false, initialInput, additionalBoard, onPreview, keepAbsentBlocks = false, keepMissing = false, startReviewing = false }: {
   current: readonly AvailabilityUnit[];
   onApply: (units: AvailabilityUnit[], fileName: string, basis: AvailabilityUnit[]) => Promise<void>;
   applyLabel?: string;
   disabled?: boolean;
   initialInput?: ReviewInput;
   additionalBoard?: ProposedBoard;
-  onPreview?: (units: AvailabilityUnit[], questions: number) => void;
+  onPreview?: (units: AvailabilityUnit[], questions: number, files: Record<string,number>) => void;
   keepAbsentBlocks?: boolean;
+  keepMissing?: boolean;
+  startReviewing?: boolean;
 }) {
   const [file, setFile] = useState<{ name: string; sheets: WorkbookSheet[]; basis: AvailabilityUnit[] } | null>(initialInput ?? null);
   const [choices, setChoices] = useState<SheetChoice[]>(initialInput?.choices ?? []);
-  const [reviewing, setReviewing] = useState(false);
+  const [reviewing, setReviewing] = useState(startReviewing);
   const [ack, setAck] = useState(false);
   const [missing, setMissing] = useState<"" | "keep" | "sold">("");
   const [busy, setBusy] = useState(false);
@@ -47,7 +49,12 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
   const keptBlocks = useMemo(()=>proposal && file ? reviewBoard(file.basis,proposal.units).missing.length - reviewBoard(file.basis,proposal.units,scope).missing.length : 0,[file,proposal,scope]);
   const plans = useMemo(()=>proposal ? plansFromBoard([],proposal.units) : [],[proposal]);
   const questions = useMemo(()=>file ? openQuestions(file.sheets,choices) : [],[file,choices]);
-  useEffect(() => { onPreview?.(proposal?.units ?? [],questions.length+(merged?.conflicts.length??0)); },[proposal,questions.length,merged?.conflicts.length,onPreview]);
+  useEffect(() => {
+    if(!proposal)return;
+    const files:Record<string,number>={};
+    for(const source of proposal.sources){const name=source.sheet.split(" / ")[0];files[name]=(files[name]??0)+1;}
+    onPreview?.(proposal.units,questions.length+(merged?.conflicts.length??0),files);
+  },[proposal,questions.length,merged?.conflicts.length,onPreview]);
 
   function change(index: number, patch: Partial<SheetChoice>) {
     setChoices(old=>old.map((choice,i)=>i===index ? {...choice,...patch} : choice));
@@ -68,8 +75,10 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
     } finally { if(ticket===sequence.current) setBusy(false); }
   }
   async function apply() {
-    if(!file || !proposal || proposal.issues.length || !ack || !diff || merged?.conflicts.length || (diff.missing.length && !missing)) return;
-    const units=completeBoard(file.basis,proposal.units,missing || "keep",scope);
+    if(!file || !proposal || proposal.issues.length || !ack || !diff || merged?.conflicts.length || (diff.missing.length && !missing && !keepMissing)) return;
+    // An unread page is not evidence of a sale. A partial paid read can add or
+    // change known apartments, but cannot mark its missing apartments sold.
+    const units=completeBoard(file.basis,proposal.units,keepMissing ? "keep" : missing || "keep",scope);
     if(!validateProposedBoard(units)) {setError("მიღებული ცხრილი ვერ შემოწმდა. გადაამოწმეთ ბინების რაოდენობა და მონაცემები.");return;}
     setBusy(true); setError("");
     try { await onApply(units,file.name,file.basis); setFile(null); }
@@ -171,7 +180,8 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
         <details className="text-sm text-petrol/80"><summary className="cursor-pointer">შეცვლილი ბინები ({diff.changed.length})</summary>
           <ul className="mt-2 max-h-72 space-y-2 overflow-auto">{diff.changed.map(({before,after})=><li key={`${after.block}/${after.number}`}>{after.block} {after.number}: {priceText(before.priceUsd)} → {priceText(after.priceUsd)} · {STATUS_WORD_KA[before.status]} → {STATUS_WORD_KA[after.status]} · {before.plan} → {after.plan} · {before.areaSqm} → {after.areaSqm} მ² · სართული {before.floor} → {after.floor}</li>)}</ul>
         </details>
-        {diff.missing.length>0 && <label className="block text-sm text-petrol">ეს ბინები ფაილში აღარ არის: {diff.missing.map(unit=>`${unit.block} ${unit.number}`).join(", ")}
+        {diff.missing.length>0 && keepMissing && <p className="text-sm text-petrol">ყველა გვერდი ჯერ არ წაკითხულა. არსებული {diff.missing.length} ბინა უცვლელად დარჩება.</p>}
+        {diff.missing.length>0 && !keepMissing && <label className="block text-sm text-petrol">ეს ბინები ფაილში აღარ არის: {diff.missing.map(unit=>`${unit.block} ${unit.number}`).join(", ")}
           <select disabled={locked} className={control} value={missing} onChange={e=>{setMissing(e.target.value as typeof missing);setAck(false);}}>
             <option value="">აირჩიეთ, როგორ მოვიქცეთ</option><option value="keep">დავტოვოთ არსებული მონაცემებით</option><option value="sold">მოვნიშნოთ გაყიდულად</option>
           </select>
@@ -184,7 +194,7 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
           <div className="mt-3 max-h-96 overflow-auto"><table className="w-full min-w-[700px] text-left text-xs text-petrol/80"><thead><tr>{["ფურცელი / რიგი","ბლოკი","ბინა","სართული","გეგმარება","მ²","ფასი $","სტატუსი","ხედი"].map(label=><th className="p-2" key={label}>{label}</th>)}</tr></thead><tbody>{proposal.units.map((unit,i)=><tr key={i} className="border-t border-rule">{[`${proposal.sources[i].sheet} / ${proposal.sources[i].row}`,unit.block,unit.number,unit.floor,unit.plan,unit.areaSqm,unit.priceUsd ?? "მოთხოვნით",STATUS_WORD_KA[unit.status],unit.views.map(view=>VIEW_WORD_KA[view]).join(", ") || "-"] .map((value,j)=><td className="p-2" key={j}>{value}</td>)}</tr>)}</tbody></table></div>
         </details>
         <label className="flex items-start gap-3 text-sm leading-relaxed text-petrol"><input type="checkbox" disabled={locked} checked={ack} onChange={e=>setAck(e.target.checked)} />შევამოწმე ფურცლები, ფასის სვეტი, ცარიელი სტატუსის მნიშვნელობა და მინიშნებები. შედეგი სწორია.</label>
-        <Button variant="primary" busy={busy} disabled={locked || !ack || proposal.issues.length>0 || !!merged?.conflicts.length || (diff.missing.length>0 && !missing)} onClick={()=>void apply()}>{applyLabel}</Button>
+        <Button variant="primary" busy={busy} disabled={locked || !ack || proposal.issues.length>0 || !!merged?.conflicts.length || (diff.missing.length>0 && !missing && !keepMissing)} onClick={()=>void apply()}>{applyLabel}</Button>
       </div>}
       <Button variant="ghost" disabled={locked} onClick={()=>{setFile(null);setError("");}}>ატვირთვის გაუქმება</Button>
     </>}

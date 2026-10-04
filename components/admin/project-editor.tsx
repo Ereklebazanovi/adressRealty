@@ -244,6 +244,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
   const [draft, setDraft] = useState<Draft>(blankDraft);
   const { doc, plans, numbers, delivered } = draft;
   const [boardUnits, setBoardUnits] = useState<AvailabilityUnit[]>([]);
+  const [importBusy, setImportBusy] = useState(false);
   const [boardFile, setBoardFile] = useState("");
   const [withoutBoard, setWithoutBoard] = useState(false);
   const [guideStep, setGuideStep] = useState(0);
@@ -504,6 +505,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
    * before React has painted the expansion lands the page short of it.
    */
   const jumpTo = (id: SectionId) => {
+    if (importBusy) return;
     if (creating) setGuideStep(({identity:3,facts:3,plans:1,amenities:4,gallery:2,content:4})[id]);
     setOpenSections((current) => ({ ...current, [id]: true }));
     requestAnimationFrame(() => {
@@ -564,7 +566,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!user || busy) return;
+    if (!user || busy || importBusy) return;
     if (creating && (guideStep !== 5 || problems.length || !publishConfirmed)) {
       setGuideStep(5); setChecklistOpen(true);
       setError("გამოქვეყნებამდე შეავსეთ დარჩენილი საკითხები და დაადასტურეთ შემოწმება.");
@@ -623,7 +625,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
   }
 
   async function onDelete() {
-    if (creating || busy) return;
+    if (creating || busy || importBusy) return;
     setBusy(true);
     setError(null);
     try {
@@ -641,7 +643,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
   if (error === ui.projectNotFound) {
     return (
       <div className="flex flex-col gap-3">
-        <BackLink />
+        <BackLink disabled={importBusy} />
         <EmptyState text={ui.projectNotFound} />
       </div>
     );
@@ -651,6 +653,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
   const preview = toProject(parsed);
   const boardCounts = countsOf(boardUnits);
   const goToStep = (step: number) => {
+    if (importBusy) return;
     setGuideStep(step); setOpenSections(allSections(true));
     if (step === 5) setChecklistOpen(true);
     requestAnimationFrame(() => document.getElementById("project-guide")?.scrollIntoView({block:"start"}));
@@ -668,7 +671,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
     <form onSubmit={onSubmit} className="flex max-w-3xl flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
         <div className="flex min-w-0 items-center gap-2">
-          <BackLink />
+          <BackLink disabled={importBusy} />
           <span className="h-4 w-px bg-rule" />
           <h1 className="truncate text-[1.05rem] leading-tight font-semibold tracking-tight text-petrol">
             {creating ? ui.projectNew : doc.name || doc.slug}
@@ -714,19 +717,19 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
       {creating && <section id="project-guide" className="scroll-mt-16 space-y-3 rounded-lg border border-rule bg-surface-2 p-4">
         <p className="text-xs text-petrol/70">{localNotice}</p>
         <nav aria-label="ახალი პროექტის ნაბიჯები" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {PROJECT_STEPS.map((step,index)=><button key={step.title} type="button" disabled={busy} aria-current={guideStep===index ? "step" : undefined} onClick={()=>goToStep(index)} className={cn("min-h-12 rounded-md border px-3 py-2 text-left text-xs",guideStep===index ? "border-brand-600 bg-brand-600/10 text-brand-700" : "border-rule text-petrol/80")}>{index+1}. {step.title}</button>)}
+          {PROJECT_STEPS.map((step,index)=><button key={step.title} type="button" disabled={busy || importBusy} aria-current={guideStep===index ? "step" : undefined} onClick={()=>goToStep(index)} className={cn("min-h-12 rounded-md border px-3 py-2 text-left text-xs",guideStep===index ? "border-brand-600 bg-brand-600/10 text-brand-700" : "border-rule text-petrol/80")}>{index+1}. {step.title}</button>)}
         </nav>
         <h2 className="text-lg font-semibold text-petrol">{PROJECT_STEPS[guideStep].title}</h2>
         <p className="text-sm leading-relaxed text-petrol/80">{PROJECT_STEPS[guideStep].hint}</p>
         {guideStep===0 && <>
           <ChoiceRow label="პროექტის ხილვადობა">
-            <Button disabled={busy} onClick={()=>patch({visibility:"public"})} aria-pressed={doc.visibility==="public"}>საჯარო</Button>
-            <Button disabled={busy} onClick={()=>patch({visibility:"vip"})} aria-pressed={doc.visibility==="vip"}>VIP</Button>
+            <Button disabled={busy || importBusy} onClick={()=>patch({visibility:"public"})} aria-pressed={doc.visibility==="public"}>საჯარო</Button>
+            <Button disabled={busy || importBusy} onClick={()=>patch({visibility:"vip"})} aria-pressed={doc.visibility==="vip"}>VIP</Button>
           </ChoiceRow>
           <p className="text-xs text-petrol/70">ფოტოების ატვირთვამდე აირჩიეთ საჯარო ან VIP პროექტი.</p>
           <p className="text-xs text-petrol/70">ფასების ფაილები, PDF და ნახაზები ერთად აირჩიეთ. ვიდეო ცალკე დაამატეთ პროექტის მონაცემებში.</p>
           {boardUnits.length>0 && <p className="text-sm text-petrol">მიღებულია {boardUnits.length} ბინა ({boardCounts.available} თავისუფალი, {boardCounts.reserved} დაჯავშნილი). შეგიძლიათ შემდეგ ნაბიჯზე გადასვლა.</p>}
-          <PackageImport current={boardUnits} keepAbsentBlocks disabled={busy} vip={doc.visibility==="vip"} onFacts={applyProposedFacts} onDrawing={appendProposedDrawing} applyLabel="მონახაზში გამოყენება და გაგრძელება" onApply={async (units,fileName)=> {
+          <PackageImport current={boardUnits} keepAbsentBlocks sessionKey="new-project" onBusyChange={setImportBusy} disabled={busy || importBusy} vip={doc.visibility==="vip"} onFacts={applyProposedFacts} onDrawing={appendProposedDrawing} applyLabel="მონახაზში გამოყენება და გაგრძელება" onApply={async (units,fileName)=> {
             const merged=mergeDraftImportedBoard(boardUnits,units);
             const generated=projectFromImportedBoard(parsed,merged);
             setBoardUnits(merged);setBoardFile(fileName);setWithoutBoard(false);
@@ -735,19 +738,19 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
             edit(current=>({...current,plans:planDraftsOf(generated.plans),numbers:{...current.numbers,floors:aiFields.includes("floors") ? current.numbers.floors : String(generated.floors),pricePerSqmUsd:generated.pricePerSqmUsd ? String(generated.pricePerSqmUsd) : ""}}));
             goToStep(1);
           }}/>
-          {!boardUnits.length && <Button onClick={()=>{setWithoutBoard(true);goToStep(1);}}>ცხრილი ჯერ არ მაქვს, ხელით გავაგრძელებ</Button>}
+          {!boardUnits.length && <Button disabled={busy || importBusy} onClick={()=>{setWithoutBoard(true);goToStep(1);}}>ცხრილი ჯერ არ მაქვს, ხელით გავაგრძელებ</Button>}
         </>}
         {guideStep===5 && <>
           <p className="text-sm text-petrol">{parsed.name || "პროექტის სახელი შესავსებია"} · {pick(parsed.location,sourceLocale)} · {parsed.visibility==="vip" ? "VIP" : "საჯარო"}</p>
           <p className="text-sm text-petrol/80">{boardUnits.length ? `${boardUnits.length} ბინა · ${boardCounts.available} თავისუფალი · ${boardCounts.reserved} დაჯავშნილი · ${boardCounts.sold} გაყიდული` : "ბინების დეტალური ცხრილის გარეშე"}</p>
           <p className="text-sm text-petrol/80">{preview.priceUsd ? `$${preview.priceUsd.toLocaleString()}-დან` : "ფასი მოთხოვნით"} · {preview.minAreaSqm || "-"} მ²-დან · {parsed.plans.length} გეგმარება · {parsed.gallery.length} დამატებითი ფოტო</p>
           <p className="text-xs text-petrol/70">სურათების სახელები ფართით ავტომატურად არ დავაკავშირეთ. დარწმუნდით, რომ თითოეული ნახაზი სწორ გეგმარებას ეკუთვნის. მანქანური თარგმანებიც გადაამოწმეთ.</p>
-          <label className="flex items-start gap-3 text-sm leading-relaxed text-petrol"><input type="checkbox" checked={publishConfirmed} onChange={event=>setPublishConfirmed(event.target.checked)} disabled={busy}/>გადავამოწმე ფასები, სტატუსები, ფოტოები, მდებარეობა და დასრულების ვადა. პროექტი მზადაა გამოსაქვეყნებლად.</label>
+          <label className="flex items-start gap-3 text-sm leading-relaxed text-petrol"><input type="checkbox" checked={publishConfirmed} onChange={event=>setPublishConfirmed(event.target.checked)} disabled={busy || importBusy}/>გადავამოწმე ფასები, სტატუსები, ფოტოები, მდებარეობა და დასრულების ვადა. პროექტი მზადაა გამოსაქვეყნებლად.</label>
         </>}
       </section>}
 
       {aiFields.length>0 && <Callout>ფაილებიდან მიღებული შემოთავაზებები: {aiFields.map(field=>field==="layoutImages" ? "ნახაზები" : factLabel(field)).join(", ")}. ფორმაში გადაამოწმეთ; {creating ? "გამოქვეყნებას" : "პროექტის შენახვას"} მხოლოდ დასრულების შემდეგ დააჭირეთ.</Callout>}
-      {!creating && <AvailabilityAdmin slug={slug} onChanged={boardChanged} onFacts={applyProposedFacts} onDrawing={appendProposedDrawing} vip={doc.visibility==="vip"}/>}
+      {!creating && <AvailabilityAdmin slug={slug} onImportBusyChange={setImportBusy} onChanged={boardChanged} onFacts={applyProposedFacts} onDrawing={appendProposedDrawing} vip={doc.visibility==="vip"}/>}
 
       {problems.length > 0 && (!creating || guideStep===5) && (
         <div className="rounded-md border border-rule bg-surface-2 px-3 py-2.5">
@@ -885,7 +888,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           <LocaleSwitch
             active={activeLocale}
             onChange={setActiveLocale}
-            disabled={busy}
+            disabled={busy || importBusy}
           />
         }
       >
@@ -909,7 +912,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
                 )
               }
               placeholder="პროექტის სახელი"
-              disabled={busy}
+              disabled={busy || importBusy}
             />
 
             <Field
@@ -917,7 +920,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
               value={doc.developer}
               onChange={(value) => patch({ developer: value })}
               placeholder="დეველოპერის სახელი"
-              disabled={busy}
+              disabled={busy || importBusy}
             />
           </div>
 
@@ -950,7 +953,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
               onChange={(value) => patchNumbers({ order: value })}
               inputMode="numeric"
               placeholder="10"
-              disabled={busy}
+              disabled={busy || importBusy}
             />
           </div>
 
@@ -962,7 +965,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
               locale={activeLocale}
               onChange={(location: Localized) => patch({ location })}
               options={locations}
-              disabled={busy}
+              disabled={busy || importBusy}
               invalid={problemFields.has("location")}
             />
             <SelectField
@@ -972,7 +975,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
               onChange={(value) =>
                 patch({ status: value as ProjectDoc["status"] })
               }
-              disabled={busy}
+              disabled={busy || importBusy}
             />
           </div>
 
@@ -995,7 +998,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
                   key={value}
                   type="button"
                   onClick={() => patch({ visibility: value })}
-                  disabled={busy}
+                  disabled={busy || importBusy}
                   aria-pressed={doc.visibility === value}
                   className={cn(
                     "inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md text-[0.8rem] transition-colors disabled:opacity-55",
@@ -1037,7 +1040,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
               onChange={(value) => patchNumbers({ floors: value })}
               inputMode="numeric"
               placeholder="34"
-              disabled={busy}
+              disabled={busy || importBusy}
             />
             <Field
               label={ui.fieldRoi}
@@ -1045,7 +1048,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
               value={doc.roi}
               onChange={(value) => patch({ roi: value })}
               placeholder="8-10%"
-              disabled={busy}
+              disabled={busy || importBusy}
             />
           </div>
 
@@ -1057,7 +1060,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
               onChange={(value) => patchNumbers({ pricePerSqmUsd: value })}
               inputMode="numeric"
               placeholder="1450"
-              disabled={busy}
+              disabled={busy || importBusy}
             />
             <Field
               label={ui.fieldMapQuery}
@@ -1065,7 +1068,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
               value={doc.mapQuery}
               onChange={(value) => patch({ mapQuery: value })}
               placeholder="41.6459, 41.6403"
-              disabled={busy}
+              disabled={busy || importBusy}
             />
           </div>
 
@@ -1074,7 +1077,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
             key={doc.slug}
             parking={doc.parking}
             onChange={(parking) => patch({ parking })}
-            disabled={busy}
+            disabled={busy || importBusy}
           />
 
           {/* Handover is one field with two shapes — a date, or "delivered". */}
@@ -1089,7 +1092,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
                     delivered: event.target.checked,
                   }))
                 }
-                disabled={busy}
+                disabled={busy || importBusy}
                 // Was a literal hex matching brand-600's light value, which
                 // read correctly but did not adapt in dark mode — the one
                 // rule the visual-language section of AGENTS.md is strict
@@ -1108,7 +1111,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
                   onChange={(value) => patchNumbers({ handoverYear: value })}
                   inputMode="numeric"
                   placeholder="2027"
-                  disabled={busy}
+                  disabled={busy || importBusy}
                 />
                 <SelectField
                   label={ui.fieldHandoverQuarter}
@@ -1122,7 +1125,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
                       },
                     })
                   }
-                  disabled={busy}
+                  disabled={busy || importBusy}
                 />
               </div>
             )}
@@ -1153,7 +1156,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           <LocaleSwitch
             active={activeLocale}
             onChange={setActiveLocale}
-            disabled={busy}
+            disabled={busy || importBusy}
           />
         }
       >
@@ -1164,7 +1167,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           // The same active language as the texts panel below, so a project
           // is translated in one pass rather than in two switchers.
           locale={activeLocale}
-          disabled={busy}
+          disabled={busy || importBusy}
         />
         <DerivedFromPlans rows={plans} locale={activeLocale} />
         <LayoutImagesEditor
@@ -1179,7 +1182,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
               doc: { ...current.doc, layoutImages: [...current.doc.layoutImages, row] },
             }))
           }
-          disabled={busy}
+          disabled={busy || importBusy}
         />
       </SectionCard>}
 
@@ -1200,7 +1203,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           options={amenityChoices}
           selected={doc.amenities}
           onToggle={toggleAmenity}
-          disabled={busy}
+          disabled={busy || importBusy}
         />
         <p className="mt-3 text-[0.74rem] leading-relaxed text-petrol/70">
           {ui.amenityOrderNote}{" "}
@@ -1227,7 +1230,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
             vip={doc.visibility === "vip"}
             value={doc.image}
             aspect="wide"
-            disabled={busy}
+            disabled={busy || importBusy}
             onUploaded={(image) => patch({ image: image.url })}
             onClear={() => patch({ image: "" })}
           />
@@ -1246,13 +1249,13 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
               },
             }))
           }
-          disabled={busy}
+          disabled={busy || importBusy}
         />
         <MotionField
           motion={doc.motion}
           vip={doc.visibility === "vip"}
           onChange={(motion) => patch({ motion })}
-          disabled={busy}
+          disabled={busy || importBusy}
         />
       </SectionCard>}
 
@@ -1271,7 +1274,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           active={activeLocale}
           onActiveChange={setActiveLocale}
           onChange={setLocalized}
-          disabled={busy}
+          disabled={busy || importBusy}
         />
       </SectionCard>}
 
@@ -1294,13 +1297,13 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
           </div>
         )}
         {creating && <>
-          <Button disabled={busy || guideStep===0} onClick={()=>goToStep(guideStep-1)}>უკან</Button>
-          {guideStep<5 && <Button variant="primary" disabled={busy || (guideStep===0 && !boardUnits.length && !withoutBoard)} onClick={()=>goToStep(guideStep+1)}>შემდეგი: {PROJECT_STEPS[guideStep+1].title}</Button>}
+          <Button disabled={busy || importBusy || guideStep===0} onClick={()=>goToStep(guideStep-1)}>უკან</Button>
+          {guideStep<5 && <Button variant="primary" disabled={busy || importBusy || (guideStep===0 && !boardUnits.length && !withoutBoard)} onClick={()=>goToStep(guideStep+1)}>შემდეგი: {PROJECT_STEPS[guideStep+1].title}</Button>}
         </>}
         {(!creating || guideStep===5) && <Button
           type="submit"
           variant="primary"
-          disabled={busy || (creating && (!ready || !publishConfirmed))}
+          disabled={busy || importBusy || (creating && (!ready || !publishConfirmed))}
           busy={busy}
           icon={<Save className="size-4" />}
         >
@@ -1337,7 +1340,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
                   size="sm"
                   variant="dangerSolid"
                   onClick={() => void onDelete()}
-                  disabled={busy}
+                  disabled={busy || importBusy}
                   busy={busy}
                 >
                   {ui.deleteYes}
@@ -1354,7 +1357,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
               <Button
                 variant="danger"
                 onClick={() => setConfirmDelete(true)}
-                disabled={busy}
+                disabled={busy || importBusy}
                 icon={<Trash2 className="size-3.5" />}
               >
                 {ui.deleteProject}
@@ -1367,7 +1370,8 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
   );
 }
 
-function BackLink() {
+function BackLink({disabled=false}:{disabled?:boolean}) {
+  if(disabled)return <Button size="sm" variant="ghost" disabled icon={<ArrowLeft className="size-3.5" />}>{ui.back}</Button>;
   return (
     <ButtonLink
       size="sm"

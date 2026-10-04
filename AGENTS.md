@@ -238,8 +238,11 @@ get made most often.
   boundary for future inputs.
 - **Developer packages can be read with AI** (2026-10-04). The new-project
   guide and existing-project board accept Excel/CSV, PDFs and images together.
-  The browser prepares tables, PDF pages and white-ground images; no original
-  developer file is stored by us. A workbook the existing reader understands
+  The browser prepares tables, PDF pages and white-ground images. Originals
+  and paid receipts stay in the broker's IndexedDB on this device, never on
+  our server; reloads restore them without automatically resuming paid reads.
+  Starting another package archives the earlier paid work so it can be reopened.
+  A workbook the existing reader understands
   without questions takes the free path. Otherwise the server-only official
   Anthropic SDK uses `claude-opus-5-5`; `ANTHROPIC_API_KEY` is Sensitive in
   Vercel Production/Preview, never public, printed, logged or committed.
@@ -251,7 +254,12 @@ get made most often.
   deselect pages. The guided draft merges by block and apartment number;
   blocks absent from a later package keep their earlier apartments by default.
   Reported cost comes from usage, including cache writes and reads. A small
-  structured record envelope avoids the API's grammar-size limit; ordinary
+  structured record envelope avoids the API's grammar-size limit. Apartment
+  tables use one source per page and short row arrays; extraction uses low
+  effort, with 32,768 total output tokens for tables and 8,000 for drawings.
+  Architectural dimension labels alone do not classify a drawing as a table.
+  Numbered table text is counted locally when possible, so a model count typo
+  does not throw away a complete table. Ordinary
   apartment, project and drawing parsers validate every record on the server.
   Signed one-use approvals and `aiImportUsage/{uid}` counters/claim hashes use
   the broker's credentials and enforce 30 paid requests per hour across
@@ -261,6 +269,12 @@ get made most often.
   checked transaction, facts edit the form only after explicit selection,
   and chosen drawings use the existing uploader. Numbers require a visible
   printed label and a broker's confirmation; area-only matches stay examples.
+  Each paid part is saved before the next call. A named failed file/page never
+  discards successful parts; its separate retry is newly quoted and approved.
+  Partial review keeps missing existing apartments; unread pages prove no sale.
+  Georgian status, step/file/page, elapsed time, per-file checklist and actual
+  spending against the approved maximum stay visible, with dollar cents.
+  Reading disables guide navigation and warns before leaving the page.
   Interrupted reads are never automatically retried; unknown usage is shown
   as a reserved upper bound instead of claiming a zero-dollar cost.
 - **New projects are reviewed before publication.** The six-step guide keeps

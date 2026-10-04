@@ -4,6 +4,7 @@ import { parseLayoutImages } from "./layout-images";
 import { ALL_AMENITIES, ALL_STATUSES, blankProjectDoc, parseProjectDoc, parseLocalized, type ProjectDoc } from "./projects";
 import { pick, sourceLocale } from "./i18n";
 import { amenityLabels, statusLabels, type Amenity, type ProjectStatus } from "./data";
+import { expandCompactPage } from "./ai-import-compact";
 
 /**
  * A paid reader has no writer. Its result is untrusted evidence, like a
@@ -14,9 +15,9 @@ export const AI_IMPORT_MODEL = "claude-opus-5-5";
 export const AI_IMPORT_CAP_USD = 3;
 export const AI_BODY_BYTES = 4_000_000; // Margin below Vercel's 4.5 MB, including base64.
 export const AI_MAX_PARTS = 24;
-export const AI_MAX_OUTPUT = 16_000;
+export const AI_MAX_OUTPUT = 32_768;
 export type ImportSource = { file: string; sheet: string; page: number; row: number };
-export type PackagePart = { id: string; fileId: string; name: string; kind: "text" | "pdf" | "image"; data: string; mediaType: "text/plain" | "application/pdf" | "image/jpeg"; page: number; rows: number };
+export type PackagePart = { id: string; fileId: string; name: string; kind: "text" | "pdf" | "image"; data: string; mediaType: "text/plain" | "application/pdf" | "image/jpeg"; page: number; rows: number; tableLike?: boolean; expectedRows?: number };
 export type AiUsage = { input_tokens: number; output_tokens: number; cache_creation_input_tokens: number; cache_read_input_tokens: number };
 export const emptyUsage = (): AiUsage => ({ input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 });
 /** Fifths of a microdollar retain even a single prompt-cache read token. */
@@ -60,32 +61,51 @@ function sourceOf(value: unknown, allowedFiles: readonly string[]): ImportSource
   return { file: short(raw.file, 200), sheet: short(raw.sheet, 200), page: Number(raw.page), row: Number(raw.row) };
 }
 export const sourceText = (s: ImportSource) => `${s.file} · ${s.page ? `გვერდი ${s.page}` : `${s.sheet} · რიგი ${s.row}`}`;
-export function parseAiExtraction(value: unknown, files: readonly { id: string; name: string }[]): AiExtraction {
+export function parseAiExtraction(value: unknown, files: readonly { id: string; name: string }[], expectedRows?: number): AiExtraction {
   let raw = record(value);
   const out = emptyExtraction(), names = files.map(f => f.name);
+  let compact = false, mismatchedCount = false;
   const problem = (message: string, s?: ImportSource | null) => out.issues.push({ sheet: s ? sourceText(s) : "ფაილები", row: s?.row ?? 0, field: "row", message });
   if (Array.isArray(raw.records)) {
     const decoded: Record<string, unknown[]> = {units:[],facts:[],drawings:[],mappings:[],questions:[],missing:[]};
     const kinds: Record<string,string> = {unit:"units",fact:"facts",drawing:"drawings",mapping:"mappings",question:"questions",missing:"missing"};
     for (const entry of raw.records.slice(0, 2000)) {
       const r=record(entry), field=kinds[String(r.kind)];
-      try { if(!field || typeof r.data!=="string") throw new Error();decoded[field].push(JSON.parse(r.data)); }
-      catch { problem("წაკითხული ჩანაწერი ვერ შემოწმდა და არ მიგვიღია."); }
+      try {
+        if(typeof r.data!=="string") throw new Error();
+        if(r.kind==="page") {
+          compact=true;const page=JSON.parse(r.data),units=expandCompactPage(page);
+          mismatchedCount ||= page.totalRows!==units.length;decoded.units.push(...units);
+        }
+        else { if(!field) throw new Error();decoded[field].push(JSON.parse(r.data)); }
+      }
+      catch { problem(r.kind==="page" ? "გვერდის ბინები სრულად ვერ წავიკითხეთ." : "წაკითხული ჩანაწერი ვერ შემოწმდა და არ მიგვიღია."); }
     }
     raw=decoded;
   }
   if (!Array.isArray(raw.units) || !Array.isArray(raw.facts) || !Array.isArray(raw.drawings) || !Array.isArray(raw.mappings) || !Array.isArray(raw.questions) || !Array.isArray(raw.missing)) problem("წაკითხული შედეგის ფორმა არასწორია. თავიდან წაიკითხეთ ფაილი.");
+  const beforeUnits=out.issues.length;
   for (const entry of list(raw.units).slice(0, 1501)) {
     const u = record(entry), s = sourceOf(u.source, names);
     const unit = { block: u.block, floor: u.floor, number: u.number, plan: u.plan, areaSqm: u.areaSqm, priceUsd: u.priceUsd === -1 ? null : u.priceUsd, views: u.views, status: u.status } as AvailabilityUnit;
     try {
       const parsed = parseAvailabilitySheet(availabilityRows([unit]));
-      if (!s || parsed.problems.length || !sameUnit(parsed.units[0], unit)) { problem("ბინის მონაცემი არასწორია ან წყარო აკლია; რიგი არ მიგვიღია.", s); continue; }
+      // Use the workbook reader's existing numeric precision. A valid $x.50
+      // price rounds to whole dollars there; it is not a malformed apartment.
+      const normalised={...unit,priceUsd:typeof unit.priceUsd==="number" ? Math.round(unit.priceUsd) : unit.priceUsd};
+      if (!s || parsed.problems.length || !sameUnit(parsed.units[0], normalised)) { problem("ბინის მონაცემი არასწორია ან წყარო აკლია; რიგი არ მიგვიღია.", s); continue; }
       const prices = list(u.priceOptions).map(record).filter(p => short(p.label) && (p.priceUsd === null || p.priceUsd === -1 || (typeof p.priceUsd === "number" && Number.isInteger(p.priceUsd) && p.priceUsd > 0 && p.priceUsd <= 100_000_000))).map(p => ({ label: short(p.label), priceUsd: p.priceUsd === -1 ? null : p.priceUsd as number | null }));
-      if (prices.length !== list(u.priceOptions).length) problem("ერთ-ერთი შემოთავაზებული ფასი არასწორია.", s);
+      if (prices.length !== list(u.priceOptions).length) {problem("ერთ-ერთი შემოთავაზებული ფასი არასწორია.", s);continue;}
       out.units.push({ ...parsed.units[0], source: s, priceOptions: prices, blankStatus: u.blankStatus === true });
     } catch { problem("ბინის მონაცემი ვერ შემოწმდა; რიგი არ მიგვიღია.", s); }
   }
+  // A compact table must pass as a whole. Silently accepting 99 valid rows
+  // after rejecting its 100th would disguise the same paid-data loss.
+  // Selectable source text can independently count numbered table rows. The
+  // model sometimes reports the last apartment number instead of row count
+  // when numbering has gaps. Prefer a verified source count; on scans, keep
+  // the usable rows but explicitly fail the part if its own count disagrees.
+  if((expectedRows!==undefined && out.units.length!==expectedRows) || (compact && (out.units.length!==list(raw.units).length || out.issues.length!==beforeUnits || new Set(out.units.map(unitIdentity)).size!==out.units.length || (expectedRows===undefined && mismatchedCount)))) problem("გვერდის ბინები სრულად ვერ წავიკითხეთ.");
   for (const entry of list(raw.facts).slice(0, 100)) {
     const f = record(entry), s = sourceOf(f.source, names);
     const value = typeof f.value === "number" ? String(f.value) : f.value && typeof f.value === "object" && ["handover","amenities"].includes(String(f.field)) ? JSON.stringify(f.value) : f.value;

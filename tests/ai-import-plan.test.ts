@@ -31,3 +31,9 @@ test("each step also respects the part limit without discarding or reordering se
   assert.deepEqual(plan.runs.map(r=>r.indices.length),[AI_MAX_PARTS,1]);
   assert.deepEqual(plan.runs.flatMap(r=>r.indices),quotes.map((_,i)=>i));
 });
+
+test("resuming a package reserves reconciliation input from earlier paid reads too",()=>{
+  const quotes=[{reserve:500_000,maxOutput:32768}],newOnly=planPackageRuns(quotes),withEarlier=planPackageRuns(quotes,20_000);
+  assert.equal(withEarlier.reconciliation,maxCostMicroUsd(32768+20_000+6000,8000));
+  assert.ok(withEarlier.ceiling>newOnly.ceiling);assert.throws(()=>planPackageRuns(quotes,-1));
+});
