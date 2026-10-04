@@ -135,7 +135,7 @@ export function messageResult(message: Message, files: Quote["files"], expectedR
   if (message.stop_reason !== "end_turn") return { usage, cost, error: "წაკითხვა სრულად არ დასრულდა. შედეგი არ მიგვიღია." };
   try {
     const extraction = parseAiExtraction(JSON.parse(message.content.filter(b => b.type === "text").map(b => b.text).join("")), files,expectedRows);
-    if (extraction.issues.some(i=>i.message==="გვერდის ბინები სრულად ვერ წავიკითხეთ.")) return {usage,cost,extraction,error:"ამ გვერდის ყველა ბინა ვერ დადასტურდა. წაკითხული ბინები შენარჩუნებულია; გადაამოწმეთ ან ეს გვერდი ცალკე თავიდან სცადოთ."};
+    if (extraction.issues.some(i=>i.message==="გვერდის ბინები სრულად ვერ წავიკითხეთ.")) return {usage,cost,extraction,error:"ამ გვერდის ყველა ბინა ვერ დადასტურდა. წაკითხული ბინები შენარჩუნებულია; გადაამოწმეთ ან ეს გვერდი ცალკე თავიდან სცადეთ."};
     return { usage, cost, extraction };
   }
   catch { return { usage, cost, error: "შედეგი ვერ შემოწმდა და არ მიგვიღია." }; }
