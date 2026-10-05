@@ -730,7 +730,6 @@ export function ProjectEditor({ slug, renderBoardImport }: { slug: string | null
             <Button disabled={busy || importBusy} onClick={()=>patch({visibility:"vip"})} aria-pressed={doc.visibility==="vip"}>VIP</Button>
           </ChoiceRow>
           <p className="text-xs text-petrol/70">ფოტოების ატვირთვამდე აირჩიეთ საჯარო ან VIP პროექტი.</p>
-          <p className="text-xs text-petrol/70">აირჩიეთ ბინების Excel ან CSV ცხრილი. თუ ცხრილი ჯერ არ გაქვთ, ჩამოტვირთეთ Excel-ის შაბლონი ან ხელით გააგრძელეთ.</p>
           <Button icon={<FileDown className="size-4"/>} disabled={busy || importBusy} onClick={()=>{
             const bytes=availabilityWorkbook(boardUnits,plans.map(plan=>plan.boardPlan || pick(plan.name,sourceLocale)).filter(Boolean));
             const url=URL.createObjectURL(new Blob([bytes as BlobPart],{type:XLSX_MIME}));
