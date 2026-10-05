@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Upload } from "lucide-react";
-import { readXlsxWorkbook, XlsxError, type WorkbookSheet } from "@/lib/xlsx-read";
+import type { WorkbookSheet } from "@/lib/xlsx-read";
+import { readPackageWorkbook } from "@/lib/ai-import-prepare";
 import { IMPORT_FIELDS, answerPrice, chooseSheet, completeBoard, groupIssues, initialChoices, openQuestions, reviewBoard, validateProposedBoard, type ImportIssue, type ImportQuestion, type ProposedBoard, type SheetChoice } from "@/lib/availability-import";
 import { STATUS_WORD_KA, VIEW_WORD_KA, type AvailabilityUnit } from "@/lib/availability";
 import { plansFromBoard } from "@/lib/project-board";
@@ -17,7 +18,7 @@ import { mergeSourceBoards, proposeWorkbookGroups } from "@/lib/ai-import-review
  * accepted rows locally until publication. The visible choices are identical.
  */
 export type ReviewInput = { name: string; sheets: WorkbookSheet[]; choices: SheetChoice[]; basis: AvailabilityUnit[]; groups?: number[] };
-export function AvailabilityImport({ current, onApply, applyLabel = "ცხრილის შენახვა", disabled = false, initialInput, additionalBoard, onPreview, keepAbsentBlocks = false, keepMissing = false, startReviewing = false }: {
+export function AvailabilityImport({ current, onApply, applyLabel = "ცხრილის შენახვა", disabled = false, initialInput, additionalBoard, onPreview, keepAbsentBlocks = false, keepMissing = false, startReviewing = false, onBusyChange }: {
   current: readonly AvailabilityUnit[];
   onApply: (units: AvailabilityUnit[], fileName: string, basis: AvailabilityUnit[]) => Promise<void>;
   applyLabel?: string;
@@ -28,6 +29,7 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
   keepAbsentBlocks?: boolean;
   keepMissing?: boolean;
   startReviewing?: boolean;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const [file, setFile] = useState<{ name: string; sheets: WorkbookSheet[]; basis: AvailabilityUnit[] } | null>(initialInput ?? null);
   const [choices, setChoices] = useState<SheetChoice[]>(initialInput?.choices ?? []);
@@ -39,6 +41,7 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
   const [blankStatusBulk, setBlankStatusBulk] = useState<SheetChoice["blankStatus"]>("available");
   const [sourceWinners, setSourceWinners] = useState<Record<string,string>>({});
   const sequence = useRef(0);
+  useEffect(() => { onBusyChange?.(busy); return () => onBusyChange?.(false); }, [busy, onBusyChange]);
   const merged = useMemo(()=> {
     if (!file) return null;
     return mergeSourceBoards([...proposeWorkbookGroups(file.sheets,choices,initialInput?.groups),...(additionalBoard ? [additionalBoard] : [])],sourceWinners);
@@ -66,12 +69,15 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
     setBusy(true); setError(""); setReviewing(false); setAck(false); setMissing("");
     setBlankStatusBulk("available");
     try {
-      const sheets=await readXlsxWorkbook(new Uint8Array(await picked.arrayBuffer()));
+      // Reuse the local Excel/CSV reader without preparing a package or
+      // opening any paid path. The same review still owns every accepted row.
+      if (!/\.(xlsx|xls|csv)$/i.test(picked.name)) throw new Error("აირჩიეთ Excel ან CSV ფაილი.");
+      const sheets=await readPackageWorkbook(picked);
       if(ticket!==sequence.current) return;
       setFile({name:picked.name,sheets,basis:[...current]}); setChoices(initialChoices(sheets));
     } catch (failure) {
       setFile(null);
-      setError(failure instanceof XlsxError && failure.code==="too-large" ? "ფაილი მეტისმეტად დიდია. ატვირთეთ .xlsx, 2 მბ-მდე, მხოლოდ საჭირო ცხრილებით." : "ფაილი ვერ წავიკითხეთ. Excel-ში შეინახეთ .xlsx ფორმატით და ხელახლა ატვირთეთ.");
+      setError(failure instanceof Error && /[\u10a0-\u10ff]/u.test(failure.message) ? failure.message : "ფაილი ვერ წავიკითხეთ. Excel-ში შეინახეთ .xlsx ან CSV UTF-8 ფორმატით და ხელახლა ატვირთეთ.");
     } finally { if(ticket===sequence.current) setBusy(false); }
   }
   async function apply() {
@@ -87,10 +93,10 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
   }
   const locked=busy || disabled;
   return <div className="space-y-4">
-    {!initialInput && <><p className="text-sm text-petrol/80">ატვირთეთ დეველოპერის Excel. აირჩიეთ ამ პროექტის ფურცლები და შეამოწმეთ სვეტები. ფაილის ატვირთვა საიტზე არაფერს ცვლის.</p>
+    {!initialInput && <><p className="text-sm text-petrol/80">ატვირთეთ ბინების Excel ან CSV ცხრილი. აირჩიეთ ამ პროექტის ფურცლები და შეამოწმეთ სვეტები. ფაილის ატვირთვა საიტზე არაფერს ცვლის.</p>
     <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-md bg-brand-600 px-4 py-2 text-sm text-on-brand">
-      <Upload className="size-4" />{busy ? "მუშავდება..." : "Excel-ის არჩევა"}
-      <input aria-label="დეველოპერის Excel" type="file" accept=".xlsx" className="sr-only" disabled={locked} onChange={event=>{void upload(event.target.files?.[0]);event.target.value="";}} />
+      <Upload className="size-4" />{busy ? "მუშავდება..." : "Excel / CSV-ის არჩევა"}
+      <input aria-label="ბინების Excel / CSV" type="file" accept=".xlsx,.xls,.csv" className="sr-only" disabled={locked} onChange={event=>{void upload(event.target.files?.[0]);event.target.value="";}} />
     </label></>}
     {error && <Callout tone="danger" icon={<AlertTriangle className="size-4" />}>{error}</Callout>}
     {file && proposal && diff && <>
@@ -175,7 +181,7 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
           {diff.blocks.map(block=><p key={block.block} className="text-sm text-petrol/80">{block.block || "ერთი შენობა"}: {block.total} ბინა ({block.available} თავისუფალი, {block.reserved} დაჯავშნილი, {block.sold} გაყიდული)</p>)}
         </div>
         <p className="text-sm text-petrol">ახალი: {diff.added.length} · ფასი შეიცვალა: {diff.changed.filter(c=>c.before.priceUsd!==c.after.priceUsd).length} · სტატუსი შეიცვალა: {diff.changed.filter(c=>c.before.status!==c.after.status).length} · ფაილში აღარ არის: {diff.missing.length}</p>
-        {keptBlocks>0 && <p className="text-sm text-petrol/80">ამ პაკეტში არმოცემული ბლოკებიდან {keptBlocks} ბინა არსებული მონაცემებით დარჩება.</p>
+        {keptBlocks>0 && <p className="text-sm text-petrol/80">ამ ცხრილში არმოცემული ბლოკებიდან {keptBlocks} ბინა არსებული მონაცემებით დარჩება.</p>
         }
         <details className="text-sm text-petrol/80"><summary className="cursor-pointer">შეცვლილი ბინები ({diff.changed.length})</summary>
           <ul className="mt-2 max-h-72 space-y-2 overflow-auto">{diff.changed.map(({before,after})=><li key={`${after.block}/${after.number}`}>{after.block} {after.number}: {priceText(before.priceUsd)} → {priceText(after.priceUsd)} · {STATUS_WORD_KA[before.status]} → {STATUS_WORD_KA[after.status]} · {before.plan} → {after.plan} · {before.areaSqm} → {after.areaSqm} მ² · სართული {before.floor} → {after.floor}</li>)}</ul>

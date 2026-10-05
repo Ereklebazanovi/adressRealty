@@ -236,8 +236,12 @@ get made most often.
   review lists source rows, changes and errors; a transaction compares the
   board captured on upload. `lib/availability-import.ts` is the reader/review
   boundary for future inputs.
-- **Developer packages can be read with AI** (2026-10-04). The new-project
-  guide and existing-project board accept Excel/CSV, PDFs and images together.
+- **Developer packages can be read with AI** (2026-10-04). The office's
+  new-project guide and existing-project board use Excel/CSV only, through
+  the free reader and review (the founders, 2026-10-05). AI package import
+  lives at the unlinked `/admin/ai-import`, for an existing project chosen
+  there, until a chat-based design replaces it. That page accepts Excel/CSV,
+  PDFs and images together.
   The browser prepares tables, PDF pages and white-ground images. Originals
   and paid receipts stay in the broker's IndexedDB on this device, never on
   our server; reloads restore them without automatically resuming paid reads.

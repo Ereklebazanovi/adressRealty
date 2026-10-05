@@ -8,6 +8,7 @@ import {
   Building2,
   Check,
   ExternalLink,
+  FileDown,
   Fingerprint,
   Globe,
   Image as ImageIcon,
@@ -89,10 +90,12 @@ import type { AvailabilityUnit } from "@/lib/availability";
 import { countsOf } from "@/lib/availability";
 import { PROJECT_STEPS, mergeDraftImportedBoard, newProjectProblems, parseLocalProjectDraft, projectFromImportedBoard } from "@/lib/project-onboarding";
 import { publishProject } from "@/lib/firebase/project-publish";
-import { PackageImport } from "./package-import";
+import { AvailabilityImport } from "./availability-import";
+import { availabilityWorkbook } from "./availability-template";
+import { XLSX_MIME } from "@/lib/xlsx";
 import { factLabel } from "@/lib/ai-import";
 import type { LayoutImage } from "@/lib/data";
-import { AvailabilityAdmin } from "./availability-admin";
+import { AvailabilityAdmin, type BoardImportRenderer } from "./availability-admin";
 
 /**
  * The project editor — create and update.
@@ -236,7 +239,7 @@ function draftOf(found: ProjectDoc): Draft {
   };
 }
 
-export function ProjectEditor({ slug }: { slug: string | null }) {
+export function ProjectEditor({ slug, renderBoardImport }: { slug: string | null; renderBoardImport?: BoardImportRenderer }) {
   const router = useRouter();
   const { user } = useAuth();
   const creating = slug === null;
@@ -727,16 +730,25 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
             <Button disabled={busy || importBusy} onClick={()=>patch({visibility:"vip"})} aria-pressed={doc.visibility==="vip"}>VIP</Button>
           </ChoiceRow>
           <p className="text-xs text-petrol/70">ფოტოების ატვირთვამდე აირჩიეთ საჯარო ან VIP პროექტი.</p>
-          <p className="text-xs text-petrol/70">ფასების ფაილები, PDF და ნახაზები ერთად აირჩიეთ. ვიდეო ცალკე დაამატეთ პროექტის მონაცემებში.</p>
+          <p className="text-xs text-petrol/70">აირჩიეთ ბინების Excel ან CSV ცხრილი. თუ ცხრილი ჯერ არ გაქვთ, ჩამოტვირთეთ Excel-ის შაბლონი ან ხელით გააგრძელეთ.</p>
+          <Button icon={<FileDown className="size-4"/>} disabled={busy || importBusy} onClick={()=>{
+            const bytes=availabilityWorkbook(boardUnits,plans.map(plan=>plan.boardPlan || pick(plan.name,sourceLocale)).filter(Boolean));
+            const url=URL.createObjectURL(new Blob([bytes as BlobPart],{type:XLSX_MIME}));
+            const link=document.createElement("a");link.href=url;link.download="availability-template.xlsx";
+            document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+          }}>Excel-ის შაბლონის ჩამოტვირთვა</Button>
           {boardUnits.length>0 && <p className="text-sm text-petrol">მიღებულია {boardUnits.length} ბინა ({boardCounts.available} თავისუფალი, {boardCounts.reserved} დაჯავშნილი). შეგიძლიათ შემდეგ ნაბიჯზე გადასვლა.</p>}
-          <PackageImport current={boardUnits} keepAbsentBlocks sessionKey="new-project" onBusyChange={setImportBusy} disabled={busy || importBusy} vip={doc.visibility==="vip"} onFacts={applyProposedFacts} onDrawing={appendProposedDrawing} applyLabel="მონახაზში გამოყენება და გაგრძელება" onApply={async (units,fileName)=> {
+          <AvailabilityImport current={boardUnits} keepAbsentBlocks onBusyChange={setImportBusy} disabled={busy} applyLabel="მონახაზში გამოყენება და გაგრძელება" onApply={async (units,fileName)=> {
             const merged=mergeDraftImportedBoard(boardUnits,units);
             const generated=projectFromImportedBoard(parsed,merged);
             setBoardUnits(merged);setBoardFile(fileName);setWithoutBoard(false);
-            // A selected brochure fact has already been confirmed. Highest
+            // Older local drafts may contain confirmed facts. Highest
             // apartment floor is only an initial suggestion when none exists.
             edit(current=>({...current,plans:planDraftsOf(generated.plans),numbers:{...current.numbers,floors:aiFields.includes("floors") ? current.numbers.floors : String(generated.floors),pricePerSqmUsd:generated.pricePerSqmUsd ? String(generated.pricePerSqmUsd) : ""}}));
-            goToStep(1);
+            setGuideStep(1);setOpenSections(allSections(true));
+            // This review advances its own accepted draft while the other
+            // navigation controls remain locked until the reader finishes.
+            requestAnimationFrame(()=>document.getElementById("project-guide")?.scrollIntoView({block:"start"}));
           }}/>
           {!boardUnits.length && <Button disabled={busy || importBusy} onClick={()=>{setWithoutBoard(true);goToStep(1);}}>ცხრილი ჯერ არ მაქვს, ხელით გავაგრძელებ</Button>}
         </>}
@@ -750,7 +762,7 @@ export function ProjectEditor({ slug }: { slug: string | null }) {
       </section>}
 
       {aiFields.length>0 && <Callout>ფაილებიდან მიღებული შემოთავაზებები: {aiFields.map(field=>field==="layoutImages" ? "ნახაზები" : factLabel(field)).join(", ")}. ფორმაში გადაამოწმეთ; {creating ? "გამოქვეყნებას" : "პროექტის შენახვას"} მხოლოდ დასრულების შემდეგ დააჭირეთ.</Callout>}
-      {!creating && <AvailabilityAdmin slug={slug} onImportBusyChange={setImportBusy} onChanged={boardChanged} onFacts={applyProposedFacts} onDrawing={appendProposedDrawing} vip={doc.visibility==="vip"}/>}
+      {!creating && <AvailabilityAdmin slug={slug} onImportBusyChange={setImportBusy} onChanged={boardChanged} onFacts={applyProposedFacts} onDrawing={appendProposedDrawing} vip={doc.visibility==="vip"} renderImport={renderBoardImport}/>}
 
       {problems.length > 0 && (!creating || guideStep===5) && (
         <div className="rounded-md border border-rule bg-surface-2 px-3 py-2.5">
