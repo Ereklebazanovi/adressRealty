@@ -3,6 +3,7 @@ import { COLLECTIONS } from "./collections";
 import { getDb } from "./app";
 import { parseAvailability, replaceAvailabilityUnit, sameUnits, type AvailabilityUnit } from "../availability";
 import { validateProposedBoard } from "../availability-import";
+import { boardSaveFields } from "../project-save";
 
 /**
  * The panel's side of `availability/{slug}`, through the web SDK as the
@@ -59,12 +60,7 @@ export async function saveBoard(
       (expected && !sameUnits(parseAvailability({ units: snapshot.data()?.units })?.units ?? [], expected.units))) {
       throw new BoardConflictError();
     }
-    transaction.set(reference, {
-      units,
-      fileName: fileName.slice(0, 200),
-      updatedAt: serverTimestamp(),
-      updatedBy: uid,
-    });
+    transaction.set(reference, { ...boardSaveFields(units, fileName, uid), updatedAt: serverTimestamp() });
   });
   const board = await readBoardOnce(slug);
   if (!board) throw new Error("Saved availability board could not be read.");

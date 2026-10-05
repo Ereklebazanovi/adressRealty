@@ -1,0 +1,4654 @@
+{
+  "projects": {
+    "name": "projects/adressrealty-72be6/databases/(default)/documents/projects/tbilisi-acres",
+    "fields": {
+      "floors": {
+        "integerValue": "7"
+      },
+      "roi": {
+        "stringValue": ""
+      },
+      "highlight": {
+        "mapValue": {
+          "fields": {
+            "en": {
+              "stringValue": "Reservation at signing is $2,500. The first payment is 10% of the apartment price, with the $2,500 reservation deducted. A further 20% is paid through the developer's internal installment plan over 46 months from November. The remaining 70% is paid in one payment or by mortgage. Price per m²: $2,150 to $2,650."
+            },
+            "ru": {
+              "stringValue": "При подписании договора вносится $2,500 за бронирование. Первый взнос составляет 10% стоимости квартиры, из него вычитаются внесенные $2,500. Еще 20% выплачиваются по внутренней рассрочке застройщика в течение 46 месяцев с ноября. Оставшиеся 70% оплачиваются одним платежом или с помощью ипотеки. Цена за м²: от $2,150 до $2,650."
+            },
+            "az": {
+              "stringValue": "Müqavilə imzalanarkən rezervasiya ödənişi $2,500 təşkil edir. İlk ödəniş mənzilin qiymətinin 10%-idir və $2,500 rezervasiya məbləği bu ödənişdən çıxılır. Noyabrdan başlayaraq 46 ay ərzində tikinti şirkətinin daxili hissə-hissə ödəniş planı ilə daha 20% ödənilir. Qalan 70% birdəfəlik və ya ipoteka ilə ödənilir. Bir m² üçün qiymət: $2,150-dən $2,650-dək."
+            },
+            "tr": {
+              "stringValue": "Sözleşme imzalanırken rezervasyon için $2,500 ödenir. İlk ödeme daire bedelinin %10'udur ve $2,500 rezervasyon bedeli bu ödemeden düşülür. Kasım ayından itibaren 46 ay boyunca geliştiricinin kendi taksit planıyla %20 daha ödenir. Kalan %70 tek seferde veya konut kredisiyle ödenir. m² fiyatı: $2,150 ile $2,650 arasında."
+            },
+            "ka": {
+              "stringValue": "ხელშეკრულების გაფორმებისას ჯავშნის თანხაა $2,500. პირველი შენატანი შეადგენს ბინის ღირებულების 10%-ს და მასში ჯავშნის $2,500 ჩაითვლება. ნოემბრიდან 46 თვის განმავლობაში შიდა განვადებით გადაიხდება 20%. დარჩენილი 70% გადაიხდება ერთიანად ან იპოთეკური სესხით. კვადრატული მეტრის ფასი: $2,150-დან $2,650-მდე."
+            }
+          }
+        }
+      },
+      "visibility": {
+        "stringValue": "public"
+      },
+      "amenities": {
+        "arrayValue": {
+          "values": [
+            {
+              "stringValue": "garden"
+            },
+            {
+              "stringValue": "fitness"
+            },
+            {
+              "stringValue": "spa"
+            },
+            {
+              "stringValue": "commercial"
+            }
+          ]
+        }
+      },
+      "about": {
+        "mapValue": {
+          "fields": {
+            "ka": {
+              "stringValue": "Tbilisi Acres-ის მეორე ფაზა აერთიანებს 20 საცხოვრებელ შენობას, რომლებიც რელიეფის ბუნებრივ ხაზებს მიჰყვება და არქიტექტურულ რკალებს ქმნის. გაყიდვები იწყება პირველი ხაზის შენობებში: 2, 3 და 4. მშენებლობის ნებართვა გაცემულია და მიწის სამუშაოები მალე დაიწყება."
+            },
+            "tr": {
+              "stringValue": "Tbilisi Acres'in ikinci etabı, arazinin doğal çizgilerini izleyen ve mimari yaylar oluşturan 20 konut binasını bir araya getiriyor. Satışlar ilk sıradaki 2, 3 ve 4 numaralı binalarla başlıyor. İnşaat ruhsatı alındı ve hafriyat çalışmaları yakında başlayacak."
+            },
+            "az": {
+              "stringValue": "Tbilisi Acres layihəsinin ikinci mərhələsi ərazinin təbii relyef xətlərini izləyən və memarlıq qövsləri yaradan 20 yaşayış binasını birləşdirir. Satışlar birinci sıradakı 2, 3 və 4 nömrəli binalarla başlayır. Tikinti icazəsi verilib və torpaq işləri tezliklə başlayacaq."
+            },
+            "ru": {
+              "stringValue": "Вторая фаза Tbilisi Acres объединяет 20 жилых зданий, которые следуют естественным линиям рельефа и образуют архитектурные дуги. Продажи начинаются с первой линии: зданий 2, 3 и 4. Разрешение на строительство выдано, земляные работы начнутся в ближайшее время."
+            },
+            "en": {
+              "stringValue": "Phase 2 of Tbilisi Acres brings together 20 residential buildings that follow the natural lines of the terrain and form architectural arcs. Sales begin with the first line, buildings 2, 3 and 4. The construction permit has been issued, and earthworks will start soon."
+            }
+          }
+        }
+      },
+      "image": {
+        "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155347/address-realty/projects/ta-hero-dusk-v1-147c1cb0ac48.jpg"
+      },
+      "plans": {
+        "arrayValue": {
+          "values": [
+            {
+              "mapValue": {
+                "fields": {
+                  "areaSqm": {
+                    "doubleValue": 45.6
+                  },
+                  "badges": {
+                    "arrayValue": {}
+                  },
+                  "soldOut": {
+                    "booleanValue": false
+                  },
+                  "planImage": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155361/address-realty/projects/ta-plan-1bed-45p3-v1-3ee2bbdd7477.jpg"
+                  },
+                  "boardPlan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "priceFromUsd": {
+                    "integerValue": "98040"
+                  },
+                  "name": {
+                    "mapValue": {
+                      "fields": {
+                        "en": {
+                          "stringValue": "1 bedroom"
+                        },
+                        "ru": {
+                          "stringValue": "1 спальня"
+                        },
+                        "az": {
+                          "stringValue": "1 yataq otağı"
+                        },
+                        "ka": {
+                          "stringValue": "1 საძინებელი"
+                        },
+                        "tr": {
+                          "stringValue": "1 yatak odası"
+                        }
+                      }
+                    }
+                  },
+                  "id": {
+                    "stringValue": "ibdrrd62"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "planImage": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155365/address-realty/projects/ta-plan-2bed-72p2-v1-5cb8a113782c.jpg"
+                  },
+                  "soldOut": {
+                    "booleanValue": false
+                  },
+                  "boardPlan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "name": {
+                    "mapValue": {
+                      "fields": {
+                        "en": {
+                          "stringValue": "2 bedrooms"
+                        },
+                        "az": {
+                          "stringValue": "2 yataq otağı"
+                        },
+                        "ru": {
+                          "stringValue": "2 спальни"
+                        },
+                        "ka": {
+                          "stringValue": "2 საძინებელი"
+                        },
+                        "tr": {
+                          "stringValue": "2 yatak odası"
+                        }
+                      }
+                    }
+                  },
+                  "priceFromUsd": {
+                    "integerValue": "159341"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 72.1
+                  },
+                  "id": {
+                    "stringValue": "km5qsasb"
+                  },
+                  "badges": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "soldOut": {
+                    "booleanValue": false
+                  },
+                  "boardPlan": {
+                    "stringValue": "3 საძინებელი"
+                  },
+                  "name": {
+                    "mapValue": {
+                      "fields": {
+                        "az": {
+                          "stringValue": "3 yataq otağı"
+                        },
+                        "ru": {
+                          "stringValue": "3 спальни"
+                        },
+                        "tr": {
+                          "stringValue": "3 yatak odası"
+                        },
+                        "ka": {
+                          "stringValue": "3 საძინებელი"
+                        },
+                        "en": {
+                          "stringValue": "3 bedrooms"
+                        }
+                      }
+                    }
+                  },
+                  "areaSqm": {
+                    "doubleValue": 99.5
+                  },
+                  "priceFromUsd": {
+                    "integerValue": "238800"
+                  },
+                  "id": {
+                    "stringValue": "h8immv7d"
+                  },
+                  "badges": {
+                    "arrayValue": {}
+                  },
+                  "planImage": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155370/address-realty/projects/ta-plan-3bed-117-v1-d548fb502874.jpg"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "name": {
+        "stringValue": "Tbilisi Acres"
+      },
+      "status": {
+        "stringValue": "construction"
+      },
+      "handover": {
+        "mapValue": {
+          "fields": {
+            "quarter": {
+              "integerValue": "4"
+            },
+            "year": {
+              "integerValue": "2030"
+            }
+          }
+        }
+      },
+      "pricePerSqmUsd": {
+        "integerValue": "2150"
+      },
+      "parking": {
+        "nullValue": null
+      },
+      "district": {
+        "mapValue": {
+          "fields": {
+            "en": {
+              "stringValue": "Vake-Saburtalo"
+            },
+            "az": {
+              "stringValue": "Vake-Saburtalo"
+            },
+            "ru": {
+              "stringValue": "Ваке-Сабуртало"
+            },
+            "ka": {
+              "stringValue": "ვაკე-საბურთალო"
+            },
+            "tr": {
+              "stringValue": "Vake-Saburtalo"
+            }
+          }
+        }
+      },
+      "developer": {
+        "stringValue": "Anagi Collab"
+      },
+      "imageAlt": {
+        "mapValue": {
+          "fields": {
+            "ru": {
+              "stringValue": "Вид сверху на вторую фазу Tbilisi Acres, здания 2, 3 и 4"
+            },
+            "az": {
+              "stringValue": "Tbilisi Acres layihəsinin ikinci mərhələsinin havadan renderi, 2, 3 və 4 nömrəli binalar"
+            },
+            "tr": {
+              "stringValue": "Tbilisi Acres ikinci etabının havadan görseli, 2, 3 ve 4 numaralı binalar"
+            },
+            "ka": {
+              "stringValue": "Tbilisi Acres-ის მეორე ფაზის საჰაერო რენდერი, შენობები 2, 3 და 4"
+            },
+            "en": {
+              "stringValue": "Aerial render of Tbilisi Acres phase 2, buildings 2, 3 and 4"
+            }
+          }
+        }
+      },
+      "mapQuery": {
+        "stringValue": "Tbilisi Acres, Tbilisi, Georgia"
+      },
+      "location": {
+        "mapValue": {
+          "fields": {
+            "en": {
+              "stringValue": "Tbilisi"
+            },
+            "az": {
+              "stringValue": "Tbilisi"
+            },
+            "ru": {
+              "stringValue": "Тбилиси"
+            },
+            "ka": {
+              "stringValue": "თბილისი"
+            },
+            "tr": {
+              "stringValue": "Tiflis"
+            }
+          }
+        }
+      },
+      "layoutImages": {
+        "arrayValue": {
+          "values": [
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": ""
+                  },
+                  "image": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155361/address-realty/projects/ta-plan-1bed-45p3-v1-3ee2bbdd7477.jpg"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 45.3
+                  },
+                  "number": {
+                    "stringValue": ""
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": ""
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.7
+                  },
+                  "image": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155362/address-realty/projects/ta-plan-1bed-49p7-v1-f26e53a384af.jpg"
+                  },
+                  "number": {
+                    "stringValue": ""
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": ""
+                  },
+                  "areaSqm": {
+                    "doubleValue": 50.5
+                  },
+                  "number": {
+                    "stringValue": ""
+                  },
+                  "image": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155363/address-realty/projects/ta-plan-1bed-50p5-v1-2ad09fcdc697.jpg"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": ""
+                  },
+                  "areaSqm": {
+                    "integerValue": "51"
+                  },
+                  "number": {
+                    "stringValue": ""
+                  },
+                  "image": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155363/address-realty/projects/ta-plan-1bed-51-v1-eb11aa9d6884.jpg"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "image": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155365/address-realty/projects/ta-plan-2bed-72p2-v1-5cb8a113782c.jpg"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 72.2
+                  },
+                  "block": {
+                    "stringValue": ""
+                  },
+                  "number": {
+                    "stringValue": ""
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": ""
+                  },
+                  "areaSqm": {
+                    "doubleValue": 75.2
+                  },
+                  "number": {
+                    "stringValue": ""
+                  },
+                  "image": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155366/address-realty/projects/ta-plan-2bed-75p2-v1-9b18df63a144.jpg"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "image": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155367/address-realty/projects/ta-plan-2bed-86p8-v1-605ad9db1aeb.jpg"
+                  },
+                  "number": {
+                    "stringValue": ""
+                  },
+                  "block": {
+                    "stringValue": ""
+                  },
+                  "areaSqm": {
+                    "doubleValue": 86.8
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": ""
+                  },
+                  "areaSqm": {
+                    "integerValue": "117"
+                  },
+                  "number": {
+                    "stringValue": ""
+                  },
+                  "image": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155370/address-realty/projects/ta-plan-3bed-117-v1-d548fb502874.jpg"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": ""
+                  },
+                  "number": {
+                    "stringValue": ""
+                  },
+                  "areaSqm": {
+                    "doubleValue": 120.7
+                  },
+                  "image": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155371/address-realty/projects/ta-plan-3bed-120p7-v1-7b1d34cb8bfd.jpg"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "areaSqm": {
+                    "doubleValue": 128.1
+                  },
+                  "block": {
+                    "stringValue": ""
+                  },
+                  "image": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155372/address-realty/projects/ta-plan-3bed-128p1-v1-b147163861b9.jpg"
+                  },
+                  "number": {
+                    "stringValue": ""
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "number": {
+                    "stringValue": ""
+                  },
+                  "image": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155373/address-realty/projects/ta-plan-terrace-130p2-v1-4b9404e02be3.jpg"
+                  },
+                  "block": {
+                    "stringValue": ""
+                  },
+                  "areaSqm": {
+                    "doubleValue": 130.2
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": ""
+                  },
+                  "areaSqm": {
+                    "doubleValue": 220.1
+                  },
+                  "number": {
+                    "stringValue": ""
+                  },
+                  "image": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155374/address-realty/projects/ta-plan-terrace-220p1-v1-a05cbca370da.jpg"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "motion": {
+        "mapValue": {
+          "fields": {
+            "loop": {
+              "mapValue": {
+                "fields": {
+                  "src": {
+                    "stringValue": "/projects/tbilisi-acres/film-loop-v1.mp4"
+                  },
+                  "poster": {
+                    "stringValue": "/projects/tbilisi-acres/film-loop-poster-v1.jpg"
+                  },
+                  "srcSmall": {
+                    "stringValue": "/projects/tbilisi-acres/film-loop-small-v1.mp4"
+                  }
+                }
+              }
+            },
+            "films": {
+              "arrayValue": {
+                "values": [
+                  {
+                    "mapValue": {
+                      "fields": {
+                        "durationSec": {
+                          "integerValue": "55"
+                        },
+                        "src": {
+                          "stringValue": "/projects/tbilisi-acres/project-film-v1.mp4"
+                        },
+                        "srcSmall": {
+                          "stringValue": "/projects/tbilisi-acres/project-film-small-v1.mp4"
+                        },
+                        "title": {
+                          "mapValue": {
+                            "fields": {
+                              "en": {
+                                "stringValue": "Tbilisi Acres: project film"
+                              },
+                              "tr": {
+                                "stringValue": "Tbilisi Acres: proje filmi"
+                              },
+                              "ka": {
+                                "stringValue": "Tbilisi Acres: პროექტის ვიდეო"
+                              },
+                              "ru": {
+                                "stringValue": "Tbilisi Acres: фильм о проекте"
+                              },
+                              "az": {
+                                "stringValue": "Tbilisi Acres: layihə filmi"
+                              }
+                            }
+                          }
+                        },
+                        "poster": {
+                          "stringValue": "/projects/tbilisi-acres/project-film-poster-v1.jpg"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "gallery": {
+        "arrayValue": {
+          "values": [
+            {
+              "mapValue": {
+                "fields": {
+                  "src": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155349/address-realty/projects/ta-gallery-01-facades-v1-f3e97dadf817.jpg"
+                  },
+                  "kind": {
+                    "stringValue": "exterior"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "src": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155350/address-realty/projects/ta-gallery-02-bike-path-v1-a7b390634948.jpg"
+                  },
+                  "kind": {
+                    "stringValue": "exterior"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "kind": {
+                    "stringValue": "exterior"
+                  },
+                  "src": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155352/address-realty/projects/ta-gallery-03-park-v1-270d1676030d.jpg"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "src": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155353/address-realty/projects/ta-gallery-04-playground-v1-503f1b6ec020.jpg"
+                  },
+                  "kind": {
+                    "stringValue": "exterior"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "src": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155354/address-realty/projects/ta-gallery-05-garden-v1-85cd34df9d60.jpg"
+                  },
+                  "kind": {
+                    "stringValue": "exterior"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "src": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155355/address-realty/projects/ta-gallery-06-terrace-v1-e02e0328be1a.jpg"
+                  },
+                  "kind": {
+                    "stringValue": "terrace"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "src": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155356/address-realty/projects/ta-gallery-07-plaza-v1-fd61978c62fe.jpg"
+                  },
+                  "kind": {
+                    "stringValue": "exterior"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "src": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155357/address-realty/projects/ta-gallery-08-kitchen-living-v1-c00e19f044a9.jpg"
+                  },
+                  "kind": {
+                    "stringValue": "interior"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "kind": {
+                    "stringValue": "bedroom"
+                  },
+                  "src": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155358/address-realty/projects/ta-gallery-09-bedroom-v1-f3e524da43db.jpg"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "kind": {
+                    "stringValue": "bathroom"
+                  },
+                  "src": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155359/address-realty/projects/ta-gallery-10-bathroom-v1-13450baf20cc.jpg"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "kind": {
+                    "stringValue": "exterior"
+                  },
+                  "src": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155359/address-realty/projects/ta-gallery-11-buildings-on-sale-v1-7a6baea212ea.jpg"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "src": {
+                    "stringValue": "https://res.cloudinary.com/kxl8zv3u/image/upload/v1791155360/address-realty/projects/ta-gallery-12-masterplan-v1-a4432b1c6c57.jpg"
+                  },
+                  "kind": {
+                    "stringValue": "exterior"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "slug": {
+        "stringValue": "tbilisi-acres"
+      },
+      "order": {
+        "integerValue": "15"
+      }
+    },
+    "createTime": "2026-10-04T21:34:51.114022Z",
+    "updateTime": "2026-10-05T19:58:22.137781Z"
+  },
+  "availability": {
+    "name": "projects/adressrealty-72be6/databases/(default)/documents/availability/tbilisi-acres",
+    "fields": {
+      "updatedAt": {
+        "stringValue": "2026-10-04T21:34:52.137Z"
+      },
+      "units": {
+        "arrayValue": {
+          "values": [
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "areaSqm": {
+                    "doubleValue": 85.7
+                  },
+                  "number": {
+                    "stringValue": "N1"
+                  },
+                  "block": {
+                    "stringValue": "2-1"
+                  },
+                  "status": {
+                    "stringValue": "reserved"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "priceUsd": {
+                    "nullValue": null
+                  },
+                  "floor": {
+                    "integerValue": "1"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "areaSqm": {
+                    "doubleValue": 75.3
+                  },
+                  "status": {
+                    "stringValue": "reserved"
+                  },
+                  "floor": {
+                    "integerValue": "1"
+                  },
+                  "number": {
+                    "stringValue": "N2"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "block": {
+                    "stringValue": "2-1"
+                  },
+                  "priceUsd": {
+                    "nullValue": null
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "number": {
+                    "stringValue": "N3"
+                  },
+                  "block": {
+                    "stringValue": "2-1"
+                  },
+                  "priceUsd": {
+                    "integerValue": "106210"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "priceUsd": {
+                    "integerValue": "191607"
+                  },
+                  "block": {
+                    "stringValue": "2-1"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "number": {
+                    "stringValue": "N4"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 86.7
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "2-1"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "areaSqm": {
+                    "doubleValue": 72.2
+                  },
+                  "priceUsd": {
+                    "integerValue": "159562"
+                  },
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N5"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "number": {
+                    "stringValue": "N6"
+                  },
+                  "block": {
+                    "stringValue": "2-1"
+                  },
+                  "areaSqm": {
+                    "integerValue": "51"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "priceUsd": {
+                    "integerValue": "114750"
+                  },
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "2-1"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 87.3
+                  },
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "priceUsd": {
+                    "integerValue": "194679"
+                  },
+                  "number": {
+                    "stringValue": "N9"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "priceUsd": {
+                    "integerValue": "118675"
+                  },
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "2-1"
+                  },
+                  "number": {
+                    "stringValue": "N10"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 50.5
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "block": {
+                    "stringValue": "2-1"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "priceUsd": {
+                    "integerValue": "167696"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 75.2
+                  },
+                  "number": {
+                    "stringValue": "N11"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 47.8
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "2-1"
+                  },
+                  "number": {
+                    "stringValue": "N12"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "priceUsd": {
+                    "integerValue": "103726"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "number": {
+                    "stringValue": "N13"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "priceUsd": {
+                    "integerValue": "108680"
+                  },
+                  "floor": {
+                    "integerValue": "4"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "block": {
+                    "stringValue": "2-1"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "2-1"
+                  },
+                  "priceUsd": {
+                    "integerValue": "198260"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 86.2
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "4"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N14"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "number": {
+                    "stringValue": "N15"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "floor": {
+                    "integerValue": "4"
+                  },
+                  "priceUsd": {
+                    "integerValue": "118320"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.3
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "block": {
+                    "stringValue": "2-1"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "number": {
+                    "stringValue": "N16"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 74.7
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "floor": {
+                    "integerValue": "4"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "priceUsd": {
+                    "integerValue": "171810"
+                  },
+                  "block": {
+                    "stringValue": "2-1"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "areaSqm": {
+                    "doubleValue": 47.8
+                  },
+                  "floor": {
+                    "integerValue": "4"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "number": {
+                    "stringValue": "N17"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "2-1"
+                  },
+                  "priceUsd": {
+                    "integerValue": "105160"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "number": {
+                    "stringValue": "N18"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "floor": {
+                    "integerValue": "5"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "priceUsd": {
+                    "integerValue": "108680"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "block": {
+                    "stringValue": "2-1"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "priceUsd": {
+                    "integerValue": "195344"
+                  },
+                  "floor": {
+                    "integerValue": "5"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "number": {
+                    "stringValue": "N19"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "areaSqm": {
+                    "doubleValue": 84.2
+                  },
+                  "block": {
+                    "stringValue": "2-1"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "block": {
+                    "stringValue": "2-1"
+                  },
+                  "priceUsd": {
+                    "integerValue": "115440"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "floor": {
+                    "integerValue": "5"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 48.1
+                  },
+                  "number": {
+                    "stringValue": "N20"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "floor": {
+                    "integerValue": "5"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 47.8
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "2-1"
+                  },
+                  "number": {
+                    "stringValue": "N22"
+                  },
+                  "priceUsd": {
+                    "integerValue": "105160"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "priceUsd": {
+                    "integerValue": "108680"
+                  },
+                  "block": {
+                    "stringValue": "2-1"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "6"
+                  },
+                  "number": {
+                    "stringValue": "N23"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "floor": {
+                    "integerValue": "6"
+                  },
+                  "plan": {
+                    "stringValue": "3 საძინებელი"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 130.4
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "2-1"
+                  },
+                  "number": {
+                    "stringValue": "N24"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "priceUsd": {
+                    "integerValue": "302528"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "number": {
+                    "stringValue": "N25"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "2-1"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 117.4
+                  },
+                  "priceUsd": {
+                    "integerValue": "274716"
+                  },
+                  "plan": {
+                    "stringValue": "3 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "6"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "floor": {
+                    "integerValue": "7"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 218.6
+                  },
+                  "plan": {
+                    "stringValue": "3 საძინებელი"
+                  },
+                  "number": {
+                    "stringValue": "N26"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "2-1"
+                  },
+                  "priceUsd": {
+                    "integerValue": "473225"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "areaSqm": {
+                    "doubleValue": 99.5
+                  },
+                  "block": {
+                    "stringValue": "2-1"
+                  },
+                  "number": {
+                    "stringValue": "N27"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "plan": {
+                    "stringValue": "3 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "7"
+                  },
+                  "priceUsd": {
+                    "integerValue": "238800"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "block": {
+                    "stringValue": "2-2"
+                  },
+                  "priceUsd": {
+                    "nullValue": null
+                  },
+                  "areaSqm": {
+                    "doubleValue": 75.3
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "floor": {
+                    "integerValue": "1"
+                  },
+                  "status": {
+                    "stringValue": "reserved"
+                  },
+                  "number": {
+                    "stringValue": "N28"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "number": {
+                    "stringValue": "N29"
+                  },
+                  "block": {
+                    "stringValue": "2-2"
+                  },
+                  "status": {
+                    "stringValue": "reserved"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "1"
+                  },
+                  "priceUsd": {
+                    "nullValue": null
+                  },
+                  "areaSqm": {
+                    "doubleValue": 85.7
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "number": {
+                    "stringValue": "N30"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 47.8
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "block": {
+                    "stringValue": "2-2"
+                  },
+                  "priceUsd": {
+                    "integerValue": "102770"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "priceUsd": {
+                    "integerValue": "106210"
+                  },
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "number": {
+                    "stringValue": "N34"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "2-2"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "block": {
+                    "stringValue": "2-2"
+                  },
+                  "number": {
+                    "stringValue": "N35"
+                  },
+                  "priceUsd": {
+                    "integerValue": "103726"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 47.8
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "areaSqm": {
+                    "doubleValue": 72.4
+                  },
+                  "number": {
+                    "stringValue": "N36"
+                  },
+                  "priceUsd": {
+                    "integerValue": "161452"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "2-2"
+                  },
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "priceUsd": {
+                    "integerValue": "118675"
+                  },
+                  "block": {
+                    "stringValue": "2-2"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "number": {
+                    "stringValue": "N37"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 50.5
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "2-2"
+                  },
+                  "number": {
+                    "stringValue": "N38"
+                  },
+                  "priceUsd": {
+                    "integerValue": "193118"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "areaSqm": {
+                    "doubleValue": 86.6
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "number": {
+                    "stringValue": "N39"
+                  },
+                  "block": {
+                    "stringValue": "2-2"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "priceUsd": {
+                    "integerValue": "107198"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "2-2"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "areaSqm": {
+                    "doubleValue": 47.8
+                  },
+                  "floor": {
+                    "integerValue": "4"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "priceUsd": {
+                    "integerValue": "105160"
+                  },
+                  "number": {
+                    "stringValue": "N40"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "areaSqm": {
+                    "integerValue": "74"
+                  },
+                  "priceUsd": {
+                    "integerValue": "170200"
+                  },
+                  "number": {
+                    "stringValue": "N41"
+                  },
+                  "block": {
+                    "stringValue": "2-2"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "4"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "areaSqm": {
+                    "doubleValue": 49.3
+                  },
+                  "floor": {
+                    "integerValue": "4"
+                  },
+                  "number": {
+                    "stringValue": "N42"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "block": {
+                    "stringValue": "2-2"
+                  },
+                  "priceUsd": {
+                    "integerValue": "118320"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N43"
+                  },
+                  "floor": {
+                    "integerValue": "4"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "block": {
+                    "stringValue": "2-2"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 85.5
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "priceUsd": {
+                    "integerValue": "196650"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "2-2"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "4"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "priceUsd": {
+                    "integerValue": "108680"
+                  },
+                  "number": {
+                    "stringValue": "N44"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "block": {
+                    "stringValue": "2-2"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 75.1
+                  },
+                  "priceUsd": {
+                    "integerValue": "174232"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "number": {
+                    "stringValue": "N45"
+                  },
+                  "floor": {
+                    "integerValue": "5"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "floor": {
+                    "integerValue": "5"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "number": {
+                    "stringValue": "N49"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "2-2"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "priceUsd": {
+                    "integerValue": "108680"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "priceUsd": {
+                    "integerValue": "283140"
+                  },
+                  "block": {
+                    "stringValue": "2-2"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "plan": {
+                    "stringValue": "3 საძინებელი"
+                  },
+                  "number": {
+                    "stringValue": "N50"
+                  },
+                  "floor": {
+                    "integerValue": "6"
+                  },
+                  "areaSqm": {
+                    "integerValue": "121"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "2-2"
+                  },
+                  "plan": {
+                    "stringValue": "3 საძინებელი"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "floor": {
+                    "integerValue": "6"
+                  },
+                  "priceUsd": {
+                    "integerValue": "297192"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 128.1
+                  },
+                  "number": {
+                    "stringValue": "N51"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "floor": {
+                    "integerValue": "6"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "number": {
+                    "stringValue": "N52"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "2-2"
+                  },
+                  "priceUsd": {
+                    "integerValue": "108680"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "number": {
+                    "stringValue": "N53"
+                  },
+                  "priceUsd": {
+                    "integerValue": "242400"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "floor": {
+                    "integerValue": "7"
+                  },
+                  "areaSqm": {
+                    "integerValue": "101"
+                  },
+                  "plan": {
+                    "stringValue": "3 საძინებელი"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "block": {
+                    "stringValue": "2-2"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "priceUsd": {
+                    "integerValue": "473225"
+                  },
+                  "number": {
+                    "stringValue": "N54"
+                  },
+                  "floor": {
+                    "integerValue": "7"
+                  },
+                  "plan": {
+                    "stringValue": "3 საძინებელი"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 218.6
+                  },
+                  "block": {
+                    "stringValue": "2-2"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "block": {
+                    "stringValue": "3-1"
+                  },
+                  "number": {
+                    "stringValue": "N1"
+                  },
+                  "status": {
+                    "stringValue": "reserved"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "priceUsd": {
+                    "nullValue": null
+                  },
+                  "areaSqm": {
+                    "doubleValue": 85.7
+                  },
+                  "floor": {
+                    "integerValue": "1"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "3-1"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "status": {
+                    "stringValue": "reserved"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "priceUsd": {
+                    "nullValue": null
+                  },
+                  "number": {
+                    "stringValue": "N2"
+                  },
+                  "floor": {
+                    "integerValue": "1"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 75.3
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "3-1"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N3"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "priceUsd": {
+                    "integerValue": "106210"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "priceUsd": {
+                    "integerValue": "191607"
+                  },
+                  "block": {
+                    "stringValue": "3-1"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N4"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 86.7
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "3-1"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "priceUsd": {
+                    "integerValue": "159562"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 72.2
+                  },
+                  "number": {
+                    "stringValue": "N5"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "priceUsd": {
+                    "integerValue": "114750"
+                  },
+                  "block": {
+                    "stringValue": "3-1"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "number": {
+                    "stringValue": "N6"
+                  },
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "areaSqm": {
+                    "integerValue": "51"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "3-1"
+                  },
+                  "priceUsd": {
+                    "integerValue": "98040"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N7"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 45.6
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "3-1"
+                  },
+                  "priceUsd": {
+                    "integerValue": "107198"
+                  },
+                  "number": {
+                    "stringValue": "N8"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "priceUsd": {
+                    "integerValue": "194679"
+                  },
+                  "number": {
+                    "stringValue": "N9"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 87.3
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "block": {
+                    "stringValue": "3-1"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "3-1"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N10"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "priceUsd": {
+                    "integerValue": "118675"
+                  },
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 50.5
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "number": {
+                    "stringValue": "N11"
+                  },
+                  "priceUsd": {
+                    "integerValue": "167696"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 75.2
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "block": {
+                    "stringValue": "3-1"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "number": {
+                    "stringValue": "N12"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "priceUsd": {
+                    "integerValue": "103726"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "3-1"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 47.8
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "floor": {
+                    "integerValue": "4"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "priceUsd": {
+                    "integerValue": "108680"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "3-1"
+                  },
+                  "number": {
+                    "stringValue": "N13"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "priceUsd": {
+                    "integerValue": "198260"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "number": {
+                    "stringValue": "N14"
+                  },
+                  "block": {
+                    "stringValue": "3-1"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 86.2
+                  },
+                  "floor": {
+                    "integerValue": "4"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "floor": {
+                    "integerValue": "4"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "priceUsd": {
+                    "integerValue": "118320"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.3
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "3-1"
+                  },
+                  "number": {
+                    "stringValue": "N15"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "number": {
+                    "stringValue": "N16"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "floor": {
+                    "integerValue": "4"
+                  },
+                  "priceUsd": {
+                    "integerValue": "171810"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "areaSqm": {
+                    "doubleValue": 74.7
+                  },
+                  "block": {
+                    "stringValue": "3-1"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N17"
+                  },
+                  "floor": {
+                    "integerValue": "4"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 47.8
+                  },
+                  "priceUsd": {
+                    "integerValue": "105160"
+                  },
+                  "block": {
+                    "stringValue": "3-1"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "priceUsd": {
+                    "integerValue": "108680"
+                  },
+                  "block": {
+                    "stringValue": "3-1"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "5"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "number": {
+                    "stringValue": "N18"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "areaSqm": {
+                    "doubleValue": 84.2
+                  },
+                  "floor": {
+                    "integerValue": "5"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N19"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "priceUsd": {
+                    "integerValue": "195344"
+                  },
+                  "block": {
+                    "stringValue": "3-1"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "priceUsd": {
+                    "integerValue": "105160"
+                  },
+                  "floor": {
+                    "integerValue": "5"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "number": {
+                    "stringValue": "N22"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 47.8
+                  },
+                  "block": {
+                    "stringValue": "3-1"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "block": {
+                    "stringValue": "3-1"
+                  },
+                  "priceUsd": {
+                    "integerValue": "108680"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "6"
+                  },
+                  "number": {
+                    "stringValue": "N23"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "priceUsd": {
+                    "integerValue": "302528"
+                  },
+                  "block": {
+                    "stringValue": "3-1"
+                  },
+                  "number": {
+                    "stringValue": "N24"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "areaSqm": {
+                    "integerValue": "130"
+                  },
+                  "plan": {
+                    "stringValue": "3 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "6"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "plan": {
+                    "stringValue": "3 საძინებელი"
+                  },
+                  "block": {
+                    "stringValue": "3-1"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N25"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "priceUsd": {
+                    "integerValue": "274716"
+                  },
+                  "floor": {
+                    "integerValue": "6"
+                  },
+                  "areaSqm": {
+                    "integerValue": "117"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "number": {
+                    "stringValue": "N26"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "floor": {
+                    "integerValue": "7"
+                  },
+                  "priceUsd": {
+                    "integerValue": "473225"
+                  },
+                  "plan": {
+                    "stringValue": "3 საძინებელი"
+                  },
+                  "areaSqm": {
+                    "integerValue": "219"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "block": {
+                    "stringValue": "3-1"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "floor": {
+                    "integerValue": "7"
+                  },
+                  "plan": {
+                    "stringValue": "3 საძინებელი"
+                  },
+                  "priceUsd": {
+                    "integerValue": "238800"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "3-1"
+                  },
+                  "number": {
+                    "stringValue": "N27"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 99.5
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "3-2"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "1"
+                  },
+                  "status": {
+                    "stringValue": "reserved"
+                  },
+                  "priceUsd": {
+                    "nullValue": null
+                  },
+                  "areaSqm": {
+                    "doubleValue": 75.3
+                  },
+                  "number": {
+                    "stringValue": "N28"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "areaSqm": {
+                    "doubleValue": 85.7
+                  },
+                  "floor": {
+                    "integerValue": "1"
+                  },
+                  "priceUsd": {
+                    "nullValue": null
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "number": {
+                    "stringValue": "N29"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "status": {
+                    "stringValue": "reserved"
+                  },
+                  "block": {
+                    "stringValue": "3-2"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "block": {
+                    "stringValue": "3-2"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 47.8
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "priceUsd": {
+                    "integerValue": "102770"
+                  },
+                  "number": {
+                    "stringValue": "N30"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "block": {
+                    "stringValue": "3-2"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N31"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "priceUsd": {
+                    "integerValue": "159341"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 72.1
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "areaSqm": {
+                    "doubleValue": 50.3
+                  },
+                  "number": {
+                    "stringValue": "N32"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "priceUsd": {
+                    "integerValue": "113175"
+                  },
+                  "block": {
+                    "stringValue": "3-2"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 82.1
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "3-2"
+                  },
+                  "number": {
+                    "stringValue": "N33"
+                  },
+                  "priceUsd": {
+                    "integerValue": "181441"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "block": {
+                    "stringValue": "3-2"
+                  },
+                  "priceUsd": {
+                    "integerValue": "106210"
+                  },
+                  "number": {
+                    "stringValue": "N34"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "2"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 47.8
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "number": {
+                    "stringValue": "N35"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "3-2"
+                  },
+                  "priceUsd": {
+                    "integerValue": "103726"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "number": {
+                    "stringValue": "N36"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "3-2"
+                  },
+                  "priceUsd": {
+                    "integerValue": "161452"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 72.4
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "3"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "block": {
+                    "stringValue": "3-2"
+                  },
+                  "priceUsd": {
+                    "integerValue": "118675"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 50.5
+                  },
+                  "number": {
+                    "stringValue": "N37"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "floor": {
+                    "integerValue": "3"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "areaSqm": {
+                    "doubleValue": 86.6
+                  },
+                  "number": {
+                    "stringValue": "N38"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "block": {
+                    "stringValue": "3-2"
+                  },
+                  "priceUsd": {
+                    "integerValue": "193118"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "priceUsd": {
+                    "integerValue": "107198"
+                  },
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "number": {
+                    "stringValue": "N39"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "block": {
+                    "stringValue": "3-2"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "priceUsd": {
+                    "integerValue": "105160"
+                  },
+                  "block": {
+                    "stringValue": "3-2"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "number": {
+                    "stringValue": "N40"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 47.8
+                  },
+                  "floor": {
+                    "integerValue": "4"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "floor": {
+                    "integerValue": "4"
+                  },
+                  "number": {
+                    "stringValue": "N43"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 85.5
+                  },
+                  "priceUsd": {
+                    "integerValue": "196650"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "block": {
+                    "stringValue": "3-2"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N44"
+                  },
+                  "floor": {
+                    "integerValue": "4"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "priceUsd": {
+                    "integerValue": "108680"
+                  },
+                  "block": {
+                    "stringValue": "3-2"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "number": {
+                    "stringValue": "N45"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "3-2"
+                  },
+                  "priceUsd": {
+                    "integerValue": "174232"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 75.1
+                  },
+                  "floor": {
+                    "integerValue": "5"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "block": {
+                    "stringValue": "3-2"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "priceUsd": {
+                    "integerValue": "108680"
+                  },
+                  "number": {
+                    "stringValue": "N49"
+                  },
+                  "floor": {
+                    "integerValue": "5"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "block": {
+                    "stringValue": "3-2"
+                  },
+                  "areaSqm": {
+                    "integerValue": "121"
+                  },
+                  "priceUsd": {
+                    "integerValue": "283140"
+                  },
+                  "number": {
+                    "stringValue": "N50"
+                  },
+                  "plan": {
+                    "stringValue": "3 საძინებელი"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "floor": {
+                    "integerValue": "6"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "floor": {
+                    "integerValue": "6"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "priceUsd": {
+                    "integerValue": "108680"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N52"
+                  },
+                  "block": {
+                    "stringValue": "3-2"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "areaSqm": {
+                    "integerValue": "101"
+                  },
+                  "number": {
+                    "stringValue": "N53"
+                  },
+                  "block": {
+                    "stringValue": "3-2"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "priceUsd": {
+                    "integerValue": "242400"
+                  },
+                  "plan": {
+                    "stringValue": "3 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "7"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "3-2"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "plan": {
+                    "stringValue": "3 საძინებელი"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N54"
+                  },
+                  "priceUsd": {
+                    "integerValue": "473225"
+                  },
+                  "floor": {
+                    "integerValue": "7"
+                  },
+                  "areaSqm": {
+                    "integerValue": "219"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "priceUsd": {
+                    "integerValue": "108680"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "4-1"
+                  },
+                  "number": {
+                    "stringValue": "N1"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "priceUsd": {
+                    "integerValue": "195942"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "block": {
+                    "stringValue": "4-1"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "number": {
+                    "stringValue": "N2"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 86.7
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "number": {
+                    "stringValue": "N3"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 72.2
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "priceUsd": {
+                    "integerValue": "163172"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "block": {
+                    "stringValue": "4-1"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "block": {
+                    "stringValue": "4-1"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "areaSqm": {
+                    "integerValue": "51"
+                  },
+                  "number": {
+                    "stringValue": "N4"
+                  },
+                  "priceUsd": {
+                    "integerValue": "117300"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "4-1"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 45.6
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N5"
+                  },
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "priceUsd": {
+                    "integerValue": "100320"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "number": {
+                    "stringValue": "N6"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "4-1"
+                  },
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "priceUsd": {
+                    "integerValue": "109668"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 87.3
+                  },
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "number": {
+                    "stringValue": "N7"
+                  },
+                  "block": {
+                    "stringValue": "4-1"
+                  },
+                  "priceUsd": {
+                    "integerValue": "199044"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "4-1"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "priceUsd": {
+                    "integerValue": "171456"
+                  },
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N9"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 75.2
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "areaSqm": {
+                    "doubleValue": 47.8
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "priceUsd": {
+                    "integerValue": "106116"
+                  },
+                  "number": {
+                    "stringValue": "N10"
+                  },
+                  "block": {
+                    "stringValue": "4-1"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "3"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "4-1"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "priceUsd": {
+                    "integerValue": "111150"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "floor": {
+                    "integerValue": "4"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N11"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "areaSqm": {
+                    "doubleValue": 86.2
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "block": {
+                    "stringValue": "4-1"
+                  },
+                  "number": {
+                    "stringValue": "N12"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "priceUsd": {
+                    "integerValue": "202570"
+                  },
+                  "floor": {
+                    "integerValue": "4"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "4-1"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N13"
+                  },
+                  "priceUsd": {
+                    "integerValue": "120785"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "floor": {
+                    "integerValue": "4"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.3
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "floor": {
+                    "integerValue": "4"
+                  },
+                  "number": {
+                    "stringValue": "N14"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "priceUsd": {
+                    "integerValue": "175545"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 74.7
+                  },
+                  "block": {
+                    "stringValue": "4-1"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "priceUsd": {
+                    "integerValue": "107550"
+                  },
+                  "block": {
+                    "stringValue": "4-1"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "number": {
+                    "stringValue": "N15"
+                  },
+                  "floor": {
+                    "integerValue": "4"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 47.8
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "number": {
+                    "stringValue": "N16"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "floor": {
+                    "integerValue": "5"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "priceUsd": {
+                    "integerValue": "111150"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "block": {
+                    "stringValue": "4-1"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "number": {
+                    "stringValue": "N17"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "floor": {
+                    "integerValue": "5"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "priceUsd": {
+                    "integerValue": "199554"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 84.2
+                  },
+                  "block": {
+                    "stringValue": "4-1"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "floor": {
+                    "integerValue": "5"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 47.8
+                  },
+                  "priceUsd": {
+                    "integerValue": "107550"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N20"
+                  },
+                  "block": {
+                    "stringValue": "4-1"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "floor": {
+                    "integerValue": "6"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "number": {
+                    "stringValue": "N21"
+                  },
+                  "priceUsd": {
+                    "integerValue": "111150"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "block": {
+                    "stringValue": "4-1"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "priceUsd": {
+                    "integerValue": "309048"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N22"
+                  },
+                  "floor": {
+                    "integerValue": "6"
+                  },
+                  "plan": {
+                    "stringValue": "3 საძინებელი"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 130.4
+                  },
+                  "block": {
+                    "stringValue": "4-1"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "4-1"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "plan": {
+                    "stringValue": "3 საძინებელი"
+                  },
+                  "number": {
+                    "stringValue": "N23"
+                  },
+                  "priceUsd": {
+                    "integerValue": "280586"
+                  },
+                  "floor": {
+                    "integerValue": "6"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 117.4
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "4-1"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 218.6
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N24"
+                  },
+                  "plan": {
+                    "stringValue": "3 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "7"
+                  },
+                  "priceUsd": {
+                    "integerValue": "501619"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "block": {
+                    "stringValue": "4-1"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 99.5
+                  },
+                  "plan": {
+                    "stringValue": "3 საძინებელი"
+                  },
+                  "number": {
+                    "stringValue": "N25"
+                  },
+                  "floor": {
+                    "integerValue": "7"
+                  },
+                  "priceUsd": {
+                    "integerValue": "253725"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "4-2"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "priceUsd": {
+                    "integerValue": "105160"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 47.8
+                  },
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N26"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 72.1
+                  },
+                  "number": {
+                    "stringValue": "N27"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "block": {
+                    "stringValue": "4-2"
+                  },
+                  "priceUsd": {
+                    "integerValue": "162946"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "areaSqm": {
+                    "doubleValue": 50.3
+                  },
+                  "number": {
+                    "stringValue": "N28"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "4-2"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "priceUsd": {
+                    "integerValue": "115690"
+                  },
+                  "floor": {
+                    "integerValue": "2"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "priceUsd": {
+                    "integerValue": "185546"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "block": {
+                    "stringValue": "4-2"
+                  },
+                  "number": {
+                    "stringValue": "N29"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 82.1
+                  },
+                  "floor": {
+                    "integerValue": "2"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "priceUsd": {
+                    "integerValue": "108680"
+                  },
+                  "floor": {
+                    "integerValue": "2"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "4-2"
+                  },
+                  "number": {
+                    "stringValue": "N30"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 47.8
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N31"
+                  },
+                  "block": {
+                    "stringValue": "4-2"
+                  },
+                  "priceUsd": {
+                    "integerValue": "106116"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "block": {
+                    "stringValue": "4-2"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 72.4
+                  },
+                  "priceUsd": {
+                    "integerValue": "165072"
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "number": {
+                    "stringValue": "N32"
+                  },
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "block": {
+                    "stringValue": "4-2"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 86.6
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "number": {
+                    "stringValue": "N34"
+                  },
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "priceUsd": {
+                    "integerValue": "197448"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "priceUsd": {
+                    "integerValue": "109668"
+                  },
+                  "floor": {
+                    "integerValue": "3"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "number": {
+                    "stringValue": "N35"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "4-2"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "number": {
+                    "stringValue": "N36"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 47.8
+                  },
+                  "floor": {
+                    "integerValue": "4"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "priceUsd": {
+                    "integerValue": "107550"
+                  },
+                  "block": {
+                    "stringValue": "4-2"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "floor": {
+                    "integerValue": "4"
+                  },
+                  "number": {
+                    "stringValue": "N40"
+                  },
+                  "priceUsd": {
+                    "integerValue": "111150"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "block": {
+                    "stringValue": "4-2"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "block": {
+                    "stringValue": "4-2"
+                  },
+                  "priceUsd": {
+                    "integerValue": "177987"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 75.1
+                  },
+                  "plan": {
+                    "stringValue": "2 საძინებელი"
+                  },
+                  "number": {
+                    "stringValue": "N41"
+                  },
+                  "floor": {
+                    "integerValue": "5"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "number": {
+                    "stringValue": "N45"
+                  },
+                  "priceUsd": {
+                    "integerValue": "111150"
+                  },
+                  "block": {
+                    "stringValue": "4-2"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "floor": {
+                    "integerValue": "5"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "4-2"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "plan": {
+                    "stringValue": "3 საძინებელი"
+                  },
+                  "areaSqm": {
+                    "integerValue": "121"
+                  },
+                  "priceUsd": {
+                    "integerValue": "289190"
+                  },
+                  "floor": {
+                    "integerValue": "6"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N46"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "4-2"
+                  },
+                  "plan": {
+                    "stringValue": "1 საძინებელი"
+                  },
+                  "areaSqm": {
+                    "doubleValue": 49.4
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "number": {
+                    "stringValue": "N48"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "floor": {
+                    "integerValue": "6"
+                  },
+                  "priceUsd": {
+                    "integerValue": "111150"
+                  }
+                }
+              }
+            },
+            {
+              "mapValue": {
+                "fields": {
+                  "block": {
+                    "stringValue": "4-2"
+                  },
+                  "areaSqm": {
+                    "integerValue": "101"
+                  },
+                  "plan": {
+                    "stringValue": "3 საძინებელი"
+                  },
+                  "status": {
+                    "stringValue": "available"
+                  },
+                  "views": {
+                    "arrayValue": {}
+                  },
+                  "number": {
+                    "stringValue": "N49"
+                  },
+                  "floor": {
+                    "integerValue": "7"
+                  },
+                  "priceUsd": {
+                    "integerValue": "257550"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "createTime": "2026-10-04T21:34:51.114022Z",
+    "updateTime": "2026-10-04T23:09:35.787639Z"
+  }
+}

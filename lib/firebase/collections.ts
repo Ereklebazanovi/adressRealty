@@ -6,6 +6,8 @@
  * can never drift apart on a typo.
  */
 export const COLLECTIONS = {
+  /** Private, owner-scoped chat proposals; tools never publish them. */
+  projectDrafts: "projectDrafts",
   /** Showcase projects. Still served from `lib/data.ts`; see README. */
   projects: "projects",
   /** Every enquiry click, written by `/api/leads`. Append-only. */

@@ -107,8 +107,12 @@ get made most often.
   under `public/projects/<slug>/` with immutable caching: the existing Vercel
   hosting avoids another storage service and keeps repeat traffic small.
   Every file stays under 45 MB. Developers prepare the renditions; the panel
-  previews, edits film names and removes them. Loops load on hover or in view,
-  films only on tap. Reduced motion and Save-Data leave the photo standing.
+  previews, edits film names and removes them.
+  Chat draft tools do not set motion: it remains a developer step requiring
+  a deploy. Edit drafts preserve existing motion unchanged; new-project
+  reconstruction tests exclude motion (the user's decision, 2026-10-06).
+  Loops load on hover or in view, films only on tap. Reduced motion and
+  Save-Data leave the photo standing.
   VIP projects have no motion because static paths are public. YouTube's
   project `videoId` field is retired and ignored when old documents are read.
   The social `youtubeUrl` is also ignored; its legacy settings-rule allowance

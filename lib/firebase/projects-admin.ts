@@ -24,6 +24,7 @@ import {
 import { locationKey, locationOptionsOf, type LocationOption } from "../locations";
 import { readBoardOnce } from "./availability-admin";
 import { projectWithBoard } from "../project-board";
+import { projectSaveFields } from "../project-save";
 
 /**
  * Projects, from the admin panel's side.
@@ -142,10 +143,9 @@ export async function readAdminPortfolio(): Promise<Project[]> {
  * `slug` is not stored as a field: `parseProjectDoc` takes it from the id.
  */
 export async function saveProject(document: ProjectDoc, uid: string) {
-  const { slug, ...fields } = document;
   await setDoc(
-    projectRef(slug),
-    { ...fields, updatedAt: serverTimestamp(), updatedBy: uid },
+    projectRef(document.slug),
+    { ...projectSaveFields(document, uid), updatedAt: serverTimestamp() },
     // Replace rather than merge: the editor always holds the complete
     // document, so a merge would leave removed plans and amenities behind.
     { merge: false },

@@ -867,6 +867,57 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    /*
+     * Chat proposals belong to one broker, never to the public portfolio.
+     * A list must filter ownerUid: rules are not filters. Deep content is
+     * validated by the tools; this boundary enforces ownership and server time.
+     * The base is immutable once an edit opens so its conflict lock survives.
+     */
+    match /projectDrafts/{draftId} {
+      allow get, list, delete: if isAdmin()
+                              && resource.data.ownerUid == request.auth.uid;
+      allow create: if isAdmin()
+                    && request.resource.data.ownerUid == request.auth.uid
+                    && request.resource.data.id == draftId
+                    && request.resource.data.version == 1
+                    && request.resource.data.kind in ['new', 'edit']
+                    && request.resource.data.createdAt == request.time
+                    && request.resource.data.updatedAt == request.time
+                    && validProjectDraft(request.resource.data);
+      allow update: if isAdmin()
+                    && resource.data.ownerUid == request.auth.uid
+                    && request.resource.data.ownerUid == resource.data.ownerUid
+                    && request.resource.data.id == draftId
+                    && request.resource.data.createdAt == resource.data.createdAt
+                    && request.resource.data.slug == resource.data.slug
+                    && (request.resource.data.project.visibility == resource.data.project.visibility
+                        || (resource.data.kind == 'new' && request.resource.data.kind == 'edit'))
+                    && request.resource.data.updatedAt == request.time
+                    && (resource.data.kind == 'new'
+                        || (request.resource.data.kind == 'edit'
+                            && request.resource.data.base == resource.data.base))
+                    && validProjectDraft(request.resource.data);
+    }
+
+    function validProjectDraft(data) {
+      return data.keys().hasOnly(['version', 'id', 'ownerUid', 'kind',
+               'createdAt', 'updatedAt', 'slug', 'project', 'units', 'fileName',
+               'sourceFiles', 'questions', 'drawingConfirmations', 'base'])
+             && data.version == 1
+             && data.kind in ['new', 'edit']
+             && data.slug.matches('^[a-z0-9-]{1,80}$')
+             && data.project is map
+             && data.project.slug == data.slug
+             && data.units is list && data.units.size() <= 1500
+             && isShortString(data.fileName, 200)
+             && data.sourceFiles is list && data.sourceFiles.size() <= 100
+             && data.questions is list && data.questions.size() <= 100
+             && data.drawingConfirmations is list && data.drawingConfirmations.size() <= 200
+             && ((data.kind == 'new' && data.base == null)
+                 || (data.kind == 'edit' && data.base is map
+                     && data.base.project.slug == data.slug));
+    }
+
     /** Anything not named above does not exist as far as clients go. */
     match /{document=**} {
       allow read, write: if false;
