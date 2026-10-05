@@ -1,0 +1,128 @@
+import "server-only";
+import type { MessageParam, Usage, ToolResultBlockParam } from "@anthropic-ai/sdk/resources/messages";
+import type { StoredDraft } from "../firebase/project-drafts";
+import type { DraftToolCall } from "../project-draft-tools";
+import type { AssistantEvent, AssistantLedger, StagedSource } from "./types";
+import { asBlocks, requestFor, type AssistantModel } from "./model";
+import { historyHash, reservation, settledLedger } from "./budget";
+import { sourceBlocks } from "./files";
+import { officeReply } from "./prompt";
+import { usageMicroUsd } from "../ai-import";
+
+/** One call, including its completed tools, per HTTP request. The browser
+ * persists the checkpoint before starting the next request. A truncated tool
+ * response is never executed; paid inference is never automatically retried. */
+export type TurnInput = { id: string; updateTime: string; history: MessageParam[]; text: string; sourceIds: string[]; continuation: boolean; nonce: string };
+export interface TurnStore {
+  getLedger(id: string): Promise<{ value: AssistantLedger; updateTime: string }>;
+  claim(id: string, ledger: AssistantLedger, updateTime: string, nonce: string, reserve: number, now: number): Promise<{ value: AssistantLedger; updateTime: string }>;
+  putLedger(id: string, ledger: AssistantLedger, updateTime: string): Promise<{ value: AssistantLedger; updateTime: string }>;
+  ownSources(id: string): Promise<StagedSource[]>;
+  drafts: {
+    getOwn(id: string): Promise<StoredDraft>;
+    apply(id: string, updateTime: string, calls: DraftToolCall[]): Promise<{ draft: StoredDraft["draft"] | null; updateTime: string | null; results: unknown[] }>;
+  };
+}
+export function parseTurn(value: unknown): TurnInput {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("საუბრის მოთხოვნა არასწორია.");
+  const p = value as TurnInput;
+  if (Object.keys(p).some(k => !["id", "updateTime", "history", "text", "sourceIds", "continuation", "nonce"].includes(k))
+    || !/^[A-Za-z0-9_-]{1,80}$/.test(p.id) || !/^[A-Za-z0-9_-]{1,80}$/.test(p.nonce)
+    || typeof p.updateTime !== "string" || !Array.isArray(p.history) || p.history.length > 150
+    || typeof p.text !== "string" || p.text.length > 12_000 || typeof p.continuation !== "boolean"
+    || !Array.isArray(p.sourceIds) || p.sourceIds.length > 110 || p.sourceIds.some(id => typeof id !== "string" || !/^[a-f0-9]{64}$/.test(id))
+    || (p.continuation ? p.text.length || p.sourceIds.length : !p.text.trim() && !p.sourceIds.length)) throw new Error("საუბრის მოთხოვნა არასწორია.");
+  return p;
+}
+export async function runTurn(input: TurnInput, store: TurnStore, model: AssistantModel, emit: (event: AssistantEvent) => void | Promise<void>, signal: AbortSignal, now = () => Date.now(), deadline = now() + 280_000) {
+  const p = parseTurn(input);
+  let stored = await store.drafts.getOwn(p.id);
+  if (stored.updateTime !== p.updateTime) throw new Error("პროექტი შეიცვალა. განაახლეთ და თავიდან გადაამოწმეთ.");
+  let version = await store.getLedger(p.id);
+  if (version.value.historyHash !== historyHash(p.history)) throw new Error("საუბრის წინა ნაწილი ამ მოწყობილობაზე არ ემთხვევა. წაკითხვა არ დაწყებულა; განაახლეთ საუბარი.");
+  if (p.continuation && (p.history.at(-1)?.role !== "user" || !asBlocks(p.history.at(-1)!.content).some(b => b.type === "tool_result"))) throw new Error("გასაგრძელებელი წაკითხვა ვერ მოიძებნა.");
+  const sources = await store.ownSources(p.id), selected = p.sourceIds.map(id => sources.find(s => s.id === id));
+  if (selected.some(s => !s)) throw new Error("ფაილი ამ საუბარს არ ეკუთვნის.");
+  const messages = structuredClone(p.history);
+  if (!p.continuation) messages.push({ role: "user", content: [...sourceBlocks(selected as StagedSource[]), { type: "text", text: p.text.trim() || "წაიკითხეთ არჩეული ფაილები და მოამზადეთ პროექტის შეთავაზება." }] });
+  // IDs keep PDFs/images small; selected workbook text still expands here.
+  // Leave room for the complete response, review and the next request before
+  // spending, rather than lose the paid checkpoint at the platform boundary.
+  if (Buffer.byteLength(JSON.stringify(messages), "utf8") > 2_800_000) throw new Error("ამ საუბარში მეტისმეტად ბევრი ტექსტია. ნაკლები ფურცელი აირჩიეთ ან ცალკე საუბარი გახსენით; წაკითხვა არ დაწყებულა.");
+  const referenced = new Set(messages.flatMap(m => asBlocks(m.content).flatMap(b => (b.type === "image" || b.type === "document") && b.source.type === "file" ? [b.source.file_id] : [])));
+  for (const id of referenced) {
+    const source = sources.find(s => s.fileId === id);
+    if (!source || source.createdAt <= now() - 86_400_000) throw new Error(`${source?.name ?? "ფაილი"}: წაკითხვის ასლი აღარ მოქმედებს. გახსენით ახალი საუბარი და დაამატეთ ფაილი.`);
+  }
+  const officeTurn = [...messages].reverse().find(m => m.role === "user" && !asBlocks(m.content).some(b => b.type === "tool_result"));
+  const sourceRowCounts = officeTurn ? asBlocks(officeTurn.content).flatMap(b => b.type === "text" ? [...b.text.matchAll(/^Source .*table rows (\d+)\./gm)].map(m => Number(m[1])) : []) : [];
+  const rows = Math.max(0, ...selected.map(s => s!.rows), ...sourceRowCounts);
+  await emit({ type: "progress", message: "ფასდება საუბრის ხარჯი" });
+  const inputTokens = await model.count(requestFor(messages), signal);
+  if (!Number.isInteger(inputTokens) || inputTokens < 1) throw new Error("ხარჯის შეფასება ვერ მოხერხდა. წაკითხვა არ დაწყებულა.");
+  const quote = reservation(version.value, messages, inputTokens, rows, now());
+  version = await store.claim(p.id, version.value, version.updateTime, p.nonce, quote.reserve, now());
+  let usage: Usage | null = null;
+  let checkpointMessages = messages;
+  let settled = false;
+  try {
+    await emit({ type: "progress", message: "იკითხება ფაილები და მზადდება შეთავაზება" });
+    const result = await model.final(requestFor(messages, quote.maxOutput), signal);
+    usage = result.usage;
+    // Emit full thinking/signatures before the tools, not just visible text.
+    // The browser persists events in order before any paid continuation and
+    // hides thinking itself; no paid repair is needed for a bad visible reply.
+    await emit({ type: "message", message: result });
+    checkpointMessages = [...messages, { role: "assistant", content: result.content }];
+    const calls = result.content.filter(b => b.type === "tool_use");
+    const toolResults: ToolResultBlockParam[] = [];
+    let conflict = false;
+    if (result.stop_reason === "tool_use") {
+      if (!calls.length || calls.length > 50) throw new Error("წაკითხვის პასუხი ვერ დადასტურდა. მიღებული შეთავაზება შეამოწმეთ.");
+      for (const call of calls) {
+        await emit({ type: "progress", message: "მოწმდება პროექტის მონაცემები" });
+        // The same strict dispatcher and owner-scoped stage 1 store validate
+        // every call. Each successful change survives a later refused call.
+        try {
+          if (conflict || signal.aborted || now() > deadline - 15_000) throw new Error("Stop tools with enough time left to settle/checkpoint.");
+          const question = call.input as { question?: unknown };
+          if (call.name === "ask_office" && (typeof question?.question !== "string" || officeReply(question.question) !== question.question.trim())) {
+            toolResults.push({ type: "tool_result", tool_use_id: call.id, is_error: true, content: "Ask the office a short plain Georgian question without technical terms." }); continue;
+          }
+          const answer = call.input as { answer?: unknown };
+          const latestOfficeText = officeTurn ? asBlocks(officeTurn.content).at(-1) : undefined;
+          if (call.name === "resolve_question" && (latestOfficeText?.type !== "text" || typeof answer?.answer !== "string" || answer.answer.trim() !== latestOfficeText.text.trim())) {
+            toolResults.push({ type: "tool_result", tool_use_id: call.id, is_error: true, content: "Use the latest office message verbatim as answer. Never infer an office answer." }); continue;
+          }
+          const applied = await store.drafts.apply(p.id, stored.updateTime, [{ name: call.name as DraftToolCall["name"], input: call.input }]);
+          if (applied.draft && applied.updateTime) stored = { draft: applied.draft, updateTime: applied.updateTime };
+          toolResults.push({ type: "tool_result", tool_use_id: call.id, content: JSON.stringify(applied.results[0]) });
+        } catch {
+          conflict = true;
+          toolResults.push({ type: "tool_result", tool_use_id: call.id, is_error: true, content: "Proposal changed or could not be written. Stop and ask the broker to refresh/review. No retry." });
+        }
+      }
+      checkpointMessages.push({ role: "user", content: toolResults });
+    }
+    // A max_tokens/tool truncation has no executable batch. It remains a
+    // paid receipt and an explicit stop, never an automatic continuation.
+    const truncated = result.stop_reason === "max_tokens" || (calls.length > 0 && result.stop_reason !== "tool_use");
+    if (truncated && calls.length) checkpointMessages.push({ role: "user", content: calls.map(call => ({ type: "tool_result", tool_use_id: call.id, is_error: true, content: "Truncated response; this tool was not executed." })) });
+    const ledger = settledLedger(version.value, quote.reserve, usage, checkpointMessages, messages, now());
+    version = await store.putLedger(p.id, ledger, version.updateTime);
+    settled = true;
+    const text = result.content.filter(b => b.type === "text").map(b => b.text).join("\n");
+    const reply = conflict ? "პროექტი შეიცვალა ან შეთავაზება ვერ განახლდა. წაკითხვა შეჩერებულია; განაახლეთ და გადაამოწმეთ მიღებული მონაცემები." : truncated ? "პასუხი სრულად ვერ დასრულდა. მიღებული მონაცემები შენარჩუნებულია; შეამოწმეთ შეთავაზება და გასაგრძელებლად თავად მოგვწერეთ." : text ? officeReply(text) : "";
+    await emit({ type: "checkpoint", messages: checkpointMessages, stored, ledger: version.value, usage,
+      cost: Math.ceil(usageMicroUsd({ ...usage, cache_creation_input_tokens: usage.cache_creation_input_tokens ?? 0, cache_read_input_tokens: usage.cache_read_input_tokens ?? 0 })),
+      continue: !conflict && !truncated && result.stop_reason === "tool_use", reply });
+  } catch (error) {
+    // A complete response can be charged even if a tool/write fails. Unknown
+    // inference keeps the reservation. A failed settlement leaves the claim
+    // intact too; no second model call is made to repair a network failure.
+    void error;
+    const ledger = settled ? version.value : settledLedger(version.value, quote.reserve, usage, checkpointMessages, messages, now());
+    const saved = settled ? version : await store.putLedger(p.id, ledger, version.updateTime).catch(() => null);
+    await emit({ type: "error", message: "წაკითხვა შეწყდა. მიღებული მონაცემები და ხარჯი გადაამოწმეთ; ავტომატურად აღარ გამეორდება.", ...(saved ? { ledger: saved.value } : {}) });
+  }
+}

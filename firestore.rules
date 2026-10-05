@@ -172,6 +172,72 @@ service cloud.firestore {
       }
     }
 
+    /* Assistant spending is separate from evidence. Sealed server records
+     * and commit preconditions enforce totals across devices/instances; the
+     * same aiImportUsage counter caps both readers at 30 calls/hour. Publish
+     * these three paths before opening the assistant to paid conversations.
+     */
+    match /assistantUsage/{uid}/conversations/{conversationId} {
+      allow get, list: if isAdmin() && request.auth.uid == uid;
+      allow create, update: if isAdmin() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['ceiling', 'spent', 'reserved',
+          'calls', 'closed', 'historyHash', 'cacheTokens', 'cacheAt', 'cacheHash',
+          'cacheMessages', 'pending', 'pendingAt', 'seal'])
+        && request.resource.data.ceiling is int
+        && request.resource.data.ceiling >= 1000000 && request.resource.data.ceiling <= 100000000
+        && request.resource.data.spent is int && request.resource.data.spent >= 0
+        && request.resource.data.reserved is int && request.resource.data.reserved >= 0
+        && request.resource.data.calls is int && request.resource.data.calls >= 0 && request.resource.data.calls <= 25
+        && request.resource.data.closed is bool
+        && request.resource.data.cacheTokens is int && request.resource.data.cacheTokens >= 0
+        && request.resource.data.cacheAt is int && request.resource.data.cacheAt >= 0
+        && request.resource.data.cacheMessages is int && request.resource.data.cacheMessages >= 0
+        && request.resource.data.pendingAt is int && request.resource.data.pendingAt >= 0
+        && (!exists(/databases/$(database)/documents/assistantUsage/$(uid)/conversations/$(conversationId))
+            || (request.resource.data.spent >= resource.data.spent
+                && request.resource.data.calls >= resource.data.calls
+                && (!resource.data.closed || request.resource.data.closed)))
+        && isShortString(request.resource.data.historyHash, 64)
+        && isShortString(request.resource.data.cacheHash, 64)
+        && isShortString(request.resource.data.pending, 80)
+        && request.resource.data.seal.matches('^[a-f0-9]{64}$');
+    }
+    match /assistantUsage/{uid}/claims/{claimId} {
+      allow create: if isAdmin() && request.auth.uid == uid
+        && claimId.matches('^[a-f0-9]{64}$')
+        && request.resource.data.keys().hasOnly(['run', 'reserve'])
+        && isShortString(request.resource.data.run, 80)
+        && request.resource.data.reserve is int
+        && request.resource.data.reserve > 0 && request.resource.data.reserve <= 100000000;
+    }
+    /* Owner-scoped manifests survive a deleted draft so next-visit cleanup
+     * can still find its files. Text tables are evidence, never spending data;
+     * original binaries and chat history stay only in the browser.
+     */
+    match /assistantFiles/{uid}/parts/{partId} {
+      allow get, list, delete: if isAdmin() && request.auth.uid == uid;
+      allow create: if isAdmin() && request.auth.uid == uid
+        && partId.matches('^[a-f0-9]{64}$')
+        && request.resource.data.keys().hasOnly(['id', 'partId', 'name', 'origin', 'kind',
+          'mediaType', 'page', 'rows', 'photoUrl', 'fileId', 'text', 'hash', 'createdAt',
+          'conversationId', 'seal'])
+        && request.resource.data.id == partId
+        && isShortString(request.resource.data.partId, 100)
+        && isShortString(request.resource.data.name, 200)
+        && request.resource.data.origin in ['drop', 'server']
+        && request.resource.data.kind in ['text', 'pdf', 'image']
+        && request.resource.data.mediaType in ['text/plain', 'application/pdf', 'image/jpeg']
+        && request.resource.data.page is int && request.resource.data.page >= 0 && request.resource.data.page <= 100
+        && request.resource.data.rows is int && request.resource.data.rows >= 0 && request.resource.data.rows <= 3000
+        && (request.resource.data.fileId == null || isShortString(request.resource.data.fileId, 120))
+        && (!request.resource.data.keys().hasAny(['text']) || isShortString(request.resource.data.text, 180000))
+        && (!request.resource.data.keys().hasAny(['photoUrl']) || isShortString(request.resource.data.photoUrl, 600))
+        && isShortString(request.resource.data.conversationId, 80)
+        && request.resource.data.createdAt is int && request.resource.data.createdAt >= 0
+        && request.resource.data.hash.matches('^[a-f0-9]{64}$')
+        && request.resource.data.seal.matches('^[a-f0-9]{64}$');
+    }
+
     /**
      * A well-formed lead, checked field by field.
      *

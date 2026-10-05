@@ -1,0 +1,113 @@
+import { bearerToken, verifyAdmin } from "@/lib/firebase/verify-admin";
+import { AssistantStore } from "@/lib/assistant/store";
+import { sdkModel } from "@/lib/assistant/model";
+import { sdkFiles, stageSource, cleanupFiles } from "@/lib/assistant/files";
+import { parseTurn, runTurn } from "@/lib/assistant/turn";
+import { reviewedDraft } from "@/lib/assistant/confirm";
+import { DraftStoreError } from "@/lib/firebase/project-drafts";
+import type { PreparedSource, AssistantEvent } from "@/lib/assistant/types";
+
+/** Auth precedes all reads and SDK construction. No paid retry/resume, URL
+ * fetch or model-confirm action exists. The stream carries complete durable
+ * checkpoints, with a heartbeat while the SDK collects finalMessage(). */
+export const runtime = "nodejs";
+export const maxDuration = 300;
+const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
+export async function GET(request: Request) {
+  try {
+    const admin = await verifyAdmin(request);
+    if (!admin.ok) return json({ error: "ოფისის ანგარიშით შედით." }, admin.status);
+    const store = new AssistantStore(admin.uid, bearerToken(request));
+    const id = new URL(request.url).searchParams.get("id");
+    if (id) return json(await store.snapshot(id));
+    return json({ drafts: await store.drafts.listOwn(), defaultCeiling: Number(process.env.ASSISTANT_CONVERSATION_CEILING_USD ?? 4) });
+  } catch (error) { return failure(error); }
+}
+export async function POST(request: Request) {
+  const deadline = Date.now() + 280_000;
+  try {
+    const admin = await verifyAdmin(request);
+    if (!admin.ok) return json({ error: "ოფისის ანგარიშით შედით." }, admin.status);
+    if (Number(request.headers.get("content-length") ?? 0) > 4_000_000) return json({ error: "ფაილის ნაწილი მეტისმეტად დიდია." }, 413);
+    const text = await request.text();
+    if (Buffer.byteLength(text, "utf8") > 4_000_000) return json({ error: "ფაილის ნაწილი მეტისმეტად დიდია." }, 413);
+    const body = JSON.parse(text);
+    const store = new AssistantStore(admin.uid, bearerToken(request));
+    if (body.action === "create") return json(await store.create({ slug: body.slug, visibility: body.visibility, kind: body.kind, ceiling: body.ceiling }), 201);
+    if (body.action === "cleanup") {
+      const sources = await store.sources();
+      const cleanup = { removed: [] as string[], failed: [] as string[] };
+      for (const id of [...new Set(sources.map(s => (s as typeof s & { conversationId: string }).conversationId))]) {
+        const ledger = await store.getLedger(id).catch(() => null);
+        const candidates = sources.filter(s => (s as typeof s & { conversationId: string }).conversationId === id);
+        if (!ledger?.value.closed && !candidates.some(s => s.createdAt < Date.now() - 86_400_000)) continue;
+        const result = await cleanupFiles(store, sdkFiles(), { conversationId: id, ...(ledger?.value.closed ? {} : { olderThan: Date.now() - 86_400_000 }) });
+        cleanup.removed.push(...result.removed); cleanup.failed.push(...result.failed);
+      }
+      return json(cleanup);
+    }
+    const id = body.id;
+    const { value: ledger, updateTime: ledgerTime } = await store.getLedger(id);
+    if (body.action === "close" || body.action === "complete") {
+      if (ledger.pending) throw new Error("წაკითხვა ჯერ მიმდინარეობს. დასრულებას დაელოდეთ.");
+      await store.putLedger(id, { ...ledger, closed: true }, ledgerTime);
+      const sources = await store.ownSources(id);
+      return json({ closed: true, ...(sources.length ? await cleanupFiles(store, sdkFiles(), { conversationId: id }) : { removed: [], failed: [] }) });
+    }
+    if (body.action === "limit") {
+      if (ledger.pending || ledger.closed || typeof body.ceiling !== "number" || !Number.isFinite(body.ceiling) || body.ceiling < 1 || body.ceiling > 100 || body.ceiling * 1_000_000 < ledger.spent + ledger.reserved) throw new Error("ხარჯის ზღვარი ვერ შეიცვლება. შეამოწმეთ მიმდინარე ხარჯი.");
+      return json({ ledger: (await store.putLedger(id, { ...ledger, ceiling: Math.round(body.ceiling * 1_000_000) }, ledgerTime)).value });
+    }
+    if (body.action === "abandon") {
+      if (!ledger.pending || ledger.pendingAt > Date.now() - 300_000) throw new Error("წაკითხვა ჯერ შეიძლება მიმდინარეობდეს. ხუთი წუთის შემდეგ გადაამოწმეთ.");
+      return json({ ledger: (await store.putLedger(id, { ...ledger, pending: "", pendingAt: 0 }, ledgerTime)).value });
+    }
+    if (ledger.closed) throw new Error("ეს საუბარი დახურულია.");
+    if (body.action === "stage") {
+      const stored = await store.drafts.getOwn(id);
+      const { text, ...source } = await stageSource(store, sdkFiles(), id, body.source as PreparedSource, stored.draft.project.visibility);
+      void text;
+      return json({ source });
+    }
+    if (body.action === "drawing") {
+      if (ledger.pending) throw new Error("წაკითხვა ჯერ მიმდინარეობს.");
+      return json({ stored: await store.drafts.confirmDrawing(id, body.updateTime, body.drawing) });
+    }
+    if (body.action === "prepare_confirm") {
+      if (ledger.pending) throw new Error("წაკითხვა ჯერ მიმდინარეობს.");
+      return json(await reviewedDraft(store.drafts, id, body.updateTime));
+    }
+    if (body.action === "confirm_edit") {
+      if (ledger.pending) throw new Error("წაკითხვა ჯერ მიმდინარეობს.");
+      const { stored } = await reviewedDraft(store.drafts, id, body.updateTime);
+      if (stored.draft.kind !== "edit") throw new Error("ეს ცვლილებების შეთავაზება არ არის.");
+      await store.drafts.applyEdit(stored.draft, stored.updateTime);
+      await store.putLedger(id, { ...ledger, closed: true }, ledgerTime);
+      const sources = await store.ownSources(id);
+      return json({ applied: true, ...(sources.length ? await cleanupFiles(store, sdkFiles(), { conversationId: id }) : { removed: [], failed: [] }) });
+    }
+    if (body.action !== "turn") return json({ error: "მოთხოვნა არასწორია." }, 400);
+    const { action, ...payload } = body; void action;
+    const input = parseTurn(payload);
+    const encoder = new TextEncoder();
+    let connected = true;
+    const abort = new AbortController();
+    const signal = AbortSignal.any([abort.signal, request.signal, AbortSignal.timeout(240_000)]);
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        const send = (event: AssistantEvent) => { if (connected) { try { controller.enqueue(encoder.encode(JSON.stringify(event) + "\n")); } catch { connected = false; abort.abort(); } } };
+        const started = Date.now();
+        const heartbeat = setInterval(() => send({ type: "progress", message: `იკითხება · ${Math.floor((Date.now() - started) / 1000)} წმ` }), 2000);
+        void Promise.resolve().then(() => runTurn(input, store, sdkModel(), send, signal, () => Date.now(), deadline)).catch(() => send({ type: "error", message: "წაკითხვა ვერ დასრულდა. პროექტი და ხარჯი განაახლეთ; ავტომატურად აღარ გამეორდება." })).finally(() => {
+          clearInterval(heartbeat); if (connected) { controller.close(); connected = false; }
+        });
+      },
+      cancel() { connected = false; abort.abort(); },
+    });
+    return new Response(stream, { headers: { "content-type": "application/x-ndjson", "cache-control": "no-store", "x-accel-buffering": "no" } });
+  } catch (error) { return failure(error); }
+}
+function failure(error: unknown) {
+  // Never expose SDK error bodies, document contents, service URLs or keys.
+  return json({ error: error instanceof DraftStoreError ? "პროექტი ან ხარჯი ვერ განახლდა. განაახლეთ და გადაამოწმეთ." : "მოთხოვნა ვერ დასრულდა. მიღებული მონაცემები გადაამოწმეთ; წაკითხვა აღარ გამეორდება." }, error instanceof DraftStoreError ? error.status : 400);
+}

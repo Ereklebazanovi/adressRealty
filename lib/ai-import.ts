@@ -18,11 +18,16 @@ export const AI_MAX_PARTS = 24;
 export const AI_MAX_OUTPUT = 32_768;
 export type ImportSource = { file: string; sheet: string; page: number; row: number };
 export type PackagePart = { id: string; fileId: string; name: string; kind: "text" | "pdf" | "image"; data: string; mediaType: "text/plain" | "application/pdf" | "image/jpeg"; page: number; rows: number; tableLike?: boolean; expectedRows?: number };
-export type AiUsage = { input_tokens: number; output_tokens: number; cache_creation_input_tokens: number; cache_read_input_tokens: number };
-export const emptyUsage = (): AiUsage => ({ input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 });
+export type AiUsage = { input_tokens: number; output_tokens: number; cache_creation_input_tokens: number; cache_read_input_tokens: number;
+  cache_creation?: { ephemeral_1h_input_tokens: number; ephemeral_5m_input_tokens: number } | null };
+export const emptyUsage = (): Omit<AiUsage, "cache_creation"> => ({ input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 });
 /** Fifths of a microdollar retain even a single prompt-cache read token. */
 export function usageMicroUsd(usage: AiUsage) {
-  return (usage.input_tokens * 20 + usage.output_tokens * 100 + usage.cache_creation_input_tokens * 25 + usage.cache_read_input_tokens) / 5;
+  // The aggregate creation count includes both TTLs. Add only the 1-hour
+  // surcharge, rather than charging its tokens twice; older receipts have
+  // no breakdown and retain their original 5-minute price.
+  const hour = Math.min(usage.cache_creation_input_tokens, usage.cache_creation?.ephemeral_1h_input_tokens ?? 0);
+  return (usage.input_tokens * 20 + usage.output_tokens * 100 + usage.cache_creation_input_tokens * 25 + hour * 15 + usage.cache_read_input_tokens) / 5;
 }
 export function maxCostMicroUsd(input: number, output: number) {
   // Counting is an estimate. Charge every input at the 5-minute cache-write

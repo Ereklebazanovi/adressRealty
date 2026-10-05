@@ -37,9 +37,12 @@ describe("firestore.rules structure", () => {
     assert.equal(code.indexOf("match /{document=**}"), last);
   });
 
-  it("matches each collection once", () => {
-    const collections = [...code.matchAll(/match \/(\w+)\/\{/g)].map((m) => m[1]);
-    assert.deepEqual(collections, [...new Set(collections)]);
+  it("matches each exact rule path once", () => {
+    // One owner collection can have separate conversations and claim paths.
+    // A duplicate full match is the pasted-rule bug this check guards, not
+    // two distinct subcollections under the same owner.
+    const paths = [...code.matchAll(/match (\/\S+)\s+\{/g)].map(m => m[1].replace(/\{[^}]+\}/g, "{}"));
+    assert.deepEqual(paths, [...new Set(paths)]);
   });
 });
 

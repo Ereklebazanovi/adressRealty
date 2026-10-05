@@ -1,0 +1,108 @@
+import "server-only";
+import { firebaseConfig } from "../firebase/config";
+import { encodeFields, DraftStoreError, ProjectDraftStore, type StoredDraft } from "../firebase/project-drafts";
+import { decodeFields } from "../firebase/projects-read";
+import { hash, initialLedger, sealLedger, verifyLedger, recordSeal } from "./budget";
+import type { AssistantLedger, StagedSource } from "./types";
+
+/** These records use the broker's token, never the VIP service account.
+ * Manifests live under the owner, rather than under a deletable draft, so a
+ * later visit can remove that broker's old reading-service files reliably. */
+type Document = { name: string; updateTime: string; fields: Record<string, unknown> };
+type RecordVersion<T> = { value: T; updateTime: string };
+export class AssistantStore {
+  readonly drafts: ProjectDraftStore;
+  readonly uid: string;
+  private token: string;
+  private root: string;
+  private api: string;
+  constructor(uid: string, token: string, drafts = new ProjectDraftStore({ uid, token })) {
+    if (!uid || !token || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) throw new DraftStoreError("Broker session required.", 401);
+    this.uid = uid; this.token = token; this.drafts = drafts;
+    this.root = `projects/${firebaseConfig().projectId}/databases/(default)/documents`;
+    this.api = `https://firestore.googleapis.com/v1/${this.root}`;
+  }
+  private path(id: string) {
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) throw new DraftStoreError("Invalid conversation id.");
+    return `assistantUsage/${this.uid}/conversations/${id}`;
+  }
+  private async request(path: string, body?: unknown) {
+    const response = await fetch(`${this.api}/${path}`, { method: body === undefined ? "GET" : "POST",
+      headers: { authorization: `Bearer ${this.token}`, "content-type": "application/json" },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }), cache: "no-store", signal: AbortSignal.timeout(10_000) });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new DraftStoreError(response.status === 409 || response.status === 400 ? "Conflict: review again; no automatic retry." : "Assistant storage unavailable; rules need publishing.", response.status === 409 || response.status === 400 ? 409 : 503);
+    return response.json();
+  }
+  private async commit(writes: unknown[]) {
+    // documents:commit is a sibling of documents, not a document path.
+    const response = await fetch(`${this.api}:commit`, { method: "POST", headers: { authorization: `Bearer ${this.token}`, "content-type": "application/json" },
+      body: JSON.stringify({ writes }), cache: "no-store", signal: AbortSignal.timeout(10_000) });
+    if (!response.ok) throw new DraftStoreError("ხარჯი ან პროექტი შეიცვალა. განაახლეთ და გადაამოწმეთ; წაკითხვა აღარ გამეორდება.", response.status === 409 || response.status === 400 ? 409 : 503);
+    return response.json();
+  }
+  private write(path: string, value: object, updateTime: string | null) {
+    return { update: { name: `${this.root}/${path}`, fields: encodeFields(value as Record<string, unknown>) },
+      currentDocument: updateTime ? { updateTime } : { exists: false } };
+  }
+  async getLedger(id: string): Promise<RecordVersion<AssistantLedger>> {
+    const document: Document | null = await this.request(this.path(id));
+    if (!document) throw new DraftStoreError("საუბარი ვერ მოიძებნა.", 404);
+    const value = decodeFields(document.fields) as unknown as AssistantLedger;
+    verifyLedger(this.uid, id, value);
+    return { value, updateTime: document.updateTime };
+  }
+  async putLedger(id: string, ledger: AssistantLedger, updateTime: string) {
+    const value = sealLedger(this.uid, id, ledger);
+    const result = await this.commit([this.write(this.path(id), value, updateTime)]);
+    return { value, updateTime: result.writeResults[0].updateTime };
+  }
+  async create(input: { slug: string; visibility: "public" | "vip"; kind: "new" | "edit"; ceiling?: number }) {
+    const ledger = initialLedger(input.ceiling);
+    const stored = await this.drafts.create(input);
+    const value = sealLedger(this.uid, stored.draft.id, ledger);
+    await this.commit([this.write(this.path(stored.draft.id), value, null)]);
+    return { stored, ledger: value };
+  }
+  async claim(id: string, ledger: AssistantLedger, updateTime: string, nonce: string, reserve: number, now: number) {
+    const hourDocument: Document | null = await this.request(`aiImportUsage/${this.uid}`);
+    const old = decodeFields(hourDocument?.fields), hour = Math.floor(now / 3_600_000);
+    const count = old.hour === hour ? Number(old.count) + 1 : 1;
+    if (count > 30) throw new DraftStoreError("ამ საათში ბევრი წაკითხვა შესრულდა. ცოტა მოგვიანებით გააგრძელეთ.", 429);
+    const next = sealLedger(this.uid, id, { ...ledger, reserved: ledger.reserved + reserve, calls: ledger.calls + 1, pending: nonce, pendingAt: now });
+    const result = await this.commit([
+      this.write(this.path(id), next, updateTime),
+      this.write(`aiImportUsage/${this.uid}`, { hour, count }, hourDocument?.updateTime ?? null),
+      this.write(`assistantUsage/${this.uid}/claims/${hash({ assistant: id, nonce })}`, { run: id, reserve }, null),
+    ]);
+    return { value: next, updateTime: result.writeResults[0].updateTime };
+  }
+  async sources(): Promise<StagedSource[]> {
+    const rows = await this.request(`assistantFiles/${this.uid}:runQuery`, { structuredQuery: { from: [{ collectionId: "parts" }] } });
+    return (rows ?? []).flatMap((row: { document?: Document }) => {
+      if (!row.document) return [];
+      const { seal, ...source } = decodeFields(row.document.fields);
+      if (seal !== recordSeal(`files:${this.uid}`, source)) throw new DraftStoreError("ფაილის ჩანაწერი ვერ დადასტურდა.");
+      return [source as unknown as StagedSource];
+    });
+  }
+  async saveSource(source: StagedSource & { conversationId: string }, expected: string | null = null) {
+    await this.commit([this.write(`assistantFiles/${this.uid}/parts/${source.id}`, { ...source, seal: recordSeal(`files:${this.uid}`, source) }, expected)]);
+  }
+  async removeSource(id: string) {
+    if (!/^[a-f0-9]{64}$/.test(id)) throw new DraftStoreError("Invalid source id.");
+    const document: Document | null = await this.request(`assistantFiles/${this.uid}/parts/${id}`);
+    if (document) await this.commit([{ delete: document.name, currentDocument: { updateTime: document.updateTime } }]);
+  }
+  async ownSources(id: string) {
+    this.path(id);
+    return (await this.sources()).filter(source => (source as StagedSource & { conversationId: string }).conversationId === id);
+  }
+  async snapshot(id: string): Promise<{ stored: StoredDraft; ledger: AssistantLedger; sources: StagedSource[] }> {
+    const stored = await this.drafts.getOwn(id);
+    const { value } = await this.getLedger(id);
+    // A checklist does not need full workbook text. Returning every staged
+    // table would put a reload back above Vercel's response-size limit.
+    return { stored, ledger: value, sources: (await this.ownSources(id)).map(({ text, ...source }) => { void text; return source; }) };
+  }
+}

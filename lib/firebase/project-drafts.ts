@@ -173,8 +173,22 @@ export class ProjectDraftStore implements DraftToolContext {
     await this.request(":commit", { writes: [{ delete: `${this.root}/${COLLECTIONS.projectDrafts}/${id}`, currentDocument: { updateTime: expected } }] });
   }
 
-  /** Function only. No model tool or API action can invoke this confirmation. */
-  async applyEdit(draft: ProjectDraft) {
+  /** Broker action only, outside the model dispatcher. The reviewed label,
+   * image and apartment numbers must still match the proposal exactly. */
+  async confirmDrawing(id: string, expected: string, input: { image: string; block: string; numbers: string; printedLabel: string }) {
+    const stored = await this.getOwn(id);
+    if (stored.updateTime !== expected) throw new DraftStoreError("Conflict: drawing proposal changed since review.", 409);
+    const flag = stored.draft.drawingConfirmations.find(f => f.image === input.image && f.block === input.block && f.proposedNumbers === input.numbers && f.printedLabel === input.printedLabel && !f.confirmed);
+    if (!flag) throw new DraftStoreError("Drawing label no longer matches the reviewed proposal.");
+    const draft = { ...stored.draft,
+      drawingConfirmations: stored.draft.drawingConfirmations.map(f => f === flag ? { ...f, confirmed: true } : f),
+      project: { ...stored.draft.project, layoutImages: stored.draft.project.layoutImages.map(d => d.image === flag.image && d.block === flag.block ? { ...d, number: flag.proposedNumbers } : d) } };
+    return this.writeDraft(draft, expected);
+  }
+
+  /** Only an explicit broker confirmation calls this function. The model
+   * dispatcher has no route to it, so proposing edits cannot write live content. */
+  async applyEdit(draft: ProjectDraft, reviewedUpdateTime?: string) {
     if (draft.ownerUid !== this.session.uid) throw new DraftStoreError("This draft belongs to another broker.", 403);
     if (draft.kind !== "edit" || !draft.base || draft.project.slug !== draft.slug || draft.base.project.slug !== draft.slug || !validSlug(draft.slug)) throw new DraftStoreError("A valid same-project edit base is required.");
     const diff = draftDiff(draft);
@@ -199,8 +213,15 @@ export class ProjectDraftStore implements DraftToolContext {
     // Keep the stored plan figures, as the existing editor does. Public reads
     // derive sale minima from the board; a sale must not rewrite presentation.
     const storedProject = { ...project, plans: draft.project.plans };
+    const draftFields = encodeFields(draft);
+    draftFields.createdAt = { timestampValue: draft.createdAt };
+    delete draftFields.updatedAt;
     await this.request(":commit", { transaction: opened.transaction, writes: [write(COLLECTIONS.projects, projectSaveFields(storedProject, this.session.uid), draft.base.projectUpdateTime),
-      ...(units.length ? [write(COLLECTIONS.availability, boardSaveFields(units, draft.fileName, this.session.uid), draft.base.boardUpdateTime)] : [])] });
+      ...(units.length ? [write(COLLECTIONS.availability, boardSaveFields(units, draft.fileName, this.session.uid), draft.base.boardUpdateTime)] : []),
+      // An assistant confirmation locks the reviewed draft too. The version
+      // check joins the live writes, rather than relying on a preceding read.
+      ...(reviewedUpdateTime ? [{ update: { name: `${this.root}/${COLLECTIONS.projectDrafts}/${draft.id}`, fields: draftFields },
+        updateTransforms: [{ fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }], currentDocument: { updateTime: reviewedUpdateTime } }] : [])] });
     await this.afterEdit();
     return diff;
   }

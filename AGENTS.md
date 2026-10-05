@@ -285,6 +285,23 @@ get made most often.
   Reading disables guide navigation and warns before leaving the page.
   Interrupted reads are never automatically retried; unknown usage is shown
   as a reserved upper bound instead of claiming a zero-dollar cost.
+- **The panel assistant proposes, the office confirms** (the user, 2026-10-06).
+  `/admin/assistant` uses the stage 1 owner-scoped `projectDrafts` and exactly
+  12 tools. New projects call `publishProject`; edits call `applyEdit` only
+  from the broker's confirm button. The guide, board editor and old AI import
+  remain independent. Chat history and originals stay in this browser's
+  IndexedDB; another device sees the proposal, not the conversation.
+  Prepared reading-service files are deleted on publish/apply/close, and the
+  broker's own files older than 24 hours are cleaned up on the next visit.
+  Owner manifests live in `assistantFiles/{uid}/parts/{partId}`, separate from
+  content-free spending in `assistantUsage/{uid}/conversations/{id}` and its
+  one-use `claims`. Spending shares the old reader's 30 calls/hour counter.
+  The configurable default ceiling is $4 per conversation. A prefix reported
+  cached by the previous call less than 55 minutes ago reserves at cache-read
+  price; otherwise full input price. Output allowance is 16,000 tokens,
+  32,768 only when the turn carries a table above 150 rows. Price 1-hour cache
+  writes separately at $8/M. Never retry/resume a paid call automatically.
+  Links come in stage 2b; videos are acknowledged and added separately.
 - **New projects are reviewed before publication.** The six-step guide keeps
   one unfinished draft per broker in this browser's local storage. It does
   not create a public Firestore draft. The final action validates and creates

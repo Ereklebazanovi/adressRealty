@@ -17,6 +17,7 @@ import {
   FileText,
   LayoutList,
   Users,
+  MessageSquare,
 } from "lucide-react";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { ThemeToggle } from "@/components/site/theme-toggle";
@@ -118,6 +119,7 @@ const GROUPS: { label: string; pages: Page[] }[] = [
     label: ui.navSite,
     pages: [
       { href: "/admin/projects", label: ui.projects, icon: Building2 },
+      { href: "/admin/assistant", label: "ასისტენტი", icon: MessageSquare, phoneHub: true },
       // Tour packages, brokers, partners and page text (2026-09-27): edited
       // when the offer changes, not daily, so on a phone they share the hub.
       { href: "/admin/tour", label: "ტური", icon: Plane, phoneHub: true },
@@ -148,7 +150,7 @@ function isActive(page: Page, pathname: string): boolean {
     : pathname === page.href || pathname.startsWith(`${page.href}/`);
 }
 
-export function AdminShell({ children }: { children: ReactNode }) {
+export function AdminShell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   return (
     <AuthGate>
       <div className="flex min-h-dvh bg-surface-2">
@@ -162,7 +164,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
            * much as possible on screen, when what a broker needs is to find
            * one thing on it quickly.
            */}
-          <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-5 pb-24 sm:px-7 sm:py-7 lg:pb-7">
+          <main className={cn("mx-auto w-full flex-1 px-4 pt-5 pb-24 sm:px-7 sm:py-7 lg:pb-7", wide ? "max-w-none" : "max-w-5xl")}>
             {children}
           </main>
         </div>

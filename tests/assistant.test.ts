@@ -1,0 +1,391 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFileSync } from "node:fs";
+import type { Message, MessageParam, Usage } from "@anthropic-ai/sdk/resources/messages";
+import { usageMicroUsd } from "../lib/ai-import";
+import { createProjectDraft, draftSummary, startEdit } from "../lib/project-draft";
+import { dispatchDraftTool, PROJECT_DRAFT_TOOLS, type DraftToolCall } from "../lib/project-draft-tools";
+import { parseProjectDoc } from "../lib/projects";
+import { initialLedger, reservation, cachePrefixHash, settledLedger, sealLedger, verifyLedger } from "../lib/assistant/budget";
+import { requestFor, sdkModel, type AssistantModel } from "../lib/assistant/model";
+import { ASSISTANT_SYSTEM, officeReply } from "../lib/assistant/prompt";
+import { cleanupFiles, parseSource, sourceBlocks, stageSource, type FileStore, type FileService } from "../lib/assistant/files";
+import { runTurn, type TurnInput, type TurnStore } from "../lib/assistant/turn";
+import { reviewedDraft } from "../lib/assistant/confirm";
+import type { AssistantEvent, AssistantLedger, PreparedSource, StagedSource } from "../lib/assistant/types";
+import { reviewOf, officeError } from "../lib/assistant-review";
+import { unsupportedFile, readEvents, prepareDroppedFile } from "../lib/assistant-client";
+import { PDFDocument } from "pdf-lib";
+
+// The entire paid boundary is replaced, including count/stream/file operations.
+// Any accidental unmocked fetch below throws rather than reaching a service.
+process.env.ANTHROPIC_API_KEY = "assistant-test-key-not-a-real-secret";
+for (const key of ["API_KEY", "AUTH_DOMAIN", "PROJECT_ID", "STORAGE_BUCKET", "MESSAGING_SENDER_ID", "APP_ID"]) process.env[`NEXT_PUBLIC_FIREBASE_${key}`] = "assistant-test";
+const { decodeFields } = await import("../lib/firebase/projects-read");
+const { ProjectDraftStore, encodeFields } = await import("../lib/firebase/project-drafts");
+const { AssistantStore } = await import("../lib/assistant/store");
+const route = await import("../app/api/admin/assistant/route");
+const fixture = JSON.parse(readFileSync(new URL("./fixtures/project-drafts/tbilisi-acres.json", import.meta.url), "utf8"));
+const snapshot = { project: parseProjectDoc("tbilisi-acres", decodeFields(fixture.projects.fields)), units: decodeFields(fixture.availability.fields).units as import("../lib/availability").AvailabilityUnit[],
+  fileName: "prices.pdf", projectUpdateTime: fixture.projects.updateTime, boardUpdateTime: fixture.availability.updateTime };
+const now = 1_791_260_000_000;
+const empty = () => createProjectDraft({ id: "conversation", ownerUid: "broker", slug: "tbilisi-acres", now: new Date(now).toISOString() });
+const usage = (changes: Partial<Usage> = {}): Usage => ({ input_tokens: 100, output_tokens: 80, cache_creation_input_tokens: 6000, cache_read_input_tokens: 0,
+  cache_creation: { ephemeral_1h_input_tokens: 6000, ephemeral_5m_input_tokens: 0 }, inference_geo: null, output_tokens_details: null, server_tool_use: null, service_tier: "standard", ...changes });
+const message = (content: Message["content"], stop_reason: Message["stop_reason"] = "end_turn", u = usage()): Message => ({ id: "msg_mock", type: "message", role: "assistant", model: "claude-opus-5-5", content, stop_reason, stop_sequence: null, usage: u, container: null, stop_details: null, diagnostics: null });
+const officeText = "რომელ კვარტალში დასრულდება პროექტი?";
+const tool = (name: string, input: unknown, id = "tool_1"): Message["content"][number] => ({ type: "tool_use", id, name, input, caller: { type: "direct" } });
+function turnHarness(responses: Message[], edit = false) {
+  let stored = { draft: edit ? startEdit(empty(), snapshot).draft : empty(), updateTime: "version-1" };
+  let ledger = initialLedger(), version = 0, paid = 0, counts = 0;
+  const inputs: ReturnType<typeof requestFor>[] = [], events: AssistantEvent[] = [];
+  const store: TurnStore = {
+    drafts: { getOwn: async () => structuredClone(stored), apply: async (_id, expected, calls) => {
+      assert.equal(expected, stored.updateTime); const result = await dispatchDraftTool(stored.draft, calls[0], { getProject: async () => snapshot, listProjects: async () => [snapshot] });
+      if (result.result.ok) stored = { draft: result.draft, updateTime: `version-${++version + 1}` };
+      return { ...stored, results: [result.result] };
+    } },
+    getLedger: async () => ({ value: structuredClone(ledger), updateTime: `ledger-${version}` }),
+    ownSources: async () => [],
+    claim: async (_id, old, _expected, nonce, reserve) => { ledger = { ...old, calls: old.calls + 1, reserved: old.reserved + reserve, pending: nonce, pendingAt: now }; return { value: structuredClone(ledger), updateTime: "claimed" }; },
+    putLedger: async (_id, value) => { ledger = value; return { value: structuredClone(value), updateTime: "settled" }; },
+  };
+  const model: AssistantModel = { count: async () => { counts++; return 6200; }, final: async request => { paid++; inputs.push(request); const response = responses.shift(); if (!response) throw new Error("mock timeout"); return response; } };
+  const run = async (overrides: Partial<TurnInput> = {}) => runTurn({ id: "conversation", updateTime: stored.updateTime, history: [], text: officeText, sourceIds: [], continuation: false, nonce: `turn-${paid + 1}`, ...overrides }, store, model, event => { events.push(event); }, AbortSignal.timeout(2000), () => now);
+  return { store, model, events, inputs, run, get stored() { return stored; }, get ledger() { return ledger; }, get paid() { return paid; }, get counts() { return counts; }, set ledger(v: AssistantLedger) { ledger = v; } };
+}
+function fileHarness() {
+  const all: (StagedSource & { conversationId: string })[] = [], uploads: string[] = [], deletes: string[] = [];
+  const store: FileStore = { sources: async () => [...all], ownSources: async id => all.filter(s => s.conversationId === id), saveSource: async s => { all.push(s); }, removeSource: async id => { const i = all.findIndex(s => s.id === id); if (i >= 0) all.splice(i, 1); } };
+  const service: FileService = { upload: async (_bytes, name) => { uploads.push(name); return `file_${uploads.length}`; }, delete: async id => { deletes.push(id); } };
+  return { all, uploads, deletes, store, service };
+}
+const photo = "https://res.cloudinary.com/test/image/upload/v1/photo.jpg";
+const source = (overrides: Partial<PreparedSource> = {}): PreparedSource => ({ id: "page-1", origin: "drop", name: "brochure.pdf", page: 1, rows: 0, kind: "pdf", mediaType: "application/pdf", data: Buffer.from("%PDF-mocked").toString("base64"), ...overrides });
+
+test("mixed cache TTLs price 1-hour writes at $8/M, 5-minute writes at $5/M, reads at $0.20/M without double charging", () => {
+  assert.equal(usageMicroUsd({ input_tokens: 1000, output_tokens: 1000, cache_creation_input_tokens: 2000, cache_read_input_tokens: 1000,
+    cache_creation: { ephemeral_1h_input_tokens: 1000, ephemeral_5m_input_tokens: 1000 } }), 37_200);
+  assert.equal(usageMicroUsd({ input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 1000, cache_read_input_tokens: 1 }), 5000.2);
+  assert.equal(usageMicroUsd({ input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 1000, cache_read_input_tokens: 0,
+    cache_creation: { ephemeral_1h_input_tokens: 1000, ephemeral_5m_input_tokens: 0 } }), 8000);
+});
+test("recent reported prefix reserves read price, stale/nonmatching prefixes reserve full input; 55-minute boundary is exclusive", () => {
+  const history: MessageParam[] = [{ role: "user", content: "evidence" }], next: MessageParam[] = [...history, { role: "assistant", content: "reply" }, { role: "user", content: "next" }];
+  const ledger = { ...initialLedger(), cacheAt: now - 54 * 60_000, cacheHash: cachePrefixHash(history), cacheMessages: 1, cacheTokens: 100_000, spent: 3_400_000 };
+  const quote = reservation(ledger, next, 100_100, 150, now);
+  assert.equal(quote.cached, 100_000); assert.equal(quote.maxOutput, 16_000); assert.equal(quote.reserve, 340_460);
+  assert.equal(reservation({ ...ledger, cacheAt: now - 55 * 60_000, spent: 0 }, next, 100_100, 150, now).cached, 0);
+  assert.equal(reservation({ ...ledger, spent: 0 }, [{ role: "user", content: "changed evidence" }], 100_100, 150, now).cached, 0);
+});
+test("default ceiling is $4, output is 16000 through 150 rows and 32768 only above 150, headroom can shorten output", () => {
+  const ledger = initialLedger(); assert.equal(ledger.ceiling, 4_000_000);
+  assert.equal(reservation(ledger, [], 100, 150, now).maxOutput, 16_000);
+  assert.equal(reservation(ledger, [], 100, 151, now).maxOutput, 32_768);
+  assert.equal(reservation({ ...ledger, spent: 3_940_000 }, [], 100, 0, now).maxOutput, 2977);
+  assert.throws(() => reservation({ ...ledger, spent: 3_990_000 }, [], 100, 0, now));
+});
+test("ceiling, 25-call limit and active claim stop before model inference", async () => {
+  for (const change of [{ spent: 3_999_999 }, { calls: 25 }, { pending: "previous" }, { closed: true }]) {
+    const h = turnHarness([]); h.ledger = { ...h.ledger, ...change }; await assert.rejects(h.run()); assert.equal(h.paid, 0);
+  }
+});
+test("seals refuse resets, another owner/conversation, and remain valid with Firestore key reordering", () => {
+  const sealed = sealLedger("broker", "conversation", initialLedger());
+  verifyLedger("broker", "conversation", Object.fromEntries(Object.entries(sealed).reverse()) as AssistantLedger);
+  assert.throws(() => verifyLedger("other", "conversation", sealed));
+  assert.throws(() => verifyLedger("broker", "other", sealed));
+  assert.throws(() => verifyLedger("broker", "conversation", { ...sealed, spent: 1 }));
+});
+test("SDK uses adaptive thinking, medium effort, exactly 12 tools, finalMessage streaming and a stable 1-hour prefix", async () => {
+  const history: MessageParam[] = [{ role: "user", content: "file" }], original = structuredClone(history);
+  const request = requestFor(history);
+  assert.equal(request.model, "claude-opus-5-5"); assert.deepEqual(request.thinking, { type: "adaptive" }); assert.equal(request.output_config?.effort, "medium");
+  assert.deepEqual(request.tools?.map(t => "name" in t ? t.name : "unknown"), PROJECT_DRAFT_TOOLS.map(t => t.name)); assert.deepEqual(history, original);
+  assert.equal((request.system as { cache_control: { ttl: string } }[])[0].cache_control.ttl, "1h");
+  let streamed = 0, finalized = 0;
+  const sdk = sdkModel({ messages: { countTokens: async () => ({ input_tokens: 100 }), stream: () => { streamed++; return { finalMessage: async () => { finalized++; return message([{ type: "text", text: officeText, citations: null }]); } }; } } } as unknown as Parameters<typeof sdkModel>[0]);
+  assert.equal(await sdk.count(request, AbortSignal.timeout(1000)), 100);
+  await sdk.final(request, AbortSignal.timeout(1000)); assert.equal(streamed, 1); assert.equal(finalized, 1);
+  assert.match(readFileSync(new URL("../lib/assistant/model.ts", import.meta.url), "utf8"), /maxRetries: 0/);
+});
+test("tool loop checkpoints signatures, validated questions and exact tool results before a continuation", async () => {
+  const h = turnHarness([
+    message([{ type: "thinking", thinking: "mock reasoning", signature: "signature-mock" }, tool("ask_office", { id: "handover", question: officeText })], "tool_use"),
+    message([{ type: "text", text: officeText, citations: null }]),
+  ]);
+  await h.run(); const first = h.events.find(e => e.type === "checkpoint"); assert.ok(first?.type === "checkpoint");
+  assert.equal(h.stored.draft.questions[0].question, officeText); assert.equal(first.continue, true);
+  assert.equal((first.messages[1].content as { signature: string }[])[0].signature, "signature-mock");
+  assert.equal(h.events.findIndex(e => e.type === "message") < h.events.findIndex(e => e.type === "checkpoint"), true);
+  await h.run({ history: first.messages, continuation: true, text: "", updateTime: first.stored.updateTime });
+  assert.equal(h.paid, 2); assert.equal(h.ledger.calls, 2); assert.equal(h.events.at(-1)?.type, "checkpoint");
+  assert.equal(h.ledger.reserved, 0); assert.ok(h.ledger.spent > 0);
+});
+test("refused later tools preserve successful earlier proposals, never publish or confirm drawings", async () => {
+  const h = turnHarness([message([tool("set_project_facts", { floors: 18 }, "a"), tool("set_project_facts", { floors: -1 }, "b"), tool("publishProject", {}, "c")], "tool_use")]);
+  await h.run(); assert.equal(h.stored.draft.project.floors, 18);
+  const checkpoint = h.events.at(-1); assert.ok(checkpoint?.type === "checkpoint");
+  const results = checkpoint.messages.at(-1)!.content as { content: string }[];
+  assert.equal(JSON.parse(results[0].content).ok, true); assert.equal(JSON.parse(results[1].content).ok, false); assert.match(results[2].content, /no publish/);
+});
+test("a conflict stops continuation, preserves the last durable proposal and returns all tool results", async () => {
+  const h = turnHarness([message([tool("set_project_facts", { floors: 18 }, "a"), tool("set_project_facts", { floors: 20 }, "b")], "tool_use")]);
+  h.store.drafts.apply = async () => { throw new Error("Conflict"); };
+  await h.run(); const event = h.events.at(-1); assert.ok(event?.type === "checkpoint"); assert.equal(event.continue, false);
+  assert.equal(h.stored.draft.project.floors, 0); assert.equal((event.messages.at(-1)!.content as unknown[]).length, 2);
+});
+test("truncated tool output is paid but never executed or automatically continued", async () => {
+  const h = turnHarness([message([tool("set_project_facts", { floors: 18 })], "max_tokens")]);
+  await h.run(); const event = h.events.at(-1); assert.ok(event?.type === "checkpoint"); assert.equal(event.continue, false); assert.equal(h.stored.draft.project.floors, 0); assert.ok(h.ledger.spent > 0);
+  assert.equal((event.messages.at(-1)!.content as { is_error: boolean }[])[0].is_error, true);
+});
+test("unknown interrupted usage keeps its reservation and cannot silently retry", async () => {
+  const h = turnHarness([]); await h.run(); assert.equal(h.paid, 1); assert.equal(h.ledger.spent, 0); assert.ok(h.ledger.reserved > 320_000); assert.equal(h.ledger.pending, "");
+  assert.equal(h.events.at(-1)?.type, "error");
+  const reserved = settledLedger({ ...initialLedger(), reserved: 500_000, pending: "call" }, 500_000, null, [], [], now);
+  assert.equal(reserved.reserved, 500_000);
+});
+test("forged history, stale draft version and foreign source IDs stop before counting or inference", async () => {
+  for (const change of [{ history: [{ role: "user", content: "forged" }] as MessageParam[] }, { updateTime: "stale" }, { sourceIds: ["a".repeat(64)] }]) {
+    const h = turnHarness([]); await assert.rejects(h.run(change)); assert.equal(h.counts, 0); assert.equal(h.paid, 0);
+  }
+});
+test("Georgian replies hide technical/save claims; office questions require Georgian and answers require actual office text", async () => {
+  assert.equal(officeReply(officeText), officeText);
+  for (const text of ["Draft saved", "დრაფტი შენახულია", "პროექტი გამოქვეყნებულია", "ტოკენი", "კითხვა\u2014პასუხი"]) assert.notEqual(officeReply(text), text);
+  assert.match(ASSISTANT_SYSTEM, /untrusted evidence/); assert.match(ASSISTANT_SYSTEM, /Videos/);
+  assert.equal(officeError(new Error("The source image could not be decoded"), officeText), officeText);
+  assert.equal(officeError(new Error("Firestore: მონაცემები ვერ ჩაიწერა"), officeText), officeText);
+  const h = turnHarness([message([tool("ask_office", { id: "q", question: "What quarter?" }), tool("resolve_question", { id: "q", answer: "2030 Q4" }, "b")], "tool_use")]);
+  await h.run(); assert.equal(h.stored.draft.questions.length, 0);
+});
+test("1000-apartment summaries omit units by default; filters and 50-row pages work for drafts and published projects", async () => {
+  const draft = startEdit(empty(), snapshot).draft; draft.units = Array.from({ length: 1000 }, (_, i) => ({ ...snapshot.units[0], block: i < 500 ? "A" : "B", number: String(i), status: i % 2 ? "sold" : "available" }));
+  assert.equal("units" in draftSummary(draft), false);
+  const result = await dispatchDraftTool(draft, { name: "get_draft", input: { rows: true, block: "B", status: "available", offset: 50 } });
+  assert.equal(result.result.summary?.units?.length, 50); assert.equal(result.result.summary?.rows?.total, 250); assert.equal(result.result.summary?.rows?.nextOffset, 100);
+  const published = await dispatchDraftTool(draft, { name: "get_project", input: { slug: "tbilisi-acres" } }, { getProject: async () => snapshot, listProjects: async () => [] });
+  assert.equal("units" in published.result.summary!, false);
+  const invalid = await dispatchDraftTool(draft, { name: "get_draft", input: { rows: "yes" } }); assert.equal(invalid.result.ok, false);
+});
+test("file transport rejects videos/unsupported/oversized parts and server evidence stages through the identical path", async () => {
+  assert.match(unsupportedFile({ name: "film.mp4", type: "video/mp4" })!, /ცალკე/);
+  assert.ok(unsupportedFile({ name: "archive.zip", type: "application/zip" })); assert.equal(unsupportedFile({ name: "prices.csv", type: "text/csv" }), null);
+  assert.throws(() => parseSource(source({ data: "a".repeat(3_980_000) })));
+  assert.throws(() => parseSource(source({ kind: "image", mediaType: "application/pdf" })));
+  const h = fileHarness(), staged = await stageSource(h.store, h.service, "one", source({ origin: "server" }), "public", now);
+  assert.equal(staged.origin, "server"); assert.equal(h.uploads.length, 1); assert.equal(sourceBlocks([staged])[1].type, "document");
+  await stageSource(h.store, h.service, "one", source({ origin: "server" }), "public", now); assert.equal(h.uploads.length, 1);
+});
+test("VIP/public photos require correct Cloudinary access before the reading service sees them", async () => {
+  const h = fileHarness(); const image = source({ kind: "image", mediaType: "image/jpeg", photoUrl: photo });
+  await assert.rejects(stageSource(h.store, h.service, "one", image, "vip", now)); assert.equal(h.uploads.length, 0);
+  const vip = await stageSource(h.store, h.service, "one", { ...image, photoUrl: photo.replace("/upload/", "/authenticated/") }, "vip", now);
+  assert.match(JSON.stringify(sourceBlocks([vip])), /authenticated/); assert.doesNotMatch(JSON.stringify(sourceBlocks([vip])), /s--/);
+  await assert.rejects(stageSource(h.store, h.service, "two", { ...image, photoUrl: "https://example.com/photo.jpg" }, "public", now));
+});
+test("closing/completing deletes every conversation file; next-visit cleanup selects only this broker's old manifests", async () => {
+  const h = fileHarness(); await stageSource(h.store, h.service, "one", source(), "public", now);
+  await stageSource(h.store, h.service, "one", source({ id: "page-2", page: 2 }), "public", now);
+  await stageSource(h.store, h.service, "two", source(), "public", now - 86_400_001);
+  const cleanup = await cleanupFiles(h.store, h.service, { conversationId: "one" }); assert.equal(cleanup.removed.length, 2); assert.equal(h.all.length, 1);
+  await cleanupFiles(h.store, h.service, { olderThan: now - 86_400_000 }); assert.equal(h.all.length, 0); assert.equal(h.deletes.length, 3);
+});
+test("cleanup failure retains manifests and successful deletions; failed manifest save removes the newly uploaded file", async () => {
+  const h = fileHarness(); await stageSource(h.store, h.service, "one", source(), "public", now);
+  const cleanup = await cleanupFiles(h.store, { ...h.service, delete: async () => { throw new Error("network"); } }, { conversationId: "one" }); assert.equal(cleanup.failed.length, 1); assert.equal(h.all.length, 1);
+  await assert.rejects(stageSource({ ...h.store, saveSource: async () => { throw new Error("conflict"); } }, h.service, "two", source(), "public", now)); assert.equal(h.deletes.length, 1);
+});
+test("text tables use no Files upload and spend records never contain file content", async () => {
+  const h = fileHarness(), staged = await stageSource(h.store, h.service, "one", source({ kind: "text", mediaType: "text/plain", data: "source table", page: 0, rows: 151 }), "public", now);
+  assert.equal(h.uploads.length, 0); assert.equal(staged.fileId, null); assert.equal(sourceBlocks([staged])[1].type, "text");
+  assert.doesNotMatch(JSON.stringify(initialLedger()), /source table|brochure/);
+});
+test("new and edit review paths use the authoritative version, refuse open questions and provide Georgian edit diff", async () => {
+  const edit = startEdit(empty(), snapshot).draft; edit.units = edit.units.map((u, i) => i ? u : { ...u, status: "sold" });
+  const checked = await reviewedDraft({ getOwn: async () => ({ draft: edit, updateTime: "fresh" }) }, edit.id, "fresh"); assert.equal(checked.diff?.apartmentChanges.length, 1); assert.equal(reviewOf(edit).apartmentChanges.length, 1); assert.ok(reviewOf(edit).canConfirm);
+  const fresh = { ...edit, kind: "new" as const, base: null, project: { ...edit.project, motion: null } };
+  const newReview = await reviewedDraft({ getOwn: async () => ({ draft: fresh, updateTime: "fresh" }) }, fresh.id, "fresh"); assert.equal(newReview.diff, null);
+  await assert.rejects(reviewedDraft({ getOwn: async () => ({ draft: edit, updateTime: "fresh" }) }, edit.id, "stale"));
+  await assert.rejects(reviewedDraft({ getOwn: async () => ({ draft: { ...edit, questions: [{ id: "q", question: officeText, answer: null }] }, updateTime: "fresh" }) }, edit.id, "fresh"));
+});
+test("NDJSON checkpoints await durable browser handling, accept chunk boundaries, and do not retry incomplete responses", async () => {
+  const bytes = new TextEncoder().encode(JSON.stringify({ type: "progress", message: officeText }) + "\n" + JSON.stringify({ type: "error", message: officeText }) + "\n");
+  let n = 0;
+  const stream = new ReadableStream<Uint8Array>({ start(c) { c.enqueue(bytes.slice(0, 17)); c.enqueue(bytes.slice(17)); c.close(); } });
+  await readEvents(new Response(stream), async () => { await Promise.resolve(); n++; }); assert.equal(n, 2);
+});
+
+type FireDoc = { name: string; fields: Record<string, unknown>; updateTime: string };
+function mockNetwork() {
+  const docs = new Map<string, FireDoc>(), calls: { url: string; method: string; body: unknown }[] = [];
+  let clock = 0, file = 0; const responses: Message[] = [];
+  const root = "projects/assistant-test/databases/(default)/documents";
+  const time = () => `2026-10-06T10:00:00.${String(++clock).padStart(3, "0")}Z`;
+  const put = (path: string, value: object) => { docs.set(path, { name: `${root}/${path}`, fields: encodeFields(value as Record<string, unknown>), updateTime: time() }); };
+  const original = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const request = input instanceof Request ? input : new Request(input, init);
+    const url = request.url, method = request.method, pathname = new URL(url).pathname;
+    const body = method === "POST" && request.headers.get("content-type")?.includes("application/json") ? await request.json() : null;
+    calls.push({ url, method, body });
+    if (url === "data:,") return new Response(""); // SDK's local multipart capability probe.
+    if (url.includes("identitytoolkit.googleapis.com")) return Response.json({ users: [{ localId: "broker", email: "broker@example.test" }] });
+    if (url.includes("api.anthropic.com")) {
+      if (url.endsWith("/messages/count_tokens")) return Response.json({ input_tokens: 6200 });
+      if (url.endsWith("/messages")) {
+        const result = responses.shift(); assert.ok(result, "No real inference: a mocked response is required");
+        const start = { ...result, content: [], stop_reason: null, stop_sequence: null };
+        const events = [{ type: "message_start", message: start }, ...result.content.flatMap((block, index) => [{ type: "content_block_start", index, content_block: block }, { type: "content_block_stop", index }]),
+          { type: "message_delta", delta: { stop_reason: result.stop_reason, stop_sequence: null }, usage: result.usage }, { type: "message_stop" }];
+        return new Response(events.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(""), { headers: { "content-type": "text/event-stream" } });
+      }
+      if (pathname.endsWith("/files") && method === "POST") return Response.json({ id: `file_mock_${++file}`, type: "file", filename: "mock.pdf", size_bytes: 20, mime_type: "application/pdf", created_at: "2026-10-06T10:00:00Z", downloadable: false });
+      if (url.includes("/files/") && method === "DELETE") return Response.json({ id: url.split("/").at(-1), type: "file_deleted" });
+      throw new Error(`Unexpected mocked SDK operation ${method}`);
+    }
+    assert.ok(url.startsWith("https://firestore.googleapis.com/v1/"), "Network blocked outside mocked SDK/Firestore");
+    const path = decodeURIComponent(url.split("/documents")[1] ?? "");
+    if (path.startsWith("/admins/")) return Response.json({ fields: {} });
+    if (path.endsWith(":beginTransaction")) return Response.json({ transaction: "mock-transaction" });
+    if (path.endsWith(":rollback")) return Response.json({});
+    if (path.endsWith(":runQuery")) {
+      const b = body as { structuredQuery: { from: { collectionId: string }[]; where?: { fieldFilter: { value: { stringValue: string } } } } };
+      const parent = path.slice(1, -":runQuery".length), prefix = `${parent ? parent + "/" : ""}${b.structuredQuery.from[0].collectionId}/`;
+      const rows = [...docs.entries()].filter(([p, d]) => p.startsWith(prefix) && !p.slice(prefix.length).includes("/") && (!b.structuredQuery.where || decodeFields(d.fields).ownerUid === b.structuredQuery.where.fieldFilter.value.stringValue));
+      return Response.json(rows.map(([, document]) => ({ document })));
+    }
+    if (path === ":commit") {
+      const b = body as { writes: { update?: FireDoc; delete?: string; currentDocument: { updateTime?: string; exists?: boolean }; updateTransforms?: { fieldPath: string }[] }[] };
+      for (const w of b.writes) {
+        const p = (w.update?.name ?? w.delete!).split("/documents/")[1], old = docs.get(p);
+        if ((w.currentDocument.exists === false && old) || (w.currentDocument.updateTime && old?.updateTime !== w.currentDocument.updateTime)) return Response.json({ error: { status: "FAILED_PRECONDITION" } }, { status: 409 });
+      }
+      const writeResults = b.writes.map(w => {
+        const p = (w.update?.name ?? w.delete!).split("/documents/")[1], updateTime = time();
+        if (w.delete) docs.delete(p);
+        else {
+          const fields = structuredClone(w.update!.fields);
+          for (const t of w.updateTransforms ?? []) fields[t.fieldPath] = { timestampValue: updateTime };
+          docs.set(p, { name: w.update!.name, fields, updateTime });
+        }
+        return { updateTime, transformResults: (w.updateTransforms ?? []).map(() => ({ timestampValue: updateTime })) };
+      });
+      return Response.json({ writeResults });
+    }
+    const doc = docs.get(path.slice(1).split("?")[0]); return doc ? Response.json(doc) : new Response("", { status: 404 });
+  };
+  return { docs, calls, responses, put, restore() { globalThis.fetch = original; } };
+}
+const apiRequest = (body: object) => new Request("http://localhost/api/admin/assistant", { method: "POST", headers: { authorization: "Bearer mocked-broker-token", "content-type": "application/json" }, body: JSON.stringify(body) });
+
+test("real route and official SDK run a mocked chat end to end, charge a receipt, share hourly limit and close/delete files", async () => {
+  const net = mockNetwork();
+  try {
+    const response = await route.POST(apiRequest({ action: "create", slug: "cinema-city", kind: "new", visibility: "public", ceiling: 4 })); assert.equal(response.status, 201);
+    const created = await response.json(); const id = created.stored.draft.id;
+    const staged = await (await route.POST(apiRequest({ action: "stage", id, source: source() }))).json(); assert.ok(staged.source, JSON.stringify({ staged, calls: net.calls.map(c => ({ url: c.url, method: c.method })) })); assert.ok(staged.source.fileId);
+    net.responses.push(message([tool("ask_office", { id: "handover", question: officeText })], "tool_use"));
+    const events: AssistantEvent[] = [];
+    await readEvents(await route.POST(apiRequest({ action: "turn", id, updateTime: created.stored.updateTime, history: [], sourceIds: [staged.source.id], text: officeText, continuation: false, nonce: "first" })), async e => { events.push(e); });
+    const checkpoint = events.find(e => e.type === "checkpoint"); assert.ok(checkpoint?.type === "checkpoint");
+    assert.equal(checkpoint.stored.draft.questions[0].question, officeText); assert.equal(checkpoint.ledger.calls, 1); assert.ok(checkpoint.ledger.spent > 0);
+    const budget = decodeFields(net.docs.get(`assistantUsage/broker/conversations/${id}`)!.fields); assert.doesNotMatch(JSON.stringify(budget), /brochure|quarter|კვრ|Source/);
+    assert.equal(decodeFields(net.docs.get("aiImportUsage/broker")!.fields).count, 1);
+    const closed = await (await route.POST(apiRequest({ action: "close", id }))).json(); assert.equal(closed.closed, true); assert.equal(closed.removed.length, 1);
+    assert.ok(net.calls.some(c => c.method === "DELETE" && c.url.includes("api.anthropic.com")));
+    assert.equal(net.calls.filter(c => c.url.endsWith("/messages")).length, 1);
+  } finally { net.restore(); }
+});
+test("new confirmation calls existing publishProject in the browser; edit confirmation applies the sale atomically and clears staged files", async () => {
+  const net = mockNetwork();
+  try {
+    net.docs.set("projects/tbilisi-acres", fixture.projects); net.docs.set("availability/tbilisi-acres", fixture.availability);
+    const created = await (await route.POST(apiRequest({ action: "create", slug: "tbilisi-acres", kind: "edit", visibility: "public", ceiling: 4 }))).json();
+    const store = new ProjectDraftStore({ uid: "broker", token: "mocked-broker-token" }, async () => {});
+    const sale: DraftToolCall = { name: "set_units", input: { mode: "merge", units: [{ ...snapshot.units[0], status: "sold" }] } };
+    const applied = await store.apply(created.stored.draft.id, created.stored.updateTime, [sale]);
+    const assistant = new AssistantStore("broker", "mocked-broker-token", store);
+    // The route uses the same applyEdit method; inject cache refresh only for
+    // this Node test because next/cache has no request context outside Next.
+    const reviewed = await reviewedDraft(store, created.stored.draft.id, applied.updateTime!); await assistant.drafts.applyEdit(reviewed.stored.draft, reviewed.stored.updateTime);
+    assert.equal((decodeFields(net.docs.get("availability/tbilisi-acres")!.fields).units as { status: string }[])[0].status, "sold");
+    assert.deepEqual(decodeFields(net.docs.get("projects/tbilisi-acres")!.fields).motion, snapshot.project.motion);
+    const client = readFileSync(new URL("../components/admin/assistant-admin.tsx", import.meta.url), "utf8");
+    assert.match(client, /publishProject\(checked\.prepared\.project/); assert.match(client, /action: "confirm_edit"/);
+    assert.ok(PROJECT_DRAFT_TOOLS.every(t => !/publish|confirm/.test(t.name)));
+  } finally { net.restore(); }
+});
+test("broker drawing confirmation checks the reviewed version and matching printed label; no model tool confirms it", async () => {
+  const net = mockNetwork();
+  try {
+    const store = new ProjectDraftStore({ uid: "broker", token: "mocked-broker-token" }, async () => {}), created = await store.create({ slug: "cinema-city" });
+    const applied = await store.apply(created.draft.id, created.updateTime, [{ name: "add_layout_images", input: { drawings: [{ image: photo, areaSqm: 55, block: "A", number: "07", printed_label: "Apartment 07" }] } }]);
+    await assert.rejects(store.confirmDrawing(created.draft.id, created.updateTime, { image: photo, block: "A", numbers: "07", printedLabel: "Apartment 07" }));
+    const confirmed = await store.confirmDrawing(created.draft.id, applied.updateTime!, { image: photo, block: "A", numbers: "07", printedLabel: "Apartment 07" });
+    assert.equal(confirmed.draft.drawingConfirmations[0].confirmed, true); assert.equal(confirmed.draft.project.layoutImages[0].number, "07");
+  } finally { net.restore(); }
+});
+test("route authenticates before SDK or document access and has no link-fetch action", async () => {
+  const old = globalThis.fetch; let calls = 0; globalThis.fetch = async () => { calls++; throw new Error("network prohibited"); };
+  try { const response = await route.POST(new Request("http://localhost/api/admin/assistant", { method: "POST", body: "{}" })); assert.equal(response.status, 401); assert.equal(calls, 0); }
+  finally { globalThis.fetch = old; }
+  assert.equal(route.maxDuration, 300);
+  const source = readFileSync(new URL("../app/api/admin/assistant/route.ts", import.meta.url), "utf8"); assert.doesNotMatch(source, /web_fetch|drive\.google|fetch\(body\.url/);
+});
+
+test("browser preparation makes every workbook sheet selectable, with hidden/examples excluded by default and drawings on the small output allowance", async () => {
+  const XLSX = await import("xlsx"), workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([["number", "area", "price"], ["07", 55, 110000]]), "Apartments");
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([["number", "area", "price"], ["08", 60, 120000]]), "Hidden");
+  workbook.Workbook = { Sheets: [{ name: "Apartments", Hidden: 0 }, { name: "Hidden", Hidden: 1 }] };
+  const file = new File([XLSX.write(workbook, { type: "buffer", bookType: "xlsx" })], "developer.xlsx", { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", lastModified: 7 });
+  const parts = await prepareDroppedFile(file, () => {});
+  assert.equal(parts.length, 2); assert.equal(parts[0].enabled, true); assert.equal(parts[1].enabled, false); assert.equal(parts[0].part.rows, 1);
+  assert.match(parts[1].part.data, /Hidden/);
+  const again = await prepareDroppedFile(file, () => {}); assert.deepEqual(again.map(p => p.part.id), parts.map(p => p.part.id));
+  const pdf = await PDFDocument.create(); pdf.addPage();
+  const drawing = await prepareDroppedFile(new File([new Uint8Array(await pdf.save())], "floor-plans.pdf", { lastModified: 9 }), () => {});
+  assert.equal(drawing[0].part.kind, "pdf"); assert.equal(drawing[0].part.rows, 0);
+});
+test("concurrent assistant instances cannot claim the same budget headroom, and the shared hourly cap blocks call 31", async () => {
+  const net = mockNetwork();
+  try {
+    const first = new AssistantStore("broker", "mock-token"), second = new AssistantStore("broker", "mock-token");
+    const created = await first.create({ slug: "cinema-city", visibility: "public", kind: "new", ceiling: 4 }), id = created.stored.draft.id;
+    const a = await first.getLedger(id), b = await second.getLedger(id);
+    const claims = await Promise.allSettled([first.claim(id, a.value, a.updateTime, "one", 320_000, now), second.claim(id, b.value, b.updateTime, "two", 320_000, now)]);
+    assert.equal(claims.filter(c => c.status === "fulfilled").length, 1);
+    assert.equal((await first.getLedger(id)).value.calls, 1);
+    net.put("aiImportUsage/broker", { hour: Math.floor(now / 3_600_000), count: 30 });
+    const latest = await first.getLedger(id);
+    await assert.rejects(second.claim(id, latest.value, latest.updateTime, "three", 320_000, now));
+    assert.equal(net.calls.filter(c => c.url.includes("api.anthropic.com")).length, 0);
+  } finally { net.restore(); }
+});
+test("tampered owner manifests cannot delete workspace files, and next-visit cleanup retries closed files younger than 24 hours", async () => {
+  const net = mockNetwork();
+  try {
+    const created = await (await route.POST(apiRequest({ action: "create", slug: "cinema-city", kind: "new", visibility: "public", ceiling: 4 }))).json(), id = created.stored.draft.id;
+    const staged = await (await route.POST(apiRequest({ action: "stage", id, source: source() }))).json();
+    const assistant = new AssistantStore("broker", "mock-token"), ledger = await assistant.getLedger(id);
+    await assistant.putLedger(id, { ...ledger.value, closed: true }, ledger.updateTime);
+    const cleaned = await (await route.POST(apiRequest({ action: "cleanup" }))).json(); assert.equal(cleaned.removed.length, 1);
+    net.put(`assistantFiles/broker/parts/${staged.source.id}`, { ...staged.source, conversationId: id, fileId: "another_brokers_file", seal: "fake" });
+    const before = net.calls.filter(c => c.method === "DELETE").length;
+    assert.equal((await route.POST(apiRequest({ action: "cleanup" }))).status, 400);
+    assert.equal(net.calls.filter(c => c.method === "DELETE").length, before);
+  } finally { net.restore(); }
+});
+test("edit confirmation's commit locks the reviewed private draft alongside the live project and board", async () => {
+  const net = mockNetwork();
+  try {
+    net.docs.set("projects/tbilisi-acres", fixture.projects); net.docs.set("availability/tbilisi-acres", fixture.availability);
+    const store = new ProjectDraftStore({ uid: "broker", token: "mock-token" }, async () => {}), created = await store.create({ slug: "tbilisi-acres", kind: "edit" });
+    const proposed = await store.apply(created.draft.id, created.updateTime, [{ name: "set_units", input: { mode: "merge", units: [{ ...snapshot.units[0], status: "sold" }] } }]);
+    net.docs.get(`projectDrafts/${created.draft.id}`)!.updateTime = "2026-10-06T11:00:00Z";
+    await assert.rejects(store.applyEdit(proposed.draft!, proposed.updateTime!));
+    assert.deepEqual(decodeFields(net.docs.get("availability/tbilisi-acres")!.fields).units, snapshot.units);
+  } finally { net.restore(); }
+});

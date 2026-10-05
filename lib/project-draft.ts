@@ -115,9 +115,15 @@ export function projectSummary(snapshot: ProjectSnapshot) {
   };
 }
 
-export function draftSummary(draft: ProjectDraft) {
+export type ApartmentQuery = { rows?: boolean; block?: string; status?: AvailabilityUnit["status"]; plan?: string; number?: string; offset?: number; limit?: number };
+export function draftSummary(draft: ProjectDraft, query: ApartmentQuery = {}) {
+  const rows = draft.units.filter(u => (query.block === undefined || u.block === query.block)
+    && (query.status === undefined || u.status === query.status) && (query.plan === undefined || u.plan === query.plan)
+    && (query.number === undefined || u.number === query.number));
+  const offset = Math.max(0, query.offset ?? 0), limit = Math.min(50, Math.max(1, query.limit ?? 50));
   return { ...projectSummary({ project: draft.project, units: draft.units, fileName: draft.fileName, projectUpdateTime: "", boardUpdateTime: null }),
-    kind: draft.kind, units: draft.units, fileName: draft.fileName, sourceFiles: draft.sourceFiles, questions: draft.questions,
+    kind: draft.kind, ...(query.rows ? { units: rows.slice(offset, offset + limit), rows: { total: rows.length, offset, limit, nextOffset: offset + limit < rows.length ? offset + limit : null } } : {}),
+    fileName: draft.fileName, sourceFiles: draft.sourceFiles, questions: draft.questions,
     drawingConfirmations: draft.drawingConfirmations, problems: draftToPublishable(draft).problems };
 }
 
@@ -128,11 +134,11 @@ export function toolResult(draft: ProjectDraft, changed: string[] = [], refused:
 export function listProjects(draft: ProjectDraft, input: { projects: ProjectSnapshot[] }): ToolOutcome {
   return { draft, result: { ...toolResult(draft).result, projects: input.projects.map(projectSummary) } };
 }
-export function getProject(draft: ProjectDraft, input: ProjectSnapshot): ToolOutcome {
+export function getProject(draft: ProjectDraft, input: ProjectSnapshot, query: ApartmentQuery = {}): ToolOutcome {
   const empty = createProjectDraft({ id: draft.id, ownerUid: draft.ownerUid, slug: input.project.slug, now: draft.createdAt });
   const view = startEdit(empty, input);
   if (!view.result.ok) return toolResult(draft, [], view.result.refused);
-  return { draft, result: { ...toolResult(draft).result, summary: draftSummary(view.draft) } };
+  return { draft, result: { ...toolResult(draft).result, summary: draftSummary(view.draft, query) } };
 }
 export function startEdit(draft: ProjectDraft, input: ProjectSnapshot): ToolOutcome {
   if (input.project.slug !== draft.slug) return toolResult(draft, [], ["Cannot change another project: create a separate draft for that slug."]);
@@ -144,8 +150,8 @@ export function startEdit(draft: ProjectDraft, input: ProjectSnapshot): ToolOutc
     base: structuredClone(input), drawingConfirmations: input.project.layoutImages.filter(d => d.number).map(d => ({ image: d.image, block: d.block, proposedNumbers: d.number, printedLabel: "Previously broker-published drawing", confirmed: true })) };
   return toolResult(next, [`Opened edit proposal for ${draft.slug}; published content is unchanged.`]);
 }
-export function getDraft(draft: ProjectDraft): ToolOutcome {
-  return { draft, result: { ...toolResult(draft).result, summary: draftSummary(draft) } };
+export function getDraft(draft: ProjectDraft, query: ApartmentQuery = {}): ToolOutcome {
+  return { draft, result: { ...toolResult(draft).result, summary: draftSummary(draft, query) } };
 }
 
 export type ProjectFacts = Partial<Pick<ProjectDoc, "name" | "developer" | "location" | "district" | "status" | "handover" | "floors" | "amenities" | "mapQuery" | "pricePerSqmUsd">>;

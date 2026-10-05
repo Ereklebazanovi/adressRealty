@@ -15,7 +15,7 @@ import { locales } from "./i18n";
  * cannot slip through a typed cast. This module has no model dependency.
  */
 type Schema = {
-  type?: "object" | "array" | "string" | "number" | "integer" | "null";
+  type?: "object" | "array" | "string" | "number" | "integer" | "null" | "boolean";
   properties?: Record<string, Schema>; required?: string[]; additionalProperties?: false;
   items?: Schema; enum?: readonly unknown[]; anyOf?: Schema[];
   minLength?: number; maxLength?: number; minItems?: number; maxItems?: number;
@@ -30,12 +30,18 @@ const slug = { ...text(80, 1), pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" } as Schema
 const unit = object({ block: text(20), number: text(20, 1), floor: { type: "number" }, areaSqm: { type: "number" }, plan: text(60),
   priceUsd: nullable({ type: "number" }), status: { type: "string", enum: UNIT_STATUSES }, views: array({ type: "string", enum: UNIT_VIEWS }, 6) });
 const questionId = { ...text(80, 1), pattern: "^[A-Za-z0-9_-]+$" } as Schema;
+// Rows are opt-in and bounded: repeating a whole tower on every tool call
+// consumed more context than the broker's actual change.
+const rowQuery = { rows: { type: "boolean" } as Schema, block: text(20), number: text(20), plan: text(60),
+  status: { type: "string", enum: UNIT_STATUSES } as Schema,
+  offset: { type: "integer", minimum: 0, maximum: 1500 } as Schema,
+  limit: { type: "integer", minimum: 1, maximum: 50 } as Schema };
 
 export const PROJECT_DRAFT_TOOLS = [
   { name: "list_projects", description: "Read all projects visible to this broker, with counts, available from-price and missing content.", input_schema: object({}) },
-  { name: "get_project", description: "Read one published project and board. Never modifies a draft.", input_schema: object({ slug }) },
+  { name: "get_project", description: "Read a published summary. Request rows:true with optional filters and offset for at most 50 apartments. Never modifies a draft.", input_schema: object({ slug, ...rowQuery }, ["slug"]) },
   { name: "start_edit", description: "Snapshot one readable project into an empty draft for the same slug. Never changes live content.", input_schema: object({ slug }) },
-  { name: "get_draft", description: "Read facts, counts, plans, media, office questions and publication problems.", input_schema: object({}) },
+  { name: "get_draft", description: "Read facts, counts, plans, media, questions and problems. Rows omitted by default; rows:true returns at most 50 filtered apartments, paginated by offset.", input_schema: object(rowQuery, []) },
   { name: "set_project_facts", description: "Propose project facts. Name and developer retain the existing Latin-script string model. Motion, visibility and slug cannot be changed.",
     input_schema: object({ name: text(120), developer: text(120), location: localized([...locales]), district: localized([...locales]),
       status: { type: "string", enum: ALL_STATUSES }, handover: nullable(object({ year: { type: "integer", minimum: 2000, maximum: 2100 }, quarter: { type: "integer", minimum: 1, maximum: 4 } })),
@@ -79,6 +85,7 @@ function schemaProblems(schema: Schema, value: unknown, path = "input"): string[
     return value.flatMap((v, i) => schemaProblems(schema.items!, v, `${path}[${i}]`)).slice(0, 5);
   }
   if (schema.type === "string") return typeof value !== "string" || value.trim().length < (schema.minLength ?? 0) || value.length > (schema.maxLength ?? Infinity) || (schema.pattern && !new RegExp(schema.pattern).test(value)) ? [`${path}: invalid string.`] : [];
+  if (schema.type === "boolean") return typeof value === "boolean" ? [] : [`${path}: expected boolean.`];
   if (schema.type === "number" || schema.type === "integer") return typeof value !== "number" || !Number.isFinite(value) || (schema.type === "integer" && !Number.isInteger(value)) || value < (schema.minimum ?? -Infinity) || value > (schema.maximum ?? Infinity) ? [`${path}: invalid number.`] : [];
   return [];
 }
@@ -100,12 +107,12 @@ export async function dispatchDraftTool(draft: ProjectDraft, call: DraftToolCall
   const input = call.input as Record<string, unknown>;
   switch (call.name) {
     case "list_projects": return context ? listProjects(draft, { projects: await context.listProjects() }) : toolResult(draft, [], ["Broker read context required."]);
-    case "get_project": return context ? getProject(draft, await context.getProject(input.slug as string)) : toolResult(draft, [], ["Broker read context required."]);
+    case "get_project": return context ? getProject(draft, await context.getProject(input.slug as string), input) : toolResult(draft, [], ["Broker read context required."]);
     case "start_edit": {
       if (input.slug !== draft.slug) return toolResult(draft, [], ["Cannot edit another project from this draft."]);
       return context ? startEdit(draft, await context.getProject(input.slug as string)) : toolResult(draft, [], ["Broker read context required; VIP access must be checked by Firestore."]);
     }
-    case "get_draft": return getDraft(draft);
+    case "get_draft": return getDraft(draft, input);
     case "set_project_facts": return setProjectFacts(draft, input as Parameters<typeof setProjectFacts>[1]);
     case "set_texts": return setTexts(draft, input as Parameters<typeof setTexts>[1]);
     case "set_units": return setUnits(draft, input as Parameters<typeof setUnits>[1]);

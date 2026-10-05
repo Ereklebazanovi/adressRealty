@@ -1,0 +1,57 @@
+import "server-only";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import type { Usage, MessageParam } from "@anthropic-ai/sdk/resources/messages";
+import type { AssistantLedger } from "./types";
+import { usageMicroUsd } from "../ai-import";
+import { requestFor } from "./model";
+
+/** Spending records contain only numbers, state and hashes. The seal prevents
+ * even an owner-authenticated direct REST edit from resetting the paid total;
+ * Firestore preconditions prevent two instances spending the same headroom. */
+export const CALL_LIMIT = 25;
+export const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+const key = () => { const value = process.env.ANTHROPIC_API_KEY; if (!value) throw new Error("წაკითხვის სერვისი ჯერ მზად არ არის."); return value; };
+const canonical = (value: unknown) => JSON.stringify(value, (_key, v) => v && typeof v === "object" && !Array.isArray(v)
+  ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b))) : v);
+export const recordSeal = (scope: string, value: unknown) => createHmac("sha256", key()).update(`assistant-record-v1:${scope}:${canonical(value)}`).digest("hex");
+export const historyHash = (messages: MessageParam[]) => hash(messages);
+export function cachePrefixHash(messages: MessageParam[]) {
+  const { max_tokens, messages: empty, ...prefix } = requestFor([]);
+  void max_tokens; void empty;
+  // A deploy changing tools, system, model or effort is a different prefix,
+  // even if the broker's local messages are byte-for-byte identical.
+  return hash({ prefix, messages });
+}
+export function sealLedger(uid: string, id: string, ledger: AssistantLedger): AssistantLedger {
+  const data = { ...ledger, seal: "" };
+  return { ...data, seal: createHmac("sha256", key()).update(`assistant-v1:${uid}:${id}:${canonical(data)}`).digest("hex") };
+}
+export function verifyLedger(uid: string, id: string, ledger: AssistantLedger) {
+  const expected = Buffer.from(sealLedger(uid, id, ledger).seal), actual = Buffer.from(ledger.seal ?? "");
+  if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) throw new Error("ხარჯის ჩანაწერი ვერ დადასტურდა. წაკითხვა არ დაწყებულა.");
+}
+export function initialLedger(ceilingUsd = Number(process.env.ASSISTANT_CONVERSATION_CEILING_USD ?? 4)): AssistantLedger {
+  if (!Number.isFinite(ceilingUsd) || ceilingUsd < 1 || ceilingUsd > 100) throw new Error("აირჩიეთ ხარჯის ზღვარი $1.00-დან $100.00-მდე.");
+  return { ceiling: Math.round(ceilingUsd * 1_000_000), spent: 0, reserved: 0, calls: 0, closed: false,
+    historyHash: historyHash([]), cacheTokens: 0, cacheAt: 0, cacheHash: "", cacheMessages: 0, pending: "", pendingAt: 0, seal: "" };
+}
+export function reservation(ledger: AssistantLedger, messages: MessageParam[], inputTokens: number, tableRows: number, now: number) {
+  if (ledger.closed) throw new Error("ეს საუბარი დახურულია. გახსენით ახალი საუბარი.");
+  if (ledger.calls >= CALL_LIMIT) throw new Error("ამ საუბრის წაკითხვების ზღვარი მიღწეულია. შეამოწმეთ მიღებული შედეგი.");
+  if (ledger.pending) throw new Error("წინა წაკითხვა ჯერ არ დასრულებულა. ავტომატურად აღარ გავიმეორებთ.");
+  const cached = ledger.cacheAt > now - 55 * 60_000 && ledger.cacheAt <= now
+    && ledger.cacheHash === cachePrefixHash(messages.slice(0, ledger.cacheMessages)) ? Math.min(inputTokens, ledger.cacheTokens) : 0;
+  const inputCost = Math.ceil(cached * 0.2 + Math.ceil((inputTokens - cached) * 1.15) * 4);
+  const allowance = tableRows > 150 ? 32_768 : 16_000;
+  const remaining = ledger.ceiling - ledger.spent - ledger.reserved - inputCost;
+  const maxOutput = Math.min(allowance, Math.floor(remaining / 20));
+  if (maxOutput < 1024) throw new Error("საუბრის ხარჯის ზღვარი მიღწეულია. გაზარდეთ ზღვარი ან შეამოწმეთ მიღებული შედეგი.");
+  return { reserve: inputCost + maxOutput * 20, maxOutput, cached };
+}
+export function settledLedger(ledger: AssistantLedger, reserve: number, usage: Usage | null, messages: MessageParam[], requestMessages: MessageParam[], now: number): AssistantLedger {
+  if (!usage) return { ...ledger, pending: "", pendingAt: 0 }; // Unknown usage keeps its reserved upper bound.
+  const cost = Math.ceil(usageMicroUsd({ ...usage, cache_creation_input_tokens: usage.cache_creation_input_tokens ?? 0, cache_read_input_tokens: usage.cache_read_input_tokens ?? 0 }));
+  const cached = (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0);
+  return { ...ledger, spent: ledger.spent + cost, reserved: ledger.reserved - reserve, pending: "", pendingAt: 0, historyHash: historyHash(messages),
+    ...(cached ? { cacheTokens: cached, cacheAt: now, cacheHash: cachePrefixHash(requestMessages), cacheMessages: requestMessages.length } : { cacheTokens: 0, cacheAt: 0, cacheHash: "", cacheMessages: 0 }) };
+}
