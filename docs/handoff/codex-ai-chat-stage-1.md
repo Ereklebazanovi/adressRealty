@@ -1,12 +1,19 @@
-# AI project chat, stage 1: server drafts and draft tools (no model, no screen)
+# AI assistant in the panel, stage 1: drafts and tools (no model, no screen)
 
 Read `AGENTS.md` in full first, then this brief. Build only stage 1.
 
 ## Why
 
-The founders (Gubi and Emin) will add projects by talking to an AI in the
-admin panel: files on the left, a live draft on the right, one "publish"
-button. The first attempt (the six-step guide with a paid package reader)
+The founders (Gubi and Emin) will run the site's content by talking to an AI
+assistant that lives in the admin panel: chat on the left, the draft or the
+proposed change on the right, one confirm button. Not only for new projects:
+they will ask it about any published project ("how many 2-bedroom apartments
+are free in Acres?") and ask it to change one ("mark N7 sold", "handover is
+2030 Q2", "make this photo the main one"). The user is the site's developer;
+adding and editing projects must stop being his job. The assistant changes
+content only (projects, apartments, photos, drawings, texts), never code,
+design, rules, leads or settings, and it never publishes, saves or deletes
+anything by itself: every change is a proposal a broker confirms. The first attempt (the six-step guide with a paid package reader)
 failed because the screen was built first and tested on a real project last.
 This time we build bottom-up, and every stage must pass on real data before
 the next one starts:
@@ -16,6 +23,14 @@ the next one starts:
 2. Stage 2: the model drives these tools from developer files, still without
    a screen. Cost and accuracy measured.
 3. Stage 3: the chat screen.
+
+The point of the system is that nobody relays questions any more: the user
+(the developer of this site) must not have to tell the founders "this is
+missing, ask the developer". The draft itself must always know what is
+missing or doubtful (no full apartment list, a price list covering two floors,
+unknown handover, red rows of unknown meaning) and say so in plain terms, so
+the chat can ask the founders directly. `get_draft` and `ask_office` exist for
+exactly this.
 
 The model will only ever act through these tools. Whatever the tools refuse,
 the model cannot do. So the tools carry every rule: copy rules, the board
@@ -46,9 +61,12 @@ publish, never delete, never touch another project".
 
 ### 1. `projectDrafts/{draftId}` (new collection)
 
-One document per draft: owner uid, created/updated timestamps, proposed
-slug, the project fields, the apartment units, source file names, open
-questions for the office, and per-item confirmation flags (see tools).
+One document per draft. A draft is either a **new project** or a **proposed
+change to an existing one** (`kind: "new" | "edit"`; an edit records the slug
+and the `updateTime` of the project and board it was based on). Fields: owner
+uid, created/updated timestamps, slug, the project fields, the apartment
+units, source file names, open questions for the office, and per-item
+confirmation flags (see tools).
 Broker-only: `isAdmin()` may create, get, list its own and update its own;
 no public read; no delete except the owner. Keep the document well under
 Firestore's 1 MiB (1,000 apartments must fit).
@@ -71,6 +89,9 @@ dispatcher that runs the pure functions. Exactly these:
 
 | Tool | Does | Refuses |
 | --- | --- | --- |
+| `list_projects` | Every project the broker can see: slug, name, visibility, status, apartment counts by status, "from" price, what is missing (no film, no drawings, unknown handover...). Read-only. | - |
+| `get_project` | One published project and its board, read-only, in the same summary shape as `get_draft`. | - |
+| `start_edit` | Opens an `edit` draft from a published project (snapshot + its `updateTime`s). All tools below then work on that draft. | VIP projects unless the broker's session can read them. |
 | `get_draft` | Summary: facts, counts per block and status, plan groups with "from" price and area, photos, drawings, open questions, `newProjectProblems`. | - |
 | `set_project_facts` | Name, developer, location and district (`Localized`), status, handover year/quarter, floors, amenities (closed `Amenity` set), map query, market rate. | Values `parseProjectDoc` drops; unknown amenities. |
 | `set_texts` | `about`, `highlight` (payment terms, prose), image alt. `ka` required, other locales optional. | Text breaking the copy rules: em dash, `ლოტი`/`лот`/"lot", "boutique" in any language, "Address Realty". Return the offending phrase. |
@@ -80,8 +101,9 @@ dispatcher that runs the pure functions. Exactly these:
 | `add_layout_images` | Drawings tied to an area and/or block. Apartment numbers may be **proposed** only with `printed_label` evidence; they stay unconfirmed until a broker confirms. | Numbers without evidence; any number marked confirmed by the tool itself. |
 | `ask_office` / `resolve_question` | Record a question the AI cannot decide (e.g. "the red rows: reserved or sold?") and its answer. | - |
 
-There is no publish tool, no delete tool, and no tool that reads or writes
-another project or another broker's draft.
+There is no publish, save or delete tool, and no tool that reads or writes
+another broker's draft, leads, contacts, settings or pages. Reading published
+projects is allowed; changing one only ever happens through an `edit` draft.
 
 ### 4. `/api/admin/drafts` (Route Handler)
 
@@ -95,6 +117,13 @@ is never retried automatically. `runtime = "nodejs"`.
 `draftToPublishable(draft) -> { project, units, problems }` that the existing
 `publishProject` can take unchanged. Unconfirmed drawing numbers and open
 questions count as problems.
+
+For an `edit` draft: `draftDiff(draft) -> { project changes, apartment changes,
+problems }` in plain terms ("N7: available -> sold", "handover: 2030 Q4 ->
+2030 Q2"), and `applyEdit(draft)` that saves through the existing project
+save and the existing conflict-checked board transaction, refusing if either
+`updateTime` moved since `start_edit`. Function only; the confirm button is
+stage 3.
 
 ## Guards
 
@@ -116,14 +145,19 @@ questions count as problems.
    handover as an answered question). Applied to an empty draft, the result
    of `draftToPublishable` must equal the live documents field for field
    (ignoring `updatedAt`, `updatedBy`, `order`), with zero problems.
-3. The same sequence with deliberate mistakes (an em dash in `ka`, a row with
+3. **The edit test.** `start_edit` on the Acres fixture, then: mark one
+   apartment sold, change the handover quarter, make another gallery photo
+   the main one. `draftDiff` must list exactly those three changes; a fixture
+   whose `updateTime` moved after `start_edit` must make `applyEdit` refuse.
+   `list_projects` on the fixtures must report what each project is missing.
+4. The same sequence with deliberate mistakes (an em dash in `ka`, a row with
    a negative price, a VIP draft with an open photo, a drawing number without
    evidence) must be refused with clear results.
-4. build, lint and test pass.
+5. build, lint and test pass.
 
 ## Done means
 
-Stage 1 passes the Acres test, the refusal tests and the gate; the rule for
+Stage 1 passes the Acres test, the edit test, the refusal tests and the gate; the rule for
 `projectDrafts` is in `firestore.rules` with the publish command named; one
 short report lists the tool schemas, the files, and anything in this brief
 you think is wrong. Commit, do **not** push: Claude reviews first.
