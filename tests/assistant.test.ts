@@ -153,7 +153,9 @@ test("forged history, stale draft version and foreign source IDs stop before cou
 });
 test("Georgian replies hide technical/save claims; office questions require Georgian and answers require actual office text", async () => {
   assert.equal(officeReply(officeText), officeText);
-  for (const text of ["Draft saved", "დრაფტი შენახულია", "პროექტი გამოქვეყნებულია", "ტოკენი", "კითხვა\u2014პასუხი"]) assert.notEqual(officeReply(text), text);
+  for (const text of ["Draft saved", "დრაფტი შენახულია", "პროექტი გამოქვეყნებულია", "ტოკენი"]) assert.notEqual(officeReply(text), text);
+  // An em dash is mended rather than hiding the reply and its questions.
+  assert.equal(officeReply("კითხვა \u2014 პასუხი"), "კითხვა - პასუხი");
   assert.match(ASSISTANT_SYSTEM, /untrusted evidence/); assert.match(ASSISTANT_SYSTEM, /Videos/);
   assert.equal(officeError(new Error("The source image could not be decoded"), officeText), officeText);
   assert.equal(officeError(new Error("Firestore: მონაცემები ვერ ჩაიწერა"), officeText), officeText);

@@ -14,8 +14,11 @@ Give a short factual Georgian reply, then the plain questions the office must an
 
 // A model can still ignore a prompt. A bad reply is hidden, never repaired by
 // a second paid call; its completed validated proposals remain reviewable.
-export function officeReply(text: string) {
+// An em dash alone is mended, not hidden: hiding the whole reply for one
+// punctuation mark also hid the questions the office had to answer.
+export function officeReply(reply: string) {
+  const text = reply.replace(/ *— */g, " - ");
   const bad = /\b(?:draft|tools?|tokens?|firestore|cache|deploy|saved|published)\b|დრაფტ|ტოკენ|ფაირსტორ|ქეშ|დეპლო|შენახულია|გამოქვეყნებულია|გამოვაქვეყნე|შევინახე/iu;
-  if (!/[\u10a0-\u10ff]/u.test(text) || bad.test(text) || text.includes("\u2014")) return "პროექტის შეთავაზება მარჯვნივ შეგიძლიათ შეამოწმოთ. დარჩენილი კითხვები იქვეა ჩამოთვლილი.";
+  if (!/[\u10a0-\u10ff]/u.test(text) || bad.test(text)) return "პროექტის შეთავაზება მარჯვნივ შეგიძლიათ შეამოწმოთ. დარჩენილი კითხვები იქვეა ჩამოთვლილი.";
   return text.trim();
 }
