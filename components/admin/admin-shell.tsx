@@ -119,7 +119,7 @@ const GROUPS: { label: string; pages: Page[] }[] = [
     label: ui.navSite,
     pages: [
       { href: "/admin/projects", label: ui.projects, icon: Building2 },
-      { href: "/admin/assistant", label: "ასისტენტი", icon: MessageSquare, phoneHub: true },
+      { href: "/admin/assistant", label: "AI ასისტენტი", icon: MessageSquare, phoneHub: true },
       // Tour packages, brokers, partners and page text (2026-09-27): edited
       // when the offer changes, not daily, so on a phone they share the hub.
       { href: "/admin/tour", label: "ტური", icon: Plane, phoneHub: true },
