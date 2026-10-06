@@ -1,5 +1,5 @@
 import { bearerToken, verifyAdmin } from "@/lib/firebase/verify-admin";
-import { AssistantStore } from "@/lib/assistant/store";
+import { AssistantCutStore as AssistantStore } from "@/lib/assistant/cut-store";
 import { sdkModel } from "@/lib/assistant/model";
 import { sdkFiles, stageSource, cleanupFiles } from "@/lib/assistant/files";
 import { parseTurn, runTurn } from "@/lib/assistant/turn";
@@ -45,20 +45,25 @@ export async function POST(request: Request) {
         const result = await cleanupFiles(store, sdkFiles(), { conversationId: id, ...(ledger?.value.closed ? {} : { olderThan: Date.now() - 86_400_000 }) });
         cleanup.removed.push(...result.removed); cleanup.failed.push(...result.failed);
       }
-      return json(cleanup);
+      const cuts = await store.cleanupCuts(undefined, undefined, deadline);
+      return json({ removed: [...cleanup.removed, ...cuts.removed], failed: [...cleanup.failed, ...cuts.failed] });
     }
     const id = body.id;
     const { value: ledger, updateTime: ledgerTime } = await store.getLedger(id);
+    if (body.action === "cut_sync") return json(await store.syncCuts(id, body.history));
     if (body.action === "delete") {
       await store.deleteConversation(id, body.updateTime);
       const sources = await store.ownSources(id);
-      return json({ deleted: true, ...(sources.length ? await cleanupFiles(store, sdkFiles(), { conversationId: id }) : { removed: [], failed: [] }) });
+      const files = sources.length ? await cleanupFiles(store, sdkFiles(), { conversationId: id }) : { removed: [], failed: [] }, cuts = await store.cleanupCuts(id, undefined, deadline);
+      return json({ deleted: true, removed: [...files.removed, ...cuts.removed], failed: [...files.failed, ...cuts.failed] });
     }
     if (body.action === "close" || body.action === "complete") {
       if (ledger.pending) throw new Error("წაკითხვა ჯერ მიმდინარეობს. დასრულებას დაელოდეთ.");
+      if (body.action === "complete") await store.assertNoPendingCuts(id);
       await store.putLedger(id, { ...ledger, closed: true, ...(body.action === "complete" ? { published: true } : {}) }, ledgerTime);
       const sources = await store.ownSources(id);
-      return json({ closed: true, ...(sources.length ? await cleanupFiles(store, sdkFiles(), { conversationId: id }) : { removed: [], failed: [] }) });
+      const files = sources.length ? await cleanupFiles(store, sdkFiles(), { conversationId: id }) : { removed: [], failed: [] }, cuts = await store.cleanupCuts(id, undefined, deadline);
+      return json({ closed: true, removed: [...files.removed, ...cuts.removed], failed: [...files.failed, ...cuts.failed] });
     }
     if (body.action === "limit") {
       if (ledger.pending || ledger.closed || typeof body.ceiling !== "number" || !Number.isFinite(body.ceiling) || body.ceiling < 1 || body.ceiling > 100 || body.ceiling * 1_000_000 < ledger.spent + ledger.reserved) throw new Error("ხარჯის ზღვარი ვერ შეიცვლება. შეამოწმეთ მიმდინარე ხარჯი.");
@@ -69,6 +74,10 @@ export async function POST(request: Request) {
       return json({ ledger: (await store.putLedger(id, { ...ledger, pending: "", pendingAt: 0 }, ledgerTime)).value });
     }
     if (ledger.closed) throw new Error("ეს საუბარი დახურულია.");
+    if (body.action === "cut_ticket") return json(await store.ticketCut(id, body.cutId, body.updateTime));
+    if (body.action === "cut_finish") return json(await store.finishCut(id, body.cutId, body.updateTime, body.history, { skip: body.skip === true, recover: body.recover === true, upload: body.upload }));
+    if (body.action === "cut_cleanup") return json(await store.cleanupCuts(id, undefined, deadline));
+    await store.assertNoPendingCuts(id);
     if (body.action === "configure") {
       if (ledger.pending) throw new Error("წაკითხვა ჯერ მიმდინარეობს.");
       return json({ stored: await store.drafts.configureNew(id, body.updateTime, body.input) });
@@ -94,7 +103,8 @@ export async function POST(request: Request) {
       await store.drafts.applyEdit(stored.draft, stored.updateTime);
       await store.putLedger(id, { ...ledger, closed: true, published: true }, ledgerTime);
       const sources = await store.ownSources(id);
-      return json({ applied: true, ...(sources.length ? await cleanupFiles(store, sdkFiles(), { conversationId: id }) : { removed: [], failed: [] }) });
+      const files = sources.length ? await cleanupFiles(store, sdkFiles(), { conversationId: id }) : { removed: [], failed: [] }, cuts = await store.cleanupCuts(id, undefined, deadline);
+      return json({ applied: true, removed: [...files.removed, ...cuts.removed], failed: [...files.failed, ...cuts.failed] });
     }
     if (body.action !== "turn") return json({ error: "მოთხოვნა არასწორია." }, 400);
     const { action, ...payload } = body; void action;
@@ -130,5 +140,5 @@ export async function POST(request: Request) {
 }
 function failure(error: unknown) {
   // Never expose SDK error bodies, document contents, service URLs or keys.
-  return json({ error: error instanceof DraftStoreError ? "პროექტი ან ხარჯი ვერ განახლდა. განაახლეთ და გადაამოწმეთ." : "მოთხოვნა ვერ დასრულდა. მიღებული მონაცემები გადაამოწმეთ; წაკითხვა აღარ გამეორდება." }, error instanceof DraftStoreError ? error.status : 400);
+  return json({ error: error instanceof Error && /[Ⴀ-ჿ]/u.test(error.message) ? error.message : "პროექტი ან ხარჯი ვერ განახლდა. განაახლეთ და გადაამოწმეთ; წაკითხვა აღარ გამეორდება." }, error instanceof DraftStoreError ? error.status : 400);
 }

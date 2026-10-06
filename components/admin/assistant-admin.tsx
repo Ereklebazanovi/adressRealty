@@ -16,6 +16,8 @@ import { AssistantDialog } from "./assistant-dialog";
 import { AssistantConversations, type ConversationRow } from "./assistant-conversations";
 import { AssistantWorking, type AssistantWork } from "./assistant-working";
 import { replyWithQuestions } from "@/lib/assistant-copy";
+import { renderPictureCut } from "@/lib/assistant-cut-render";
+import { putFile } from "./image-upload";
 
 /** Conversation setup happens through messages. Files prepare freely before
  * the first send; then the controller stages them with the proposal's access.
@@ -51,6 +53,7 @@ export function AssistantAdmin() {
       const result = await api(undefined, id), local = await readConversation(id, user.uid);
       const value: AssistantConversation = local ? { ...local, ...result, interrupted: local.interrupted || !!result.ledger.pending } : { version: 1, id, ownerUid: user.uid, ...result, messages: [], originals: [], receipts: [], transcript: [], interrupted: false };
       await persist(value);
+      if (local?.messages.length && result.cuts?.length) await persist({ ...value, ...await api({ action: "cut_sync", id, history: local.messages }) });
       if (!local && result.ledger.calls) setNotice("ამ მოწყობილობაზე პროექტის შეთავაზება ჩანს. საუბარი და ფაილები წინა მოწყობილობაზეა; გასაგრძელებლად ახალი საუბარი გახსენით.");
       else if (value.ledger.closed && !value.ledger.published) setNotice("ეს საუბარი შეწყვეტილია. გასაგრძელებლად ახალი საუბარი გახსენით.");
       else if (value.interrupted) setNotice("წინა წაკითხვა შეწყდა. მიღებული მონაცემები შენარჩუნებულია; ავტომატურად აღარ გაგრძელდება.");
@@ -90,7 +93,7 @@ export function AssistantAdmin() {
     finally { setBusy(false); setProgress(""); if (input.current) input.current.value = ""; composer.current?.focus(); }
   }
   async function send() {
-    if (busy || !user || current.current?.ledger.closed || current.current?.ledger.pending || (!text.trim() && !attachments.some(a => a.parts.some(p => p.enabled)))) return;
+    if (busy || !user || current.current?.ledger.closed || current.current?.ledger.pending || current.current?.cuts?.some(c => c.status === "pending") || (!text.trim() && !attachments.some(a => a.parts.some(p => p.enabled)))) return;
     const question = text.trim(), files = attachments; setText(""); setBusy(true); setNotice(""); setCeilingReached(false); setSubmitted(question || "ფაილები პროექტისთვის"); setProgress("ფიქრობს...");
     const controller = new AbortController(); abort.current = controller; setWork([]); setReading(true);
     let value = current.current, continuation = false, more = true, firstCheckpoint = false;
@@ -111,7 +114,7 @@ export function AssistantAdmin() {
         for (const { part, enabled } of attachment.parts) {
           if (controller.signal.aborted) throw new Error("წაკითხვა შეჩერებულია.");
           const { source } = await api({ action: "stage", id: value.id, source: { ...part, ...(photoUrl ? { photoUrl } : {}) } });
-          await persist({ ...current.current!, sources: [...current.current!.sources.filter(s => s.partId !== source.partId), source], interrupted: true });
+          await persist({ ...current.current!, sources: [...current.current!.sources.filter(s => s.partId !== source.partId), source], sourceFiles: { ...current.current!.sourceFiles, [source.partId]: packageFileKey(attachment.file) }, interrupted: true });
           if (enabled) selected.push(source.id);
         }
         await persist({ ...current.current!, preparedKeys: [...new Set([...(current.current!.preparedKeys ?? []), packageFileKey(attachment.file)])] });
@@ -129,11 +132,11 @@ export function AssistantAdmin() {
           if (event.type === "checkpoint") {
             checkpoint = true; firstCheckpoint = true;
             if (event.continue) setWork(old => [...old.filter(step => step.id !== "proposal"), { type: "work", id: "proposal", label: "შედეგების შეჯამება", status: "working" }]);
-            if (event.continue) setWork(old => [...old.filter(step => step.id !== "proposal"), { type: "work", id: "proposal", label: "შედეგების შეჯამება", status: "working" }]);
             const pendingQuestions = !event.continue ? event.stored.draft.questions.filter(q => q.answer === null).map(q => q.question) : [];
             const reply = replyWithQuestions(event.reply, pendingQuestions);
             const retention = !!reply && selected.length > 0 && !current.current!.retentionNotified;
             value = { ...current.current!, stored: event.stored, ledger: event.ledger, messages: event.messages, pendingResponse: undefined, interrupted: false,
+              ...(event.cuts ? { cuts: event.cuts } : {}),
               retentionNotified: current.current!.retentionNotified || retention,
               receipts: [...current.current!.receipts, { id: crypto.randomUUID(), usage: event.usage, cost: event.cost, unknown: false }],
               transcript: [...current.current!.transcript, ...(!continuation ? [{ role: "user" as const, text: question || "ფაილები პროექტისთვის" }] : []), ...(reply ? [{ role: "assistant" as const, text: reply + (retention ? `\n\n${FILE_RETENTION_REPLY}` : "") }] : [])] };
@@ -141,6 +144,7 @@ export function AssistantAdmin() {
           }
         });
         if (!checkpoint) throw new Error("პასუხი სრულად ვერ მივიღეთ. მიღებული მონაცემები გადაამოწმეთ; ავტომატურად აღარ გამეორდება.");
+        if (current.current!.cuts?.some(c => c.status === "pending")) { await finishPictures(false, controller.signal); value = current.current!; more = false; }
         continuation = true;
       }
     } catch (error) {
@@ -148,6 +152,52 @@ export function AssistantAdmin() {
       if (!firstCheckpoint) setText(question);
       if (value) { const latest = await api(undefined, value.id).catch(() => null); if (latest) await persist({ ...current.current!, ...latest, interrupted: true }).catch(() => {}); }
     } finally { setBusy(false); setReading(false); setProgress(""); setSubmitted(""); abort.current = null; }
+  }
+  async function finishPictures(skip: boolean, signal?: AbortSignal) {
+    if (!current.current || !user) return;
+    const synced = await api({ action: "cut_sync", id: current.current.id, history: current.current.messages });
+    await persist({ ...current.current, ...synced });
+    for (const cut of current.current!.cuts ?? []) {
+      if (cut.status !== "pending") continue;
+      if (signal?.aborted) throw new Error("სურათების მომზადება შეჩერებულია. ავტომატურად აღარ გაგრძელდება.");
+      const step = { type: "work" as const, id: `cut:${cut.id}`, label: `${cut.name} · გვერდი ${cut.page}: სურათის მომზადება`, status: "working" as const };
+      setWork(old => [...old.filter(s => s.id !== step.id), step]); setProgress("მზადდება არჩეული სურათები...");
+      let upload = current.current!.localCuts?.[cut.id]?.upload, recover = false;
+      if (!skip && !upload) {
+        const originalKey = current.current!.sourceFiles?.[cut.sourcePartId];
+        const candidates = current.current!.originals.filter(f => originalKey ? packageFileKey(f) === originalKey : f.name === cut.name);
+        let file = current.current!.localCuts?.[cut.id]?.file;
+        if (!file) {
+          if (candidates.length !== 1) throw new Error(`${cut.name}: საწყისი PDF ამ მოწყობილობაზე ვერ მოიძებნა. სურათი გამოტოვეთ და ფაილი კვლავ დაამატეთ.`);
+          file = await renderPictureCut(candidates[0], cut.page, cut.input.box);
+          await persist({ ...current.current!, localCuts: { ...current.current!.localCuts, [cut.id]: { file } } });
+        }
+        const ticket = await api({ action: "cut_ticket", id: current.current!.id, cutId: cut.id, updateTime: current.current!.stored.updateTime });
+        if (ticket.found) recover = true;
+        else {
+          if (signal?.aborted) throw new Error("სურათის ატვირთვა არ დაწყებულა.");
+          const uploaded = await putFile(file, ticket.ticket, () => {}, signal);
+          if (!uploaded.receipt) throw new Error("სურათის ატვირთვის პასუხი ვერ დადასტურდა. მიღებული სურათი გადაამოწმეთ; ავტომატურად აღარ გამეორდება.");
+          upload = uploaded.receipt;
+          await persist({ ...current.current!, localCuts: { ...current.current!.localCuts, [cut.id]: { file, upload } } });
+        }
+      }
+      if (signal?.aborted) throw new Error("სურათების მომზადება შეჩერებულია. მიღებული სურათი შენარჩუნებულია.");
+      const result = await api({ action: "cut_finish", id: current.current!.id, cutId: cut.id, updateTime: current.current!.stored.updateTime, history: current.current!.messages, ...(skip ? { skip: true } : recover ? { recover: true } : { upload }) });
+      await persist({ ...current.current!, ...result, interrupted: false });
+      if (!skip && result.cuts.find((c: { id: string; status: string }) => c.id === cut.id)?.status !== "applied") throw new Error("სურათი შეთავაზებას ვერ დაემატა. მიღებული მონაცემები გადაამოწმეთ; უკეთესი სურათი ჩატში სთხოვეთ.");
+      setWork(old => old.map(s => s.id === step.id ? { ...s, label: `${cut.name} · გვერდი ${cut.page}: ${skip ? "გამოტოვებულია" : "სურათი მზადაა"}`, status: "done" } : s));
+    }
+    const cleanup = await api({ action: "cut_cleanup", id: current.current!.id });
+    await persist({ ...current.current!, transcript: [...current.current!.transcript, { role: "assistant", text: skip ? "სურათები გამოტოვებულია. უკეთესი სურათი ჩატში სთხოვეთ." : `არჩეული სურათები შეთავაზებაშია.${current.current!.stored.draft.drawingConfirmations.some(f => !f.confirmed) ? " ნახაზზე დაბეჭდილი ნომრები ცალკე დაადასტურეთ." : ""} უკეთესი სურათი ჩატში შეგიძლიათ სთხოვოთ.` }] });
+    if (cleanup.failed.length) setNotice("ზოგი გამოუყენებელი სურათი ვერ წაიშალა. შემდეგ გახსნაზე კვლავ შევამოწმებთ.");
+  }
+  async function resumePictures(skip = false) {
+    if (busy) return; setBusy(true); setReading(true); setWork([]); setNotice("");
+    const controller = new AbortController(); abort.current = controller;
+    try { await finishPictures(skip, controller.signal); }
+    catch (error) { setNotice(officeError(error, "სურათი ვერ მომზადდა. მიღებული სურათები შენარჩუნებულია; ავტომატურად აღარ გამეორდება.")); }
+    finally { setBusy(false); setReading(false); setProgress(""); abort.current = null; }
   }
   async function confirm() {
     if (!current.current || busy || !user) return;
@@ -190,9 +240,9 @@ export function AssistantAdmin() {
     try { const { ledger } = await api({ action: "limit", id: current.current.id, ceiling: Math.min(100, current.current.ledger.ceiling / 1_000_000 + 2) }); await persist({ ...current.current, ledger }); setRaise(false); setCeilingReached(false); setNotice("ზღვარი გაზრდილია. გასაგრძელებლად შეტყობინება გაგზავნეთ."); }
     catch { setNotice("ხარჯის ზღვარი ვერ შეიცვალა."); } finally { setBusy(false); }
   }
-  const closed = conversation?.ledger.closed ?? false, pending = !!conversation?.ledger.pending, proposal = !!conversation && hasProposal(conversation.stored.draft);
+  const closed = conversation?.ledger.closed ?? false, pendingCuts = conversation?.cuts?.filter(c => c.status === "pending").length ?? 0, pending = !!conversation?.ledger.pending || pendingCuts > 0, proposal = !!conversation && hasProposal(conversation.stored.draft);
   const list = <AssistantConversations rows={rows} activeId={conversation?.id} busy={busy} onNew={newChat} onOpen={id => void open(id)} onDelete={setDeleting}/>;
-  const review = conversation && proposal ? <AssistantReview key={`${conversation.id}:${conversation.stored.draft.slug}`} draft={conversation.stored.draft} busy={busy} closed={closed} published={conversation.ledger.published === true} onConfirm={() => void confirm()} onDrawing={flag => void drawing(flag)} onConfigure={input => void configure(input)}/> : null;
+  const review = conversation && proposal ? <AssistantReview key={`${conversation.id}:${conversation.stored.draft.slug}`} draft={conversation.stored.draft} cuts={conversation.cuts} busy={busy || pending} closed={closed} published={conversation.ledger.published === true} onConfirm={() => void confirm()} onDrawing={flag => void drawing(flag)} onConfigure={input => void configure(input)}/> : null;
   return <div className="flex h-full min-h-0 text-petrol">
     <aside className="hidden w-48 shrink-0 border-r border-rule bg-surface-2 xl:w-52 lg:block">{list}</aside>
     <div className="flex min-w-0 flex-1 flex-col bg-ivory">
@@ -204,7 +254,8 @@ export function AssistantAdmin() {
           {submitted && <p className="ml-auto max-w-[90%] rounded-2xl border border-rule bg-surface px-5 py-4 text-sm leading-relaxed">{submitted}</p>}
           {reading ? <AssistantWorking steps={work} message={progress}/> : busy && <p role="status" className="flex items-center gap-3 text-sm text-petrol/70"><span className="size-2 animate-pulse rounded-full bg-brand-600 motion-reduce:animate-none"/>{progress || "მზადდება..."}</p>}
           {notice && <div role="status" className="space-y-3 text-sm leading-relaxed text-petrol/80"><p>{notice}</p>{ceilingReached && <button type="button" disabled={busy || closed || (conversation?.ledger.ceiling ?? 0) >= 100_000_000} onClick={() => setRaise(true)} className="rounded-xl border border-rule bg-surface px-4 py-2 font-medium text-brand-700 disabled:opacity-50">ზღვრის გაზრდა $2-ით</button>}</div>}
-          {pending && !busy && <button type="button" onClick={() => void api({ action: "abandon", id: conversation!.id }).then(result => persist({ ...current.current!, ledger: result.ledger, interrupted: true })).catch(() => setNotice("წაკითხვა ჯერ შეიძლება მიმდინარეობდეს. ხუთი წუთის შემდეგ გადაამოწმეთ."))} className="rounded-xl border border-rule bg-surface px-4 py-3 text-left text-sm text-petrol/80">შეწყვეტილი წაკითხვის გადამოწმება</button>}
+          {!!conversation?.ledger.pending && !busy && <button type="button" onClick={() => void api({ action: "abandon", id: conversation!.id }).then(result => persist({ ...current.current!, ledger: result.ledger, interrupted: true })).catch(() => setNotice("წაკითხვა ჯერ შეიძლება მიმდინარეობდეს. ხუთი წუთის შემდეგ გადაამოწმეთ."))} className="rounded-xl border border-rule bg-surface px-4 py-3 text-left text-sm text-petrol/80">შეწყვეტილი წაკითხვის გადამოწმება</button>}
+          {pendingCuts > 0 && !busy && !closed && <div className="space-y-3 rounded-xl border border-rule bg-surface p-4 text-sm text-petrol/80"><p>მოსამზადებელი სურათები: {pendingCuts}. დასრულება ახალ წაკითხვას არ იწყებს.</p><div className="flex flex-wrap gap-3"><button type="button" onClick={() => void resumePictures()} className="rounded-lg border border-rule px-3 py-2 font-medium">სურათების მომზადება</button><button type="button" onClick={() => void resumePictures(true)} className="rounded-lg px-3 py-2">სურათების გამოტოვება</button></div></div>}
           <div ref={bottom}/>
         </div></div>
         <div className="mx-auto w-full max-w-[808px] shrink-0 px-4 pt-2 pb-4 sm:px-6 sm:pb-6">

@@ -106,6 +106,10 @@ export type UploadTicket = {
   signature: string;
   folder: string;
   deliveryType: "upload" | "authenticated";
+  /** Chosen PDF cuts use deterministic originals, so lost uploads can be removed. */
+  publicId?: string;
+  overwrite?: false;
+  format?: "jpg";
 };
 
 /** The fields of Cloudinary's upload response this app actually uses. */
@@ -115,6 +119,7 @@ export type UploadedImage = {
   height: number;
   /** The name the file had on the broker's machine - it often carries the area. */
   fileName?: string;
+  receipt?: { public_id: string; version: number; signature: string };
 };
 
 export function uploadEndpoint(cloudName: string) {

@@ -29,9 +29,9 @@ export function sdkFiles(client = sdkClient()): FileService {
 export function parseSource(value: unknown): PreparedSource {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("ფაილის ნაწილი არასწორია.");
   const p = value as PreparedSource;
-  if (Object.keys(p).some(k => !["id", "name", "origin", "kind", "mediaType", "data", "page", "rows", "photoUrl"].includes(k))
+  if (Object.keys(p).some(k => !["id", "name", "origin", "kind", "mediaType", "data", "page", "rows", "photoUrl", "pdfPage"].includes(k))
     || !/^[A-Za-z0-9_-]{1,100}$/.test(p.id) || typeof p.name !== "string" || !p.name.trim() || p.name.length > 200
-    || !["drop", "server"].includes(p.origin) || typeof p.data !== "string" || !p.data.length
+    || !["drop", "server"].includes(p.origin) || typeof p.data !== "string" || !p.data.length || (p.pdfPage !== undefined && (typeof p.pdfPage !== "boolean" || p.pdfPage && p.page < 1))
     || !Number.isInteger(p.page) || p.page < 0 || p.page > 100 || !Number.isInteger(p.rows) || p.rows < 0 || p.rows > 3000
     || !["text", "pdf", "image"].includes(p.kind) || ({ text: "text/plain", pdf: "application/pdf", image: "image/jpeg" })[p.kind] !== p.mediaType
     || Buffer.byteLength(JSON.stringify(p), "utf8") > 3_980_000 || (p.kind === "text" && p.data.length > 180_000)
@@ -42,7 +42,7 @@ export async function stageSource(store: FileStore, service: FileService, conver
   const p = parseSource(prepared);
   const photo = { image: p.photoUrl ?? "", gallery: [], plans: [] };
   if (p.photoUrl && (p.kind !== "image" || !cloudinaryImage(p.photoUrl) || !(visibility === "vip" ? vipPhotosAreProtected(photo) : publicPhotosAreOpen(photo)))) throw new Error("ფოტოს წვდომა პროექტის ტიპს არ შეესაბამება.");
-  const digest = hash({ name: p.name, kind: p.kind, data: p.data, page: p.page, photoUrl: p.photoUrl ?? "" });
+  const digest = hash({ name: p.name, kind: p.kind, data: p.data, page: p.page, photoUrl: p.photoUrl ?? "", pdfPage: p.pdfPage ?? false });
   const id = hash({ conversationId, part: p.id, digest });
   const previous = (await store.ownSources(conversationId)).find(s => s.partId === p.id);
   if (previous && previous.hash === digest && previous.createdAt > now - 86_400_000) return previous;
@@ -56,7 +56,7 @@ export async function stageSource(store: FileStore, service: FileService, conver
 }
 export function sourceBlocks(sources: StagedSource[]): ContentBlockParam[] {
   return sources.flatMap(source => {
-    const label: ContentBlockParam = { type: "text", text: `Source ${source.name}, original page ${source.page}, table rows ${source.rows}.${source.photoUrl ? ` Uploaded photo/drawing URL: ${source.photoUrl}` : ""}` };
+    const label: ContentBlockParam = { type: "text", text: `Source ${source.name}, original page ${source.page}, table rows ${source.rows}.${source.photoUrl ? ` Uploaded photo/drawing URL: ${source.photoUrl}` : ""}${source.kind !== "text" && (source.kind === "pdf" || source.pdfPage) ? ` Visual PDF page source_id: ${source.id}. Cut coordinates use top-left fractions of its displayed, rotated page.` : ""}` };
     if (source.kind === "text") return [label, { type: "text", text: source.text! }];
     if (!source.fileId) throw new Error("ფაილი თავიდან უნდა მოამზადოთ.");
     return [label, source.kind === "pdf" ? { type: "document", source: { type: "file", file_id: source.fileId } } : { type: "image", source: { type: "file", file_id: source.fileId } }];

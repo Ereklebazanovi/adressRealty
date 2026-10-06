@@ -55,10 +55,11 @@ async function requestTicket(idToken: string, vip: boolean): Promise<UploadTicke
 }
 
 /** POST the file to Cloudinary, reporting progress as it goes. */
-function putFile(
+export function putFile(
   file: File,
   ticket: UploadTicket,
   onProgress: (percent: number) => void,
+  signal?: AbortSignal,
 ): Promise<UploadedImage> {
   return new Promise((resolve, reject) => {
     const form = new FormData();
@@ -67,11 +68,19 @@ function putFile(
     form.append("timestamp", String(ticket.timestamp));
     form.append("signature", ticket.signature);
     // Must match the signed parameters exactly, or Cloudinary refuses it.
-    form.append("folder", ticket.folder);
+    if (ticket.folder) form.append("folder", ticket.folder);
     form.append("type", ticket.deliveryType);
+    if (ticket.publicId) form.append("public_id", ticket.publicId);
+    if (ticket.overwrite === false) form.append("overwrite", "false");
+    if (ticket.format) form.append("format", ticket.format);
 
     const request = new XMLHttpRequest();
     request.open("POST", uploadEndpoint(ticket.cloudName));
+    request.timeout = 120_000;
+    const abortUpload = () => request.abort();
+    signal?.addEventListener("abort", abortUpload, { once: true });
+    request.addEventListener("loadend", () => signal?.removeEventListener("abort", abortUpload));
+    request.addEventListener("timeout", () => reject(new Error("network")));
 
     request.upload.addEventListener("progress", (event) => {
       if (event.lengthComputable) {
@@ -85,6 +94,7 @@ function putFile(
           secure_url?: string;
           width?: number;
           height?: number;
+          public_id?: string; version?: number; signature?: string;
           error?: { message?: string };
         };
         if (request.status >= 200 && request.status < 300 && body.secure_url) {
@@ -92,6 +102,7 @@ function putFile(
             url: body.secure_url,
             width: body.width ?? 0,
             height: body.height ?? 0,
+            ...(body.public_id && body.version && body.signature ? { receipt: { public_id: body.public_id, version: body.version, signature: body.signature } } : {}),
           });
         } else {
           reject(new Error(body.error?.message ?? "upload failed"));
@@ -104,7 +115,8 @@ function putFile(
     request.addEventListener("error", () => reject(new Error("network")));
     request.addEventListener("abort", () => reject(new Error("aborted")));
 
-    request.send(form);
+    if (signal?.aborted) { signal.removeEventListener("abort", abortUpload); reject(new Error("aborted")); }
+    else request.send(form);
   });
 }
 

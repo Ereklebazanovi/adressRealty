@@ -222,7 +222,7 @@ service cloud.firestore {
         && partId.matches('^[a-f0-9]{64}$')
         && request.resource.data.keys().hasOnly(['id', 'partId', 'name', 'origin', 'kind',
           'mediaType', 'page', 'rows', 'photoUrl', 'fileId', 'text', 'hash', 'createdAt',
-          'conversationId', 'seal'])
+          'conversationId', 'seal', 'pdfPage'])
         && request.resource.data.id == partId
         && isShortString(request.resource.data.partId, 100)
         && isShortString(request.resource.data.name, 200)
@@ -234,10 +234,34 @@ service cloud.firestore {
         && (request.resource.data.fileId == null || isShortString(request.resource.data.fileId, 120))
         && (!request.resource.data.keys().hasAny(['text']) || isShortString(request.resource.data.text, 180000))
         && (!request.resource.data.keys().hasAny(['photoUrl']) || isShortString(request.resource.data.photoUrl, 600))
+        && (!request.resource.data.keys().hasAny(['pdfPage']) || request.resource.data.pdfPage is bool)
         && isShortString(request.resource.data.conversationId, 80)
         && request.resource.data.createdAt is int && request.resource.data.createdAt >= 0
         && request.resource.data.hash.matches('^[a-f0-9]{64}$')
         && request.resource.data.seal.matches('^[a-f0-9]{64}$');
+    }
+
+    // Chosen-picture manifests outlive private proposals for orphan cleanup.
+    // The server verifies the seal and enforces nested request/asset ownership;
+    // spending records remain free of source names, coordinates and pictures.
+    match /assistantCuts/{uid}/conversations/{conversationId} {
+      allow read: if isBroker() && request.auth.uid == uid;
+      allow create, update: if isBroker() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['conversationId', 'slug', 'total',
+          'turnKey', 'turnCount', 'draftHash', 'cuts', 'seal'])
+        && request.resource.data.conversationId == conversationId
+        && isShortString(request.resource.data.slug, 80)
+        && request.resource.data.total is int && request.resource.data.total >= 0
+        && request.resource.data.total <= 200
+        && request.resource.data.cuts is list && request.resource.data.cuts.size() == request.resource.data.total
+        && request.resource.data.turnCount is int && request.resource.data.turnCount >= 0
+        && request.resource.data.turnCount <= 40
+        && request.resource.data.turnKey.matches('^[a-f0-9]{64}$')
+        && request.resource.data.draftHash.matches('^[a-f0-9]{64}$')
+        && request.resource.data.seal.matches('^[a-f0-9]{64}$')
+        && (!exists(/databases/$(database)/documents/assistantCuts/$(uid)/conversations/$(conversationId))
+          || request.resource.data.total >= resource.data.total);
+      allow delete: if false; // Counts and cleanup receipts cannot be reset.
     }
 
     /**

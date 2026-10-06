@@ -14,19 +14,19 @@ export class AssistantStore {
   readonly drafts: ProjectDraftStore;
   readonly uid: string;
   private token: string;
-  private root: string;
-  private api: string;
+  protected root: string;
+  protected api: string;
   constructor(uid: string, token: string, drafts = new ProjectDraftStore({ uid, token })) {
     if (!uid || !token || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) throw new DraftStoreError("Broker session required.", 401);
     this.uid = uid; this.token = token; this.drafts = drafts;
     this.root = `projects/${firebaseConfig().projectId}/databases/(default)/documents`;
     this.api = `https://firestore.googleapis.com/v1/${this.root}`;
   }
-  private path(id: string) {
+  protected path(id: string) {
     if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) throw new DraftStoreError("Invalid conversation id.");
     return `assistantUsage/${this.uid}/conversations/${id}`;
   }
-  private async request(path: string, body?: unknown) {
+  protected async request(path: string, body?: unknown) {
     const response = await fetch(`${this.api}/${path}`, { method: body === undefined ? "GET" : "POST",
       headers: { authorization: `Bearer ${this.token}`, "content-type": "application/json" },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }), cache: "no-store", signal: AbortSignal.timeout(10_000) });
@@ -34,14 +34,14 @@ export class AssistantStore {
     if (!response.ok) throw new DraftStoreError(response.status === 409 || response.status === 400 ? "Conflict: review again; no automatic retry." : "Assistant storage unavailable; rules need publishing.", response.status === 409 || response.status === 400 ? 409 : 503);
     return response.json();
   }
-  private async commit(writes: unknown[]) {
+  protected async commit(writes: unknown[]) {
     // documents:commit is a sibling of documents, not a document path.
     const response = await fetch(`${this.api}:commit`, { method: "POST", headers: { authorization: `Bearer ${this.token}`, "content-type": "application/json" },
       body: JSON.stringify({ writes }), cache: "no-store", signal: AbortSignal.timeout(10_000) });
     if (!response.ok) throw new DraftStoreError("ხარჯი ან პროექტი შეიცვალა. განაახლეთ და გადაამოწმეთ; წაკითხვა აღარ გამეორდება.", response.status === 409 || response.status === 400 ? 409 : 503);
     return response.json();
   }
-  private write(path: string, value: object, updateTime: string | null) {
+  protected write(path: string, value: object, updateTime: string | null) {
     return { update: { name: `${this.root}/${path}`, fields: encodeFields(value as Record<string, unknown>) },
       currentDocument: updateTime ? { updateTime } : { exists: false } };
   }

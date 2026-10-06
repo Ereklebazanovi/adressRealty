@@ -4,7 +4,8 @@ import type { StoredDraft } from "../firebase/project-drafts";
 import type { DraftToolCall } from "../project-draft-tools";
 import type { AssistantEvent, AssistantLedger, StagedSource } from "./types";
 import { asBlocks, requestFor, type AssistantModel } from "./model";
-import { historyHash, reservation, settledLedger } from "./budget";
+import { hash, historyHash, reservation, settledLedger } from "./budget";
+import { CUTS_PER_CONVERSATION, CUTS_PER_TURN, parseCutInput, projectPictureUrls, type CutState, type PictureCut } from "../assistant-cuts";
 import { sourceBlocks } from "./files";
 import { officeReply } from "./prompt";
 import { usageMicroUsd } from "../ai-import";
@@ -18,6 +19,8 @@ export interface TurnStore {
   claim(id: string, ledger: AssistantLedger, updateTime: string, nonce: string, reserve: number, now: number): Promise<{ value: AssistantLedger; updateTime: string }>;
   putLedger(id: string, ledger: AssistantLedger, updateTime: string): Promise<{ value: AssistantLedger; updateTime: string }>;
   ownSources(id: string): Promise<StagedSource[]>;
+  getCuts?(id: string): Promise<{ value: CutState; updateTime: string | null }>;
+  checkpointCuts?(id: string, stored: StoredDraft, ledger: AssistantLedger, ledgerTime: string, cuts: PictureCut[], turnKey: string): Promise<{ value: AssistantLedger; updateTime: string; stored: StoredDraft; cuts: PictureCut[] }>;
   drafts: {
     getOwn(id: string): Promise<StoredDraft>;
     apply(id: string, updateTime: string, calls: DraftToolCall[]): Promise<{ draft: StoredDraft["draft"] | null; updateTime: string | null; results: unknown[] }>;
@@ -39,6 +42,8 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
   let stored = await store.drafts.getOwn(p.id);
   if (stored.updateTime !== p.updateTime) throw new Error("პროექტი შეიცვალა. განაახლეთ და თავიდან გადაამოწმეთ.");
   let version = await store.getLedger(p.id);
+  const cutState = store.getCuts ? (await store.getCuts(p.id)).value : null;
+  if (cutState?.cuts.some(c => c.status === "pending")) throw new Error("ჯერ სურათების მომზადება დაასრულეთ ან გამოტოვეთ.");
   if (version.value.historyHash !== historyHash(p.history)) throw new Error("საუბრის წინა ნაწილი ამ მოწყობილობაზე არ ემთხვევა. წაკითხვა არ დაწყებულა; განაახლეთ საუბარი.");
   if (p.continuation && (p.history.at(-1)?.role !== "user" || !asBlocks(p.history.at(-1)!.content).some(b => b.type === "tool_result"))) throw new Error("გასაგრძელებელი წაკითხვა ვერ მოიძებნა.");
   const sources = await store.ownSources(p.id), selected = p.sourceIds.map(id => sources.find(s => s.id === id));
@@ -55,6 +60,7 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
     if (!source || source.createdAt <= now() - 86_400_000) throw new Error(`${source?.name ?? "ფაილი"}: წაკითხვის ასლი აღარ მოქმედებს. გახსენით ახალი საუბარი და დაამატეთ ფაილი.`);
   }
   const officeTurn = [...messages].reverse().find(m => m.role === "user" && !asBlocks(m.content).some(b => b.type === "tool_result"));
+  const turnKey = historyHash(messages.slice(0, officeTurn ? messages.indexOf(officeTurn) + 1 : messages.length));
   const sourceRowCounts = officeTurn ? asBlocks(officeTurn.content).flatMap(b => b.type === "text" ? [...b.text.matchAll(/^Source .*table rows (\d+)\./gm)].map(m => Number(m[1])) : []) : [];
   const rows = Math.max(0, ...selected.map(s => s!.rows), ...sourceRowCounts);
   await emit({ type: "progress", message: "ფასდება საუბრის ხარჯი" });
@@ -81,17 +87,34 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
     checkpointMessages = [...messages, { role: "assistant", content: result.content }];
     const calls = result.content.filter(b => b.type === "tool_use");
     const toolResults: ToolResultBlockParam[] = [];
+    const cuts: PictureCut[] = [], hasCutCalls = calls.some(c => c.name === "cut_page_picture");
     let conflict = false;
     if (result.stop_reason === "tool_use") {
       if (!calls.length || calls.length > 50) throw new Error("წაკითხვის პასუხი ვერ დადასტურდა. მიღებული შეთავაზება შეამოწმეთ.");
       for (const call of calls) {
         await emit({ type: "progress", message: "მოწმდება პროექტის მონაცემები" });
-        const workId = call.name === "set_units" ? "apartments" : "proposal";
-        await emit({ type: "work", id: workId, label: workId === "apartments" ? "ბინების შემოწმება" : "პროექტის მონაცემების შემოწმება", status: "working" });
+        const workId = call.name === "set_units" ? "apartments" : call.name === "cut_page_picture" ? "pictures" : "proposal";
+        await emit({ type: "work", id: workId, label: workId === "apartments" ? "ბინების შემოწმება" : workId === "pictures" ? "სურათების არჩევა" : "პროექტის მონაცემების შემოწმება", status: "working" });
         // The same strict dispatcher and owner-scoped stage 1 store validate
         // every call. Each successful change survives a later refused call.
         try {
           if (conflict || signal.aborted || now() > deadline - 15_000) throw new Error("Stop tools with enough time left to settle/checkpoint.");
+          if (call.name === "cut_page_picture") {
+            try {
+              if (!store.checkpointCuts || !cutState) throw new Error("Local picture completion unavailable.");
+              const input = parseCutInput(call.input), source = sources.find(s => s.id === input.source_id);
+              if (!source || source.page < 1 || source.kind === "text" || !(source.kind === "pdf" || source.pdfPage) || !source.fileId || !referenced.has(source.fileId)) throw new Error("Use a visual PDF page already seen in this conversation; text-only or foreign pages cannot be cut.");
+              if (cuts.length + (cutState.turnKey === turnKey ? cutState.turnCount : 0) >= CUTS_PER_TURN || cuts.length + cutState.total >= CUTS_PER_CONVERSATION) throw new Error("Cut limit reached: 40 per office turn, 200 per conversation. Do not retry.");
+              const id = hash({ conversation: p.id, tool: call.id });
+              if (cutState.cuts.some(c => c.id === id) || cuts.some(c => c.id === id)) throw new Error("Repeated cut ID. Do not retry.");
+              const cut: PictureCut = { id, toolId: call.id, sourceId: source.id, sourcePartId: source.partId, name: source.name, page: source.page, input,
+                publicId: `address-realty/projects/assistant/${stored.draft.ownerUid}/${p.id}/${id}`, deliveryType: stored.draft.project.visibility === "vip" ? "authenticated" : "upload", uploadRequested: false, url: "", status: "pending" };
+              cut.result = JSON.stringify({ ok: true, _cutPending: id, message: "Browser will prepare this chosen picture locally. No inference continuation; no automatic retry." });
+              cuts.push(cut); toolResults.push({ type: "tool_result", tool_use_id: call.id, content: cut.result });
+              await emit({ type: "work", id: workId, label: "სურათები არჩეულია", status: "done" });
+            } catch (error) { toolResults.push({ type: "tool_result", tool_use_id: call.id, is_error: true, content: error instanceof Error ? error.message : "Picture request refused; no retry." }); }
+            continue;
+          }
           const question = call.input as { question?: unknown };
           if (call.name === "ask_office" && (typeof question?.question !== "string" || officeReply(question.question) !== question.question.trim())) {
             toolResults.push({ type: "tool_result", tool_use_id: call.id, is_error: true, content: "Ask the office a short plain Georgian question without technical terms." }); continue;
@@ -100,6 +123,13 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
           const latestOfficeText = officeTurn ? asBlocks(officeTurn.content).at(-1) : undefined;
           if (call.name === "resolve_question" && (latestOfficeText?.type !== "text" || typeof answer?.answer !== "string" || answer.answer.trim() !== latestOfficeText.text.trim())) {
             toolResults.push({ type: "tool_result", tool_use_id: call.id, is_error: true, content: "Use the latest office message verbatim as answer. Never infer an office answer." }); continue;
+          }
+          const urls = call.name === "add_photos" || call.name === "add_layout_images" || call.name === "set_plan_names" ? JSON.stringify(call.input).match(/https:\/\/res\.cloudinary\.com\/[^"\s]+/g) ?? [] : [];
+          // Completed cuts enter the proposal atomically. An unused prior cut
+          // cannot be re-adopted while cleanup is deleting its original.
+          const registered = projectPictureUrls(stored.draft);
+          if (urls.some(url => url.includes("/projects/assistant/") && !registered.has(url))) {
+            toolResults.push({ type: "tool_result", tool_use_id: call.id, is_error: true, content: "Use only exact registered picture-cut originals belonging to this proposal. No arbitrary paths, transformations or foreign assets." }); continue;
           }
           const applied = await store.drafts.apply(p.id, stored.updateTime, [{ name: call.name as DraftToolCall["name"], input: call.input }]);
           if (applied.draft && applied.updateTime) stored = { draft: applied.draft, updateTime: applied.updateTime };
@@ -118,13 +148,17 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
     const truncated = result.stop_reason === "max_tokens" || (calls.length > 0 && result.stop_reason !== "tool_use");
     if (truncated && calls.length) checkpointMessages.push({ role: "user", content: calls.map(call => ({ type: "tool_result", tool_use_id: call.id, is_error: true, content: "Truncated response; this tool was not executed." })) });
     const ledger = settledLedger(version.value, quote.reserve, usage, checkpointMessages, messages, now());
-    version = await store.putLedger(p.id, ledger, version.updateTime);
+    let checkpointCuts: PictureCut[] | undefined;
+    if (cuts.length && store.checkpointCuts) {
+      const saved = await store.checkpointCuts(p.id, stored, ledger, version.updateTime, cuts, turnKey);
+      version = saved; stored = saved.stored; checkpointCuts = saved.cuts;
+    } else version = await store.putLedger(p.id, ledger, version.updateTime);
     settled = true;
     const text = result.content.filter(b => b.type === "text").map(b => b.text).join("\n");
     const reply = conflict ? "პროექტი შეიცვალა ან შეთავაზება ვერ განახლდა. წაკითხვა შეჩერებულია; განაახლეთ და გადაამოწმეთ მიღებული მონაცემები." : truncated ? "პასუხი სრულად ვერ დასრულდა. მიღებული მონაცემები შენარჩუნებულია; შეამოწმეთ შეთავაზება და გასაგრძელებლად თავად მოგვწერეთ." : text ? officeReply(text) : "";
     await emit({ type: "checkpoint", messages: checkpointMessages, stored, ledger: version.value, usage,
       cost: Math.ceil(usageMicroUsd({ ...usage, cache_creation_input_tokens: usage.cache_creation_input_tokens ?? 0, cache_read_input_tokens: usage.cache_read_input_tokens ?? 0 })),
-      continue: !conflict && !truncated && result.stop_reason === "tool_use", reply });
+      continue: !conflict && !truncated && !hasCutCalls && result.stop_reason === "tool_use", reply: hasCutCalls && !reply ? cuts.length ? "არჩეული სურათები მზადდება. შეთავაზებაში შეამოწმეთ." : "სურათის მონაკვეთი ვერ დადასტურდა. მონაცემები გადაამოწმეთ; უკეთესი სურათი ჩატში სთხოვეთ." : reply, ...(checkpointCuts ? { cuts: checkpointCuts } : {}) });
   } catch (error) {
     // A complete response can be charged even if a tool/write fails. Unknown
     // inference keeps the reservation. A failed settlement leaves the claim

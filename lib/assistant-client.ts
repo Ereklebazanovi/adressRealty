@@ -58,7 +58,7 @@ export async function prepareDroppedFile(file: File, progress: (message: string)
     if (p.kind === "text") {
       try { const data = JSON.parse(p.data); rows = data.sheets.reduce((n: number, s: { rows: unknown[] }) => n + Math.max(0, s.rows.length - 1), 0); } catch { /* Plain server text is also an input adapter. */ }
     }
-    return { part: { id: p.id, name: p.name, origin: "drop", kind: p.kind, mediaType: p.mediaType, data: p.data, page: p.page, rows }, enabled: p.enabled };
+    return { part: { id: p.id, name: p.name, origin: "drop", kind: p.kind, mediaType: p.mediaType, data: p.data, page: p.page, rows, ...(/\.pdf$/i.test(file.name) ? { pdfPage: true } : {}) }, enabled: p.enabled };
   });
 }
 export function unsupportedFile(file: Pick<File, "name" | "type">) {

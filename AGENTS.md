@@ -286,8 +286,9 @@ get made most often.
   Interrupted reads are never automatically retried; unknown usage is shown
   as a reserved upper bound instead of claiming a zero-dollar cost.
 - **The panel assistant proposes, the office confirms** (the user, 2026-10-06).
-  `/admin/assistant` uses the stage 1 owner-scoped `projectDrafts` and exactly
-  12 tools. New projects call `publishProject`; edits call `applyEdit` only
+  `/admin/assistant` uses the stage 1 owner-scoped `projectDrafts`, its 12
+  proposal tools and the approved `cut_page_picture` tool (stage 2d Part B,
+  2026-10-07). New projects call `publishProject`; edits call `applyEdit` only
   from the broker's confirm button. The guide, board editor and old AI import
   remain independent. Chat history and originals stay in this browser's
   IndexedDB; another device sees the proposal, not the conversation.
@@ -311,6 +312,14 @@ get made most often.
   and preserves the spending ledger. The ceiling has no input on this screen:
   a ceiling refusal offers a confirmed $2 increase, never an automatic retry.
   Links come in stage 2b; videos are acknowledged and added separately.
+  PDF pictures are cut locally from the original in this browser. Each box
+  gains 4% of the page on every side, clamped to the page; only the chosen JPEG
+  is uploaded. Cuts stop inference and complete through a free broker action,
+  with 40 per office turn and 200 per conversation across continuations/reloads.
+  Owner manifests at `assistantCuts/{uid}/conversations/{id}` track deterministic
+  originals before upload, unused-asset deletion and published assets to keep.
+  Numbered replacement drawings require a fresh office confirmation. Better
+  cuts require another office message and tool call, never an automatic retry.
 - **New projects are reviewed before publication.** The six-step guide keeps
   one unfinished draft per broker in this browser's local storage. It does
   not create a public Firestore draft. The final action validates and creates

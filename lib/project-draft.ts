@@ -261,7 +261,10 @@ export function setPlanNames(draft: ProjectDraft, input: { plans: { boardPlan: s
 export function cloudinaryImage(value: string): boolean {
   try {
     const url = new URL(value);
-    return value.length <= 600 && url.protocol === "https:" && url.hostname === "res.cloudinary.com" && !url.username && !url.password && !url.search && !url.hash && /^\/[^/]+\/image\/(upload|authenticated)\/.+/.test(url.pathname);
+    // Stored originals only. Delivery transformations belong to the public
+    // image component or protected signer, never to model-supplied URLs.
+    return value.length <= 600 && url.protocol === "https:" && url.hostname === "res.cloudinary.com" && !url.username && !url.password && !url.search && !url.hash
+      && /^\/[A-Za-z0-9_-]+\/image\/(upload|authenticated)\/v[0-9]+\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\.[A-Za-z0-9]{2,5}$/.test(url.pathname);
   } catch { return false; }
 }
 export function addPhotos(draft: ProjectDraft, input: { photos: GalleryImage[]; main?: string }): ToolOutcome {
