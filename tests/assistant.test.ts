@@ -7,7 +7,7 @@ import { createProjectDraft, draftSummary, startEdit, setProjectFacts, setDraftV
 import { dispatchDraftTool, PROJECT_DRAFT_TOOLS, type DraftToolCall } from "../lib/project-draft-tools";
 import { parseProjectDoc } from "../lib/projects";
 import { initialLedger, reservation, cachePrefixHash, settledLedger, sealLedger, verifyLedger } from "../lib/assistant/budget";
-import { requestFor, sdkModel, type AssistantModel } from "../lib/assistant/model";
+import { FILE_PART_TOKEN_ESTIMATE, requestFor, sdkModel, type AssistantModel } from "../lib/assistant/model";
 import { ASSISTANT_SYSTEM, officeReply } from "../lib/assistant/prompt";
 import { cleanupFiles, parseSource, sourceBlocks, stageSource, type FileStore, type FileService } from "../lib/assistant/files";
 import { runTurn, type TurnInput, type TurnStore } from "../lib/assistant/turn";
@@ -108,6 +108,20 @@ test("SDK uses adaptive thinking, medium effort, exactly 12 tools, finalMessage 
   assert.equal(await sdk.count(request, AbortSignal.timeout(1000)), 100);
   await sdk.final(request, AbortSignal.timeout(1000)); assert.equal(streamed, 1); assert.equal(finalized, 1);
   assert.match(readFileSync(new URL("../lib/assistant/model.ts", import.meta.url), "utf8"), /maxRetries: 0/);
+});
+test("token counting never sends Files API sources and prices each staged part conservatively", async () => {
+  // The live endpoint answered 400 "File sources are not supported in the
+  // token counting endpoint" on the first real conversation (2026-10-06).
+  const files: MessageParam[] = [{ role: "user", content: [
+    { type: "document", source: { type: "file", file_id: "file_a" } },
+    { type: "image", source: { type: "file", file_id: "file_b" } },
+    { type: "text", text: "Cinema City" },
+  ] }];
+  let counted: unknown = null;
+  const sdk = sdkModel({ messages: { countTokens: async (input: unknown) => { counted = input; return { input_tokens: 100 }; } } } as unknown as Parameters<typeof sdkModel>[0]);
+  assert.equal(await sdk.count(requestFor(files), AbortSignal.timeout(1000)), 100 + 2 * FILE_PART_TOKEN_ESTIMATE);
+  assert.doesNotMatch(JSON.stringify(counted), /"type":"file"/);
+  assert.equal(JSON.stringify(files).includes('"file_id":"file_a"'), true, "the saved history is not modified");
 });
 test("tool loop checkpoints signatures, validated questions and exact tool results before a continuation", async () => {
   const h = turnHarness([

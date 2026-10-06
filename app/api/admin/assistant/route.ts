@@ -108,9 +108,18 @@ export async function POST(request: Request) {
         const send = (event: AssistantEvent) => { if (connected) { try { controller.enqueue(encoder.encode(JSON.stringify(event) + "\n")); } catch { connected = false; abort.abort(); } } };
         const started = Date.now();
         const heartbeat = setInterval(() => send({ type: "progress", message: `იკითხება · ${Math.floor((Date.now() - started) / 1000)} წმ` }), 2000);
-        void Promise.resolve().then(() => runTurn(input, store, sdkModel(), send, signal, () => Date.now(), deadline)).catch(error => send(error instanceof ConversationCeilingError
-          ? { type: "error", code: "ceiling", message: error.message }
-          : { type: "error", message: "წაკითხვა ვერ დასრულდა. პროექტი და ხარჯი განაახლეთ; ავტომატურად აღარ გამეორდება." })).finally(() => {
+        // A failure before the paid call used to reach the office as one
+        // generic line, which hid the token-count refusal of 2026-10-06. Our
+        // own Georgian refusals are meant for the office and pass through;
+        // anything else stays generic on screen and is logged by status and
+        // message only (SDK messages carry no key or document content).
+        void Promise.resolve().then(() => runTurn(input, store, sdkModel(), send, signal, () => Date.now(), deadline)).catch((error: unknown) => {
+          if (error instanceof ConversationCeilingError) return send({ type: "error", code: "ceiling", message: error.message });
+          const message = error instanceof Error ? error.message : "";
+          const forOffice = /[Ⴀ-ჿ]/u.test(message);
+          if (!forOffice) console.error("assistant turn failed before inference:", (error as { status?: number })?.status ?? "", message.slice(0, 300));
+          send({ type: "error", message: forOffice ? message : "წაკითხვა ვერ დასრულდა. პროექტი და ხარჯი განაახლეთ; ავტომატურად აღარ გამეორდება." });
+        }).finally(() => {
           clearInterval(heartbeat); if (connected) { controller.close(); connected = false; }
         });
       },
