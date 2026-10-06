@@ -38,13 +38,23 @@ export function sdkClient() {
  * replaced by a short placeholder for counting and priced at a deliberately
  * high per-part estimate. This only sizes the pre-call reservation; what is
  * charged still comes from the response's usage.
+ *
+ * The placeholder changes the conversation prefix, and a thinking block is
+ * bound to the prefix it was produced under: the second real turn was refused
+ * with "Invalid `signature` in `thinking` block" (2026-10-06, reproduced
+ * against the live API). So a count that replaced files asks the endpoint to
+ * drop such blocks, and each dropped block is priced at its own estimate.
+ * The paid request itself keeps the files and the original prefix.
  */
 export const FILE_PART_TOKEN_ESTIMATE = 6_000;
+export const THINKING_BLOCK_TOKEN_ESTIMATE = 2_000;
+export const THINKING_BINDING_BETA = "thinking-binding-controls-2026-08-01";
 export function countableRequest(request: MessageCreateParamsNonStreaming) {
-  let fileParts = 0;
+  let fileParts = 0, thinkingBlocks = 0;
   const messages = request.messages.map(message => typeof message.content === "string" ? message : {
     ...message,
     content: message.content.map(block => {
+      if (block.type === "thinking" || block.type === "redacted_thinking") thinkingBlocks++;
       if ((block.type === "document" || block.type === "image") && block.source.type === "file") {
         fileParts++;
         return { type: "text" as const, text: "[file]" };
@@ -52,15 +62,21 @@ export function countableRequest(request: MessageCreateParamsNonStreaming) {
       return block;
     }),
   });
-  return { request: { ...request, messages }, fileParts };
+  return { request: { ...request, messages }, fileParts, thinkingBlocks };
 }
 export function sdkModel(client = sdkClient()): AssistantModel {
   return {
     count: async (request, signal) => {
-      const { request: countable, fileParts } = countableRequest(request);
+      const { request: countable, fileParts, thinkingBlocks } = countableRequest(request);
       const { max_tokens, output_config, ...input } = countable;
       void max_tokens; void output_config;
-      return (await client.messages.countTokens(input, { signal })).input_tokens + fileParts * FILE_PART_TOKEN_ESTIMATE;
+      if (!fileParts) return (await client.messages.countTokens(input, { signal })).input_tokens;
+      const counted = await client.beta.messages.countTokens({
+        ...input,
+        thinking: { type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } },
+        betas: [THINKING_BINDING_BETA],
+      } as unknown as Parameters<typeof client.beta.messages.countTokens>[0], { signal });
+      return counted.input_tokens + fileParts * FILE_PART_TOKEN_ESTIMATE + thinkingBlocks * THINKING_BLOCK_TOKEN_ESTIMATE;
     },
     final: async (request, signal) => client.messages.stream(request, { signal }).finalMessage(),
   };

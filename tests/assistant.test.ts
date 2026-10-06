@@ -7,7 +7,7 @@ import { createProjectDraft, draftSummary, startEdit, setProjectFacts, setDraftV
 import { dispatchDraftTool, PROJECT_DRAFT_TOOLS, type DraftToolCall } from "../lib/project-draft-tools";
 import { parseProjectDoc } from "../lib/projects";
 import { initialLedger, reservation, cachePrefixHash, settledLedger, sealLedger, verifyLedger } from "../lib/assistant/budget";
-import { FILE_PART_TOKEN_ESTIMATE, requestFor, sdkModel, type AssistantModel } from "../lib/assistant/model";
+import { FILE_PART_TOKEN_ESTIMATE, THINKING_BINDING_BETA, THINKING_BLOCK_TOKEN_ESTIMATE, requestFor, sdkModel, type AssistantModel } from "../lib/assistant/model";
 import { ASSISTANT_SYSTEM, officeReply } from "../lib/assistant/prompt";
 import { cleanupFiles, parseSource, sourceBlocks, stageSource, type FileStore, type FileService } from "../lib/assistant/files";
 import { runTurn, type TurnInput, type TurnStore } from "../lib/assistant/turn";
@@ -117,11 +117,25 @@ test("token counting never sends Files API sources and prices each staged part c
     { type: "image", source: { type: "file", file_id: "file_b" } },
     { type: "text", text: "Cinema City" },
   ] }];
-  let counted: unknown = null;
-  const sdk = sdkModel({ messages: { countTokens: async (input: unknown) => { counted = input; return { input_tokens: 100 }; } } } as unknown as Parameters<typeof sdkModel>[0]);
+  let counted: { thinking?: unknown; betas?: string[] } | null = null, plain = 0;
+  const sdk = sdkModel({
+    messages: { countTokens: async () => { plain++; return { input_tokens: 50 }; } },
+    beta: { messages: { countTokens: async (input: { thinking?: unknown; betas?: string[] }) => { counted = input; return { input_tokens: 100 }; } } },
+  } as unknown as Parameters<typeof sdkModel>[0]);
   assert.equal(await sdk.count(requestFor(files), AbortSignal.timeout(1000)), 100 + 2 * FILE_PART_TOKEN_ESTIMATE);
   assert.doesNotMatch(JSON.stringify(counted), /"type":"file"/);
   assert.equal(JSON.stringify(files).includes('"file_id":"file_a"'), true, "the saved history is not modified");
+  // The placeholder changes the prefix that earlier thinking blocks are bound
+  // to; the live endpoint refused the second turn until such blocks were dropped.
+  assert.deepEqual(counted!.thinking, { type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } });
+  assert.deepEqual(counted!.betas, [THINKING_BINDING_BETA]);
+  const continuation: MessageParam[] = [...files,
+    { role: "assistant", content: [{ type: "thinking", thinking: "", signature: "sig" }, { type: "tool_use", id: "t1", name: "get_draft", input: {} }] },
+    { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "{}" }] }];
+  assert.equal(await sdk.count(requestFor(continuation), AbortSignal.timeout(1000)), 100 + 2 * FILE_PART_TOKEN_ESTIMATE + THINKING_BLOCK_TOKEN_ESTIMATE);
+  // Without staged files the prefix is untouched and the ordinary endpoint counts it.
+  assert.equal(await sdk.count(requestFor([{ role: "user", content: "text" }]), AbortSignal.timeout(1000)), 50);
+  assert.equal(plain, 1);
 });
 test("tool loop checkpoints signatures, validated questions and exact tool results before a continuation", async () => {
   const h = turnHarness([
@@ -249,7 +263,8 @@ function mockNetwork() {
     if (url === "data:,") return new Response(""); // SDK's local multipart capability probe.
     if (url.includes("identitytoolkit.googleapis.com")) return Response.json({ users: [{ localId: "broker", email: "broker@example.test" }] });
     if (url.includes("api.anthropic.com")) {
-      if (url.endsWith("/messages/count_tokens")) return Response.json({ input_tokens: 6200 });
+      // Counts with staged files use the beta endpoint (`?beta=true`) to drop prefix-bound thinking.
+      if (/\/messages\/count_tokens(\?|$)/.test(url)) return Response.json({ input_tokens: 6200 });
       if (url.endsWith("/messages")) {
         const result = responses.shift(); assert.ok(result, "No real inference: a mocked response is required");
         const start = { ...result, content: [], stop_reason: null, stop_sequence: null };
