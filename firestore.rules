@@ -972,9 +972,10 @@ service cloud.firestore {
     function validProjectDraft(data) {
       return data.keys().hasOnly(['version', 'id', 'ownerUid', 'kind',
                'createdAt', 'updatedAt', 'slug', 'project', 'units', 'fileName',
-               'sourceFiles', 'questions', 'drawingConfirmations', 'base'])
+               'sourceFiles', 'questions', 'drawingConfirmations', 'base', 'marketRateSet'])
              && data.version == 1
              && data.kind in ['new', 'edit']
+             && (!('marketRateSet' in data) || data.marketRateSet is bool)
              && isShortString(data.slug, 80)
              && data.slug.matches('^[a-z0-9]+(-[a-z0-9]+)*$')
              && data.project is map

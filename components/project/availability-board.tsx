@@ -75,7 +75,7 @@ export function AvailabilityBoard({ availability, project }: { availability: Ava
   const { t } = useLocale();
   const { units } = availability;
   const blocks = useMemo(() => blocksOf(units), [units]);
-  const layouts = useMemo(() => plansOf(units), [units]);
+  const layouts = useMemo(() => plansOf(units, project.plans), [units, project.plans]);
   const views = useMemo(() => UNIT_VIEWS.filter((view) => units.some((unit) => unit.views.includes(view))), [units]);
   const counts = useMemo(() => countsOf(units), [units]);
 

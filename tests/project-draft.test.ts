@@ -266,13 +266,15 @@ function threeChanges() {
   draft = addPhotos(draft, { photos: [], main: draft.project.gallery[1].src }).draft;
   return draft;
 }
-test("Acres edit diff lists exactly the sale, quarter and main photo; source snapshot remains intact", () => {
+test("Acres edit diff lists the sale, quarter, main photo and its removal from gallery; source snapshot remains intact", () => {
   const draft = threeChanges(), diff = draftDiff(draft);
   assert.deepEqual(diff.problems, []);
-  assert.equal(diff.projectChanges.length, 2);
+  assert.equal(diff.projectChanges.length, 3);
   assert.equal(diff.apartmentChanges.length, 1);
   assert.ok(diff.projectChanges.some(s => s === "handover: 2030 Q4 -> 2030 Q2"));
   assert.ok(diff.projectChanges.some(s => s.startsWith("Main photo:")));
+  assert.ok(diff.projectChanges.some(s => s.startsWith("gallery:")));
+  assert.ok(draft.project.gallery.every(photo => photo.src !== draft.project.image));
   assert.match(diff.apartmentChanges[0], /available -> sold/);
   assert.deepEqual(draft.base, acres);
   assert.deepEqual(draft.project.motion, acres.project.motion);

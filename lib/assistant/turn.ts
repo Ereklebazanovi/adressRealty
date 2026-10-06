@@ -67,8 +67,13 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
   let settled = false;
   try {
     await emit({ type: "progress", message: "იკითხება ფაილები და მზადდება შეთავაზება" });
+    const names = [...new Set(selected.map(s => s!.name))];
+    const readingFiles = names.length > 3 ? ["all-files"] : names;
+    for (const name of readingFiles) await emit({ type: "work", id: `file:${name}`, label: name === "all-files" ? "ფაილების წაკითხვა" : /price|ფას|цен/i.test(name) ? "ფასების სიის წაკითხვა" : `${name}: წაკითხვა`, status: "working" });
+    if (!readingFiles.length) await emit({ type: "work", id: "proposal", label: "პროექტის შემოწმება", status: "working" });
     const result = await model.final(requestFor(messages, quote.maxOutput), signal);
     usage = result.usage;
+    for (const name of readingFiles) await emit({ type: "work", id: `file:${name}`, label: name === "all-files" ? "ფაილები წაკითხულია" : /price|ფას|цен/i.test(name) ? "ფასების სია წაკითხულია" : `${name}: წაკითხულია`, status: "done" });
     // Emit full thinking/signatures before the tools, not just visible text.
     // The browser persists events in order before any paid continuation and
     // hides thinking itself; no paid repair is needed for a bad visible reply.
@@ -81,6 +86,8 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
       if (!calls.length || calls.length > 50) throw new Error("წაკითხვის პასუხი ვერ დადასტურდა. მიღებული შეთავაზება შეამოწმეთ.");
       for (const call of calls) {
         await emit({ type: "progress", message: "მოწმდება პროექტის მონაცემები" });
+        const workId = call.name === "set_units" ? "apartments" : "proposal";
+        await emit({ type: "work", id: workId, label: workId === "apartments" ? "ბინების შემოწმება" : "პროექტის მონაცემების შემოწმება", status: "working" });
         // The same strict dispatcher and owner-scoped stage 1 store validate
         // every call. Each successful change survives a later refused call.
         try {
@@ -97,6 +104,8 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
           const applied = await store.drafts.apply(p.id, stored.updateTime, [{ name: call.name as DraftToolCall["name"], input: call.input }]);
           if (applied.draft && applied.updateTime) stored = { draft: applied.draft, updateTime: applied.updateTime };
           toolResults.push({ type: "tool_result", tool_use_id: call.id, content: JSON.stringify(applied.results[0]) });
+          const outcome = applied.results[0];
+          if (outcome && typeof outcome === "object" && "ok" in outcome && outcome.ok === true) await emit({ type: "work", id: workId, label: workId === "apartments" ? "ბინები შემოწმებულია" : "პროექტის მონაცემები შემოწმებულია", status: "done" });
         } catch {
           conflict = true;
           toolResults.push({ type: "tool_result", tool_use_id: call.id, is_error: true, content: "Proposal changed or could not be written. Stop and ask the broker to refresh/review. No retry." });

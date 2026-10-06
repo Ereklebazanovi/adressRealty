@@ -23,7 +23,7 @@ const { decodeFields } = await import("../lib/firebase/projects-read.ts");
 const project = parseProjectDoc("tbilisi-acres", decodeFields(fixture.projects.fields));
 const units = decodeFields(fixture.availability.fields).units;
 const snapshot = { project, units, fileName: "mock.csv", projectUpdateTime: fixture.projects.updateTime, boardUpdateTime: fixture.availability.updateTime };
-let stored, ledger, sources = [], version = 0, apiTurns = 0, projectWrites = 0, stageRequests = 0, staleConfirm = false, sequence = 0, exhaustNext = false, hold = null, release = null, modelCalls = 0;
+let stored, ledger, sources = [], version = 0, apiTurns = 0, projectWrites = 0, stageRequests = 0, staleConfirm = false, sequence = 0, exhaustNext = false, hold = null, release = null, holdAt = 2, modelCalls = 0;
 const sessions = new Map(), screenshots = [];
 const remember = () => { if (stored) sessions.set(stored.draft.id, { stored, ledger, sources }); };
 const select = id => { const saved = sessions.get(id); assert.ok(saved?.stored); ({ stored, ledger, sources } = saved); };
@@ -49,7 +49,7 @@ const store = {
   claim: async (_id, old, _version, nonce, reserve) => { ledger = { ...old, calls: old.calls + 1, reserved: old.reserved + reserve, pending: nonce, pendingAt: Date.now() }; return { value: structuredClone(ledger), updateTime: "claimed" }; },
   putLedger: async (_id, value) => { ledger = value; return { value: structuredClone(ledger), updateTime: "settled" }; },
 };
-const model = { count: async () => 10200, final: async () => { modelCalls++; if (hold) { await hold; hold = null; } assert.ok(replies.length, "A mocked reply is required; no paid API"); return replies.shift(); } };
+const model = { count: async () => 10200, final: async () => { modelCalls++; if (hold && modelCalls === holdAt) { await hold; hold = null; } assert.ok(replies.length, "A mocked reply is required; no paid API"); return replies.shift(); } };
 const browser = await chromium.launch({ executablePath: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce" });
 const mockPhoto = '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="480"><rect width="720" height="480" fill="#e8e1d5"/><path d="M90 400V130h220v270M335 400V60h265v340" fill="#0e3a3e" opacity=".8"/><path d="M110 170h180M110 220h180M110 270h180M360 100h210M360 150h210M360 200h210M360 250h210M360 300h210" stroke="#f7f4ef" stroke-width="12"/></svg>';
@@ -125,16 +125,20 @@ const page = await context.newPage(); page.setDefaultTimeout(10_000); page.on("p
 
 async function shots(state, projectView = false) {
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.screenshot({ path: `${output}/assistant-2c-${state}-1440.png` }); screenshots.push(`assistant-2c-${state}-1440.png`);
+  const focusPlans = async scope => scope.locator('section[aria-label="პროექტის შემოწმება"] > div').first().evaluate(el => { const details = el.querySelector('details[open]'); if (details) el.scrollTop += details.getBoundingClientRect().top - el.getBoundingClientRect().top - 16; });
+  if (state === "type-pictures") await focusPlans(page);
+  await page.screenshot({ path: `${output}/assistant-2d-${state}-1440.png` }); screenshots.push(`assistant-2d-${state}-1440.png`);
   await page.setViewportSize({ width: 390, height: 844 });
   if (projectView) await page.getByRole("button", { name: "პროექტი", exact: true }).click();
+  if (state === "type-pictures") await page.getByRole("dialog", { name: "პროექტი", exact: true }).getByText(`გეგმარებები · ${stored.draft.project.plans.length}`, {exact:true}).click();
+  if (state === "type-pictures") await focusPlans(page.getByRole("dialog", { name: "პროექტი", exact: true }));
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, state);
   if (state === "ceiling") {
     const button = await page.getByRole("button", { name: "ზღვრის გაზრდა $2-ით", exact: true }).boundingBox();
     const composer = await page.getByLabel("შეტყობინება", { exact: true }).boundingBox();
     assert.ok(button && composer && button.y + button.height < composer.y, "Phone ceiling action stays above composer");
   }
-  await page.screenshot({ path: `${output}/assistant-2c-${state}-390.png` }); screenshots.push(`assistant-2c-${state}-390.png`);
+  await page.screenshot({ path: `${output}/assistant-2d-${state}-390.png` }); screenshots.push(`assistant-2d-${state}-390.png`);
   if (projectView) await page.getByRole("dialog", { name: "პროექტი", exact: true }).getByRole("button", { name: "დახურვა" }).click();
   await page.setViewportSize({ width: 1440, height: 1000 });
 }
@@ -170,16 +174,22 @@ try {
   await page.locator('input[type="file"]').setInputFiles(file); await page.getByLabel("Mock prices.csv: მოცილება").waitFor(); await page.getByLabel("შეტყობინება", { exact: true }).fill("Cinema City-ის პროექტის დამატება მინდა."); await shots("files");
   const p = { ...project, slug: "cinema-city", name: "Cinema City", motion: null };
   replies.push(result([
-    tool("set_project_facts", { slug: p.slug, name: p.name, developer: p.developer, location: p.location, district: p.district, status: p.status, floors: p.floors, amenities: p.amenities, mapQuery: p.mapQuery, pricePerSqmUsd: p.pricePerSqmUsd }, "facts"),
+    tool("set_project_facts", { slug: p.slug, name: p.name, developer: p.developer, location: p.location, district: p.district, status: p.status, floors: p.floors, amenities: p.amenities, mapQuery: p.mapQuery, parking: { spaces: 100, areaSqm: 18, priceUsd: 22000 } }, "facts"),
     tool("set_texts", { about: p.about, highlight: p.highlight, imageAlt: p.imageAlt }, "texts"),
     tool("set_units", { mode: "replace", units, sourceFiles: [file.name] }, "units"),
-    tool("set_plan_names", { plans: p.plans.map(plan => ({ boardPlan: plan.boardPlan, name: plan.name, planImage: plan.planImage, id: plan.id })) }, "plans"),
+    tool("set_plan_names", { plans: p.plans.map(plan => ({ boardPlan: plan.boardPlan, name: plan.name, planImage: plan.planImage, badges: plan.badges, id: plan.id })) }, "plans"),
     tool("add_photos", { photos: p.gallery, main: p.image }, "photos"), tool("ask_office", { id: "handover", question }, "question"),
-  ], "tool_use"), textReply("ფაილების მონაცემებით პროექტის შეთავაზება მზადაა.\n" + question));
+  ], "tool_use"), textReply("ფაილების მონაცემებით პროექტის შეთავაზება მზადაა.\n" + question + "\n1. " + question));
   hold = new Promise(resolve => { release = resolve; });
-  await page.getByRole("button", { name: "გაგზავნა", exact: true }).click(); await page.getByRole("button", { name: "შეჩერება", exact: true }).waitFor(); await shots("thinking"); release();
+  await page.getByRole("button", { name: "გაგზავნა", exact: true }).click(); await page.getByText("ფასების სია წაკითხულია", { exact: true }).waitFor(); await page.getByText("ბინები შემოწმებულია", { exact: true }).waitFor(); await page.getByText("შედეგების შეჯამება", { exact: true }).waitFor(); await page.getByText("ჩვეულებრივ 1-3 წუთს გრძელდება", { exact: false }).waitFor(); await shots("working"); release();
   await page.getByText("ფაილების მონაცემებით პროექტის შეთავაზება მზადაა.", { exact: false }).waitFor();
+  const shownReply = await page.locator('p.whitespace-pre-wrap').allTextContents();
+  assert.equal(shownReply.join("\n").split(question).length - 1, 1);
+  assert.equal(stored.draft.project.gallery.some(photo => photo.src === stored.draft.project.image), false);
+  assert.ok(stored.draft.project.pricePerSqmUsd > 0); assert.equal(stored.draft.project.parking.spaces, 100);
   assert.equal(await page.getByRole("button", { name: "საიტზე განთავსება", exact: true }).isDisabled(), false); await shots("new-preview", true);
+  await page.getByText(`გეგმარებები · ${stored.draft.project.plans.length}`, {exact:true}).click();
+  await shots("type-pictures", true);
   await page.getByRole("button", { name: "საიტზე განთავსება", exact: true }).click(); await page.getByRole("dialog", { name: "დასასრულებელია" }).waitFor(); await shots("blocked"); assert.equal(projectWrites, 0);
   await page.getByRole("button", { name: "ჩატში დაბრუნება", exact: true }).click();
   const beforeReload = apiTurns; await page.reload(); await page.getByText("ფაილების მონაცემებით პროექტის შეთავაზება მზადაა.", { exact: false }).waitFor(); assert.equal(apiTurns, beforeReload);
@@ -217,9 +227,9 @@ try {
   assert.equal(uploadAccess.at(-1), "authenticated"); assert.ok(sources[0].photoUrl.includes("/authenticated/")); assert.equal(stored.draft.project.gallery.length, 0);
   await deleteMenu("VIP QA"); await page.getByRole("dialog", { name: "საუბრის წაშლა" }).getByRole("button", { name: "წაშლა", exact: true }).click(); await page.getByRole("heading", { name: "რით დაგეხმაროთ?" }).waitFor(); assert.equal(sources.length, 0);
   assert.deepEqual(errors, []);
-  await writeFile(output + "/assistant-2c-browser-result.json", JSON.stringify({ mockedOnly: true, screenshots, apiTurns, modelCalls, stageRequests, mockedPublicationTransactions: projectWrites, staleNewConfirmationRefused: true, vipUploadProtected: true, unusedImageNotReferenced: true, deletedHistoryRemoved: true, deletedSpendingRetained: true, reloadDidNotResume: true, ceilingIncreaseRequiresConfirmation: true, phoneOverflow: false, errors }, null, 2));
-  process.stdout.write("Assistant UI QA passed: sixteen screenshots, mocked model/services, new/edit/delete/ceiling/VIP paths.\n");
+  await writeFile(output + "/assistant-2d-browser-result.json", JSON.stringify({ mockedOnly: true, screenshots, apiTurns, modelCalls, stageRequests, mockedPublicationTransactions: projectWrites, workingList: true, questionsDeduplicated: true, typePicturesFromExistingUploadPath: true, parkingAndMarketSuggestion: true, staleNewConfirmationRefused: true, vipUploadProtected: true, unusedImageNotReferenced: true, deletedHistoryRemoved: true, deletedSpendingRetained: true, reloadDidNotResume: true, ceilingIncreaseRequiresConfirmation: true, phoneOverflow: false, errors }, null, 2));
+  process.stdout.write("Assistant UI QA passed: eighteen screenshots, mocked model/services, working list/type pictures/new/edit/delete/ceiling/VIP paths.\n");
 } catch (error) {
-  await page.screenshot({ path: output + "/assistant-2c-browser-failure.png" });
-  await writeFile(output + "/assistant-2c-browser-failure.json", JSON.stringify({ url: page.url(), text: await page.locator("body").innerText(), errors, calls, failure: error.message }, null, 2)); throw error;
+  await page.screenshot({ path: output + "/assistant-2d-browser-failure.png" });
+  await writeFile(output + "/assistant-2d-browser-failure.json", JSON.stringify({ url: page.url(), text: await page.locator("body").innerText(), errors, calls, failure: error.message }, null, 2)); throw error;
 } finally { await browser.close(); }

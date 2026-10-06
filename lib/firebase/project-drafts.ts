@@ -48,7 +48,7 @@ export function assertDraftSize(draft: ProjectDraft) {
 function parseDraft(id: string, value: Record<string, unknown>): ProjectDraft {
   const d = value as unknown as ProjectDraft;
   if (d.version !== 1 || d.id !== id || typeof d.ownerUid !== "string" || !validSlug(d.slug) || !["new", "edit"].includes(d.kind)
-    || !validTime(d.createdAt) || !validTime(d.updatedAt) || !d.project || d.project.slug !== d.slug
+    || !validTime(d.createdAt) || !validTime(d.updatedAt) || (d.marketRateSet !== undefined && typeof d.marketRateSet !== "boolean") || !d.project || d.project.slug !== d.slug
     || !equalValue(parseProjectDoc(d.slug, d.project), d.project) || !Array.isArray(d.units) || (d.units.length > 0 && !validateProposedBoard(d.units))
     || typeof d.fileName !== "string" || d.fileName.length > 200 || !Array.isArray(d.sourceFiles) || d.sourceFiles.length > 100 || d.sourceFiles.some(s => typeof s !== "string" || s.length > 200)
     || !Array.isArray(d.questions) || d.questions.length > 100 || d.questions.some(q => !q || typeof q.id !== "string" || typeof q.question !== "string" || (q.answer !== null && typeof q.answer !== "string"))

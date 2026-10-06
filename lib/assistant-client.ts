@@ -45,7 +45,7 @@ export async function deleteConversation(id: string, ownerUid: string) {
 export async function prepareDroppedFile(file: File, progress: (message: string) => void): Promise<{ part: PreparedSource; enabled: boolean }[]> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(packageFileKey(file)));
   const identity = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
-  const pkg = await preparePackage([file], progress, new Set(), { [packageFileKey(file)]: { id: identity, name: file.name } });
+  const pkg = await preparePackage([file], progress, new Set(), { [packageFileKey(file)]: { id: identity, name: file.name } }, { textPdf: true });
   // Every sheet can be selected. Hidden/example sheets start unchecked;
   // staging their text is free and does not send them to inference.
   const parts = pkg.workbooks.length ? pkg.workbooks.flatMap(w => w.sheets.flatMap((sheet, index) => tableParts({ ...w,

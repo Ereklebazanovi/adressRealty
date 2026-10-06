@@ -1,5 +1,6 @@
 import { before, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 /*
  * A public section needs a route, metadata, a sitemap entry and a menu row
@@ -43,6 +44,31 @@ before(async () => {
 });
 
 describe("sitemap", () => {
+  it("a newly published public project reaches all five sitemap URLs on the next request", async () => {
+    const fixture = JSON.parse(readFileSync(new URL("./fixtures/project-drafts/tbilisi-acres.json", import.meta.url), "utf8"));
+    const original = globalThis.fetch, calls: RequestInit[] = [];
+    let published = false;
+    globalThis.fetch = (async (_url, init) => {
+      calls.push(init ?? {});
+      if (init?.method === "POST") {
+        const query = JSON.parse(String(init.body)).structuredQuery;
+        assert.equal(query.where.fieldFilter.value.stringValue, "public");
+        return Response.json(published ? [{ document: { ...fixture.projects, name: "projects/test/databases/(default)/documents/projects/cinema-city" } }] : []);
+      }
+      return Response.json({}, { status: 404 });
+    }) as typeof fetch;
+    try {
+      const sitemap = (await import("@/app/sitemap")).default;
+      assert.ok((await sitemap()).every(e => !e.url.endsWith("/projects/cinema-city")));
+      published = true;
+      const updated = await sitemap(), found = updated.filter(e => e.url.endsWith("/projects/cinema-city"));
+      assert.equal(found.length, 5);
+      assert.ok(found.every(e => Object.keys(e.alternates?.languages ?? {}).length === 6));
+      assert.ok(calls.filter(call => call.method === "POST").every(call => call.cache === "no-store"));
+      published = false;
+      assert.ok((await sitemap()).every(e => !e.url.endsWith("/projects/cinema-city")));
+    } finally { globalThis.fetch = original; }
+  });
   it("lists every menu page in every language", () => {
     const urls = new Set(entries.map((entry) => entry.url));
     for (const item of nav) {

@@ -25,6 +25,7 @@ export type AssistantConversation = {
 };
 export type AssistantEvent =
   | { type: "progress"; message: string }
+  | { type: "work"; id: string; label: string; status: "working" | "done" }
   | { type: "message"; message: Message }
   | { type: "checkpoint"; messages: MessageParam[]; stored: StoredDraft; ledger: AssistantLedger; usage: Usage; cost: number; continue: boolean; reply: string }
   | { type: "error"; message: string; ledger?: AssistantLedger; code?: "ceiling" };

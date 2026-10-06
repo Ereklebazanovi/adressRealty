@@ -4,9 +4,10 @@ import { publicPhotosAreOpen, vipPhotosAreProtected } from "./cloudinary";
 import type { GalleryImage, LayoutImage, UnitPlan, Visibility } from "./data";
 import { locales, pick, sourceLocale, type Localized } from "./i18n";
 import { numbersOf, parseLayoutImages } from "./layout-images";
-import { newProjectProblems } from "./project-onboarding";
+import { newProjectProblems, projectFromImportedBoard } from "./project-onboarding";
 import { plansFromBoard, projectWithBoard } from "./project-board";
 import { parseLocalized, parseProjectDoc, PLAN_ID_PATTERN, type ProjectDoc } from "./projects";
+import { officeTextKey } from "./assistant-copy";
 
 /**
  * A proposal is separate from both live documents. The immutable edit base
@@ -29,6 +30,8 @@ export type ProjectDraft = {
   project: ProjectDoc; units: AvailabilityUnit[]; fileName: string;
   sourceFiles: string[]; questions: DraftQuestion[];
   drawingConfirmations: DrawingConfirmation[]; base: ProjectSnapshot | null;
+  /** An explicit zero is price on request, not permission to fill it in. */
+  marketRateSet?: boolean;
 };
 export type DraftResult = {
   ok: boolean; changed: string[]; refused: string[]; problems: string[];
@@ -42,7 +45,7 @@ export function createProjectDraft(input: { id: string; ownerUid: string; slug: 
     version: 1, id: input.id, ownerUid: input.ownerUid, kind: "new",
     createdAt: input.now, updatedAt: input.now, slug: input.slug,
     project: parseProjectDoc(input.slug, { visibility: input.visibility ?? "public" }),
-    units: [], fileName: "", sourceFiles: [], questions: [], drawingConfirmations: [], base: null,
+    units: [], fileName: "", sourceFiles: [], questions: [], drawingConfirmations: [], base: null, marketRateSet: false,
   };
 }
 
@@ -110,7 +113,7 @@ export function projectSummary(snapshot: ProjectSnapshot) {
     slug: project.slug, name: project.name, visibility: project.visibility, status: project.status,
     facts: { name: project.name, developer: project.developer, location: project.location, district: project.district,
       status: project.status, handover: project.handover, floors: project.floors, amenities: project.amenities,
-      mapQuery: project.mapQuery, pricePerSqmUsd: project.pricePerSqmUsd },
+      mapQuery: project.mapQuery, pricePerSqmUsd: project.pricePerSqmUsd, parking: project.parking },
     counts: countsOf(snapshot.units),
     blocks: [...new Set(snapshot.units.map(u => u.block))].map(block => ({ block, ...countsOf(snapshot.units.filter(u => u.block === block)) })),
     fromPriceUsd: prices.length ? Math.min(...prices) : null,
@@ -152,7 +155,11 @@ export function startEdit(draft: ProjectDraft, input: ProjectSnapshot): ToolOutc
     return toolResult(draft, [], ["start_edit requires an empty draft; existing work is never overwritten."]);
   }
   if (!input.projectUpdateTime || (input.units.length > 0 && (!input.boardUpdateTime || !validateProposedBoard(input.units)))) return toolResult(draft, [], ["Published snapshot is missing versions or has an invalid board."]);
-  const next: ProjectDraft = { ...draft, kind: "edit", slug: input.project.slug, project: structuredClone(input.project), units: structuredClone(input.units), fileName: input.fileName,
+  const project = structuredClone(input.project);
+  // A pictures-only edit need not call set_units. Give an unset rate the
+  // same suggestion here, visibly in the edit diff, while the base stays exact.
+  if (!project.pricePerSqmUsd && input.units.length) project.pricePerSqmUsd = projectFromImportedBoard(project, input.units).pricePerSqmUsd;
+  const next: ProjectDraft = { ...draft, kind: "edit", slug: input.project.slug, marketRateSet: input.project.pricePerSqmUsd > 0, project, units: structuredClone(input.units), fileName: input.fileName,
     base: structuredClone(input), drawingConfirmations: input.project.layoutImages.filter(d => d.number).map(d => ({ image: d.image, block: d.block, proposedNumbers: d.number, printedLabel: "Previously broker-published drawing", confirmed: true })) };
   return toolResult(next, [`Opened edit proposal for ${next.slug}; published content is unchanged.`]);
 }
@@ -160,7 +167,7 @@ export function getDraft(draft: ProjectDraft, query: ApartmentQuery = {}): ToolO
   return { draft, result: { ...toolResult(draft).result, summary: draftSummary(draft, query) } };
 }
 
-export type ProjectFacts = Partial<Pick<ProjectDoc, "slug" | "name" | "developer" | "location" | "district" | "status" | "handover" | "floors" | "amenities" | "mapQuery" | "pricePerSqmUsd">>;
+export type ProjectFacts = Partial<Pick<ProjectDoc, "slug" | "name" | "developer" | "location" | "district" | "status" | "handover" | "floors" | "amenities" | "mapQuery" | "pricePerSqmUsd" | "parking">>;
 function parsedChange(draft: ProjectDraft, input: Partial<ProjectDoc>): ToolOutcome {
   const phrases = copyViolations(input);
   if (phrases.length) return toolResult(draft, [], phrases.map(p => `Forbidden copy: "${p}".`));
@@ -172,12 +179,12 @@ function parsedChange(draft: ProjectDraft, input: Partial<ProjectDoc>): ToolOutc
   return toolResult({ ...draft, project: parsed }, Object.keys(input).filter(k => !equalValue(draft.project[k as keyof ProjectDoc], parsed[k as keyof ProjectDoc])).map(k => `Changed ${k}.`));
 }
 export function setProjectFacts(draft: ProjectDraft, input: ProjectFacts): ToolOutcome {
-  const allowed = ["slug", "name", "developer", "location", "district", "status", "handover", "floors", "amenities", "mapQuery", "pricePerSqmUsd"];
+  const allowed = ["slug", "name", "developer", "location", "district", "status", "handover", "floors", "amenities", "mapQuery", "pricePerSqmUsd", "parking"];
   if (Object.keys(input).some(k => !allowed.includes(k))) return toolResult(draft, [], ["Unsupported project fact; visibility is an office action."]);
   if (input.slug !== undefined && (!validProjectSlug(input.slug) || (draft.kind !== "new" && input.slug !== draft.slug))) return toolResult(draft, [], ["Only a new project's valid slug can change."]);
   const { slug = draft.slug, ...facts } = input;
   const outcome = parsedChange({ ...draft, slug, project: { ...draft.project, slug } }, facts);
-  return outcome.result.ok ? toolResult(outcome.draft, [...(slug !== draft.slug ? ["Changed slug."] : []), ...outcome.result.changed]) : toolResult(draft, [], outcome.result.refused);
+  return outcome.result.ok ? toolResult({ ...outcome.draft, ...(input.pricePerSqmUsd !== undefined ? { marketRateSet: true } : {}) }, [...(slug !== draft.slug ? ["Changed slug."] : []), ...outcome.result.changed]) : toolResult(draft, [], outcome.result.refused);
 }
 
 /** Access is an office decision, outside the model schema. Recheck every
@@ -225,11 +232,15 @@ export function setUnits(draft: ProjectDraft, input: { mode: "replace" | "merge"
     : completeBoard(draft.units, input.units, input.missing ?? "keep");
   if (!validateProposedBoard(units)) return toolResult(draft, [], boardIssues(units));
   if (new Set(units.map(u => u.plan.trim().toLowerCase())).size > 60) return toolResult(draft, [], ["More than 60 board plan groups."]);
-  return toolResult({ ...draft, units, fileName: input.fileName ?? draft.fileName, sourceFiles: [...new Set([...draft.sourceFiles, ...(input.sourceFiles ?? [])])] },
+  // Match the guide's initial suggestion without changing its floor count
+  // guess or overriding an office rate (including explicitly requested zero).
+  const project = !draft.marketRateSet && (draft.marketRateSet === false || !draft.project.pricePerSqmUsd)
+    ? { ...draft.project, pricePerSqmUsd: projectFromImportedBoard(draft.project, units).pricePerSqmUsd } : draft.project;
+  return toolResult({ ...draft, project, units, fileName: input.fileName ?? draft.fileName, sourceFiles: [...new Set([...draft.sourceFiles, ...(input.sourceFiles ?? [])])] },
     [`${input.mode === "merge" ? "Merged" : "Reviewed replacement of"} ${input.units.length} apartments.`, ...(input.mode === "replace" && absent.length ? [`${absent.length} omitted apartments ${input.missing === "sold" ? "marked sold" : "kept"}; none deleted.`] : [])]);
 }
 
-export function setPlanNames(draft: ProjectDraft, input: { plans: { boardPlan: string; name: Localized; planImage: string; id?: string }[] }): ToolOutcome {
+export function setPlanNames(draft: ProjectDraft, input: { plans: { boardPlan: string; name: Localized; planImage: string; badges?: UnitPlan["badges"]; id?: string }[] }): ToolOutcome {
   const plans = plansFromBoard(draft.project.plans, draft.units);
   const patch = new Map<string, UnitPlan>();
   for (const entry of input.plans) {
@@ -238,7 +249,7 @@ export function setPlanNames(draft: ProjectDraft, input: { plans: { boardPlan: s
     if (!locales.every(locale => typeof entry.name[locale] === "string" && entry.name[locale].trim())) return toolResult(draft, [], [`Plan ${entry.boardPlan} needs all five display names.`]);
     if (entry.planImage && !cloudinaryImage(entry.planImage)) return toolResult(draft, [], ["Plan picture must be an already-uploaded Cloudinary image URL."]);
     if (entry.id !== undefined && (!PLAN_ID_PATTERN.test(entry.id) || (entry.id !== plan.id && (draft.kind === "edit" || draft.project.plans.some(p => p.boardPlan === entry.boardPlan))))) return toolResult(draft, [], ["A published or previously assigned plan id cannot change; only a new group's initial id may be supplied."]);
-    patch.set(plan.id, { ...plan, id: entry.id ?? plan.id, name: entry.name, planImage: entry.planImage });
+    patch.set(plan.id, { ...plan, id: entry.id ?? plan.id, name: entry.name, planImage: entry.planImage, badges: entry.badges ?? plan.badges });
   }
   // Initial groups arrive in presentation order. Once assigned, changing a
   // single display name must not reorder the other groups or reassign ids.
@@ -257,7 +268,8 @@ export function addPhotos(draft: ProjectDraft, input: { photos: GalleryImage[]; 
   if (input.photos.some(p => !cloudinaryImage(p.src)) || (input.main && !cloudinaryImage(input.main))) return toolResult(draft, [], ["Photos must be already-uploaded Cloudinary image URLs."]);
   const gallery = [...draft.project.gallery];
   for (const photo of input.photos) if (!gallery.some(p => p.src === photo.src)) gallery.push(photo);
-  return parsedChange(draft, { gallery, ...(input.main ? { image: input.main } : {}) });
+  const main = input.main ?? draft.project.image;
+  return parsedChange(draft, { gallery: gallery.filter(photo => photo.src !== main), ...(input.main ? { image: input.main } : {}) });
 }
 export function addLayoutImages(draft: ProjectDraft, input: { drawings: (LayoutImage & { printed_label?: string; confirmed?: never })[] }): ToolOutcome {
   const drawings = [...draft.project.layoutImages], flags = [...draft.drawingConfirmations];
@@ -277,6 +289,8 @@ export function addLayoutImages(draft: ProjectDraft, input: { drawings: (LayoutI
   return outcome.result.ok ? toolResult({ ...outcome.draft, drawingConfirmations: flags }, [`Added ${input.drawings.length} drawings; proposed numbers remain unconfirmed.`]) : outcome;
 }
 export function askOffice(draft: ProjectDraft, input: { id: string; question: string }): ToolOutcome {
+  const repeated = draft.questions.find(q => officeTextKey(q.question) === officeTextKey(input.question));
+  if (repeated) return toolResult(draft, [], [ `Question already recorded as ${repeated.id}; preserve its answer.` ]);
   if (draft.questions.some(q => q.id === input.id)) return toolResult(draft, [], ["Question id already exists; the previous answer is preserved."]);
   return toolResult({ ...draft, questions: [...draft.questions, { ...input, answer: null }] }, [`Recorded office question ${input.id}: ${input.question}`]);
 }

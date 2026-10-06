@@ -1,4 +1,4 @@
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import type { NextRequest } from "next/server";
 import { isFirebaseConfigured } from "@/lib/firebase/config";
 import { verifyAdmin } from "@/lib/firebase/verify-admin";
@@ -60,6 +60,9 @@ export async function POST(request: NextRequest) {
     revalidateTag(SETTINGS_TAG, { expire: 0 });
     // Page content and uploaded files (2026-09-27), on the same window.
     revalidateTag(PAGES_TAG, { expire: 0 });
+    // Metadata routes have their own cached response. Expiring the reader's
+    // tag alone left a newly published project absent from discovery.
+    revalidatePath("/sitemap.xml");
 
     return json({ ok: true, revalidated: [PROJECTS_TAG, SETTINGS_TAG, PAGES_TAG] }, 200);
   } catch (error) {

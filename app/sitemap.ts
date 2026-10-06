@@ -23,10 +23,10 @@ import { site } from "@/lib/site";
  *
  * ## Why the portfolio is read rather than listed
  *
- * `readProjects()` is the showcase the site actually renders, cached under
- * the same tag as the pages. A project a broker publishes reaches the sitemap
- * on the same revalidation that puts it on the grid, and one held back for
- * having no floor plans is absent from both.
+ * A metadata route's cached XML can survive separately from the grid. Read
+ * public projects fresh on each crawl so a publication never depends on the
+ * XML's previous ISR response or a restored data cache. Unfinished projects
+ * remain absent, and VIP stays excluded by the reader's public query.
  */
 
 /**
@@ -42,8 +42,9 @@ import { site } from "@/lib/site";
  * Yandex still reads them, and a meaningful share of this audience searches
  * in Russian.
  */
+export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const projects = await readProjects();
+  const projects = await readProjects({ fresh: true });
 
   const paths = [
     { path: "", changeFrequency: "weekly" as const, priority: 1 },

@@ -3,6 +3,7 @@ import { readXlsxWorkbook, type WorkbookSheet } from "./xlsx-read";
 import { initialChoices, openQuestions, proposeWorkbook, type SheetChoice } from "./availability-import";
 import { fitWithin, MAX_SOURCE_BYTES } from "./image-shrink";
 import { AI_BODY_BYTES, type PackagePart } from "./ai-import";
+import { pdfNeedsSight, pdfTextEvidence } from "./assistant-pdf";
 
 /**
  * Developer originals stay in this broker's browser. No upload bucket or temporary public
@@ -181,7 +182,7 @@ export function tablePageHint(name: string, items: readonly { str?: string; tran
   const tableLike=/ფას|price|цен|прайс|fiyat|qiymət/i.test(name) || (rows>=20 && /price|ფასი|ღირებულება|стоимость|fiyat|qiymət/.test(text)) || (numberedRows>=80 && /ბინა|apartment|квартир|daire|mənzil/i.test(text) && /ფართ|area|площад|alan|sahə/i.test(text));
   return {rows:Math.max(50,rows),tableLike,...(tableLike && numberedRows>=10 && /ბინა|apartment|квартир|daire|mənzil/i.test(text) ? {expectedRows:numberedRows} : {})};
 }
-export async function preparePackage(files: File[], progress: (message: string) => void, names = new Set<string>(),remembered:PackageFileIdentities = {}): Promise<PreparedPackage> {
+export async function preparePackage(files: File[], progress: (message: string) => void, names = new Set<string>(),remembered:PackageFileIdentities = {}, options: { textPdf?: boolean } = {}): Promise<PreparedPackage> {
   files = addedPackageFiles(null, files);
   validatePackageFiles(files);
   const pkg: PreparedPackage = { files: files.map(original => {
@@ -203,19 +204,35 @@ export async function preparePackage(files: File[], progress: (message: string) 
       try { pdf = await PDFDocument.load(await f.original.arrayBuffer()); } catch { throw new Error(`${f.name}: PDF ვერ გაიხსნა. დაცვა მოხსენით ან სხვა ასლი აირჩიეთ.`); }
       if (pdf.getPageCount() > 100) throw new Error(`${f.name}: 100 გვერდზე მეტია. საჭირო გვერდები ცალკე ფაილად შეინახეთ.`);
       const hints = new Map<number,ReturnType<typeof tablePageHint>>();
+      const textPages = new Map<number, string>();
       // Inspect selectable text locally. Scans still receive the filename
       // hint; no extra paid classifier, file upload or request is needed.
-      if (typeof window !== "undefined") {
+      if (typeof window !== "undefined" || options.textPdf) {
         let task: ReturnType<(typeof import("pdfjs-dist/legacy/build/pdf.mjs"))["getDocument"]> | undefined;
         try {
-          const pdfjs=await import("pdfjs-dist/legacy/build/pdf.mjs");pdfjs.GlobalWorkerOptions.workerSrc="/api/pdf-worker";
+          const pdfjs=await import("pdfjs-dist/legacy/build/pdf.mjs");if (typeof window !== "undefined") pdfjs.GlobalWorkerOptions.workerSrc="/api/pdf-worker";
           task=pdfjs.getDocument({data:new Uint8Array(await f.original.arrayBuffer())});const doc=await task.promise;
-          for(let n=1;n<=doc.numPages;n++) { const text=await (await doc.getPage(n)).getTextContent();hints.set(n,tablePageHint(f.original.name,text.items.filter((i): i is import("pdfjs-dist/types/src/display/api").TextItem=>"str" in i))); }
+          for(let n=1;n<=doc.numPages;n++) {
+            const page = await doc.getPage(n), text = await page.getTextContent();
+            const items = text.items.filter((i): i is import("pdfjs-dist/types/src/display/api").TextItem => "str" in i);
+            hints.set(n, tablePageHint(f.original.name, items));
+            if (options.textPdf) {
+              const operations = await page.getOperatorList(), viewport = page.getViewport({ scale: 1 });
+              if (!pdfNeedsSight(items, operations.fnArray, pdfjs.OPS)) {
+                const evidence = pdfTextEvidence(items, viewport.width, viewport.height, page.rotate);
+                if (evidence.length <= LIMIT_TEXT) textPages.set(n, evidence);
+              }
+            }
+          }
         } catch { /* Image-only/protected text is not a reason to lose a prepared page. */ }
         finally { await task?.destroy(); }
       }
       for (let page = 0; page < pdf.getPageCount(); page++) {
         progress(`მზადდება: ${f.name} · გვერდი ${page+1} / ${pdf.getPageCount()}`);
+        if (textPages.has(page + 1)) {
+          pkg.parts.push({ id: `${f.id}-page-${page + 1}`, fileId: f.id, name: f.name, page: page + 1, ...hints.get(page + 1)!, kind: "text", mediaType: "text/plain", data: textPages.get(page + 1)! });
+          continue;
+        }
         const one = await PDFDocument.create(); const [copied] = await one.copyPages(pdf, [page]); one.addPage(copied);
         let bytes = await one.save(), kind: PackagePart["kind"] = "pdf";
         if (bytes.length > LIMIT_BINARY) { bytes = new Uint8Array(await (await renderPackagePage(f.original, page + 1)).arrayBuffer()); kind = "image"; }

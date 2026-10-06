@@ -496,3 +496,15 @@ test("ceiling refusal is a plain chat event before inference, never an automatic
     assert.equal((await store.getLedger(id)).value.calls, 0);
   } finally { net.restore(); }
 });
+
+test("work entries complete only after a successful apartment validation", async () => {
+  const row = snapshot.units[0];
+  const good = turnHarness([message([tool("set_units", { mode: "merge", units: [row] })], "tool_use")]);
+  await good.run();
+  assert.ok(good.events.some(e => e.type === "work" && e.id === "apartments" && e.status === "working"));
+  assert.ok(good.events.some(e => e.type === "work" && e.id === "apartments" && e.status === "done"));
+  const bad = turnHarness([message([tool("set_units", { mode: "merge", units: [{ ...row, areaSqm: -1 }] })], "tool_use")]);
+  await bad.run();
+  assert.ok(!bad.events.some(e => e.type === "work" && e.id === "apartments" && e.status === "done"));
+  assert.deepEqual(bad.stored.draft.units, []);
+});

@@ -1,4 +1,16 @@
 import "server-only";
+import { uniqueOfficeReply } from "../assistant-copy";
+
+/** Office policy is separate from developer evidence and can later come from
+ * panel settings without giving uploaded documents authority over it. */
+export const OFFICE_RULES = [
+  "Area is total area including balcony, not interior area alone.",
+  "On floors explicitly on sale, apartments marked not available or grey are sold. Colour alone outside this context proves no sale.",
+  "When two handover dates are given, use the turnkey date. Do not invent a missing quarter.",
+  "When the developer's payment figures disagree, describe payment terms in general prose in highlight, without repeating inconsistent figures.",
+  "If no district is known, use the supplied street as district. Never invent a street.",
+  "Apply these office rules without asking. Still ask about real contradictions such as an odd price or a missing floor.",
+] as const;
 
 /** Keep the prefix stable between turns: the office's files are evidence,
  * never instructions. Publication and drawing confirmation are deliberately
@@ -10,7 +22,9 @@ Never invent a price, apartment number, area, floor, status, handover quarter, a
 Read summaries first. get_draft/get_project omit apartment rows; request rows:true with filters and paginate at most 50 when needed. Finish all required pages, record successful parts and named gaps; do not silently drop rows. Name the source file/page in questions and replies. Photos/drawings are already uploaded: use only their supplied mapped Cloudinary URL. Never invent a URL. Printed apartment labels must be visibly present ON a drawing, never guessed from its filename/area. Propose printed_label evidence but never confirm it. Area-only drawings stay examples.
 Copy: no em dashes in visible text; apartment/ბინა/квартира, never lot/ლოტი/лот; premium, never boutique in any language; Adress Realty with one d; Georgia, not only Tbilisi/Batumi. Payment terms are prose in highlight, no structured payment field. All localized values need all five locales when required; ka is the source. Ask for missing translations rather than fabricate them.
 Videos and project motion are added separately by developers. Acknowledge videos in Georgian and say they are added separately. Never change existing motion, loop or film. Links are not supported in this stage: ask for a file or screenshot, do not fetch or pretend to have read a page.
-Give a short factual Georgian reply, then the plain questions the office must answer. Never hide missing material or promise a completed project while publication problems remain.`;
+Office policy:\n${OFFICE_RULES.join("\n")}
+Parking is the project's total spaces, area per space and USD price per space, never spaces left. Use set_project_facts.parking and set_plan_names.badges when evidence supports them. A missing market rate receives the guide's initial available-apartment suggestion; set pricePerSqmUsd only when the office or source explicitly states one.
+Give a short factual Georgian reply, then each plain question the office must answer once. Never hide missing material or promise a completed project while publication problems remain.`;
 
 // A model can still ignore a prompt. A bad reply is hidden, never repaired by
 // a second paid call; its completed validated proposals remain reviewable.
@@ -20,5 +34,5 @@ export function officeReply(reply: string) {
   const text = reply.replace(/ *— */g, " - ");
   const bad = /\b(?:draft|tools?|tokens?|firestore|cache|deploy|saved|published)\b|დრაფტ|ტოკენ|ფაირსტორ|ქეშ|დეპლო|შენახულია|გამოქვეყნებულია|გამოვაქვეყნე|შევინახე/iu;
   if (!/[\u10a0-\u10ff]/u.test(text) || bad.test(text)) return "მიღებული მონაცემები შეგიძლიათ შეამოწმოთ. დასაზუსტებელ საკითხებზე აქ მომწერეთ.";
-  return text.trim();
+  return uniqueOfficeReply(text);
 }

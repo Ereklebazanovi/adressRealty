@@ -525,7 +525,7 @@ export function toProject(doc: ProjectDoc): Project {
     floors: doc.floors,
     image: doc.image,
     imageAlt: doc.imageAlt,
-    gallery: doc.gallery,
+    gallery: doc.gallery.filter(photo => photo.src !== doc.image),
     amenities: doc.amenities,
     about: doc.about,
     plans: doc.plans,

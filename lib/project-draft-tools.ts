@@ -6,7 +6,7 @@ import {
 import { UNIT_STATUSES, UNIT_VIEWS } from "./availability";
 import { validateProposedBoard } from "./availability-import";
 import type { AvailabilityUnit } from "./availability";
-import { ALL_AMENITIES, ALL_IMAGE_KINDS, ALL_STATUSES } from "./projects";
+import { ALL_AMENITIES, ALL_IMAGE_KINDS, ALL_STATUSES, ALL_PLAN_BADGES } from "./projects";
 import { locales } from "./i18n";
 
 /**
@@ -42,17 +42,18 @@ export const PROJECT_DRAFT_TOOLS = [
   { name: "get_project", description: "Read a published summary. Request rows:true with optional filters and offset for at most 50 apartments. Never modifies a draft.", input_schema: object({ slug, ...rowQuery }, ["slug"]) },
   { name: "start_edit", description: "Snapshot one readable project into an empty draft for the same slug. Never changes live content.", input_schema: object({ slug }) },
   { name: "get_draft", description: "Read facts, counts, plans, media, questions and problems. Rows omitted by default; rows:true returns at most 50 filtered apartments, paginated by offset.", input_schema: object(rowQuery, []) },
-  { name: "set_project_facts", description: "Propose facts and a name-derived slug for new projects only. Name and developer retain the Latin-script string model. Edit slugs, motion and visibility cannot change.",
+  { name: "set_project_facts", description: "Propose facts, parking totals, and a name-derived slug for new projects only. Name and developer retain the Latin-script string model. Edit slugs, motion and visibility cannot change.",
     input_schema: object({ slug, name: text(120), developer: text(120), location: localized([...locales]), district: localized([...locales]),
       status: { type: "string", enum: ALL_STATUSES }, handover: nullable(object({ year: { type: "integer", minimum: 2000, maximum: 2100 }, quarter: { type: "integer", minimum: 1, maximum: 4 } })),
       floors: { type: "integer", minimum: 0, maximum: 300 }, amenities: array({ type: "string", enum: ALL_AMENITIES }, ALL_AMENITIES.length),
-      mapQuery: text(200), pricePerSqmUsd: { type: "integer", minimum: 0, maximum: 1_000_000_000 } }, []) },
+      mapQuery: text(200), pricePerSqmUsd: { type: "integer", minimum: 0, maximum: 1_000_000_000 },
+      parking: nullable(object({ spaces: { type: "integer", minimum: 0, maximum: 10_000 }, areaSqm: { type: "number", minimum: 0, maximum: 1000 }, priceUsd: { type: "integer", minimum: 0, maximum: 10_000_000 } })) }, []) },
   { name: "set_texts", description: "Propose about, highlight (payment terms as prose), and image alt. Georgian is required; other locales are optional. Copy rules apply in every language.",
     input_schema: object({ about: localized(), highlight: localized(), imageAlt: localized() }, []) },
   { name: "set_units", description: "Replace or merge canonical apartment rows by block and number. A replacement with omitted apartments requires missing: keep or sold. Never deletes apartments.",
     input_schema: object({ mode: { type: "string", enum: ["merge", "replace"] }, units: array(unit, 1500, 1), missing: { type: "string", enum: ["keep", "sold"] }, sourceFiles: array(text(200, 1), 100), fileName: text(200) }, ["mode", "units"]) },
-  { name: "set_plan_names", description: "Propose five-language display names and a type picture for board-derived groups; stable ids are preserved.",
-    input_schema: object({ plans: array(object({ boardPlan: text(60, 1), name: localized([...locales]), planImage: text(600), id: { type: "string", pattern: "^[a-z0-9]{8}$" } }, ["boardPlan", "name", "planImage"]), 60, 1) }) },
+  { name: "set_plan_names", description: "Propose five-language display names, plan badges and a type picture for board-derived groups; stable ids and omitted badges are preserved.",
+    input_schema: object({ plans: array(object({ boardPlan: text(60, 1), name: localized([...locales]), planImage: text(600), badges: array({ type: "string", enum: ALL_PLAN_BADGES }, ALL_PLAN_BADGES.length), id: { type: "string", pattern: "^[a-z0-9]{8}$" } }, ["boardPlan", "name", "planImage"]), 60, 1) }) },
   { name: "add_photos", description: "Add uploaded Cloudinary photos, optionally choose the main photo. Access must match public/VIP.",
     input_schema: object({ photos: array(object({ src: text(600, 1), kind: { type: "string", enum: ALL_IMAGE_KINDS } }), 200), main: text(600, 1) }, ["photos"]) },
   { name: "add_layout_images", description: "Add area/block examples or propose apartment numbers with printed_label evidence. Tools cannot confirm numbers.",

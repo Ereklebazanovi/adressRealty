@@ -14,6 +14,8 @@ import { refreshSite } from "./refresh-site";
 import { AssistantReview } from "./assistant-review";
 import { AssistantDialog } from "./assistant-dialog";
 import { AssistantConversations, type ConversationRow } from "./assistant-conversations";
+import { AssistantWorking, type AssistantWork } from "./assistant-working";
+import { replyWithQuestions } from "@/lib/assistant-copy";
 
 /** Conversation setup happens through messages. Files prepare freely before
  * the first send; then the controller stages them with the proposal's access.
@@ -26,6 +28,7 @@ export function AssistantAdmin() {
   const [conversation, setConversation] = useState<AssistantConversation | null>(null), current = useRef<AssistantConversation | null>(null);
   const [rows, setRows] = useState<ConversationRow[]>([]), [text, setText] = useState(""), [attachments, setAttachments] = useState<Attachment[]>([]);
   const [busy, setBusy] = useState(false), [reading, setReading] = useState(false), [progress, setProgress] = useState("");
+  const [work, setWork] = useState<AssistantWork[]>([]);
   const [notice, setNotice] = useState(""), [submitted, setSubmitted] = useState(""), [ceilingReached, setCeilingReached] = useState(false);
   const [drawer, setDrawer] = useState(false), [preview, setPreview] = useState(false), [deleting, setDeleting] = useState<ConversationRow | null>(null);
   const [blockers, setBlockers] = useState<string[] | null>(null), [raise, setRaise] = useState(false);
@@ -89,7 +92,7 @@ export function AssistantAdmin() {
   async function send() {
     if (busy || !user || current.current?.ledger.closed || current.current?.ledger.pending || (!text.trim() && !attachments.some(a => a.parts.some(p => p.enabled)))) return;
     const question = text.trim(), files = attachments; setText(""); setBusy(true); setNotice(""); setCeilingReached(false); setSubmitted(question || "ფაილები პროექტისთვის"); setProgress("ფიქრობს...");
-    const controller = new AbortController(); abort.current = controller; setReading(true);
+    const controller = new AbortController(); abort.current = controller; setWork([]); setReading(true);
     let value = current.current, continuation = false, more = true, firstCheckpoint = false;
     try {
       if (!value) {
@@ -120,12 +123,15 @@ export function AssistantAdmin() {
         more = false; let checkpoint = false;
         await readEvents(response, async event => {
           if (event.type === "progress") setProgress(event.message.replace(/\s*·\s*\d+\s*წმ$/, "") + "...");
+          if (event.type === "work") setWork(old => old.some(step => step.id === event.id) ? old.map(step => step.id === event.id ? event : step) : [...old, event]);
           if (event.type === "message") await persist({ ...current.current!, pendingResponse: event.message, interrupted: true });
           if (event.type === "error") { if (event.ledger) await persist({ ...current.current!, ledger: event.ledger, interrupted: true }); if (event.code === "ceiling") setCeilingReached(true); throw new Error(event.message); }
           if (event.type === "checkpoint") {
             checkpoint = true; firstCheckpoint = true;
-            const pendingQuestions = !event.continue ? event.stored.draft.questions.filter(q => q.answer === null && !event.reply.includes(q.question)).map(q => q.question) : [];
-            const reply = [event.reply, ...pendingQuestions].filter(Boolean).join("\n\n");
+            if (event.continue) setWork(old => [...old.filter(step => step.id !== "proposal"), { type: "work", id: "proposal", label: "შედეგების შეჯამება", status: "working" }]);
+            if (event.continue) setWork(old => [...old.filter(step => step.id !== "proposal"), { type: "work", id: "proposal", label: "შედეგების შეჯამება", status: "working" }]);
+            const pendingQuestions = !event.continue ? event.stored.draft.questions.filter(q => q.answer === null).map(q => q.question) : [];
+            const reply = replyWithQuestions(event.reply, pendingQuestions);
             const retention = !!reply && selected.length > 0 && !current.current!.retentionNotified;
             value = { ...current.current!, stored: event.stored, ledger: event.ledger, messages: event.messages, pendingResponse: undefined, interrupted: false,
               retentionNotified: current.current!.retentionNotified || retention,
@@ -196,7 +202,7 @@ export function AssistantAdmin() {
           {!conversation?.transcript.length && !submitted && !notice && <div className="mx-auto mt-[min(17dvh,160px)] max-w-lg text-center"><Sparkles className="mx-auto mb-5 size-8 text-brand-600" strokeWidth={1.4}/><h2 className="font-display text-3xl font-normal">რით დაგეხმაროთ?</h2><p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-petrol/70">მომწერეთ პროექტის შესახებ ან დაამატეთ დეველოპერის ფაილები.</p><div className="mt-7 flex flex-wrap justify-center gap-2">{suggestions.map(s => <button type="button" key={s} disabled={busy || closed} onClick={() => { setText(s); composer.current?.focus(); }} className="rounded-full border border-rule bg-surface px-3 py-2 text-xs text-petrol/80 hover:border-brand-600/40 disabled:opacity-50">{s}</button>)}</div></div>}
           {conversation?.transcript.map((m, i) => <div key={i} className={m.role === "user" ? "ml-auto max-w-[90%] rounded-2xl border border-rule bg-surface px-5 py-4 text-sm leading-relaxed" : "max-w-full text-sm leading-7"}><p className="whitespace-pre-wrap break-words">{m.text}</p></div>)}
           {submitted && <p className="ml-auto max-w-[90%] rounded-2xl border border-rule bg-surface px-5 py-4 text-sm leading-relaxed">{submitted}</p>}
-          {busy && <p role="status" className="flex items-center gap-3 text-sm text-petrol/70"><span className="size-2 animate-pulse rounded-full bg-brand-600 motion-reduce:animate-none"/>{progress || "ფიქრობს..."}</p>}
+          {reading ? <AssistantWorking steps={work} message={progress}/> : busy && <p role="status" className="flex items-center gap-3 text-sm text-petrol/70"><span className="size-2 animate-pulse rounded-full bg-brand-600 motion-reduce:animate-none"/>{progress || "მზადდება..."}</p>}
           {notice && <div role="status" className="space-y-3 text-sm leading-relaxed text-petrol/80"><p>{notice}</p>{ceilingReached && <button type="button" disabled={busy || closed || (conversation?.ledger.ceiling ?? 0) >= 100_000_000} onClick={() => setRaise(true)} className="rounded-xl border border-rule bg-surface px-4 py-2 font-medium text-brand-700 disabled:opacity-50">ზღვრის გაზრდა $2-ით</button>}</div>}
           {pending && !busy && <button type="button" onClick={() => void api({ action: "abandon", id: conversation!.id }).then(result => persist({ ...current.current!, ledger: result.ledger, interrupted: true })).catch(() => setNotice("წაკითხვა ჯერ შეიძლება მიმდინარეობდეს. ხუთი წუთის შემდეგ გადაამოწმეთ."))} className="rounded-xl border border-rule bg-surface px-4 py-3 text-left text-sm text-petrol/80">შეწყვეტილი წაკითხვის გადამოწმება</button>}
           <div ref={bottom}/>

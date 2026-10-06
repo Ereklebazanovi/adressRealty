@@ -528,11 +528,16 @@ export function countsOf(units: readonly AvailabilityUnit[]): Record<UnitStatus,
   return counts;
 }
 
-/** The layouts on the board, in the order they first appear, for the filter. */
-export function plansOf(units: readonly AvailabilityUnit[]): string[] {
+/** Match the cards' curated bedroom/area order rather than spreadsheet row
+ * order. Unknown groups follow by minimum area, never by a guessed typology. */
+export function plansOf(units: readonly AvailabilityUnit[], plans: readonly { name: Localized; boardPlan?: string }[] = []): string[] {
   const seen: string[] = [];
   for (const unit of units) if (unit.plan && !seen.includes(unit.plan)) seen.push(unit.plan);
-  return seen;
+  const area = (name: string) => Math.min(...units.filter(u => u.plan === name).map(u => u.areaSqm));
+  return seen.sort((a, b) => {
+    const ai = planIndexOf(a, plans), bi = planIndexOf(b, plans);
+    return (ai < 0 ? plans.length : ai) - (bi < 0 ? plans.length : bi) || area(a) - area(b) || natural(a, b);
+  });
 }
 
 /**

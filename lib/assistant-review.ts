@@ -59,7 +59,7 @@ export function reviewOf(draft: ProjectDraft) {
   // dedicated section below (text, gallery, plans and drawings).
   const extras: Record<string, string> = { about: "პროექტის აღწერა შეიცვალა", highlight: "პირობები შეიცვალა", imageAlt: "ფოტოს აღწერა შეიცვალა", gallery: "ფოტოები შეიცვალა", layoutImages: "ნახაზები შეიცვალა", plans: "გეგმარებები შეიცვალა", amenities: "უპირატესობები შეიცვალა", mapQuery: "რუკის მდებარეობა შეიცვალა", pricePerSqmUsd: "საწყისი ფასი შეიცვალა" };
   if (draft.base) for (const [field, label] of Object.entries(extras)) if (draftDiff(draft).projectChanges.some(c => c.startsWith(field + ":"))) projectChanges.push(label);
-  const blockers = [...problems, ...draft.questions.filter(q => q.answer === null).map(q => q.question),
-    ...(draft.drawingConfirmations.some(d => !d.confirmed) ? ["ნახაზზე ბინების ნომრების დადასტურება"] : [])];
+  const blockers = [...new Set([...problems, ...draft.questions.filter(q => q.answer === null).map(q => q.question),
+    ...(draft.drawingConfirmations.some(d => !d.confirmed) ? ["ნახაზზე ბინების ნომრების დადასტურება"] : [])])];
   return { p, fields, summary, counts: countsOf(draft.units), problems, blockers, projectChanges, apartmentChanges, canConfirm: !missing.length };
 }
