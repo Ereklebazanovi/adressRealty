@@ -245,8 +245,8 @@ service cloud.firestore {
     // The server verifies the seal and enforces nested request/asset ownership;
     // spending records remain free of source names, coordinates and pictures.
     match /assistantCuts/{uid}/conversations/{conversationId} {
-      allow read: if isBroker() && request.auth.uid == uid;
-      allow create, update: if isBroker() && request.auth.uid == uid
+      allow read: if isAdmin() && request.auth.uid == uid;
+      allow create, update: if isAdmin() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['conversationId', 'slug', 'total',
           'turnKey', 'turnCount', 'draftHash', 'cuts', 'seal'])
         && request.resource.data.conversationId == conversationId
