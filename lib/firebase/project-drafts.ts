@@ -6,7 +6,7 @@ import { bearerToken, verifyAdmin } from "./verify-admin";
 import { parseProjectDoc } from "../projects";
 import { validateProposedBoard } from "../availability-import";
 import { boardSaveFields, projectSaveFields } from "../project-save";
-import { createProjectDraft, draftDiff, draftToPublishable, equalValue, type ProjectDraft, type ProjectSnapshot } from "../project-draft";
+import { createProjectDraft, draftDiff, draftToPublishable, equalValue, setDraftVisibility, setProjectFacts, type ProjectDraft, type ProjectSnapshot } from "../project-draft";
 import { dispatchDraftTool, DRAFT_MUTATION_TOOLS, type DraftToolCall, type DraftToolContext } from "../project-draft-tools";
 
 /**
@@ -138,11 +138,12 @@ export class ProjectDraftStore implements DraftToolContext {
     return { draft: { ...draft, updatedAt: timestamps?.at(-1)?.timestampValue ?? time,
       createdAt: expected === null ? timestamps?.[0]?.timestampValue ?? time : draft.createdAt }, updateTime: time };
   }
-  async create(input: { slug: string; visibility?: "public" | "vip"; kind?: "new" | "edit" }) {
-    if (!validSlug(input.slug) || (input.visibility !== undefined && !["public", "vip"].includes(input.visibility)) || (input.kind !== undefined && !["new", "edit"].includes(input.kind))) throw new DraftStoreError("Invalid new draft input.");
-    let draft = createProjectDraft({ id: crypto.randomUUID(), ownerUid: this.session.uid, slug: input.slug, now: new Date().toISOString(), visibility: input.visibility });
+  async create(input: { slug?: string; visibility?: "public" | "vip"; kind?: "new" | "edit" } = {}) {
+    if ((input.slug !== undefined && !validSlug(input.slug)) || (input.kind === "edit" && !input.slug) || (input.visibility !== undefined && !["public", "vip"].includes(input.visibility)) || (input.kind !== undefined && !["new", "edit"].includes(input.kind))) throw new DraftStoreError("Invalid new draft input.");
+    const id = crypto.randomUUID();
+    let draft = createProjectDraft({ id, ownerUid: this.session.uid, slug: input.slug ?? `conversation-${id}`, now: new Date().toISOString(), visibility: input.visibility });
     if (input.kind === "edit") {
-      const outcome = await dispatchDraftTool(draft, { name: "start_edit", input: { slug: input.slug } }, this);
+      const outcome = await dispatchDraftTool(draft, { name: "start_edit", input: { slug: input.slug! } }, this);
       if (!outcome.result.ok) throw new DraftStoreError(outcome.result.refused.join(" "));
       draft = outcome.draft;
     }
@@ -171,6 +172,18 @@ export class ProjectDraftStore implements DraftToolContext {
     const stored = await this.getOwn(id);
     if (!expected || expected !== stored.updateTime) throw new DraftStoreError("Conflict: draft changed since review.", 409);
     await this.request(":commit", { writes: [{ delete: `${this.root}/${COLLECTIONS.projectDrafts}/${id}`, currentDocument: { updateTime: expected } }] });
+  }
+
+  /** Preview controls share the tools' parser/access checks but visibility
+   * stays an explicit office action. The reviewed version prevents stale edits. */
+  async configureNew(id: string, expected: string, input: { slug?: string; visibility?: "public" | "vip" }) {
+    const stored = await this.getOwn(id);
+    if (stored.updateTime !== expected) throw new DraftStoreError("Conflict: proposal changed since review.", 409);
+    if (stored.draft.kind !== "new" || Object.keys(input).some(k => !["slug", "visibility"].includes(k))) throw new DraftStoreError("Only a new proposal can be configured.");
+    let outcome = setProjectFacts(stored.draft, input.slug === undefined ? {} : { slug: input.slug });
+    if (outcome.result.ok && input.visibility !== undefined) outcome = setDraftVisibility(outcome.draft, input.visibility);
+    if (!outcome.result.ok) throw new DraftStoreError("ბმული ან ფოტოების წვდომა გადასამოწმებელია. მხოლოდ შესაბამისი წვდომის ფოტოები გამოიყენეთ.");
+    return this.writeDraft(outcome.draft, expected);
   }
 
   /** Broker action only, outside the model dispatcher. The reviewed label,

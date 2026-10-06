@@ -557,6 +557,13 @@ html.loader-busy body {
   }
 }
 
+/* The assistant's proposal enters only when it has content. Its caller uses
+   motion-safe, so the same reveal is instantaneous under reduced motion. */
+@keyframes preview-in {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
 /* --- the header is the anchor, so it does not move ------------------ */
 ::view-transition-group(site-header) {
   animation: none;

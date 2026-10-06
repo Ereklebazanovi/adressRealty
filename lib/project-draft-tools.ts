@@ -11,7 +11,7 @@ import { locales } from "./i18n";
 
 /**
  * The model receives the same schemas the dispatcher enforces. Unknown keys
- * are refused at every depth, so a forged slug, confirmed flag or save action
+ * are refused at every depth, so an edited project's link, confirmed flag or save action
  * cannot slip through a typed cast. This module has no model dependency.
  */
 type Schema = {
@@ -42,8 +42,8 @@ export const PROJECT_DRAFT_TOOLS = [
   { name: "get_project", description: "Read a published summary. Request rows:true with optional filters and offset for at most 50 apartments. Never modifies a draft.", input_schema: object({ slug, ...rowQuery }, ["slug"]) },
   { name: "start_edit", description: "Snapshot one readable project into an empty draft for the same slug. Never changes live content.", input_schema: object({ slug }) },
   { name: "get_draft", description: "Read facts, counts, plans, media, questions and problems. Rows omitted by default; rows:true returns at most 50 filtered apartments, paginated by offset.", input_schema: object(rowQuery, []) },
-  { name: "set_project_facts", description: "Propose project facts. Name and developer retain the existing Latin-script string model. Motion, visibility and slug cannot be changed.",
-    input_schema: object({ name: text(120), developer: text(120), location: localized([...locales]), district: localized([...locales]),
+  { name: "set_project_facts", description: "Propose facts and a name-derived slug for new projects only. Name and developer retain the Latin-script string model. Edit slugs, motion and visibility cannot change.",
+    input_schema: object({ slug, name: text(120), developer: text(120), location: localized([...locales]), district: localized([...locales]),
       status: { type: "string", enum: ALL_STATUSES }, handover: nullable(object({ year: { type: "integer", minimum: 2000, maximum: 2100 }, quarter: { type: "integer", minimum: 1, maximum: 4 } })),
       floors: { type: "integer", minimum: 0, maximum: 300 }, amenities: array({ type: "string", enum: ALL_AMENITIES }, ALL_AMENITIES.length),
       mapQuery: text(200), pricePerSqmUsd: { type: "integer", minimum: 0, maximum: 1_000_000_000 } }, []) },
@@ -109,7 +109,6 @@ export async function dispatchDraftTool(draft: ProjectDraft, call: DraftToolCall
     case "list_projects": return context ? listProjects(draft, { projects: await context.listProjects() }) : toolResult(draft, [], ["Broker read context required."]);
     case "get_project": return context ? getProject(draft, await context.getProject(input.slug as string), input) : toolResult(draft, [], ["Broker read context required."]);
     case "start_edit": {
-      if (input.slug !== draft.slug) return toolResult(draft, [], ["Cannot edit another project from this draft."]);
       return context ? startEdit(draft, await context.getProject(input.slug as string)) : toolResult(draft, [], ["Broker read context required; VIP access must be checked by Firestore."]);
     }
     case "get_draft": return getDraft(draft, input);

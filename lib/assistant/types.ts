@@ -11,7 +11,7 @@ export type PreparedSource = {
 };
 export type StagedSource = Omit<PreparedSource, "data"> & { partId: string; fileId: string | null; text?: string; hash: string; createdAt: number };
 export type AssistantLedger = {
-  ceiling: number; spent: number; reserved: number; calls: number; closed: boolean;
+  ceiling: number; spent: number; reserved: number; calls: number; closed: boolean; published?: boolean;
   historyHash: string; cacheTokens: number; cacheAt: number; cacheHash: string; cacheMessages: number;
   pending: string; pendingAt: number; seal: string;
 };
@@ -20,10 +20,11 @@ export type AssistantConversation = {
   sources: StagedSource[]; originals: File[]; receipts: { id: string; usage: Usage | null; cost: number; unknown: boolean }[];
   transcript: { role: "user" | "assistant"; text: string }[]; pendingResponse?: Message;
   preparedKeys?: string[];
+  retentionNotified?: boolean;
   stored: StoredDraft; ledger: AssistantLedger; interrupted: boolean;
 };
 export type AssistantEvent =
   | { type: "progress"; message: string }
   | { type: "message"; message: Message }
   | { type: "checkpoint"; messages: MessageParam[]; stored: StoredDraft; ledger: AssistantLedger; usage: Usage; cost: number; continue: boolean; reply: string }
-  | { type: "error"; message: string; ledger?: AssistantLedger };
+  | { type: "error"; message: string; ledger?: AssistantLedger; code?: "ceiling" };

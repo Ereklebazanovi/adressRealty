@@ -33,6 +33,15 @@ export async function readConversation(id: string, ownerUid: string): Promise<As
     tx.onerror = () => reject(new Error("წინა საუბარი ვერ გაიხსნა."));
   });
 }
+export async function deleteConversation(id: string, ownerUid: string) {
+  await writes.get(id)?.catch(() => {});
+  const db = await database();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction("conversations", "readwrite"), store = tx.objectStore("conversations"), request = store.get(id);
+    request.onsuccess = () => { if (request.result?.ownerUid === ownerUid) store.delete(id); };
+    tx.oncomplete = () => resolve(); tx.onerror = tx.onabort = () => reject(new Error("ამ მოწყობილობაზე საუბარი ვერ წაიშალა."));
+  });
+}
 export async function prepareDroppedFile(file: File, progress: (message: string) => void): Promise<{ part: PreparedSource; enabled: boolean }[]> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(packageFileKey(file)));
   const identity = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 32);

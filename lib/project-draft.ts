@@ -46,6 +46,11 @@ export function createProjectDraft(input: { id: string; ownerUid: string; slug: 
   };
 }
 
+/** A chat has no project until the office speaks. Its private placeholder
+ * cannot be published or used to switch a proposal that already has work. */
+export const isProvisionalDraft = (draft: ProjectDraft) => draft.kind === "new" && draft.slug === `conversation-${draft.id}`;
+export const validProjectSlug = (slug: string) => typeof slug === "string" && slug.length <= 80 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+
 /** Compare maps without depending on Firestore's key ordering. */
 export function equalValue(a: unknown, b: unknown): boolean {
   const canonical = (value: unknown): unknown => Array.isArray(value) ? value.map(canonical)
@@ -78,6 +83,7 @@ export function draftToPublishable(draft: ProjectDraft) {
   const project = projectWithBoard(draft.project, draft.units.length ? { units: draft.units, updatedAt: null } : null);
   const problems = newProjectProblems(project, draft.units, draft.kind === "edit" && draft.base?.boardUpdateTime === null && !draft.units.length, String(project.handover?.year ?? ""))
     .map(problem => fieldProblem[problem.field] ?? `Review ${problem.field}.`);
+  if (isProvisionalDraft(draft)) problems.push(fieldProblem.slug);
   for (const question of draft.questions.filter(q => q.answer === null)) problems.push(`Office question: ${question.question}`);
   for (const drawing of draft.drawingConfirmations.filter(d => d.proposedNumbers && !d.confirmed)) problems.push(`Broker confirmation required for drawing numbers ${drawing.proposedNumbers} (${drawing.image}).`);
   for (const drawing of project.layoutImages.filter(d => d.number)) {
@@ -141,20 +147,20 @@ export function getProject(draft: ProjectDraft, input: ProjectSnapshot, query: A
   return { draft, result: { ...toolResult(draft).result, summary: draftSummary(view.draft, query) } };
 }
 export function startEdit(draft: ProjectDraft, input: ProjectSnapshot): ToolOutcome {
-  if (input.project.slug !== draft.slug) return toolResult(draft, [], ["Cannot change another project: create a separate draft for that slug."]);
-  if (draft.kind === "edit" || !equalValue(draft.project, createProjectDraft({ id: draft.id, ownerUid: draft.ownerUid, slug: draft.slug, now: draft.createdAt, visibility: draft.project.visibility }).project) || draft.units.length || draft.questions.length || draft.sourceFiles.length) {
+  if (input.project.slug !== draft.slug && !isProvisionalDraft(draft)) return toolResult(draft, [], ["Cannot change another project: create a separate conversation."]);
+  if (draft.kind === "edit" || !equalValue(draft.project, createProjectDraft({ id: draft.id, ownerUid: draft.ownerUid, slug: draft.slug, now: draft.createdAt, visibility: draft.project.visibility }).project) || draft.units.length || (!isProvisionalDraft(draft) && draft.questions.length) || draft.sourceFiles.length) {
     return toolResult(draft, [], ["start_edit requires an empty draft; existing work is never overwritten."]);
   }
   if (!input.projectUpdateTime || (input.units.length > 0 && (!input.boardUpdateTime || !validateProposedBoard(input.units)))) return toolResult(draft, [], ["Published snapshot is missing versions or has an invalid board."]);
-  const next: ProjectDraft = { ...draft, kind: "edit", project: structuredClone(input.project), units: structuredClone(input.units), fileName: input.fileName,
+  const next: ProjectDraft = { ...draft, kind: "edit", slug: input.project.slug, project: structuredClone(input.project), units: structuredClone(input.units), fileName: input.fileName,
     base: structuredClone(input), drawingConfirmations: input.project.layoutImages.filter(d => d.number).map(d => ({ image: d.image, block: d.block, proposedNumbers: d.number, printedLabel: "Previously broker-published drawing", confirmed: true })) };
-  return toolResult(next, [`Opened edit proposal for ${draft.slug}; published content is unchanged.`]);
+  return toolResult(next, [`Opened edit proposal for ${next.slug}; published content is unchanged.`]);
 }
 export function getDraft(draft: ProjectDraft, query: ApartmentQuery = {}): ToolOutcome {
   return { draft, result: { ...toolResult(draft).result, summary: draftSummary(draft, query) } };
 }
 
-export type ProjectFacts = Partial<Pick<ProjectDoc, "name" | "developer" | "location" | "district" | "status" | "handover" | "floors" | "amenities" | "mapQuery" | "pricePerSqmUsd">>;
+export type ProjectFacts = Partial<Pick<ProjectDoc, "slug" | "name" | "developer" | "location" | "district" | "status" | "handover" | "floors" | "amenities" | "mapQuery" | "pricePerSqmUsd">>;
 function parsedChange(draft: ProjectDraft, input: Partial<ProjectDoc>): ToolOutcome {
   const phrases = copyViolations(input);
   if (phrases.length) return toolResult(draft, [], phrases.map(p => `Forbidden copy: "${p}".`));
@@ -166,9 +172,21 @@ function parsedChange(draft: ProjectDraft, input: Partial<ProjectDoc>): ToolOutc
   return toolResult({ ...draft, project: parsed }, Object.keys(input).filter(k => !equalValue(draft.project[k as keyof ProjectDoc], parsed[k as keyof ProjectDoc])).map(k => `Changed ${k}.`));
 }
 export function setProjectFacts(draft: ProjectDraft, input: ProjectFacts): ToolOutcome {
-  const allowed = ["name", "developer", "location", "district", "status", "handover", "floors", "amenities", "mapQuery", "pricePerSqmUsd"];
-  if (Object.keys(input).some(k => !allowed.includes(k))) return toolResult(draft, [], ["Unsupported project fact; slug and visibility cannot be changed by a tool."]);
-  return parsedChange(draft, input);
+  const allowed = ["slug", "name", "developer", "location", "district", "status", "handover", "floors", "amenities", "mapQuery", "pricePerSqmUsd"];
+  if (Object.keys(input).some(k => !allowed.includes(k))) return toolResult(draft, [], ["Unsupported project fact; visibility is an office action."]);
+  if (input.slug !== undefined && (!validProjectSlug(input.slug) || (draft.kind !== "new" && input.slug !== draft.slug))) return toolResult(draft, [], ["Only a new project's valid slug can change."]);
+  const { slug = draft.slug, ...facts } = input;
+  const outcome = parsedChange({ ...draft, slug, project: { ...draft.project, slug } }, facts);
+  return outcome.result.ok ? toolResult(outcome.draft, [...(slug !== draft.slug ? ["Changed slug."] : []), ...outcome.result.changed]) : toolResult(draft, [], outcome.result.refused);
+}
+
+/** Access is an office decision, outside the model schema. Recheck every
+ * referenced image so a public upload never becomes a VIP photo by a toggle. */
+export function setDraftVisibility(draft: ProjectDraft, visibility: "public" | "vip"): ToolOutcome {
+  if (draft.kind !== "new" || !["public", "vip"].includes(visibility)) return toolResult(draft, [], ["Only a new project's visibility can change."]);
+  const project = { ...draft.project, visibility };
+  if (!(visibility === "vip" ? vipPhotosAreProtected(project) : publicPhotosAreOpen(project))) return toolResult(draft, [], ["Photo access must match public/VIP visibility."]);
+  return toolResult({ ...draft, project }, ["Changed visibility."]);
 }
 export function setTexts(draft: ProjectDraft, input: Partial<Record<"about" | "highlight" | "imageAlt", Partial<Localized>>>): ToolOutcome {
   if (Object.keys(input).some(k => !["about", "highlight", "imageAlt"].includes(k))) return toolResult(draft, [], ["Unsupported text field."]);

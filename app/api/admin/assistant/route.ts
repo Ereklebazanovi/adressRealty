@@ -4,6 +4,7 @@ import { sdkModel } from "@/lib/assistant/model";
 import { sdkFiles, stageSource, cleanupFiles } from "@/lib/assistant/files";
 import { parseTurn, runTurn } from "@/lib/assistant/turn";
 import { reviewedDraft } from "@/lib/assistant/confirm";
+import { ConversationCeilingError } from "@/lib/assistant/budget";
 import { DraftStoreError } from "@/lib/firebase/project-drafts";
 import type { PreparedSource, AssistantEvent } from "@/lib/assistant/types";
 
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
     const store = new AssistantStore(admin.uid, bearerToken(request));
     const id = new URL(request.url).searchParams.get("id");
     if (id) return json(await store.snapshot(id));
-    return json({ drafts: await store.drafts.listOwn(), defaultCeiling: Number(process.env.ASSISTANT_CONVERSATION_CEILING_USD ?? 4) });
+    return json({ conversations: await store.listConversations(), defaultCeiling: Number(process.env.ASSISTANT_CONVERSATION_CEILING_USD ?? 4) });
   } catch (error) { return failure(error); }
 }
 export async function POST(request: Request) {
@@ -48,9 +49,14 @@ export async function POST(request: Request) {
     }
     const id = body.id;
     const { value: ledger, updateTime: ledgerTime } = await store.getLedger(id);
+    if (body.action === "delete") {
+      await store.deleteConversation(id, body.updateTime);
+      const sources = await store.ownSources(id);
+      return json({ deleted: true, ...(sources.length ? await cleanupFiles(store, sdkFiles(), { conversationId: id }) : { removed: [], failed: [] }) });
+    }
     if (body.action === "close" || body.action === "complete") {
       if (ledger.pending) throw new Error("წაკითხვა ჯერ მიმდინარეობს. დასრულებას დაელოდეთ.");
-      await store.putLedger(id, { ...ledger, closed: true }, ledgerTime);
+      await store.putLedger(id, { ...ledger, closed: true, ...(body.action === "complete" ? { published: true } : {}) }, ledgerTime);
       const sources = await store.ownSources(id);
       return json({ closed: true, ...(sources.length ? await cleanupFiles(store, sdkFiles(), { conversationId: id }) : { removed: [], failed: [] }) });
     }
@@ -63,6 +69,10 @@ export async function POST(request: Request) {
       return json({ ledger: (await store.putLedger(id, { ...ledger, pending: "", pendingAt: 0 }, ledgerTime)).value });
     }
     if (ledger.closed) throw new Error("ეს საუბარი დახურულია.");
+    if (body.action === "configure") {
+      if (ledger.pending) throw new Error("წაკითხვა ჯერ მიმდინარეობს.");
+      return json({ stored: await store.drafts.configureNew(id, body.updateTime, body.input) });
+    }
     if (body.action === "stage") {
       const stored = await store.drafts.getOwn(id);
       const { text, ...source } = await stageSource(store, sdkFiles(), id, body.source as PreparedSource, stored.draft.project.visibility);
@@ -82,7 +92,7 @@ export async function POST(request: Request) {
       const { stored } = await reviewedDraft(store.drafts, id, body.updateTime);
       if (stored.draft.kind !== "edit") throw new Error("ეს ცვლილებების შეთავაზება არ არის.");
       await store.drafts.applyEdit(stored.draft, stored.updateTime);
-      await store.putLedger(id, { ...ledger, closed: true }, ledgerTime);
+      await store.putLedger(id, { ...ledger, closed: true, published: true }, ledgerTime);
       const sources = await store.ownSources(id);
       return json({ applied: true, ...(sources.length ? await cleanupFiles(store, sdkFiles(), { conversationId: id }) : { removed: [], failed: [] }) });
     }
@@ -98,7 +108,9 @@ export async function POST(request: Request) {
         const send = (event: AssistantEvent) => { if (connected) { try { controller.enqueue(encoder.encode(JSON.stringify(event) + "\n")); } catch { connected = false; abort.abort(); } } };
         const started = Date.now();
         const heartbeat = setInterval(() => send({ type: "progress", message: `იკითხება · ${Math.floor((Date.now() - started) / 1000)} წმ` }), 2000);
-        void Promise.resolve().then(() => runTurn(input, store, sdkModel(), send, signal, () => Date.now(), deadline)).catch(() => send({ type: "error", message: "წაკითხვა ვერ დასრულდა. პროექტი და ხარჯი განაახლეთ; ავტომატურად აღარ გამეორდება." })).finally(() => {
+        void Promise.resolve().then(() => runTurn(input, store, sdkModel(), send, signal, () => Date.now(), deadline)).catch(error => send(error instanceof ConversationCeilingError
+          ? { type: "error", code: "ceiling", message: error.message }
+          : { type: "error", message: "წაკითხვა ვერ დასრულდა. პროექტი და ხარჯი განაახლეთ; ავტომატურად აღარ გამეორდება." })).finally(() => {
           clearInterval(heartbeat); if (connected) { controller.close(); connected = false; }
         });
       },

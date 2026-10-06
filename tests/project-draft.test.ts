@@ -124,7 +124,7 @@ test("facts refuse parser losses and unknown amenities; schema refuses foreign f
     assert.equal(result.result.ok, false, JSON.stringify(input));
     assert.equal(result.draft, draft);
   }
-  for (const input of [{ slug: "another" }, { visibility: "vip" }, { motion: acres.project.motion }, { location: { ...acres.project.location, de: "Berlin" } }, { handover: { year: 2030, quarter: 2, save: true } }]) {
+  for (const input of [{ slug: "INVALID link" }, { visibility: "vip" }, { motion: acres.project.motion }, { location: { ...acres.project.location, de: "Berlin" } }, { handover: { year: 2030, quarter: 2, save: true } }]) {
     assert.equal((await dispatchDraftTool(draft, { name: "set_project_facts", input })).result.ok, false);
   }
   assert.equal((await dispatchDraftTool(draft, { name: "publish" as DraftToolCall["name"], input: {} })).result.ok, false);

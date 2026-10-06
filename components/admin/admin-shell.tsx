@@ -150,10 +150,10 @@ function isActive(page: Page, pathname: string): boolean {
     : pathname === page.href || pathname.startsWith(`${page.href}/`);
 }
 
-export function AdminShell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
+export function AdminShell({ children, wide = false, workspace = false }: { children: ReactNode; wide?: boolean; workspace?: boolean }) {
   return (
     <AuthGate>
-      <div className="flex min-h-dvh bg-surface-2">
+      <div className={cn("flex bg-surface-2", workspace ? "h-dvh overflow-hidden" : "min-h-dvh")}>
         <Sidebar />
 
         <div className="flex min-w-0 flex-1 flex-col">
@@ -164,7 +164,9 @@ export function AdminShell({ children, wide = false }: { children: ReactNode; wi
            * much as possible on screen, when what a broker needs is to find
            * one thing on it quickly.
            */}
-          <main className={cn("mx-auto w-full flex-1 px-4 pt-5 pb-24 sm:px-7 sm:py-7 lg:pb-7", wide ? "max-w-none" : "max-w-5xl")}>
+          {/* A chat keeps its composer on screen; other panel pages retain
+              the roomy document layout and their normal page scrolling. */}
+          <main className={cn("mx-auto w-full flex-1", workspace ? "min-h-0 overflow-hidden pb-14 lg:pb-0" : "px-4 pt-5 pb-24 sm:px-7 sm:py-7 lg:pb-7", wide ? "max-w-none" : "max-w-5xl")}>
             {children}
           </main>
         </div>

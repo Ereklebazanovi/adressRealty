@@ -9,6 +9,9 @@ import { requestFor } from "./model";
  * even an owner-authenticated direct REST edit from resetting the paid total;
  * Firestore preconditions prevent two instances spending the same headroom. */
 export const CALL_LIMIT = 25;
+export class ConversationCeilingError extends Error {
+  constructor() { super("საუბრის ხარჯის ზღვარი მიღწეულია. გასაგრძელებლად შეგიძლიათ ზღვარი გაზარდოთ."); }
+}
 export const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const key = () => { const value = process.env.ANTHROPIC_API_KEY; if (!value) throw new Error("წაკითხვის სერვისი ჯერ მზად არ არის."); return value; };
 const canonical = (value: unknown) => JSON.stringify(value, (_key, v) => v && typeof v === "object" && !Array.isArray(v)
@@ -32,7 +35,7 @@ export function verifyLedger(uid: string, id: string, ledger: AssistantLedger) {
 }
 export function initialLedger(ceilingUsd = Number(process.env.ASSISTANT_CONVERSATION_CEILING_USD ?? 4)): AssistantLedger {
   if (!Number.isFinite(ceilingUsd) || ceilingUsd < 1 || ceilingUsd > 100) throw new Error("აირჩიეთ ხარჯის ზღვარი $1.00-დან $100.00-მდე.");
-  return { ceiling: Math.round(ceilingUsd * 1_000_000), spent: 0, reserved: 0, calls: 0, closed: false,
+  return { ceiling: Math.round(ceilingUsd * 1_000_000), spent: 0, reserved: 0, calls: 0, closed: false, published: false,
     historyHash: historyHash([]), cacheTokens: 0, cacheAt: 0, cacheHash: "", cacheMessages: 0, pending: "", pendingAt: 0, seal: "" };
 }
 export function reservation(ledger: AssistantLedger, messages: MessageParam[], inputTokens: number, tableRows: number, now: number) {
@@ -45,7 +48,7 @@ export function reservation(ledger: AssistantLedger, messages: MessageParam[], i
   const allowance = tableRows > 150 ? 32_768 : 16_000;
   const remaining = ledger.ceiling - ledger.spent - ledger.reserved - inputCost;
   const maxOutput = Math.min(allowance, Math.floor(remaining / 20));
-  if (maxOutput < 1024) throw new Error("საუბრის ხარჯის ზღვარი მიღწეულია. გაზარდეთ ზღვარი ან შეამოწმეთ მიღებული შედეგი.");
+  if (maxOutput < 1024) throw new ConversationCeilingError();
   return { reserve: inputCost + maxOutput * 20, maxOutput, cached };
 }
 export function settledLedger(ledger: AssistantLedger, reserve: number, usage: Usage | null, messages: MessageParam[], requestMessages: MessageParam[], now: number): AssistantLedger {

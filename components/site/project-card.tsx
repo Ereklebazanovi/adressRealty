@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Parallax } from "@/components/ui/parallax";
 import { ProjectLoop } from "@/components/project/project-loop";
+import { ProjectCardHeading, ProjectCardPrice } from "@/components/project/project-card-content";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { useLocale } from "./locale-context";
 import { useSettings } from "./settings-context";
@@ -113,8 +114,7 @@ export function ProjectCard({
        * between blocks that already read as separate.
        */}
       <div className="flex flex-1 flex-col p-5 sm:p-6">
-        <p className="eyebrow text-petrol/70">{project.developer}</p>
-        <h3 className="mt-2.5 font-display text-[1.45rem] leading-[1.18] font-normal text-petrol lg:text-[1.55rem]">
+        <ProjectCardHeading developer={project.developer} name={project.name} location={location} district={t(project.district)} highlight={t(project.highlight)} title={
           <Link
             href={detailHref}
             transitionTypes={["nav-forward"]}
@@ -122,23 +122,10 @@ export function ProjectCard({
           >
             {project.name}
           </Link>
-        </h3>
-        <p className="mt-1.5 text-[0.8rem] text-petrol/70">
-          {location} · {t(project.district)}
-        </p>
-
-        <p className="mt-3.5 text-[0.82rem] leading-relaxed text-petrol/75">
-          {t(project.highlight)}
-        </p>
-
-        <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="font-display text-[1.75rem] leading-none text-petrol tabular-nums lg:text-[1.85rem]">
+        } />
+        <ProjectCardPrice supplement={project.priceUsd > 0 ? `≈ ₾${formatAmount(gel(project.priceUsd))}` : undefined}>
             {project.priceUsd > 0 ? `$${formatAmount(project.priceUsd)}` : t(project.plans.every((plan) => plan.soldOut) ? dict.card.noAvailability : dict.card.priceOnRequest)}
-          </span>
-          <span className="text-[0.9rem] leading-none text-petrol/70 tabular-nums">
-            {project.priceUsd > 0 ? `≈ ₾${formatAmount(gel(project.priceUsd))}` : ""}
-          </span>
-        </div>
+        </ProjectCardPrice>
 
         {/*
          * Four figures in a grid, a label over each, rather than a four-row

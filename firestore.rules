@@ -182,13 +182,14 @@ service cloud.firestore {
       allow create, update: if isAdmin() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['ceiling', 'spent', 'reserved',
           'calls', 'closed', 'historyHash', 'cacheTokens', 'cacheAt', 'cacheHash',
-          'cacheMessages', 'pending', 'pendingAt', 'seal'])
+          'cacheMessages', 'pending', 'pendingAt', 'seal', 'published'])
         && request.resource.data.ceiling is int
         && request.resource.data.ceiling >= 1000000 && request.resource.data.ceiling <= 100000000
         && request.resource.data.spent is int && request.resource.data.spent >= 0
         && request.resource.data.reserved is int && request.resource.data.reserved >= 0
         && request.resource.data.calls is int && request.resource.data.calls >= 0 && request.resource.data.calls <= 25
         && request.resource.data.closed is bool
+        && request.resource.data.get('published', false) is bool
         && request.resource.data.cacheTokens is int && request.resource.data.cacheTokens >= 0
         && request.resource.data.cacheAt is int && request.resource.data.cacheAt >= 0
         && request.resource.data.cacheMessages is int && request.resource.data.cacheMessages >= 0
@@ -196,7 +197,8 @@ service cloud.firestore {
         && (!exists(/databases/$(database)/documents/assistantUsage/$(uid)/conversations/$(conversationId))
             || (request.resource.data.spent >= resource.data.spent
                 && request.resource.data.calls >= resource.data.calls
-                && (!resource.data.closed || request.resource.data.closed)))
+                && (!resource.data.closed || request.resource.data.closed)
+                && (!resource.data.get('published', false) || request.resource.data.get('published', false))))
         && isShortString(request.resource.data.historyHash, 64)
         && isShortString(request.resource.data.cacheHash, 64)
         && isShortString(request.resource.data.pending, 80)
@@ -955,9 +957,11 @@ service cloud.firestore {
                     && request.resource.data.ownerUid == resource.data.ownerUid
                     && request.resource.data.id == draftId
                     && request.resource.data.createdAt == resource.data.createdAt
-                    && request.resource.data.slug == resource.data.slug
-                    && (request.resource.data.project.visibility == resource.data.project.visibility
-                        || (resource.data.kind == 'new' && request.resource.data.kind == 'edit'))
+                    // New proposals can choose their link and access. An edit
+                    // keeps both, and its immutable base still owns the lock.
+                    && (resource.data.kind == 'new' || request.resource.data.slug == resource.data.slug)
+                    && (resource.data.kind == 'new'
+                        || request.resource.data.project.visibility == resource.data.project.visibility)
                     && request.resource.data.updatedAt == request.time
                     && (resource.data.kind == 'new'
                         || (request.resource.data.kind == 'edit'
@@ -971,7 +975,8 @@ service cloud.firestore {
                'sourceFiles', 'questions', 'drawingConfirmations', 'base'])
              && data.version == 1
              && data.kind in ['new', 'edit']
-             && data.slug.matches('^[a-z0-9-]{1,80}$')
+             && isShortString(data.slug, 80)
+             && data.slug.matches('^[a-z0-9]+(-[a-z0-9]+)*$')
              && data.project is map
              && data.project.slug == data.slug
              && data.units is list && data.units.size() <= 1500

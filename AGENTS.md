@@ -291,7 +291,7 @@ get made most often.
   from the broker's confirm button. The guide, board editor and old AI import
   remain independent. Chat history and originals stay in this browser's
   IndexedDB; another device sees the proposal, not the conversation.
-  Prepared reading-service files are deleted on publish/apply/close, and the
+  Prepared reading-service files are deleted on publish/apply/delete, and the
   broker's own files older than 24 hours are cleaned up on the next visit.
   Owner manifests live in `assistantFiles/{uid}/parts/{partId}`, separate from
   content-free spending in `assistantUsage/{uid}/conversations/{id}` and its
@@ -301,6 +301,15 @@ get made most often.
   price; otherwise full input price. Output allowance is 16,000 tokens,
   32,768 only when the turn carries a table above 150 rows. Price 1-hour cache
   writes separately at $8/M. Never retry/resume a paid call automatically.
+  The conversation screen has no setup form or close action (the user's
+  stage 2c decision, 2026-10-06). Its first message creates a private provisional
+  link; tools can propose a real new-project slug or open an existing edit.
+  Only new proposals can change their slug/access; edits keep both. The office
+  can adjust the link and VIP access in the preview, with photo access checked.
+  Preview details stay folded and missing publication facts appear on demand.
+  Conversation deletion asks once, removes the proposal/files/local history
+  and preserves the spending ledger. The ceiling has no input on this screen:
+  a ceiling refusal offers a confirmed $2 increase, never an automatic retry.
   Links come in stage 2b; videos are acknowledged and added separately.
 - **New projects are reviewed before publication.** The six-step guide keeps
   one unfinished draft per broker in this browser's local storage. It does

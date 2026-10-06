@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import type { Message, MessageParam, Usage } from "@anthropic-ai/sdk/resources/messages";
 import { usageMicroUsd } from "../lib/ai-import";
-import { createProjectDraft, draftSummary, startEdit } from "../lib/project-draft";
+import { createProjectDraft, draftSummary, startEdit, setProjectFacts, setDraftVisibility, draftToPublishable } from "../lib/project-draft";
 import { dispatchDraftTool, PROJECT_DRAFT_TOOLS, type DraftToolCall } from "../lib/project-draft-tools";
 import { parseProjectDoc } from "../lib/projects";
 import { initialLedger, reservation, cachePrefixHash, settledLedger, sealLedger, verifyLedger } from "../lib/assistant/budget";
@@ -13,7 +13,7 @@ import { cleanupFiles, parseSource, sourceBlocks, stageSource, type FileStore, t
 import { runTurn, type TurnInput, type TurnStore } from "../lib/assistant/turn";
 import { reviewedDraft } from "../lib/assistant/confirm";
 import type { AssistantEvent, AssistantLedger, PreparedSource, StagedSource } from "../lib/assistant/types";
-import { reviewOf, officeError } from "../lib/assistant-review";
+import { reviewOf, officeError, hasProposal } from "../lib/assistant-review";
 import { unsupportedFile, readEvents, prepareDroppedFile } from "../lib/assistant-client";
 import { PDFDocument } from "pdf-lib";
 
@@ -389,5 +389,81 @@ test("edit confirmation's commit locks the reviewed private draft alongside the 
     net.docs.get(`projectDrafts/${created.draft.id}`)!.updateTime = "2026-10-06T11:00:00Z";
     await assert.rejects(store.applyEdit(proposed.draft!, proposed.updateTime!));
     assert.deepEqual(decodeFields(net.docs.get("availability/tbilisi-acres")!.fields).units, snapshot.units);
+  } finally { net.restore(); }
+});
+
+test("unbound chats name new proposals; malformed links and edit renames refuse without losing work", async () => {
+  const draft = createProjectDraft({ id: "fresh", ownerUid: "broker", slug: "conversation-fresh", now: new Date(now).toISOString() });
+  assert.equal(hasProposal(draft), false);
+  assert.ok(draftToPublishable(draft).problems.includes("A valid project slug is required."));
+  const named = await dispatchDraftTool(draft, { name: "set_project_facts", input: { name: "Cinema City", slug: "cinema-city" } });
+  assert.equal(named.result.ok, true); assert.equal(hasProposal(named.draft), true);
+  assert.equal(named.draft.slug, "cinema-city"); assert.equal(named.draft.project.slug, "cinema-city");
+  for (const slug of ["Cinema City", "a--b", "-a", "a-", "../other", "x".repeat(81)]) {
+    const refused = setProjectFacts(named.draft, { slug }); assert.equal(refused.result.ok, false); assert.equal(refused.draft, named.draft);
+  }
+  const edit = await dispatchDraftTool(draft, { name: "start_edit", input: { slug: "tbilisi-acres" } }, { getProject: async () => snapshot, listProjects: async () => [snapshot] });
+  assert.equal(edit.result.ok, true); assert.equal(edit.draft.slug, "tbilisi-acres"); assert.equal(edit.draft.base!.projectUpdateTime, snapshot.projectUpdateTime);
+  assert.ok(edit.result.changed.some(change => change.includes("tbilisi-acres")));
+  assert.deepEqual(edit.draft.project.motion, snapshot.project.motion);
+  assert.equal(setProjectFacts(edit.draft, { slug: "another" }).result.ok, false);
+  assert.equal(startEdit(named.draft, snapshot).result.ok, false);
+});
+
+test("preview access switches require compatible images and remain outside the twelve model tools", () => {
+  const draft = empty();
+  assert.equal(setDraftVisibility(draft, "vip").draft.project.visibility, "vip");
+  const withOpenPhoto = { ...draft, project: { ...draft.project, image: "https://res.cloudinary.com/test/image/upload/v1/board.jpg" } };
+  assert.equal(setDraftVisibility(withOpenPhoto, "vip").result.ok, false);
+  const withClosedPhoto = { ...draft, project: { ...draft.project, visibility: "vip" as const, image: "https://res.cloudinary.com/test/image/authenticated/v1/board.jpg" } };
+  assert.equal(setDraftVisibility(withClosedPhoto, "public").result.ok, false);
+  assert.equal(setDraftVisibility(startEdit(draft, snapshot).draft, "vip").result.ok, false);
+  assert.equal(PROJECT_DRAFT_TOOLS.length, 12);
+  assert.ok(!Object.keys(PROJECT_DRAFT_TOOLS.find(t => t.name === "set_project_facts")!.input_schema.properties!).includes("visibility"));
+});
+
+test("no-form creation, reviewed link/access changes and sidebar publication marks use authenticated versions", async () => {
+  const net = mockNetwork();
+  try {
+    const created = await (await route.POST(apiRequest({ action: "create" }))).json(), id = created.stored.draft.id;
+    assert.equal(created.stored.draft.slug, `conversation-${id}`); assert.equal(created.stored.draft.project.visibility, "public");
+    const changed = await route.POST(apiRequest({ action: "configure", id, updateTime: created.stored.updateTime, input: { slug: "cinema-city", visibility: "vip" } }));
+    assert.equal(changed.status, 200); const configured = await changed.json(); assert.equal(configured.stored.draft.project.visibility, "vip");
+    assert.equal((await route.POST(apiRequest({ action: "configure", id, updateTime: created.stored.updateTime, input: { slug: "stale" } }))).status, 409);
+    await route.POST(apiRequest({ action: "complete", id }));
+    const response = await route.GET(new Request("http://localhost/api/admin/assistant", { headers: { authorization: "Bearer mocked-broker-token" } }));
+    const listed = await response.json(); assert.equal(listed.conversations.length, 1); assert.equal(listed.conversations[0].published, true);
+    assert.ok(!net.calls.some(c => c.url.includes("api.anthropic.com")));
+  } finally { net.restore(); }
+});
+
+test("conversation deletion is atomic, cleans staged files, retains spending and refuses stale versions", async () => {
+  const net = mockNetwork();
+  try {
+    const created = await (await route.POST(apiRequest({ action: "create" }))).json(), id = created.stored.draft.id;
+    await route.POST(apiRequest({ action: "stage", id, source: source() }));
+    const store = new AssistantStore("broker", "mock-token"), old = await store.getLedger(id);
+    await store.putLedger(id, { ...old.value, spent: 125_000, calls: 1 }, old.updateTime);
+    const stale = await route.POST(apiRequest({ action: "delete", id, updateTime: "stale" })); assert.equal(stale.status, 409);
+    assert.ok(net.docs.has(`projectDrafts/${id}`));
+    const removed = await (await route.POST(apiRequest({ action: "delete", id, updateTime: created.stored.updateTime }))).json();
+    assert.equal(removed.deleted, true); assert.equal(removed.removed.length, 1); assert.equal(net.docs.has(`projectDrafts/${id}`), false);
+    const retained = await store.getLedger(id); assert.equal(retained.value.spent, 125_000); assert.equal(retained.value.calls, 1); assert.equal(retained.value.closed, true);
+    assert.deepEqual(await store.ownSources(id), []);
+    assert.ok(![...net.docs.keys()].some(path => path.startsWith("projects/") || path.startsWith("availability/")));
+  } finally { net.restore(); }
+});
+
+test("ceiling refusal is a plain chat event before inference, never an automatic paid retry", async () => {
+  const net = mockNetwork();
+  try {
+    const created = await (await route.POST(apiRequest({ action: "create" }))).json(), id = created.stored.draft.id;
+    const store = new AssistantStore("broker", "mock-token"), old = await store.getLedger(id);
+    await store.putLedger(id, { ...old.value, spent: 3_999_999 }, old.updateTime);
+    const events: AssistantEvent[] = [];
+    await readEvents(await route.POST(apiRequest({ action: "turn", id, updateTime: created.stored.updateTime, history: [], text: officeText, sourceIds: [], continuation: false, nonce: "ceiling" })), async e => { events.push(e); });
+    assert.ok(events.some(e => e.type === "error" && e.code === "ceiling"));
+    assert.equal(net.calls.filter(c => c.url.endsWith("/messages")).length, 0);
+    assert.equal((await store.getLedger(id)).value.calls, 0);
   } finally { net.restore(); }
 });

@@ -57,12 +57,33 @@ export class AssistantStore {
     const result = await this.commit([this.write(this.path(id), value, updateTime)]);
     return { value, updateTime: result.writeResults[0].updateTime };
   }
-  async create(input: { slug: string; visibility: "public" | "vip"; kind: "new" | "edit"; ceiling?: number }) {
+  async create(input: { slug?: string; visibility?: "public" | "vip"; kind?: "new" | "edit"; ceiling?: number } = {}) {
     const ledger = initialLedger(input.ceiling);
     const stored = await this.drafts.create(input);
     const value = sealLedger(this.uid, stored.draft.id, ledger);
     await this.commit([this.write(this.path(stored.draft.id), value, null)]);
     return { stored, ledger: value };
+  }
+  async listConversations() {
+    const conversations = [];
+    for (const stored of await this.drafts.listOwn()) {
+      // Stage 1 proposals without an assistant ledger are not conversations.
+      const ledger = await this.getLedger(stored.draft.id).catch(error => {
+        if (error instanceof DraftStoreError && error.status === 404) return null;
+        throw error;
+      });
+      if (ledger) conversations.push({ id: stored.draft.id, name: stored.draft.project.name, updateTime: stored.updateTime,
+        published: ledger.value.published === true, closed: ledger.value.closed });
+    }
+    return conversations.sort((a, b) => b.updateTime.localeCompare(a.updateTime));
+  }
+  async deleteConversation(id: string, expected: string) {
+    const stored = await this.drafts.getOwn(id), ledger = await this.getLedger(id);
+    if (stored.updateTime !== expected || ledger.value.pending) throw new DraftStoreError("საუბარი შეიცვალა ან წაკითხვა მიმდინარეობს. განაახლეთ და გადაამოწმეთ.", 409);
+    // Close spending and remove the private proposal atomically. The ledger
+    // and claims survive deletion, so a removed conversation cannot reset cost.
+    await this.commit([this.write(this.path(id), sealLedger(this.uid, id, { ...ledger.value, closed: true }), ledger.updateTime),
+      { delete: `${this.root}/projectDrafts/${id}`, currentDocument: { updateTime: expected } }]);
   }
   async claim(id: string, ledger: AssistantLedger, updateTime: string, nonce: string, reserve: number, now: number) {
     const hourDocument: Document | null = await this.request(`aiImportUsage/${this.uid}`);
