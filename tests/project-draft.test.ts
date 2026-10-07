@@ -297,8 +297,7 @@ test("applyEdit refuses either moved source version before any write; commit rac
     let commits = 0;
     await mockFetch((url, init) => {
       assert.equal((init.headers as Record<string, string>).authorization, "Bearer broker-token");
-      if (url.endsWith(":beginTransaction")) return jsonResponse({ transaction: "test-transaction" });
-      if (url.endsWith(":rollback")) return jsonResponse({});
+      if (url.endsWith(":beginTransaction")) return jsonResponse({ error: { status: "PERMISSION_DENIED" } }, 403);
       if (url.endsWith(":commit")) { commits++; return jsonResponse({}); }
       const snapshot = structuredClone(url.includes("/availability/") ? raw.availability : raw.projects);
       if (url.includes(`/${moved}/`)) snapshot.updateTime = "2026-10-06T09:00:00Z";
@@ -311,7 +310,7 @@ test("applyEdit refuses either moved source version before any write; commit rac
   }
   let commits = 0;
   await mockFetch(url => {
-    if (url.endsWith(":beginTransaction")) return jsonResponse({ transaction: "test-transaction" });
+    if (url.endsWith(":beginTransaction")) return jsonResponse({ error: { status: "PERMISSION_DENIED" } }, 403);
     if (url.endsWith(":commit")) { commits++; return jsonResponse({ error: { status: "FAILED_PRECONDITION" } }, 400); }
     return jsonResponse(url.includes("/availability/") ? raw.availability : raw.projects);
   }, async () => {
@@ -320,18 +319,18 @@ test("applyEdit refuses either moved source version before any write; commit rac
   assert.equal(commits, 1);
 });
 
-test("applyEdit uses one broker-token transaction and preserves existing Acres motion, loop and film on a sale", async () => {
+test("applyEdit uses one atomic broker-token commit without a REST transaction and preserves existing Acres motion, loop and film on a sale", async () => {
   let draft = openEdit();
   const unit = draft.units.find(u => u.status === "available")!;
   draft = setUnits(draft, { mode: "merge", units: [{ ...unit, status: "sold" }] }).draft;
   let commits = 0, refreshed = 0;
   await mockFetch((url, init) => {
     assert.equal((init.headers as Record<string, string>).authorization, "Bearer broker-token");
-    if (url.endsWith(":beginTransaction")) return jsonResponse({ transaction: "test-transaction" });
+    if (url.endsWith(":beginTransaction")) return jsonResponse({ error: { status: "PERMISSION_DENIED" } }, 403);
     if (url.endsWith(":commit")) {
       commits++;
       const body = JSON.parse(init.body as string);
-      assert.equal(body.transaction, "test-transaction");
+      assert.equal("transaction" in body, false);
       assert.equal(body.writes.length, 2);
       assert.deepEqual(body.writes.map((w: { currentDocument: unknown }) => w.currentDocument), [{ updateTime: acres.projectUpdateTime }, { updateTime: acres.boardUpdateTime }]);
       const project = decodeFields(body.writes[0].update.fields);
@@ -344,7 +343,7 @@ test("applyEdit uses one broker-token transaction and preserves existing Acres m
       assert.deepEqual(board.units, draft.units);
       return jsonResponse({ writeResults: [{ updateTime: "2026-10-06T09:00:00Z" }] });
     }
-    assert.ok(url.includes("transaction=test-transaction"));
+    assert.ok(!url.includes("transaction="));
     return jsonResponse(url.includes("/availability/") ? raw.availability : raw.projects);
   }, async () => {
     const diff = await new ProjectDraftStore({ uid: "broker-one", token: "broker-token" }, async () => { refreshed++; }).applyEdit(draft);
@@ -362,19 +361,19 @@ test("edit confirmation refuses owner mismatch, deleted apartments and motion mu
   await assert.rejects(store.applyEdit(motion), /Motion is a developer step/);
 });
 
-test("boardless edit transaction reads and locks the missing board without creating one", async () => {
+test("boardless edit checks the missing board and never creates one", async () => {
   const snapshot = structuredClone(acres);
   snapshot.units = []; snapshot.boardUpdateTime = null;
   const draft = setProjectFacts(startEdit(empty(), snapshot).draft, { handover: { year: 2030, quarter: 2 } }).draft;
   assert.deepEqual(draftDiff(draft).problems, []);
   let commits = 0, boardReads = 0;
   await mockFetch((url, init) => {
-    if (url.endsWith(":beginTransaction")) return jsonResponse({ transaction: "absence-lock" });
-    if (url.includes("/availability/")) { assert.ok(url.endsWith("transaction=absence-lock")); boardReads++; return jsonResponse({}, 404); }
+    if (url.endsWith(":beginTransaction")) return jsonResponse({ error: { status: "PERMISSION_DENIED" } }, 403);
+    if (url.includes("/availability/")) { assert.ok(!url.includes("transaction=")); boardReads++; return jsonResponse({}, 404); }
     if (url.endsWith(":commit")) {
       commits++;
       const body = JSON.parse(init.body as string);
-      assert.equal(body.transaction, "absence-lock");
+      assert.equal("transaction" in body, false);
       assert.equal(body.writes.length, 1);
       assert.ok(body.writes[0].update.name.includes("/projects/"));
       return jsonResponse({});

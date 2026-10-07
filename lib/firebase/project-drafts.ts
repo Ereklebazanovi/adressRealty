@@ -211,16 +211,18 @@ export class ProjectDraftStore implements DraftToolContext {
     const diff = draftDiff(draft);
     if (diff.problems.length) throw new DraftStoreError(diff.problems.join(" "));
     if (!equalValue(draft.project.motion, draft.base.project.motion)) throw new DraftStoreError("Motion is a developer step; an edit must preserve it unchanged.");
-    const opened = await this.request(":beginTransaction", { options: { readWrite: {} } });
-    if (!opened?.transaction) throw new DraftStoreError("Edit transaction could not start.", 502);
-    const current = await this.getProject(draft.slug, opened.transaction);
-    if (current.projectUpdateTime !== draft.base.projectUpdateTime || current.boardUpdateTime !== draft.base.boardUpdateTime) {
-      await this.request(":rollback", { transaction: opened.transaction });
-      throw new DraftStoreError("Conflict: project or board changed since start_edit.", 409);
-    }
+    // No REST transaction: a Firebase ID token may not open one, and
+    // :beginTransaction answers PERMISSION_DENIED (the first live edit,
+    // 2026-10-07; the mocks had allowed it). One :commit is atomic on its own,
+    // and each write's currentDocument precondition is the conflict lock: it
+    // fails unless the project, the board and the reviewed draft are exactly
+    // as reviewed. This read only turns a known conflict into a plain refusal.
+    // A boardless edit writes no board, so its absence is checked here alone.
+    const current = await this.getProject(draft.slug);
+    if (current.projectUpdateTime !== draft.base.projectUpdateTime || current.boardUpdateTime !== draft.base.boardUpdateTime) throw new DraftStoreError("Conflict: project or board changed since start_edit.", 409);
     // Reuse the existing save payloads and board validator. A single REST
-    // commit is their server-side conflict transaction: calling the two
-    // browser SDK saves sequentially cannot hold both updateTime locks.
+    // commit holds both updateTime locks: calling the two browser SDK saves
+    // sequentially could not.
     const write = (collection: string, fields: Record<string, unknown>, updateTime: string | null) => ({
       update: { name: `${this.root}/${collection}/${draft.slug}`, fields: encodeFields(fields) },
       updateTransforms: [{ fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }],
@@ -233,7 +235,7 @@ export class ProjectDraftStore implements DraftToolContext {
     const draftFields = encodeFields(draft);
     draftFields.createdAt = { timestampValue: draft.createdAt };
     delete draftFields.updatedAt;
-    await this.request(":commit", { transaction: opened.transaction, writes: [write(COLLECTIONS.projects, projectSaveFields(storedProject, this.session.uid), draft.base.projectUpdateTime),
+    await this.request(":commit", { writes: [write(COLLECTIONS.projects, projectSaveFields(storedProject, this.session.uid), draft.base.projectUpdateTime),
       ...(units.length ? [write(COLLECTIONS.availability, boardSaveFields(units, draft.fileName, this.session.uid), draft.base.boardUpdateTime)] : []),
       // An assistant confirmation locks the reviewed draft too. The version
       // check joins the live writes, rather than relying on a preceding read.

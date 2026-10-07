@@ -279,8 +279,8 @@ function mockNetwork() {
     assert.ok(url.startsWith("https://firestore.googleapis.com/v1/"), "Network blocked outside mocked SDK/Firestore");
     const path = decodeURIComponent(url.split("/documents")[1] ?? "");
     if (path.startsWith("/admins/")) return Response.json({ fields: {} });
-    if (path.endsWith(":beginTransaction")) return Response.json({ transaction: "mock-transaction" });
-    if (path.endsWith(":rollback")) return Response.json({});
+    // Real Firestore refuses REST transactions to a Firebase ID token.
+    if (path.endsWith(":beginTransaction")) return Response.json({ error: { status: "PERMISSION_DENIED" } }, { status: 403 });
     if (path.endsWith(":runQuery")) {
       const b = body as { structuredQuery: { from: { collectionId: string }[]; where?: { fieldFilter: { value: { stringValue: string } } } } };
       const parent = path.slice(1, -":runQuery".length), prefix = `${parent ? parent + "/" : ""}${b.structuredQuery.from[0].collectionId}/`;
