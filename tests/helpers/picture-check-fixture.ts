@@ -5,6 +5,7 @@ import { runTurn } from "../../lib/assistant/turn";
 import type { AssistantEvent } from "../../lib/assistant/types";
 import type { PictureCut } from "../../lib/assistant-cuts";
 import type { CutAssets } from "../../lib/assistant/cut-assets";
+import { pictureCheckOutputTokens } from "../../lib/assistant/picture-check-request";
 
 /** The rules contract captures these production store writes, rather than
  * maintaining handwritten permission payloads that can drift from the app. */
@@ -45,7 +46,7 @@ export async function pictureFixture(count = 4, vip = false) {
         assert.equal(request.messages.length, 1); assert.equal(request.messages[0].role, "user");
         assert.deepEqual(request.tools?.map(t => "name" in t ? t.name : ""), ["review_picture_cuts"]);
         assert.deepEqual(request.thinking, { type: "adaptive" }); assert.deepEqual(request.output_config, { effort: "low" });
-        assert.equal(request.max_tokens, Math.min(8000, Math.max(1024, count * 150)));
+        assert.equal(request.max_tokens, pictureCheckOutputTokens(count));
         assert.doesNotMatch(JSON.stringify(request), /cache_control|tool_result|registered-chat-secret/);
         assert.ok(JSON.stringify(request.messages[0]).includes(image.source.type === "base64" ? image.source.data : ""));
         return options.tokens ?? 6000;

@@ -51,9 +51,10 @@ test("truncated, partial, foreign and retargeting verdicts execute no mutations"
 });
 test("standalone check reserves fresh input and the full verdict allowance under both caps before inference", () => {
   const output = pictureCheckOutputTokens(35), cold = initialLedger();
-  assert.equal(output, 5250); assert.equal(pictureCheckOutputTokens(1), 1024); assert.equal(pictureCheckOutputTokens(40), 6000);
+  // A thinking floor: 3 cuts once got 1,024 tokens and were cut off mid-verdict.
+  assert.equal(output, 10000); assert.equal(pictureCheckOutputTokens(1), 3200); assert.equal(pictureCheckOutputTokens(3), 3600); assert.equal(pictureCheckOutputTokens(40), 10000);
   assert.throws(() => pictureCheckOutputTokens(0)); assert.throws(() => pictureCheckOutputTokens(41));
-  const q = pictureCheckReservation(cold, 50000, output); assert.equal(q.reserve, 335000); assert.equal(q.maxOutput, 5250);
+  const q = pictureCheckReservation(cold, 50000, output); assert.equal(q.reserve, 430000); assert.equal(q.maxOutput, 10000);
   assert.deepEqual(pictureCheckReservation({ ...cold, cacheTokens: 77225, cacheAt: Date.now(), cacheHash: "old-chat-prefix", cacheMessages: 1 }, 50000, output), q);
   assert.throws(() => pictureCheckReservation(cold, 100000, output));
   assert.throws(() => pictureCheckReservation({ ...cold, calls: 25 }, 100, output));
@@ -78,7 +79,7 @@ test("35-cut standalone request includes only three bound visual pages, once eac
     const blocks = asBlocks(request.messages[0].content);
     assert.deepEqual(blocks.flatMap(b => (b.type === "image" || b.type === "document") && b.source.type === "file" ? [b.source.file_id] : []), ["file-0", "file-1", "file-2"]);
     assert.equal(blocks.filter(b => b.type === "image" && b.source.type === "base64").length, 35); assert.equal(fetched, 35);
-    assert.equal(request.messages.length, 1); assert.equal(request.messages[0].role, "user"); assert.equal(request.max_tokens, 5250);
+    assert.equal(request.messages.length, 1); assert.equal(request.messages[0].role, "user"); assert.equal(request.max_tokens, 10000);
     assert.deepEqual(request.tools?.map(t => "name" in t ? t.name : ""), ["review_picture_cuts"]); assert.deepEqual(request.output_config, { effort: "low" });
     assert.doesNotMatch(JSON.stringify(request), /unrelated-expired-file|private-replacement-url|cache_control|tool_result|tool_use|thinking"\s*,/);
     const alias = { ...sources[0], id: "f".repeat(64), partId: "alias" };

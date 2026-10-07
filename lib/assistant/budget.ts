@@ -56,7 +56,7 @@ export function reservation(ledger: AssistantLedger, messages: MessageParam[], i
 }
 export function pictureCheckReservation(ledger: AssistantLedger, inputTokens: number, maxOutput: number, cap = 500_000) {
   checkLedger(ledger);
-  if (!Number.isSafeInteger(inputTokens) || inputTokens < 1 || !Number.isInteger(maxOutput) || maxOutput < 1024 || maxOutput > 8000
+  if (!Number.isSafeInteger(inputTokens) || inputTokens < 1 || !Number.isInteger(maxOutput) || maxOutput < 1024 || maxOutput > 10_000
     || !Number.isInteger(cap) || cap < 1 || cap > 500_000) throw new Error("სურათების ხარჯის შეფასება ვერ მოხერხდა.");
   // Standalone requests have no cache controls and cannot reuse the chat's
   // cached prefix. Reserve fresh input ($4/M), the usual 15% count buffer and

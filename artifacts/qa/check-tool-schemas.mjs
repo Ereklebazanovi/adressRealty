@@ -28,7 +28,7 @@ try {
   console.log(`source page parts: ${sources.length}, deduplicated: price list pages 1 + 2; presentation page 15; same owner-page Files API shape`);
   console.log(`real JPEGs: ${cuts.length} distinct (30 local PDF drawing crops + 5 existing clean type photos); max long edge ${Math.max(...dimensions.flat())} px; total ${totalBytes} bytes`);
   console.log(`real API input tokens (Files placeholders): ${rawTokens}; conservative file allowance ${countedShape.fileParts} x ${FILE_PART_TOKEN_ESTIMATE} = ${countedShape.fileParts*FILE_PART_TOKEN_ESTIMATE}; reserved input tokens: ${tokens}; earlier thinking blocks: 0`);
-  console.log(`output allowance: ${request.max_tokens} tokens (35 x 150); maximum output cost $${(request.max_tokens*20/1e6).toFixed(6)}`);
+  console.log(`output allowance: ${request.max_tokens} tokens (3,000 + 35 x 200, capped at 10,000); maximum output cost $${(request.max_tokens*20/1e6).toFixed(6)}`);
   const cold=initialLedger(), warm={...cold,cacheAt:Date.now(),cacheTokens:77225,cacheHash:"previous-office-prefix",cacheMessages:1};
   for (const [name,ledger] of [["warm chat cache",warm],["cold chat cache",cold]]) {
     const q=pictureCheckReservation(ledger,tokens,request.max_tokens);

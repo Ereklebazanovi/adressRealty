@@ -327,8 +327,9 @@ get made most often.
   office turn's cuts, with only their deduplicated visual source page parts,
   metadata and registered server-fetched 768 px pictures. No conversation
   history is sent. A short check prompt uses review_picture_cuts only,
-  adaptive thinking at low effort and 150 output tokens per cut (minimum
-  1,024, maximum 8,000). Count first; reserve fresh input with the 15% buffer
+  adaptive thinking at low effort and 3,000 output tokens plus 200 per cut
+  (maximum 10,000): thinking spends from the same allowance, and 1,024 for
+  three cuts was cut off mid-verdict in the first paid smoke. Count first; reserve fresh input with the 15% buffer
   and the full output allowance, without cache-write directives or changing
   the chat's cache record. The $0.50 cap, conversation ceiling and call limits
   all apply. Over-cap checks are refused, without splitting or automatic
