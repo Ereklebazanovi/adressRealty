@@ -188,3 +188,15 @@ test("rule paths stay owner-scoped and caps cannot be reset; browser keeps rende
   assert.match(rules, /match \/assistantCuts\/\{uid\}\/conversations\/\{conversationId\}/); assert.match(rules, /request\.resource\.data\.total <= 200/); assert.match(rules, /request\.resource\.data\.turnCount <= 40/);
   assert.ok(client.indexOf("[cut.id]: { file }") < client.indexOf('action: "cut_ticket"')); assert.match(client, /action: "cut_sync"/); assert.match(client, /resumePictures\(true\)/);
 });
+
+test("no tool schema the model receives combines alternatives at its top level", () => {
+  // The API refuses oneOf/anyOf/allOf at the top of input_schema; the cut tool
+  // shipped with one and every turn failed before inference (2026-10-07).
+  for (const tool of requestFor([{ role: "user", content: "x" }]).tools ?? []) {
+    const schema = (tool as { input_schema?: Record<string, unknown> }).input_schema ?? {};
+    for (const key of ["oneOf", "anyOf", "allOf"]) assert.equal(key in schema, false, `${(tool as { name: string }).name}.${key}`);
+  }
+  assert.equal("anyOf" in CUT_PAGE_TOOL.input_schema, false);
+  // The per-purpose requirements now live in code: a photo without its kind is still refused.
+  assert.throws(() => parseCutInput({ source_id: "a".repeat(64), box: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 }, purpose: "photo" }));
+});

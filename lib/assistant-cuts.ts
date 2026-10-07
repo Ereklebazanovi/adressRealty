@@ -57,7 +57,7 @@ export function parseCutInput(value: unknown): CutInput {
   return structuredClone(p);
 }
 export const CUT_PAGE_TOOL = {
-  name: "cut_page_picture", description: "Choose a picture from a visual PDF page already supplied in this conversation. source_id is its exact page source ID; box is top-left fractions of the rotated displayed page. The browser pads each side by 4% of the page and renders locally. Up to 40 cuts per office turn, 200 per conversation. No inference continuation follows cuts. Use photo, plan (existing boardPlan) or drawing. Drawings must include the visible printed number AND leader line in the box; numbered drawings still require office confirmation. A better cut requires a new office request and a new call; replace_image names the prior proposal image to replace. Never retry automatically.",
+  name: "cut_page_picture", description: "Choose a picture from a visual PDF page already supplied in this conversation. source_id is its exact page source ID; box is top-left fractions of the rotated displayed page. The browser pads each side by 4% of the page and renders locally. Up to 40 cuts per office turn, 200 per conversation. No inference continuation follows cuts. Use photo, plan (existing boardPlan) or drawing. Required by purpose: photo needs kind and main; plan needs boardPlan; drawing needs areaSqm (or null), block (may be empty) and number (may be empty). Drawings must include the visible printed number AND leader line in the box; numbered drawings still require office confirmation. A better cut requires a new office request and a new call; replace_image names the prior proposal image to replace. Never retry automatically.",
   input_schema: {
     type: "object", additionalProperties: false, required: ["source_id", "box", "purpose"],
     properties: {
@@ -67,11 +67,9 @@ export const CUT_PAGE_TOOL = {
       kind: { type: "string", enum: ALL_IMAGE_KINDS }, main: { type: "boolean" }, boardPlan: { type: "string", maxLength: 60 },
       areaSqm: { anyOf: [{ type: "number", minimum: 0, maximum: 10000 }, { type: "null" }] }, block: { type: "string", maxLength: 20 }, number: { type: "string", maxLength: 200 }, printed_label: { type: "string", maxLength: 600 },
     },
-    anyOf: [
-      { properties: { purpose: { enum: ["photo"] } }, required: ["kind", "main"] },
-      { properties: { purpose: { enum: ["plan"] } }, required: ["boardPlan"] },
-      { properties: { purpose: { enum: ["drawing"] } }, required: ["areaSqm", "block", "number"] },
-    ],
+    // The API refuses oneOf/anyOf/allOf at the top of an input schema (400 on
+    // the first live cut conversation, 2026-10-07). Which fields each purpose
+    // needs is stated in the description and enforced by parseCutInput.
   },
 } as const;
 export function projectPictureUrls(draft: Pick<ProjectDraft, "project">): Set<string> {
