@@ -38,25 +38,41 @@ export function initialLedger(ceilingUsd = Number(process.env.ASSISTANT_CONVERSA
   return { ceiling: Math.round(ceilingUsd * 1_000_000), spent: 0, reserved: 0, calls: 0, closed: false, published: false,
     historyHash: historyHash([]), cacheTokens: 0, cacheAt: 0, cacheHash: "", cacheMessages: 0, pending: "", pendingAt: 0, seal: "" };
 }
-export function reservation(ledger: AssistantLedger, messages: MessageParam[], inputTokens: number, tableRows: number, now: number, checkCap?: number) {
+function checkLedger(ledger: AssistantLedger) {
   if (ledger.closed) throw new Error("ეს საუბარი დახურულია. გახსენით ახალი საუბარი.");
   if (ledger.calls >= CALL_LIMIT) throw new Error("ამ საუბრის წაკითხვების ზღვარი მიღწეულია. შეამოწმეთ მიღებული შედეგი.");
   if (ledger.pending) throw new Error("წინა წაკითხვა ჯერ არ დასრულებულა. ავტომატურად აღარ გავიმეორებთ.");
+}
+export function reservation(ledger: AssistantLedger, messages: MessageParam[], inputTokens: number, tableRows: number, now: number) {
+  checkLedger(ledger);
   const cached = ledger.cacheAt > now - 55 * 60_000 && ledger.cacheAt <= now
     && ledger.cacheHash === cachePrefixHash(messages.slice(0, ledger.cacheMessages)) ? Math.min(inputTokens, ledger.cacheTokens) : 0;
-  // A picture check has a hard per-call cap, including possible 1h cache
-  // writes ($8/M). Count its real inline images and reserve the worst case.
-  const inputCost = Math.ceil(cached * 0.2 + Math.ceil((inputTokens - cached) * 1.15) * (checkCap === undefined ? 4 : 8));
+  const inputCost = Math.ceil(cached * 0.2 + Math.ceil((inputTokens - cached) * 1.15) * 4);
   const allowance = tableRows > 150 ? 32_768 : 16_000;
-  const remaining = Math.min(ledger.ceiling - ledger.spent - ledger.reserved, checkCap ?? Infinity) - inputCost;
+  const remaining = ledger.ceiling - ledger.spent - ledger.reserved - inputCost;
   const maxOutput = Math.min(allowance, Math.floor(remaining / 20));
   if (maxOutput < 1024) throw new ConversationCeilingError();
   return { reserve: inputCost + maxOutput * 20, maxOutput, cached };
 }
-export function settledLedger(ledger: AssistantLedger, reserve: number, usage: Usage | null, messages: MessageParam[], requestMessages: MessageParam[], now: number): AssistantLedger {
+export function pictureCheckReservation(ledger: AssistantLedger, inputTokens: number, maxOutput: number, cap = 500_000) {
+  checkLedger(ledger);
+  if (!Number.isSafeInteger(inputTokens) || inputTokens < 1 || !Number.isInteger(maxOutput) || maxOutput < 1024 || maxOutput > 8000
+    || !Number.isInteger(cap) || cap < 1 || cap > 500_000) throw new Error("სურათების ხარჯის შეფასება ვერ მოხერხდა.");
+  // Standalone requests have no cache controls and cannot reuse the chat's
+  // cached prefix. Reserve fresh input ($4/M), the usual 15% count buffer and
+  // the full verdict allowance ($20/M). Refuse rather than truncate verdicts.
+  const reserve = Math.ceil(inputTokens * 1.15) * 4 + maxOutput * 20;
+  if (reserve > Math.min(cap, ledger.ceiling - ledger.spent - ledger.reserved)) throw new ConversationCeilingError();
+  return { reserve, maxOutput, cached: 0 };
+}
+export function settledLedger(ledger: AssistantLedger, reserve: number, usage: Usage | null, messages: MessageParam[], requestMessages: MessageParam[] | null, now: number): AssistantLedger {
   if (!usage) return { ...ledger, pending: "", pendingAt: 0 }; // Unknown usage keeps its reserved upper bound.
   const cost = Math.ceil(usageMicroUsd({ ...usage, cache_creation_input_tokens: usage.cache_creation_input_tokens ?? 0, cache_read_input_tokens: usage.cache_read_input_tokens ?? 0 }));
   const cached = (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0);
-  return { ...ledger, spent: ledger.spent + cost, reserved: ledger.reserved - reserve, pending: "", pendingAt: 0, historyHash: historyHash(messages),
+  const settled = { ...ledger, spent: ledger.spent + cost, reserved: ledger.reserved - reserve, pending: "", pendingAt: 0, historyHash: historyHash(messages) };
+  // A standalone picture check changes spending/history, not the cache of
+  // the ordinary office conversation. Its original age must keep ticking.
+  if (requestMessages === null) return settled;
+  return { ...settled,
     ...(cached ? { cacheTokens: cached, cacheAt: now, cacheHash: cachePrefixHash(requestMessages), cacheMessages: requestMessages.length } : { cacheTokens: 0, cacheAt: 0, cacheHash: "", cacheMessages: 0 }) };
 }

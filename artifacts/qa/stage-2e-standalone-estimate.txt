@@ -1,0 +1,2 @@
+warm chat cache: reserved input 44004 tokens; output 5250 tokens; maximum reservation $0.307420; standalone cached tokens 0; accepted under $0.50.
+cold chat cache: reserved input 44004 tokens; output 5250 tokens; maximum reservation $0.307420; standalone cached tokens 0; accepted under $0.50.

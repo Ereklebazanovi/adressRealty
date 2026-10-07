@@ -1,10 +1,12 @@
 # Assistant stage 2e report
 
-Completed 2026-10-08. Implementation and checks 1-3 are complete. Paid smoke check 4 has **not** run and requires the user's explicit go. Nothing was pushed or deployed.
+Updated 2026-10-08 after the user's review of 78d283b: the check is now standalone. The new real token count and Rules compile/:test outputs are pasted below; the unchanged Cloudinary contract and UI proof from 78d283b are retained. Paid smoke check 4 has **not** run and requires the user's explicit go. Nothing was pushed or deployed.
 
 ## What changed
 
-An office turn's completed cuts trigger one durable, counted picture check. The check sees the exact registered Cloudinary originals as server-fetched JPEG derivatives with a maximum 768 px long edge. Its $0.50 maximum includes input, possible 1-hour cache writes and output, and it must fit the conversation ceiling, 25-call limit and shared 30-call/hour limit. The manifest consumes the attempt before fetching/counting, so another tab cannot start it twice. Failed checks are not automatically retried; the office can request one manual attempt. Interrupted usage retains its reserved upper bound.
+An office turn's completed cuts trigger one durable, counted **standalone** picture check. It includes only the owner-manifest visual page parts behind those cuts, deduplicated by Files API file id, per-cut source/target/box metadata and exact registered Cloudinary originals as server-fetched JPEG derivatives with a maximum 768 px long edge. It sends no conversation, earlier thinking, unrelated pages or proposal tools. A short dedicated system contains PICTURE_CRITERIA and Georgian reason/copy rules; review_picture_cuts is the only tool. Adaptive thinking uses low effort. Output is 150 tokens per cut, with a 1,024-token minimum and 8,000-token maximum (35 cuts: 5,250).
+
+The $0.50 cap includes fresh input at the existing $4/M rate, the usual 15% count buffer and the full output allowance at $20/M. No cache directives are sent, so the reservation does not include a 1-hour cache write or reuse the chat's cache. Success, known failure and unknown usage preserve the ordinary chat's cache metadata and its original age. The check must also fit the conversation ceiling, 25-call limit and shared 30-call/hour limit. The manifest consumes the attempt before fetching/counting, so another tab cannot start it twice. Failed checks are not automatically retried; the office can request one manual attempt. Interrupted usage retains its reserved upper bound.
 
 The strict review tool accepts exactly one verdict per cut: ok, recut, remove or doubtful. Code locks recuts to the original source/page, purpose and target, sets replace_image to the checked original, and tracks the replacement lineage. A check may recut a picture once per conversation. Recuts count toward the 200 total and their own 40-cut turn; they are never automatically checked again. Numbered replacements reset their separate office confirmation. Removal uses the existing proposal parser and leaves assets tracked for cleanup. Verdicts and reasons stay in assistantCuts, never in spending records. Private derivative pixels/signatures do not enter browser checkpoints or durable history.
 
@@ -18,9 +20,52 @@ The retry button uses a direct event handler and data-turn-key, avoiding a ref-d
 
 Ran git stash -u, git pull --ff-only and git stash pop. The five upstream commits through 7890df1 merged without conflicts. Route failure logging, Cinema City motion files, the unordered panel query and anchor language switching remain. The 98f27f7 applyEdit implementation uses one conditional REST commit, **no REST beginTransaction**. The shared mock now explicitly refuses REST transactions too.
 
-## Real check 1: schemas and both continuation histories
+## Current real check 1: standalone Cinema City request
 
-Command used:
+Command:
+
+`node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/loader/register.mjs artifacts/qa/check-tool-schemas.mjs`
+
+The rewritten reusable script builds the production standalone request. It renders 30 distinct drawing crops from the real two-page price-list PDF with production drawing padding, and uses five existing clean type photos from presentation page 15. All 35 JPEGs have a long edge of at most 768 px. Source ids, page bindings and cut metadata represent those three pages; local fixture boxes are representative, not a paid quality evaluation of the live 35 registered assets. Production still fetches the exact registered derivatives through the unchanged server asset verifier.
+
+The real count endpoint still refuses Files API sources. The production SDK counter replaces the three page parts with placeholders and adds 6,000 tokens per part, as the turn path already does. The real count of the complete dedicated system, one review tool, metadata and all 35 inline JPEGs is 26,004; the conservative page allowance adds 18,000, giving 44,004 reserved input tokens. There are no thinking blocks to drop. No Files API uploads, private history or paid inference occurred. count_tokens omits max_tokens/output_config because that endpoint does not accept them; the constructed inference request is separately asserted to use adaptive thinking, low effort and 5,250 max_tokens.
+
+Full real output:
+
+```text
+ordinary tool schemas accepted: 14; real input tokens 6813
+standalone picture-check accepted by real count_tokens: one user message; review_picture_cuts only; adaptive thinking; low effort; no cache controls/history/earlier thinking
+source page parts: 3, deduplicated: price list pages 1 + 2; presentation page 15; same owner-page Files API shape
+real JPEGs: 35 distinct (30 local PDF drawing crops + 5 existing clean type photos); max long edge 768 px; total 1569653 bytes
+real API input tokens (Files placeholders): 26004; conservative file allowance 3 x 6000 = 18000; reserved input tokens: 44004; earlier thinking blocks: 0
+output allowance: 5250 tokens (35 x 150); maximum output cost $0.105000
+warm chat cache: standalone cached tokens 0; buffered fresh input $0.202420; maximum reservation $0.307420; ACCEPTED under $0.50
+cold chat cache: standalone cached tokens 0; buffered fresh input $0.202420; maximum reservation $0.307420; ACCEPTED under $0.50
+over-cap policy: refuse the whole check before inference; no split, automatic retry or cap increase
+(b) not rerun: appendCheckResult and ordinary requestFor are unchanged; preserved real acceptance output in stage-2e-check-1.txt and the report
+paid inference calls: 0; Files API uploads: 0; conversation/earlier thinking blocks transmitted: 0
+```
+
+### Current estimate and over-cap behaviour
+
+This is the production reservation, not an invoice. Warm and cold **chat** cache states have identical standalone estimates:
+
+| Chat cache | Reserved input tokens | Buffered fresh input | Full 5,250-token output | Maximum reservation | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Warm | 44,004 | $0.202420 | $0.105000 | **$0.307420** | Fits $0.50 |
+| Cold | 44,004 | $0.202420 | $0.105000 | **$0.307420** | Fits $0.50 |
+
+**Chosen large-package policy: refuse, without splitting.** If the whole check's buffered input plus its full verdict output would exceed $0.50 or the remaining conversation budget, it makes no inference claim/call. It also refuses at the conversation/hourly call limits. The office sees:
+
+> სურათების შემოწმება ხარჯის ან წაკითხვების ზღვარში ვერ ეტევა. სურათები შეუმოწმებელია.
+
+Pictures remain შეუმოწმებელი. The durable automatic attempt has been consumed; the existing single manual attempt has the same count and limits, and there is no automatic retry. Free removal, individual number confirmation and normal office recut messages remain available.
+
+appendCheckResult, check-history.ts and ordinary requestFor are unchanged. The check still appends its code-owned summary plus synthetic recut tool_use/tool_results to the local conversation. The user requested re-running (b) only if that shape changed, so its prior real successful output is preserved below and (b) was not rerun. No further private history or thinking was transmitted. The redesign is the user's explicitly requested replacement of Part 1's continuation approach; the spending caps, rules and drawing-confirmation policy were not relaxed.
+
+## Historical check 1: schemas and both continuation histories (78d283b)
+
+Historical command used (the script has since been rewritten for the standalone request):
 
 `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/loader/register.mjs artifacts/qa/check-tool-schemas.mjs`
 
@@ -40,11 +85,11 @@ cold cache: buffered input/cache-write estimate $1.673784; plus minimum 1024 out
 paid inference calls: 0
 ```
 
-The reusable script now requires the operator to explicitly supply an approved previously returned thinking fixture via ASSISTANT_CHECK_THINKING_FILE. It never pays to manufacture a signature. Automatic approval review subsequently rejected transmitting the full saved private history and then re-sending its thinking block. Those extra reruns did not occur. The successful API outputs above were already captured; the corrected cost arithmetic below uses only token counts and no further external call.
+That earlier continuation script required an explicitly approved previously returned thinking fixture. The new standalone script has no thinking-file or history dependency. Automatic approval review subsequently rejected transmitting the full saved private history and then re-sending its thinking block. Those extra reruns did not occur. The successful API outputs above were already captured; the corrected cost arithmetic below uses only token counts and no further external call.
 
-## Cinema City estimate and what the office sees
+## Historical continuation estimate (superseded)
 
-This is a conservative reservation estimate, **not an actual invoice**. The synthetic shape uses the real two PDFs (2 price-list pages and 21 presentation pages), 35 cut tools/results and 35 representative uploaded-size JPEGs. It conservatively represents all 23 PDF pages as Files API parts; the saved conversation had 22. Cut pixels are representative repeated local crops rather than all 35 production assets. The Files API allowance deliberately exceeds many pages' actual token usage. Actual charges still come from response usage.
+The following explains the rejected design in 78d283b. It is retained as evidence and does not describe the current standalone implementation. The current estimate is $0.307420 in both cache states, above. This was a conservative continuation reservation estimate, **not an actual invoice**. The synthetic shape uses the real two PDFs (2 price-list pages and 21 presentation pages), 35 cut tools/results and 35 representative uploaded-size JPEGs. It conservatively represents all 23 PDF pages as Files API parts; the saved conversation had 22. Cut pixels are representative repeated local crops rather than all 35 production assets. The Files API allowance deliberately exceeds many pages' actual token usage. Actual charges still come from response usage.
 
 The original output's warm illustration assumed the entire counted prefix (146,936 tokens) had been reported cached. The preceding real call that produced the initial 35 cuts instead reported **74,324 cache-read + 2,901 cache-write = 77,225 cached tokens**. The corrected warm case assumes that prefix has been warmed under the current system/tools, with its hash matching and age below 55 minutes. A deploy that changes the tools or system invalidates that assumption and reserves the cold case.
 
@@ -60,7 +105,7 @@ The earlier counted-prefix warm illustration assumed 146936 cached tokens; it is
 | Warm, 77,225 reported cached tokens | $0.978765 | $0.999245 | $1.298765 | Refused |
 | Cold | $1.673784 | $1.694264 | $1.993784 | Refused |
 
-Both estimates exceed $0.50; the code does not relax the cap to accommodate Cinema City. For a cold-cache refusal the office sees this single line:
+Both historical continuation estimates exceeded $0.50. The standalone redesign makes Cinema City fit without raising the cap. The refusal line remains the same for packages that still do not fit:
 
 > სურათების შემოწმება ხარჯის ან წაკითხვების ზღვარში ვერ ეტევა. სურათები შეუმოწმებელია.
 
@@ -72,7 +117,7 @@ Command:
 
 `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/loader/register.mjs artifacts/qa/rules-test.mjs`
 
-The script uses the existing owner OAuth helper without printing tokens. It captures production store REST commits in the isolated fixture, including their prior documents and request-time transforms, then submits each exact write to the real Rules :test endpoint. It covers initial/checkpoint registration, cut tickets/completions, check start, spending claim/settlement, all verdicts and recut completion, bulk confirmation, free removal, cleanup, cap refusal, failure and the manual attempt. Every simulated owner is an admin; another admin broker is denied. Stale draft updatedAt values are separately denied. No live document or rules release is written.
+Re-run after the standalone reservation change: compile and all 113 simulations passed. The script uses the existing owner OAuth helper without printing tokens. It captures production store REST commits in the isolated fixture, including their prior documents and request-time transforms, then submits each exact write to the real Rules :test endpoint. It covers initial/checkpoint registration, cut tickets/completions, check start, spending claim/settlement, all verdicts and recut completion, bulk confirmation, free removal, cleanup, cap refusal, failure and the manual attempt. Every simulated owner is an admin; another admin broker is denied. Stale draft updatedAt values are separately denied. No live document or rules release is written.
 
 ```text
 Rules API compile: {}
@@ -204,7 +249,7 @@ Command:
 
 `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/loader/register.mjs artifacts/qa/cut-upload-check.mjs`
 
-Each path uploads one tiny signed non-overwriting JPEG, verifies the receipt, finds the exact original, fetches the fixed signed server review derivative, refuses a substituted original URL, deletes the asset and confirms it is gone. Authenticated unsigned delivery fails as expected.
+The following real output was captured for 78d283b. The redesign does not modify cut-assets.ts, its upload/verification/fetch paths or VIP signing, so check 3 was not rerun. Each path uploads one tiny signed non-overwriting JPEG, verifies the receipt, finds the exact original, fetches the fixed signed server review derivative, refuses a substituted original URL, deletes the asset and confirms it is gone. Authenticated unsigned delivery fails as expected.
 
 ```text
 upload: upload 200; receipt verified; exact original found; unsigned original 200; review derivative 16x8 JPEG 285 bytes; substituted URL refused
@@ -214,7 +259,7 @@ authenticated: test original and derivatives deleted; find returned null
 Review credit estimate: 2 new derivatives = 0.002 transformation credits; 570 delivered derivative bytes, plus tiny temporary storage. No paid inference.
 ```
 
-Basic image transformations consume one transformation per new derivative: this test made two (0.002 transformation credits). A first check of 35 different originals would create at most 35 such derivatives (0.035 transformation credits), plus delivery bandwidth and derived storage. Repeated delivery of the same cached derivative does not create another transformation. The representative 35-image fixture is about 1.27 MB of JPEG payload; production bandwidth varies by picture. These are Cloudinary credits, not additional Anthropic dollar charges. See [Cloudinary billing and plans](https://cloudinary.com/documentation/billing_and_plans).
+Basic image transformations consume one transformation per new derivative: this test made two (0.002 transformation credits). A first check of 35 different originals would create at most 35 such derivatives (0.035 transformation credits), plus delivery bandwidth and derived storage. Repeated delivery of the same cached derivative does not create another transformation. The new standalone 35-image fixture is 1.57 MB of JPEG payload; production bandwidth varies by picture. These are Cloudinary credits, not additional Anthropic dollar charges. See [Cloudinary billing and plans](https://cloudinary.com/documentation/billing_and_plans).
 
 ## Local and browser proof
 
@@ -232,7 +277,7 @@ After:
 
 ![401 after: complete apartment, printed label and horizontal leader line](../../artifacts/qa/assistant-2e-401-after.jpg)
 
-The compiled production UI runs with actual local PDF preparation/rendering, production stores and mocked model results. Every external request is intercepted; unexpected traffic fails. Status verdicts are intentionally injected and are not a paid visual-quality evaluation. The run checks one automatic check per cut turn, recuts never rechecked, explicit normal-turn feedback, no paid call on reload, doubtful/unchecked bulk exclusions, separate drawing confirmations, free removal, VIP authenticated previews and no horizontal overflow. The desktop grid has three columns; the mobile grid has two.
+The retained 78d283b screenshots and browser run below cover the unchanged UI, recut completion and number confirmation. New production-store tests cover the standalone request and cache settlement. In that browser proof, the compiled production UI runs with actual local PDF preparation/rendering, production stores and mocked model results. Every external request is intercepted; unexpected traffic fails. Status verdicts are intentionally injected and are not a paid visual-quality evaluation. The run checks one automatic check per cut turn, recuts never rechecked, explicit normal-turn feedback, no paid call on reload, doubtful/unchecked bulk exclusions, separate drawing confirmations, free removal, VIP authenticated previews and no horizontal overflow. The desktop grid has three columns; the mobile grid has two.
 
 ```text
 Stage 2e browser proof passed: {"calls":3,"checks":3,"uploads":11,"screenshots":17,"errors":[]}
@@ -253,20 +298,22 @@ Stage 2e browser proof passed: {"calls":3,"checks":3,"uploads":11,"screenshots":
 
 ## Repository gates
 
+Re-run on the standalone implementation after fixing the test-only TypeScript assertions:
+
 - npm run build: exit 0, compiled and TypeScript passed; 101 static pages generated; static-projects scanned 127 assets with no repository project names/slugs in client assets. The final build allowed normal read-only network fetches. The existing missing read-only VIP account fallback and MODULE_TYPELESS_PACKAGE_JSON notice remain; no build error.
 - npm run lint: exit 0, no findings.
 - npm test: exit 0. Expected failure-path logs are exercised by the tests.
 - git diff --check: no whitespace errors.
 
 ```text
-ℹ tests 453
+ℹ tests 456
 ℹ suites 95
-ℹ pass 453
+ℹ pass 456
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 8432.8113
+ℹ duration_ms 7617.5663
 ```
 
 Mocks now enforce request-time updatedAt, reordered maps, no REST transaction under a Firebase ID token, no top-level tool-schema alternatives and no Files API sources in token-count requests. The production applyEdit path from upstream remains unchanged.

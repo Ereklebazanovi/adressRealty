@@ -323,10 +323,17 @@ get made most often.
   originals before upload, unused-asset deletion and published assets to keep.
   Numbered replacement drawings require a fresh office confirmation. Better
   cuts require another office message and tool call, except for the bounded
-  stage 2e check (2026-10-07): once after an office turn's cuts, counted with
-  the actual registered pictures and capped at $0.50 within the conversation
-  ceiling and call limits. A failed check is never automatically retried; the
-  office may try it once. Code may re-cut a checked picture once on the same
+  stage 2e check (2026-10-07, standalone redesign 2026-10-08): once after an
+  office turn's cuts, with only their deduplicated visual source page parts,
+  metadata and registered server-fetched 768 px pictures. No conversation
+  history is sent. A short check prompt uses review_picture_cuts only,
+  adaptive thinking at low effort and 150 output tokens per cut (minimum
+  1,024, maximum 8,000). Count first; reserve fresh input with the 15% buffer
+  and the full output allowance, without cache-write directives or changing
+  the chat's cache record. The $0.50 cap, conversation ceiling and call limits
+  all apply. Over-cap checks are refused, without splitting or automatic
+  retries. A failed check is never automatically retried; the office may try
+  it once. Code may re-cut a checked picture once on the same
   page, with its purpose/target unchanged. Re-cuts are never re-checked.
   The thumbnail grid allows bulk number confirmation only for shown drawings
   that are checked or re-cut, excluding bad/doubtful/unchecked pictures, and

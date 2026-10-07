@@ -1,14 +1,15 @@
 import "server-only";
 import type { MessageParam, Usage } from "@anthropic-ai/sdk/resources/messages";
 import { AssistantCutStore } from "./cut-store";
-import { asBlocks, requestFor, type AssistantModel } from "./model";
-import { hash, reservation, settledLedger } from "./budget";
-import { cutAssets, type CutAssets } from "./cut-assets";
+import type { AssistantModel } from "./model";
+import { hash, pictureCheckReservation, settledLedger } from "./budget";
+import { cutAssets } from "./cut-assets";
 import { CUTS_PER_CONVERSATION, type PictureCut } from "../assistant-cuts";
-import { parsePictureVerdicts, PICTURE_CRITERIA, pictureCaption } from "../assistant-picture-review";
+import { parsePictureVerdicts, pictureCaption } from "../assistant-picture-review";
 import { removeDraftPicture } from "../project-draft";
 import { usageMicroUsd } from "../ai-import";
 import { appendCheckResult } from "./check-history";
+import { pictureCheckRequest } from "./picture-check-request";
 const costOf = (usage: Usage) => Math.ceil(usageMicroUsd({ ...usage, cache_creation_input_tokens: usage.cache_creation_input_tokens ?? 0, cache_read_input_tokens: usage.cache_read_input_tokens ?? 0 }));
 
 /** Only the post-cut check may start without a new office message. Its durable
@@ -22,34 +23,24 @@ export function parsePictureCheck(value: unknown): PictureCheckInput {
     || typeof p.updateTime !== "string" || typeof p.manual !== "boolean" || !Array.isArray(p.history) || p.history.length > 150) throw new Error("სურათების მოთხოვნა არასწორია.");
   return p;
 }
-export async function pictureCheckMessages(history: MessageParam[], cuts: PictureCut[], draft: Parameters<typeof pictureCaption>[1], assets: CutAssets, signal: AbortSignal): Promise<MessageParam[]> {
-  const content: ReturnType<typeof asBlocks> = [{ type: "text", text: `PICTURE CHECK. Use only review_picture_cuts, exactly once, for every cut below. Do not call proposal tools. ${PICTURE_CRITERIA} Each image is the exact registered uploaded picture. Compare it with the source page in the conversation. If a better same-page box is unclear, use doubtful. Reasons must be short plain Georgian.` }];
-  for (const cut of cuts) {
-    content.push({ type: "text", text: JSON.stringify({ cut_id: cut.id, purpose: cut.input.purpose, target: pictureCaption(cut, draft), input: cut.input, source: cut.name, page: cut.page, unpadded_box: cut.input.box }) });
-    content.push(await assets.reviewImage(cut, signal));
-  }
-  return [...structuredClone(history), { role: "user", content }];
-}
 export async function runPictureCheck(input: PictureCheckInput, store: AssistantCutStore, model: AssistantModel, signal: AbortSignal, assets = cutAssets(), now = () => Date.now(), cap = 500_000) {
   const p = parsePictureCheck(input);
   // The lower cap exists for the explicitly approved tiny smoke fixture; no
   // browser-controlled parameter can raise the production half-dollar cap.
   if (!Number.isInteger(cap) || cap < 1 || cap > 500_000) throw new Error("Invalid picture-check cap.");
   const begun = await store.beginPictureCheck(p.id, p.updateTime, p.turnKey, p.manual, p.history, now());
-  let version = await store.getLedger(p.id), reserve = 0, usage: Usage | null = null, claimed = false, requestMessages = begun.history;
+  let version = await store.getLedger(p.id), reserve = 0, usage: Usage | null = null, claimed = false;
   try {
     const sources = await store.ownSources(p.id);
-    const referenced = new Set(begun.history.flatMap(m => asBlocks(m.content).flatMap(b => (b.type === "document" || b.type === "image") && b.source.type === "file" ? [b.source.file_id] : [])));
-    if ([...referenced].some(id => !sources.some(s => s.fileId === id && s.createdAt > now() - 86_400_000))) throw new Error("საწყისი გვერდების წაკითხვის ვადა გავიდა. სურათები ოფისში გადაამოწმეთ.");
-    requestMessages = await pictureCheckMessages(begun.history, begun.cuts, begun.stored.draft, assets, signal);
-    const tokens = await model.count(requestFor(requestMessages), signal);
+    const request = await pictureCheckRequest(begun.cuts, sources, begun.stored.draft, assets, signal, now());
+    const tokens = await model.count(request, signal);
     if (!Number.isSafeInteger(tokens) || tokens < 1) throw new Error("სურათების ხარჯის შეფასება ვერ მოხერხდა.");
     let quote;
-    try { quote = reservation(version.value, requestMessages, tokens, 0, now(), cap); }
+    try { quote = pictureCheckReservation(version.value, tokens, request.max_tokens, cap); }
     catch { throw new Error("სურათების შემოწმება ხარჯის ან წაკითხვების ზღვარში ვერ ეტევა. სურათები შეუმოწმებელია."); }
     reserve = quote.reserve;
     version = await store.claim(p.id, version.value, version.updateTime, `picture-${hash({ turn: p.turnKey, manual: p.manual })}`, reserve, now()); claimed = true;
-    const result = await model.final(requestFor(requestMessages, quote.maxOutput), signal); usage = result.usage;
+    const result = await model.final(request, signal); usage = result.usage;
     const tools = result.content.filter(b => b.type === "tool_use");
     if (result.stop_reason !== "tool_use" || tools.length !== 1 || tools[0].name !== "review_picture_cuts") throw new Error("სურათების შემოწმების პასუხი სრულად ვერ მივიღეთ. ავტომატურად აღარ გამეორდება.");
     const verdicts = parsePictureVerdicts(tools[0].input, begun.cuts);
@@ -80,11 +71,11 @@ export async function runPictureCheck(input: PictureCheckInput, store: Assistant
     // derivative message or model thinking bound to that ephemeral message.
     const check = { ...begun.check, summary: `სურათების შემოწმება დასრულდა.\n${verdicts.map(v => `${pictureCaption(begun.cuts.find(c => c.id === v.cut_id)!, stored.draft)}: ${cuts.find(c => c.id === v.cut_id)!.review!.reason}`).join("\n")}` };
     const messages = appendCheckResult(begun.history, check, recuts);
-    const ledger = settledLedger(version.value, reserve, usage, messages, requestMessages, now());
+    const ledger = settledLedger(version.value, reserve, usage, messages, null, now());
     const snapshot = await store.savePictureCheck(p.id, stored, ledger, version.updateTime, check, cuts, recuts);
     return { ...snapshot, messages, usage, cost: costOf(usage), failed: false, unknown: false, reply: "სურათების შემოწმება დასრულდა. შედეგები შეთავაზებაში ნახეთ." };
   } catch (error) {
-    if (claimed) await store.putLedger(p.id, settledLedger(version.value, reserve, usage, begun.history, requestMessages, now()), version.updateTime).catch(() => null);
+    if (claimed) await store.putLedger(p.id, settledLedger(version.value, reserve, usage, begun.history, null, now()), version.updateTime).catch(() => null);
     const reason = error instanceof Error && /[\u10a0-\u10ff]/u.test(error.message) ? error.message : "სურათების შემოწმება ვერ დასრულდა. სურათები შეუმოწმებელია; ავტომატურად აღარ გამეორდება.";
     await store.failPictureCheck(p.id, begun.check, reason);
     return { ...await store.snapshot(p.id), messages: begun.history, usage, cost: usage ? costOf(usage) : 0, reply: reason, failed: true, unknown: claimed && !usage };

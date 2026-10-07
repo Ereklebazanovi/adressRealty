@@ -25,7 +25,7 @@ try {
 const failed = await pictureFixture(1);
 try {
   const start=failed.net.commits.length;
-  await failed.review([], {tokens:100000});
+  const refused=await failed.review([], {tokens:200000}); assert.equal(refused.failed,true); assert.equal(failed.calls,0);
   await failed.review([], {manual:true,fail:true});
   commits.push(...failed.net.commits.slice(start));
 } finally { failed.net.restore(); }
