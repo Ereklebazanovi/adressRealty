@@ -1,0 +1,216 @@
+{
+  "productionCommit": "25cde2c",
+  "capMicroUsd": 700000,
+  "priorActualMicroUsd": 210609,
+  "cumulativeActualMicroUsd": 319730,
+  "preparedOnly": false,
+  "startedAt": "2026-10-07T23:10:16.943Z",
+  "paidCalls": 3,
+  "actualMicroUsd": 109121,
+  "receipts": [
+    {
+      "phase": "cut",
+      "usage": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 2563,
+        "cache_read_input_tokens": 8768,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2563
+        },
+        "output_tokens": 113,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens_details": {
+          "thinking_tokens": 85
+        }
+      },
+      "actualMicroUsd": 24534,
+      "stopReason": "tool_use",
+      "tools": [
+        "get_draft"
+      ]
+    },
+    {
+      "phase": "cut",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1087,
+        "cache_read_input_tokens": 11331,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1087
+        },
+        "output_tokens": 1490,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens_details": {
+          "thinking_tokens": 700
+        }
+      },
+      "actualMicroUsd": 40771,
+      "stopReason": "tool_use",
+      "tools": [
+        "cut_page_picture",
+        "cut_page_picture",
+        "cut_page_picture"
+      ]
+    },
+    {
+      "phase": "check",
+      "usage": {
+        "input_tokens": 5639,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 1063,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens_details": {
+          "thinking_tokens": 583
+        }
+      },
+      "actualMicroUsd": 43816,
+      "stopReason": "tool_use",
+      "tools": [
+        "review_picture_cuts"
+      ]
+    }
+  ],
+  "estimates": [
+    {
+      "phase": "cut",
+      "inputTokens": 15105,
+      "outputTokens": 16000,
+      "productionReserve": 389484,
+      "smokeUpperBound": 458968
+    },
+    {
+      "phase": "cut",
+      "inputTokens": 18104,
+      "outputTokens": 16000,
+      "productionReserve": 353423,
+      "smokeUpperBound": 384579
+    },
+    {
+      "phase": "check",
+      "inputTokens": 9409,
+      "outputTokens": 3600,
+      "productionReserve": 115284,
+      "smokeUpperBound": 115284
+    }
+  ],
+  "cuts": [
+    {
+      "number": "401",
+      "sourcePage": 1,
+      "box": {
+        "x": 0.37,
+        "y": 0.41,
+        "width": 0.195,
+        "height": 0.135
+      },
+      "file": "stage-2e-smoke-25cde2c-401-original.jpg",
+      "cutId": "8d310e31018beb482a0351c0eaaf59130b26985253720f565fb589dc95d877e5"
+    },
+    {
+      "number": "402",
+      "sourcePage": 1,
+      "box": {
+        "x": 0.371,
+        "y": 0.244,
+        "width": 0.199,
+        "height": 0.19
+      },
+      "file": "stage-2e-smoke-25cde2c-402-original.jpg",
+      "cutId": "894b59f6c9666d3a70e7efa4ef532dc05078826ef7718254c2a6ee54d21938ec"
+    },
+    {
+      "number": "403",
+      "sourcePage": 1,
+      "box": {
+        "x": 0.553,
+        "y": 0.112,
+        "width": 0.075,
+        "height": 0.322
+      },
+      "file": "stage-2e-smoke-25cde2c-403-original.jpg",
+      "cutId": "e9f5d99cc2b93b456b88f94232504a1c9764a8acd53f8c30137b3f60d26fb402"
+    }
+  ],
+  "verdicts": [
+    {
+      "number": "401",
+      "reason": "ბინა 401-ის ზედა ნაწილი, საძინებელი, ჭრილში ბოლომდე არ ჩანს. ჩარჩო ზემოთ უნდა გაფართოვდეს.",
+      "verdict": "recut"
+    },
+    {
+      "number": "402",
+      "reason": "ბინა 402 მთლიანად ჩანს, ნომერიც და მიმთითებელი ხაზიც.",
+      "verdict": "ok"
+    },
+    {
+      "number": "403",
+      "reason": "ბინა 403 მთლიანად ჩანს, ნომერიც და მიმთითებელი ხაზიც.",
+      "verdict": "ok"
+    }
+  ],
+  "recuts": [
+    {
+      "number": "401",
+      "sourcePage": 1,
+      "box": {
+        "height": 0.19,
+        "width": 0.2,
+        "y": 0.355,
+        "x": 0.37
+      },
+      "file": "stage-2e-smoke-25cde2c-401-recut.jpg",
+      "cutId": "599c9fa1be60961553c59f71bd33b37a6301420565e683def3e93c4081d90126"
+    }
+  ],
+  "cleanup": [
+    {
+      "kind": "cut",
+      "cutId": "8d310e31018beb482a0351c0eaaf59130b26985253720f565fb589dc95d877e5",
+      "deleted": true
+    },
+    {
+      "kind": "cut",
+      "cutId": "894b59f6c9666d3a70e7efa4ef532dc05078826ef7718254c2a6ee54d21938ec",
+      "deleted": true
+    },
+    {
+      "kind": "cut",
+      "cutId": "e9f5d99cc2b93b456b88f94232504a1c9764a8acd53f8c30137b3f60d26fb402",
+      "deleted": true
+    },
+    {
+      "kind": "cut",
+      "cutId": "599c9fa1be60961553c59f71bd33b37a6301420565e683def3e93c4081d90126",
+      "deleted": true
+    },
+    {
+      "kind": "source",
+      "removed": 1,
+      "failed": 0
+    }
+  ],
+  "status": "passed",
+  "preflight": {
+    "cutInputTokens": 15105,
+    "cutOutputTokens": 16000,
+    "cutProductionReserve": 389484,
+    "cutUpperBound": 458968,
+    "representativeCheckInputTokens": 9438,
+    "checkOutputTokens": 3600,
+    "representativeCheckReserve": 115416,
+    "nextCallUpperBound": 669577,
+    "potentialCombinedUpperBound": 784993
+  },
+  "checkFailed": false,
+  "checkReply": "სურათების შემოწმება დასრულდა. შედეგები შეთავაზებაში ნახეთ."
+}

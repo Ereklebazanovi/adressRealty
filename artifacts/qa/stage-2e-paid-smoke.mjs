@@ -7,7 +7,7 @@ import { createCanvas } from "@napi-rs/canvas";
 import sharp from "sharp";
 
 // One fresh attempt explicitly approved at $0.70 cumulative, including the
-// previous $0.093844 receipt. Production request builders, model
+// previous $0.210609 across both receipts. Production request builders, model
 // settings, allowances and caching remain untouched. The production stores
 // run against the existing isolated broker REST fixture; Anthropic Files,
 // counting/generation and registered Cloudinary originals/derivatives are real.
@@ -15,15 +15,15 @@ import sharp from "sharp";
 // Usage is persisted before the next call. Complete signed checkpoints stay
 // in one ignored private local file, never in logs or committed receipts.
 // There is no resume entry point, and the earlier receipt stays unchanged.
-const CAP = 700_000, CHECK_HEADROOM = 100_000;
-const EXECUTE = process.argv.includes("--execute-approved-070");
-const attemptPath = "artifacts/qa/stage-2e-paid-smoke-070-attempt.json";
-const resultPath = "artifacts/qa/stage-2e-paid-smoke-070-result.json";
-const outputPath = "artifacts/qa/stage-2e-paid-smoke-070.txt";
-const privatePath = "artifacts/qa/stage-2e-paid-smoke-070-private-checkpoint.json";
-const previous = JSON.parse(readFileSync("artifacts/qa/stage-2e-paid-smoke-result.json", "utf8"));
-const PRIOR_ACTUAL = previous.actualMicroUsd;
-assert.equal(PRIOR_ACTUAL, 93_844); assert.equal(previous.paidCalls, 1);
+const CAP = 700_000;
+const EXECUTE = process.argv.includes("--execute-approved-25cde2c");
+const attemptPath = "artifacts/qa/stage-2e-paid-smoke-25cde2c-attempt.json";
+const resultPath = "artifacts/qa/stage-2e-paid-smoke-25cde2c-result.json";
+const outputPath = "artifacts/qa/stage-2e-paid-smoke-25cde2c.txt";
+const privatePath = "artifacts/qa/stage-2e-paid-smoke-25cde2c-private-checkpoint.json";
+const previous = ["artifacts/qa/stage-2e-paid-smoke-result.json", "artifacts/qa/stage-2e-paid-smoke-070-result.json"].map(path => JSON.parse(readFileSync(path, "utf8")));
+const PRIOR_ACTUAL = previous.reduce((sum, receipt) => sum + receipt.actualMicroUsd, 0);
+assert.equal(PRIOR_ACTUAL, 210_609); assert.equal(previous.reduce((sum, receipt) => sum + receipt.paidCalls, 0), 4);
 if (EXECUTE && existsSync(attemptPath)) throw new Error("A smoke attempt already exists. Never repeat or resume paid inference automatically.");
 const env = readFileSync(new URL("../../.env.local", import.meta.url), "utf8");
 for (const line of env.split(/\r?\n/)) {
@@ -38,7 +38,8 @@ const { requestFor, sdkModel } = await import("../../lib/assistant/model.ts");
 const { sourceBlocks, parseSource, stageSource, sdkFiles, cleanupFiles } = await import("../../lib/assistant/files.ts");
 const { runTurn } = await import("../../lib/assistant/turn.ts");
 const { runPictureCheck } = await import("../../lib/assistant/picture-check.ts");
-const { pictureCheckRequest } = await import("../../lib/assistant/picture-check-request.ts");
+const { pictureCheckRequest, pictureCheckOutputTokens } = await import("../../lib/assistant/picture-check-request.ts");
+assert.equal(pictureCheckOutputTokens(3), 3600); assert.equal(pictureCheckOutputTokens(40), 10000);
 const { cutAssets } = await import("../../lib/assistant/cut-assets.ts");
 const { cutGeometry } = await import("../../lib/assistant-cuts.ts");
 const { usageMicroUsd } = await import("../../lib/ai-import.ts");
@@ -60,7 +61,7 @@ globalThis.fetch = (input, init) => {
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 0, timeout: 240_000, fetch: providerFetch });
 const sdk = sdkModel(client), files = sdkFiles(client), assets = cutAssets();
 const store = new AssistantCutStore("qa-stage-2e-smoke", "isolated-broker-token");
-const lines = [], record = { capMicroUsd: CAP, priorActualMicroUsd: PRIOR_ACTUAL, cumulativeActualMicroUsd: PRIOR_ACTUAL, preparedOnly: !EXECUTE, startedAt: new Date().toISOString(), paidCalls: 0, actualMicroUsd: 0, receipts: [], estimates: [], cuts: [], verdicts: [], recuts: [], cleanup: [], status: "preflight" };
+const lines = [], record = { productionCommit: "25cde2c", capMicroUsd: CAP, priorActualMicroUsd: PRIOR_ACTUAL, cumulativeActualMicroUsd: PRIOR_ACTUAL, preparedOnly: !EXECUTE, startedAt: new Date().toISOString(), paidCalls: 0, actualMicroUsd: 0, receipts: [], estimates: [], cuts: [], verdicts: [], recuts: [], cleanup: [], status: "preflight" };
 const log = line => { lines.push(line); console.log(line); if (EXECUTE) writeFileSync(outputPath, lines.join("\n") + "\n"); };
 const persist = () => { record.cumulativeActualMicroUsd = PRIOR_ACTUAL + record.actualMicroUsd; if (EXECUTE) writeFileSync(resultPath, JSON.stringify(record, null, 2) + "\n"); };
 let id, source, history = [], rawTurnMessages = [], lastResponse, pdfTask, pdfPage, phase = "cut", counted, bound = 0;
@@ -79,11 +80,14 @@ const model = {
     // The outer smoke gate also prices all fresh cutting input as a possible
     // 1-hour write. It changes no production request/ledger allowance.
     bound = q.upperBound;
-    assert.equal(request.max_tokens, phase === "check" ? 1024 : 16000);
-    const headroom = phase === "cut" ? CHECK_HEADROOM : 0;
+    assert.equal(request.max_tokens, phase === "check" ? pictureCheckOutputTokens(3) : 16000);
     record.estimates.push({ phase, inputTokens: tokens, outputTokens: request.max_tokens, productionReserve: q.reserve, smokeUpperBound: bound }); persist();
-    try { assertSmokeBudget(CAP, PRIOR_ACTUAL, record.actualMicroUsd, bound, headroom); }
-    catch (error) { log(`${phase} refused: prior + fresh actual $${(record.cumulativeActualMicroUsd/1e6).toFixed(6)} + upper bound $${(bound/1e6).toFixed(6)} + check headroom $${(headroom/1e6).toFixed(6)} exceeds $0.70.`); throw error; }
+    // Like production, settle one complete receipt before counting the next
+    // request. Reserving both calls' full unused output at once would prevent
+    // this explicitly approved attempt; every next call still reserves its
+    // entire allowance and possible writes against the cumulative hard cap.
+    try { assertSmokeBudget(CAP, PRIOR_ACTUAL, record.actualMicroUsd, bound); }
+    catch (error) { log(`${phase} refused: prior + fresh actual $${(record.cumulativeActualMicroUsd/1e6).toFixed(6)} + next-call upper bound $${(bound/1e6).toFixed(6)} exceeds $0.70.`); throw error; }
     counted = structuredClone(request);
     log(`${phase} count: input ${tokens}; output allowance ${request.max_tokens}; production reservation $${(q.reserve/1e6).toFixed(6)}; smoke upper bound $${(bound/1e6).toFixed(6)}; cumulative actual so far $${(record.cumulativeActualMicroUsd/1e6).toFixed(6)}.`);
     return tokens;
@@ -104,7 +108,7 @@ const model = {
 };
 async function complete(cut) {
   assert.equal(cut.page, 1); assert.equal(cut.input.purpose, "drawing"); assert.ok(["401", "402", "403"].includes(cut.input.number));
-  const bytes = await render(cut.input.box), label = `stage-2e-smoke-070-${cut.input.number}-${cut.recutOf ? "recut" : "original"}.jpg`;
+  const bytes = await render(cut.input.box), label = `stage-2e-smoke-25cde2c-${cut.input.number}-${cut.recutOf ? "recut" : "original"}.jpg`;
   writeFileSync(`artifacts/qa/${label}`, bytes);
   const stored = await store.drafts.getOwn(id), signed = await store.ticketCut(id, cut.id, stored.updateTime, assets);
   assert.ok(signed.ticket && !signed.found); const ticket = signed.ticket;
@@ -121,8 +125,9 @@ async function complete(cut) {
 }
 try {
   if (EXECUTE) { writeFileSync(attemptPath,JSON.stringify({startedAt:record.startedAt,paidCalls:0,state:"preflight"})+"\n",{flag:"wx"}); persist(); }
-  assert.equal(previous.receipts.reduce((sum, receipt) => sum + cost(receipt.usage), 0), PRIOR_ACTUAL);
-  log("Approved one fresh attempt: cumulative cap $0.70 including prior actual $0.093844; production settings unchanged. Page 1 alone; drawings 401, 402, 403.");
+  assert.equal(previous.flatMap(record => record.receipts).reduce((sum, receipt) => sum + cost(receipt.usage), 0), PRIOR_ACTUAL);
+  log("Approved one fresh attempt on production 25cde2c: cumulative cap $0.70 including prior actual $0.210609; settings unchanged. Page 1 alone; drawings 401, 402, 403.");
+  log("Count and fully reserve each next paid request against prior + fresh actual usage; settle before counting any continuation/check. Any failure stops without retry.");
   const created = await store.create({ slug:"stage-2e-paid-smoke", visibility:"public" }); id = created.stored.draft.id;
   const name="Cinema City Price List.pdf", original=await PDFDocument.load(readFileSync(`C:/Users/admin/Desktop/Cinema City/${name}`)), one=await PDFDocument.create();
   const [page]=await one.copyPages(original,[0]); one.addPage(page); const bytes=await one.save(); assert.equal(one.getPageCount(),1);
@@ -142,10 +147,11 @@ try {
   }));
   const probe=await pictureCheckRequest(probes,[source],created.stored.draft,{reviewImage:async cut=>({type:"image",source:{type:"base64",media_type:"image/jpeg",data:probeImages.get(cut.id).toString("base64")}})},AbortSignal.timeout(30000));
   const checkTokens=await sdk.count(probe,AbortSignal.timeout(60000)), checkQuote=pictureCheckReservation(ledger,checkTokens,probe.max_tokens);
-  assert.ok(checkQuote.reserve<=CHECK_HEADROOM); const preflight = assertSmokeBudget(CAP,PRIOR_ACTUAL,0,cutUpper,CHECK_HEADROOM);
-  record.preflight={cutInputTokens:tokens,cutOutputTokens:initial.max_tokens,cutProductionReserve:q.reserve,cutUpperBound:cutUpper,representativeCheckInputTokens:checkTokens,representativeCheckReserve:checkQuote.reserve,checkHeadroom:CHECK_HEADROOM,combinedUpperBound:preflight.projected}; persist();
-  log(`Preflight: cutting upper bound including possible 1-hour writes $${(cutUpper/1e6).toFixed(6)}; representative three-picture check $${(checkQuote.reserve/1e6).toFixed(6)}; reserved check headroom $0.100000; prior + combined upper bound $${(preflight.projected/1e6).toFixed(6)} <= $0.70.`);
-  if (!EXECUTE) {log("Preparation complete; paid calls 0, uploads 0. Execution requires --execute-approved-070 and a fresh attempt flag.");}
+  const preflight = assertSmokeBudget(CAP,PRIOR_ACTUAL,0,cutUpper);
+  record.preflight={cutInputTokens:tokens,cutOutputTokens:initial.max_tokens,cutProductionReserve:q.reserve,cutUpperBound:cutUpper,representativeCheckInputTokens:checkTokens,checkOutputTokens:probe.max_tokens,representativeCheckReserve:checkQuote.reserve,nextCallUpperBound:preflight.projected,potentialCombinedUpperBound:preflight.projected+checkQuote.reserve}; persist();
+  log(`Preflight: cutting upper bound including possible 1-hour writes $${(cutUpper/1e6).toFixed(6)}; representative three-picture check with ${probe.max_tokens} output tokens $${(checkQuote.reserve/1e6).toFixed(6)}; prior + first-call upper bound $${(preflight.projected/1e6).toFixed(6)} <= $0.70.`);
+  log(`Both full allowances together would total $${((preflight.projected+checkQuote.reserve)/1e6).toFixed(6)}; the check can run only if earlier actual usage leaves room for its full newly counted reservation.`);
+  if (!EXECUTE) {log("Preparation complete; paid calls 0, uploads 0. Execution requires --execute-approved-25cde2c and a fresh attempt flag.");}
   else {
     source=await stageSource(store,files,id,prepared,"public"); persistPrivate(); log("One page staged through the real Files API (24-hour expiry).");
     let checkpoint;

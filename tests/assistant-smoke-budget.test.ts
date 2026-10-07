@@ -27,4 +27,7 @@ test("a fresh smoke includes the old receipt and full production reservation in 
   assert.equal(assertSmokeBudget(700000, 93844, 93844, 383627, 100000).projected, 671315);
   assert.equal(assertSmokeBudget(700000, 93844, 47188, 458968, 100000).projected, 700000);
   assert.throws(() => assertSmokeBudget(700000, 93844, 47189, 458968, 100000));
+  assert.equal(assertSmokeBudget(700000, 210609, 0, 459000).projected, 669609);
+  assert.throws(() => assertSmokeBudget(700000, 210609, 459000, 115728));
+  assert.equal(assertSmokeBudget(700000, 210609, 73341, 115728).projected, 399678);
 });

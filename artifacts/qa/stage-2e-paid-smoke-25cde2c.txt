@@ -1,0 +1,24 @@
+Approved one fresh attempt on production 25cde2c: cumulative cap $0.70 including prior actual $0.210609; settings unchanged. Page 1 alone; drawings 401, 402, 403.
+Count and fully reserve each next paid request against prior + fresh actual usage; settle before counting any continuation/check. Any failure stops without retry.
+Preflight: cutting upper bound including possible 1-hour writes $0.458968; representative three-picture check with 3600 output tokens $0.115416; prior + first-call upper bound $0.669577 <= $0.70.
+Both full allowances together would total $0.784993; the check can run only if earlier actual usage leaves room for its full newly counted reservation.
+One page staged through the real Files API (24-hour expiry).
+cut count: input 15105; output allowance 16000; production reservation $0.389484; smoke upper bound $0.458968; cumulative actual so far $0.210609.
+cut: sending unchanged production request (paid call 1).
+cut usage: {"input_tokens":4,"cache_creation_input_tokens":2563,"cache_read_input_tokens":8768,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":2563},"output_tokens":113,"service_tier":"standard","inference_geo":"global","output_tokens_details":{"thinking_tokens":85}}; actual cost $0.024534; stop tool_use.
+Normal proposal-tool continuation requested; it will be freshly counted against the same total cap.
+cut count: input 18104; output allowance 16000; production reservation $0.353423; smoke upper bound $0.384579; cumulative actual so far $0.235143.
+cut: sending unchanged production request (paid call 2).
+cut usage: {"input_tokens":2,"cache_creation_input_tokens":1087,"cache_read_input_tokens":11331,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":1087},"output_tokens":1490,"service_tier":"standard","inference_geo":"global","output_tokens_details":{"thinking_tokens":700}}; actual cost $0.040771; stop tool_use.
+401: original cut rendered/uploaded/verified/applied; number confirmation remains false.
+402: original cut rendered/uploaded/verified/applied; number confirmation remains false.
+403: original cut rendered/uploaded/verified/applied; number confirmation remains false.
+check count: input 9409; output allowance 3600; production reservation $0.115284; smoke upper bound $0.115284; cumulative actual so far $0.275914.
+check: sending unchanged production request (paid call 3).
+check usage: {"input_tokens":5639,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":1063,"service_tier":"standard","inference_geo":"global","output_tokens_details":{"thinking_tokens":583}}; actual cost $0.043816; stop tool_use.
+Verdict 401: recut; ბინა 401-ის ზედა ნაწილი, საძინებელი, ჭრილში ბოლომდე არ ჩანს. ჩარჩო ზემოთ უნდა გაფართოვდეს.
+Verdict 402: ok; ბინა 402 მთლიანად ჩანს, ნომერიც და მიმთითებელი ხაზიც.
+Verdict 403: ok; ბინა 403 მთლიანად ჩანს, ნომერიც და მიმთითებელი ხაზიც.
+401: code-owned recut rendered/uploaded/verified/applied; number confirmation remains false.
+Smoke passed: 3 fresh real paid calls; fresh actual $0.109121; cumulative actual $0.319730; recuts 1; no recut was checked again.
+Cleanup: 4/4 uploaded originals/derivatives deleted; source-file failures 0. No live Firestore writes, publication, deployment or push.
