@@ -1,6 +1,6 @@
 # Assistant stage 2e report
 
-Updated 2026-10-08 after the user's review of 78d283b: the check is now standalone. The new real token count and Rules compile/:test outputs are pasted below; the unchanged Cloudinary contract and UI proof from 78d283b are retained. Paid smoke check 4 has **not** run and requires the user's explicit go. Nothing was pushed or deployed.
+Updated 2026-10-08 after the user's review of 78d283b: the check is now standalone. The new real token count and Rules compile/:test outputs are pasted below; the unchanged Cloudinary contract and UI proof from 78d283b are retained. The user gave go for the $0.20 smoke; its real free preflight refused the initial cutting request before inference. Check 4 has **not** run, and a cost-setting change needs review as described below. Nothing was pushed or deployed.
 
 ## What changed
 
@@ -298,7 +298,7 @@ Stage 2e browser proof passed: {"calls":3,"checks":3,"uploads":11,"screenshots":
 
 ## Repository gates
 
-Re-run on the standalone implementation after fixing the test-only TypeScript assertions:
+Re-run after the smoke preflight/report update; the production implementation is unchanged:
 
 - npm run build: exit 0, compiled and TypeScript passed; 101 static pages generated; static-projects scanned 127 assets with no repository project names/slugs in client assets. The final build allowed normal read-only network fetches. The existing missing read-only VIP account fallback and MODULE_TYPELESS_PACKAGE_JSON notice remain; no build error.
 - npm run lint: exit 0, no findings.
@@ -313,13 +313,39 @@ Re-run on the standalone implementation after fixing the test-only TypeScript as
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 7617.5663
+ℹ duration_ms 14064.042
 ```
 
 Mocks now enforce request-time updatedAt, reordered maps, no REST transaction under a Firebase ID token, no top-level tool-schema alternatives and no Files API sources in token-count requests. The production applyEdit path from upstream remains unchanged.
 
-## Pending explicit approval
+## Approved smoke: refused by the $0.20 total cap
 
-**Check 4 has not run.** On the user's go only: page 1 of Cinema City Price List.pdf alone, cut 401 and two other drawings, then the check. Count before any inference and refuse a total estimate over **$0.20**. Report actual usage-derived cost and verdicts afterward. No paid acceptance or visual-quality claim is made by this report.
+The user explicitly approved check 4 after commit 794aace. Its fixture is **page 1 of Cinema City Price List.pdf alone**, with drawings **401, 402 and 403**, followed by the standalone picture check. The free preflight uses the unchanged production requestFor and sdkModel.count; the file placeholder receives the existing 6,000-token allowance. It makes no Files API upload or inference request.
 
-Commit locally; do not push. Rules publishing and production deployment are separate later actions.
+Command:
+
+`node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/loader/register.mjs artifacts/qa/stage-2e-smoke-preflight.mjs`
+
+Real output:
+
+```text
+Approved smoke fixture: Cinema City Price List.pdf, page 1 alone; requested drawings 401, 402, 403; no other page or history.
+Real count_tokens accepted the unchanged production cutting request: 14 tools; adaptive thinking; medium effort; existing 1-hour cache directives.
+Raw real input count: 9102; Files API allowance: 1 x 6000; reserved input tokens: 15102.
+Initial cutting request: buffered fresh input reservation $0.069472; 16000 output tokens reserve $0.320000; maximum reservation $0.389472.
+Total authorized cap: $0.20. Initial request alone EXCEEDS this cap, before the standalone picture check.
+REFUSED before inference. The brief requires refusal when the estimate exceeds $0.20; no request shape or output limit was changed to make the smoke fit.
+Paid inference calls: 0; actual inference spending: $0.000000; usage: none (no generation); verdicts: none, check not started; Files API uploads: 0; Cloudinary uploads: 0.
+```
+
+**Actual inference spending: $0.00. Usage: no generation response. Verdicts: none.** This is a preflight refusal, not a successful paid smoke or a model-quality result. The initial request already exceeds the whole authorized cap, so no second check was counted or started, no drawing was uploaded, and no live proposal, spending ledger, rules release or project was written. No automatic retry occurred.
+
+### Cost-change review note (stop required by the brief)
+
+The authorization covers a $0.20 total run, not an uncapped first call followed by a capped check. The ordinary assistant cutting turn still reserves 16,000 output tokens. At the existing $20/M output rate, that output allowance alone is $0.32. The real input count is 9,102 tokens plus the conservative 6,000-token page allowance. The existing production reservation adds its 15% buffer and fresh input at $4/M, giving $0.069472 input and a $0.389472 maximum before the check. Possible 1-hour cache-write pricing can increase input spending further; it cannot make this refusal fit.
+
+The previous $0.307420 Cinema City figure established that the new 35-image **check** fits its own $0.50 cap. It did not establish that a normal cutting turn plus a check fits the smoke's separate $0.20 total cap. I should have checked that distinction before asking for go. The brief expressly says to refuse an over-cap estimate, and to write a half-page note and stop for review before a deviation that changes cost.
+
+A proposed way to retain the $0.20 total cap is a smoke-only request wrapper: keep the normal cutting system, tools and page, limit the initial turn to 2,048 output tokens and remove cache-write directives. The standalone check keeps its existing 1,024-token allowance for three cuts. Count both stages and enforce a shared remaining budget before either paid call. Production settings, Firestore rules and number confirmation would stay unchanged. This proposal has **not** been implemented or run. I stopped for review rather than silently changing the approved request. The paid smoke remains outstanding.
+
+Commit locally; do not push. Rules publishing and production deployment remain separate later actions.

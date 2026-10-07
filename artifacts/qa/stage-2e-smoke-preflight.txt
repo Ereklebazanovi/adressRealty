@@ -1,0 +1,7 @@
+Approved smoke fixture: Cinema City Price List.pdf, page 1 alone; requested drawings 401, 402, 403; no other page or history.
+Real count_tokens accepted the unchanged production cutting request: 14 tools; adaptive thinking; medium effort; existing 1-hour cache directives.
+Raw real input count: 9102; Files API allowance: 1 x 6000; reserved input tokens: 15102.
+Initial cutting request: buffered fresh input reservation $0.069472; 16000 output tokens reserve $0.320000; maximum reservation $0.389472.
+Total authorized cap: $0.20. Initial request alone EXCEEDS this cap, before the standalone picture check.
+REFUSED before inference. The brief requires refusal when the estimate exceeds $0.20; no request shape or output limit was changed to make the smoke fit.
+Paid inference calls: 0; actual inference spending: $0.000000; usage: none (no generation); verdicts: none, check not started; Files API uploads: 0; Cloudinary uploads: 0.
