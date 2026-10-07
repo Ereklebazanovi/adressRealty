@@ -203,10 +203,17 @@ export function SiteHeader() {
                 </button>
               </div>
 
+              {/* Language first: at the foot of a phone-height menu it sat
+                  below the fold, and nothing said to scroll for it. */}
+              <div className="mt-8 flex items-center gap-3">
+                <LocaleSwitcher className="w-full justify-between" />
+                <ThemeToggle className="size-11 shrink-0" />
+              </div>
+
               {/* `Link` rather than a bare anchor now that these are routes:
                   the overlay closes and the page transitions, instead of the
                   browser reloading the document from the network. */}
-              <nav className="mt-12 flex flex-col gap-1">
+              <nav className="mt-6 flex flex-col gap-1">
                 {nav.map((item, i) => {
                   const href = `/${locale}${item.href}`;
                   const active = isActive(pathname, href);
@@ -238,10 +245,6 @@ export function SiteHeader() {
               </nav>
 
               <div className="mt-auto space-y-4 pt-10">
-                <div className="flex items-center gap-3">
-                  <LocaleSwitcher className="w-full justify-between" />
-                  <ThemeToggle className="size-11 shrink-0" />
-                </div>
                 <a
                   href={whatsappHref}
                   target="_blank"
@@ -312,7 +315,7 @@ function LocaleMenu({ className }: { className?: string }) {
       {open && (
         <div className="absolute right-0 z-10 mt-2 flex min-w-40 flex-col rounded-xl border border-rule bg-ivory p-1 shadow-[0_14px_34px_-18px_rgba(40,28,18,0.35)]">
           {locales.map((code) => (
-            <Link
+            <a
               key={code}
               href={localizePath(pathname, code)}
               hrefLang={localeMeta[code].htmlLang}
@@ -327,7 +330,7 @@ function LocaleMenu({ className }: { className?: string }) {
               <span className="text-[0.68rem] font-medium tracking-[0.1em] text-petrol/70">
                 {localeMeta[code].label}
               </span>
-            </Link>
+            </a>
           ))}
         </div>
       )}
@@ -335,7 +338,16 @@ function LocaleMenu({ className }: { className?: string }) {
   );
 }
 
-/** Switching language is a navigation to the same page under another locale. */
+/**
+ * Switching language is a navigation to the same page under another locale.
+ *
+ * A plain anchor, not `Link`, here and in `LocaleMenu`. Each locale has its
+ * own root layout (`app/[locale]/layout.tsx` renders `<html lang>`), so the
+ * switch is a full document load either way; through the client router it
+ * also depended on the tab's JavaScript matching the live deployment. After
+ * five deploys in one evening (2026-10-07) phones holding an older tab
+ * dropped the tap silently, and the language never changed until a reload.
+ */
 function LocaleSwitcher({ className }: { className?: string }) {
   const { t, locale } = useLocale();
   const pathname = usePathname();
@@ -352,7 +364,7 @@ function LocaleSwitcher({ className }: { className?: string }) {
       {locales.map((code) => {
         const active = code === locale;
         return (
-          <Link
+          <a
             key={code}
             href={localizePath(pathname, code)}
             hrefLang={localeMeta[code].htmlLang}
@@ -371,7 +383,7 @@ function LocaleSwitcher({ className }: { className?: string }) {
               />
             )}
             <span className="relative">{localeMeta[code].label}</span>
-          </Link>
+          </a>
         );
       })}
     </div>
