@@ -6,8 +6,6 @@ import {
   getDoc,
   getDocs,
   onSnapshot,
-  orderBy,
-  query,
   serverTimestamp,
   setDoc,
   type DocumentData,
@@ -61,16 +59,21 @@ function rowFrom(snapshot: QueryDocumentSnapshot<DocumentData>): ProjectRow {
  *
  * Ordered by `updatedAt` rather than by name so the project someone was just
  * working on is at the top — which is nearly always the one they are coming
- * back to. A document written before that field existed sorts last, which is
- * also where an untouched import belongs.
+ * back to. A document written without that field sorts last, which is also
+ * where an untouched import belongs.
+ *
+ * Sorted here, not with `orderBy`: Firestore leaves a document out of an
+ * ordered query entirely when it lacks the field. Tbilisi Acres, written by
+ * a script without `updatedAt`, was live on the site and missing from this
+ * list (2026-10-07).
  */
 export function watchProjects(
   onRows: (rows: ProjectRow[]) => void,
   onError: (error: Error) => void,
 ) {
   return onSnapshot(
-    query(projectsRef(), orderBy("updatedAt", "desc")),
-    (snapshot) => onRows(snapshot.docs.map(rowFrom)),
+    projectsRef(),
+    (snapshot) => onRows(snapshot.docs.map(rowFrom).sort((a, b) => (b.updatedAt?.getTime() ?? 0) - (a.updatedAt?.getTime() ?? 0))),
     onError,
   );
 }
