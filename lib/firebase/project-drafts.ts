@@ -82,7 +82,11 @@ export class ProjectDraftStore implements DraftToolContext {
       const failure = await response.json().catch(() => ({}));
       if (response.status === 409 || failure.error?.status === "FAILED_PRECONDITION" || failure.error?.status === "ABORTED") throw new DraftStoreError("Conflict: content changed since review. Reload and review; this write was not retried.", 409);
       if (response.status === 404) return null;
-      throw new DraftStoreError(response.status === 403 ? "Broker access denied; draft rules may need publishing." : "Draft storage request failed.", response.status === 403 ? 403 : 502);
+      // Name the call and Firestore's own status, never a body or a value:
+      // the first live assistant edit (2026-10-07) failed with a bare 403 and
+      // nothing in the logs said which of its five requests was refused.
+      const call = `${method} ${path.split("?")[0].replace(/^\/([^/]+)\/.*$/, "/$1/…")} ${failure.error?.status ?? response.status}`;
+      throw new DraftStoreError(response.status === 403 ? `Broker access denied; draft rules may need publishing (${call}).` : `Draft storage request failed (${call}).`, response.status === 403 ? 403 : 502);
     }
     return response.json();
   }

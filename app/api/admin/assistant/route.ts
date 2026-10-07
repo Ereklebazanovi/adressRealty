@@ -140,5 +140,8 @@ export async function POST(request: Request) {
 }
 function failure(error: unknown) {
   // Never expose SDK error bodies, document contents, service URLs or keys.
+  // Log the message alone (no request body): a refused live edit returned a
+  // generic office line and left no trace of which call failed (2026-10-07).
+  console.error("assistant route failed:", error instanceof DraftStoreError ? error.status : "", error instanceof Error ? error.message.slice(0, 300) : "");
   return json({ error: error instanceof Error && /[Ⴀ-ჿ]/u.test(error.message) ? error.message : "პროექტი ან ხარჯი ვერ განახლდა. განაახლეთ და გადაამოწმეთ; წაკითხვა აღარ გამეორდება." }, error instanceof DraftStoreError ? error.status : 400);
 }
