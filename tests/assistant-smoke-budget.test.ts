@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { MessageParam } from "@anthropic-ai/sdk/resources/messages";
 import { initialLedger, cachePrefixHash, reservation } from "../lib/assistant/budget";
 import { requestFor } from "../lib/assistant/model";
-import { smokeQuote } from "../artifacts/qa/smoke-budget.mjs";
+import { smokeQuote, assertSmokeBudget } from "../artifacts/qa/smoke-budget.mjs";
 
 test("smoke counts a normal tool continuation with the production raw prefix, without changing the paid request", () => {
   const now = Date.now();
@@ -19,4 +19,12 @@ test("smoke counts a normal tool continuation with the production raw prefix, wi
   assert.equal(incorrect.cached, 0);
   assert.ok(ledger.spent + incorrect.reserve + 82800 + 100000 > 600000);
   assert.throws(() => smokeQuote("cut", ledger, { ...request, max_tokens: 2048 }, messages, 18000, now));
+});
+
+test("a fresh smoke includes the old receipt and full production reservation in its cumulative cap", () => {
+  assert.throws(() => assertSmokeBudget(600000, 93844, 0, 458968, 100000));
+  assert.deepEqual(assertSmokeBudget(700000, 93844, 0, 458968, 100000), { cumulative: 93844, projected: 652812, remaining: 606156 });
+  assert.equal(assertSmokeBudget(700000, 93844, 93844, 383627, 100000).projected, 671315);
+  assert.equal(assertSmokeBudget(700000, 93844, 47188, 458968, 100000).projected, 700000);
+  assert.throws(() => assertSmokeBudget(700000, 93844, 47189, 458968, 100000));
 });

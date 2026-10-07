@@ -1,6 +1,6 @@
 # Assistant stage 2e report
 
-Updated 2026-10-08. The user approved a **$0.60 total** smoke using the unchanged production allowance and cache behaviour. One real paid cutting call completed, costing **$0.093844 from usage**, and requested get_draft. A bug in the smoke harness then falsely refused its normal tool continuation before inference. **Check 4 is incomplete: no drawings were cut, no picture verdicts were produced and no recut happened.** The harness cache quote is corrected and tested; the paid request was not repeated. Production settings, rules and number confirmation are unchanged. The real standalone count, Rules compile/:test, Cloudinary contracts and UI proof below are retained. Nothing was pushed or deployed.
+Updated 2026-10-08 after the user's approval of **one fresh attempt, $0.70 cumulative including the earlier $0.093844**. The fresh attempt cut and uploaded 401, 402 and 403 from price-list page 1, then ran the exact production standalone check. **The check failed with max_tokens: its unchanged 1,024-token allowance included 715 thinking tokens. No complete verdict batch was accepted; all three pictures remain unchecked, and no recut happened.** Fresh usage cost recorded by the production ledger is **$0.116765**, cumulative **$0.210609**. There was no retry. Production settings, rules and number confirmation are unchanged. Check 4 ran and failed; stage 2e is not a successful paid-smoke pass. Full receipts are pasted below. The real standalone count, Rules compile/:test, Cloudinary contracts and UI proof are retained. Nothing was pushed or deployed.
 
 ## What changed
 
@@ -298,7 +298,7 @@ Stage 2e browser proof passed: {"calls":3,"checks":3,"uploads":11,"screenshots":
 
 ## Repository gates
 
-Re-run after the production-shape smoke harness correction; the production implementation is unchanged:
+Re-run after the cumulative-cap smoke harness update; the production implementation is unchanged:
 
 - npm run build: exit 0, compiled and TypeScript passed; 101 static pages generated; static-projects scanned 127 assets with no repository project names/slugs in client assets. The final build allowed normal read-only network fetches. The existing missing read-only VIP account fallback and MODULE_TYPELESS_PACKAGE_JSON notice remain; no build error.
 - npm run lint: exit 0, no findings.
@@ -306,19 +306,91 @@ Re-run after the production-shape smoke harness correction; the production imple
 - git diff --check: no whitespace errors.
 
 ```text
-ℹ tests 457
+ℹ tests 458
 ℹ suites 95
-ℹ pass 457
+ℹ pass 458
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 12800.2064
+ℹ duration_ms 16096.9225
 ```
 
 Mocks now enforce request-time updatedAt, reordered maps, no REST transaction under a Firebase ID token, no top-level tool-schema alternatives and no Files API sources in token-count requests. The production applyEdit path from upstream remains unchanged.
 
-## Paid smoke at the approved $0.60 total cap (incomplete)
+## Fresh paid smoke: $0.70 cumulative cap, check truncated (failed)
+
+The user explicitly approved one fresh attempt after 06b5d60, with a **$0.70 cumulative cap including the $0.093844 already spent**, production settings unchanged, and no retry if it stopped for any reason. The runner verifies the previous committed receipt, keeps the old result/attempt flag intact and uses separate 070 result/log/attempt paths. The cumulative guard includes the old receipt plus this attempt's actual usage, the full next-call reservation and check headroom. Its new regression test covers the old receipt, the exact-cap boundary and rejection above it. A private ignored local checkpoint retains complete signed responses and history; neither that file nor any thinking/signature is logged or committed. It has no resume entry point.
+
+Command, executed once:
+
+`node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/loader/register.mjs artifacts/qa/stage-2e-paid-smoke.mjs --execute-approved-070`
+
+The one-page fixture, office instruction and production request shape are unchanged: Opus 5.5, 14 cutting-turn tools, adaptive thinking at medium effort, **16,000 max_tokens**, normal 1-hour cache directives. The first response used get_draft and list_projects; its ordinary tool continuation produced exactly three cut_page_picture calls. The browser-equivalent renderer used the production drawing geometry, including 4% padding, and uploaded only the three chosen white-ground JPEGs. Signed receipts were verified and applied through the production store. The check fetched their actual registered 768 px derivatives on the server and sent only that source page, metadata and those images, with review_picture_cuts only, adaptive/low thinking, **1,024 max_tokens** and no cache directives. No output allowance, prompt, cache behaviour, production cap or drawing confirmation was changed to make this run pass. Each inference request was asserted equal to its counted production request.
+
+The fresh cold preflight reservation plus the earlier receipt was $0.652844, below $0.70. The normal continuation correctly retained the raw warm-prefix hash and reserved $0.387219 including possible fresh 1-hour writes. The actual uploaded-image check counted 9,506 reserved input tokens, including the unchanged 6,000-token page allowance, and reserved $0.064208 before inference. Actual cost below comes from response usage, not these reservations. The first cutting response received 8,768 cache-read tokens under ordinary production caching; no cache warming call or special cache setting was used.
+
+Full actual output:
+
+```text
+Approved one fresh attempt: cumulative cap $0.70 including prior actual $0.093844; production settings unchanged. Page 1 alone; drawings 401, 402, 403.
+Preflight: cutting upper bound including possible 1-hour writes $0.459000; representative three-picture check $0.063952; reserved check headroom $0.100000; prior + combined upper bound $0.652844 <= $0.70.
+One page staged through the real Files API (24-hour expiry).
+cut count: input 15108; output allowance 16000; production reservation $0.389500; smoke upper bound $0.459000; cumulative actual so far $0.093844.
+cut: sending unchanged production request (paid call 1).
+cut usage: {"input_tokens":4,"cache_creation_input_tokens":2566,"cache_read_input_tokens":8768,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":2566},"output_tokens":214,"service_tier":"standard","inference_geo":"global","output_tokens_details":{"thinking_tokens":162}}; actual cost $0.026578; stop tool_use.
+Normal proposal-tool continuation requested; it will be freshly counted against the same total cap.
+cut count: input 18394; output allowance 16000; production reservation $0.354743; smoke upper bound $0.387219; cumulative actual so far $0.120422.
+cut: sending unchanged production request (paid call 2).
+cut usage: {"input_tokens":2,"cache_creation_input_tokens":1451,"cache_read_input_tokens":11334,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":1451},"output_tokens":1644,"service_tier":"standard","inference_geo":"global","output_tokens_details":{"thinking_tokens":845}}; actual cost $0.046763; stop tool_use.
+401: original cut rendered/uploaded/verified/applied; number confirmation remains false.
+402: original cut rendered/uploaded/verified/applied; number confirmation remains false.
+403: original cut rendered/uploaded/verified/applied; number confirmation remains false.
+check count: input 9506; output allowance 1024; production reservation $0.064208; smoke upper bound $0.064208; cumulative actual so far $0.167185.
+check: sending unchanged production request (paid call 3).
+check usage: {"input_tokens":5736,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":1024,"service_tier":"standard","inference_geo":"global","output_tokens_details":{"thinking_tokens":715}}; actual cost $0.043424; stop max_tokens.
+Verdict 401: unchecked; სურათების შემოწმების პასუხი სრულად ვერ მივიღეთ. ავტომატურად აღარ გამეორდება.
+Verdict 402: unchecked; სურათების შემოწმების პასუხი სრულად ვერ მივიღეთ. ავტომატურად აღარ გამეორდება.
+Verdict 403: unchecked; სურათების შემოწმების პასუხი სრულად ვერ მივიღეთ. ავტომატურად აღარ გამეორდება.
+Smoke stopped: A failed check is not retried
+
+true !== false
+; fresh actual known $0.116765; cumulative actual known $0.210609; fresh paid calls 3; no retry.
+Cleanup: 3/3 uploaded originals/derivatives deleted; source-file failures 0. No live Firestore writes, publication, deployment or push.
+```
+
+[Exact stdout](../../artifacts/qa/stage-2e-paid-smoke-070.txt) and [sanitized usage/result record](../../artifacts/qa/stage-2e-paid-smoke-070-result.json).
+
+### Actual usage cost and verdicts
+
+The configured production rates are fresh input $4/M, 1-hour cache writes $8/M, cache reads $0.20/M and all output (including thinking) $20/M. No 5-minute writes were reported. The production ledger rounds each response's usage cost up to one microUSD:
+
+| Response | Fresh input | 1-hour write | Cache read | Output (thinking included) | Cost before microUSD rounding | Recorded usage cost |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| get_draft + list_projects | 4 | 2,566 | 8,768 | 214 (162 thinking) | $0.0265776 | $0.026578 |
+| Three cut_page_picture calls | 2 | 1,451 | 11,334 | 1,644 (845 thinking) | $0.0467628 | $0.046763 |
+| Standalone picture check | 5,736 | 0 | 0 | 1,024 (715 thinking) | $0.0434240 | $0.043424 |
+| **Fresh attempt, three paid calls** | | | | | **$0.1167644** | **$0.116765** |
+| Earlier paid call | | | | | $0.0938440 | $0.093844 |
+| **Cumulative, four paid calls** | | | | | **$0.2106084** | **$0.210609** |
+
+The isolated production-store ledger matches this attempt's receipts exactly: spent 116,765 microUSD, calls 3, reserved 0. There is no unknown usage or outstanding reservation. The earlier receipt is separate from this fresh conversation and is included by the outer cumulative guard.
+
+| Drawing | Accepted verdict | Office state | Recut |
+| --- | --- | --- | --- |
+| 401 | None: truncated check | შეუმოწმებელი | No |
+| 402 | None: truncated check | შეუმოწმებელი | No |
+| 403 | None: truncated check | შეუმოწმებელი | No |
+
+The check began a review_picture_cuts tool response but ended with **stop_reason max_tokens**. On this response, adaptive thinking consumed 715 of the 1,024 output tokens, leaving 309 for visible/tool output. The production failure path rejected the entire batch before verdict parsing, so no partial ok/recut/remove/doubtful result was applied or stored. The number-only entries in the sanitized result record identify the unchecked targets; they do not represent accepted verdicts. The office failure line is:
+
+> სურათების შემოწმების პასუხი სრულად ვერ მივიღეთ. ავტომატურად აღარ გამეორდება.
+
+**Recuts: zero. No drawing numbers were confirmed. No retry, manual check, further office message or paid call followed.** The requested stop rule was followed. The 1,024-token minimum was insufficient for this actual three-cut check response, despite fitting the cost cap. Increasing its allowance or altering thinking would change production behaviour/cost; neither was done. This run is evidence of a production output-sizing failure, not a successful quality check. Paid work is stopped, with no request for another attempt.
+
+The actual originals are retained locally for review: [401](../../artifacts/qa/stage-2e-smoke-070-401-original.jpg), [402](../../artifacts/qa/stage-2e-smoke-070-402-original.jpg), [403](../../artifacts/qa/stage-2e-smoke-070-403-original.jpg). These are the exact locally rendered JPEGs sent to Cloudinary, not model-approved pictures. All three uploaded originals were deleted and confirmed absent through the production asset verifier, with derivative invalidation requested; the one Files API page part was deleted successfully. Firestore writes used the strict isolated broker fixture, not live documents. No project was published, rules were deployed, production setting was changed or git push was performed.
+
+## Historical paid smoke at the approved $0.60 total cap (incomplete)
 
 The user replaced the earlier $0.20 cap with $0.60 and explicitly required the exact production output allowance and cache behaviour. The earlier proposal to reduce output or remove cache directives was rejected and **never implemented**. The fixture contained only page 1 of Cinema City Price List.pdf, asking for drawings 401, 402 and 403. The production requestFor, sdkModel, runTurn, AssistantCutStore and runPictureCheck paths are used by [the reusable runner](../../artifacts/qa/stage-2e-paid-smoke.mjs). Firestore runs against the isolated broker REST fixture; Files API upload, token counting and generation are real. The runner would use the real signed Cloudinary paths for cuts and derivatives, but this attempt stopped before any Cloudinary operation.
 
@@ -362,7 +434,7 @@ The cap refusal in the captured output was a **harness error**, not evidence tha
 
 The completed response/history existed only in the harness process, and cleanup deleted the source part after the guard stopped the attempt. The original paid checkpoint therefore cannot now be continued with its genuine signed thinking and original Files API id. Starting again would repeat the paid read. Part 1 of the brief says the check is the only deliberate exception to "never retry/resume a paid call automatically"; a fresh cutting run is outside that exception. The runner keeps its one-attempt flag and makes no second paid run. It does not fabricate a thinking signature, drop thinking from the inference history or change production allowances to make a retry fit.
 
-The approved $0.60 total has **$0.506156 remaining** after the actual $0.093844 charge. That is below a fresh cold cutting upper bound plus the reserved check headroom ($0.558968). Even the representative check reservation instead of that headroom would make a fresh attempt plus the already billed response $0.616692. A new attempt therefore needs explicit approval and a revised total cap; a proposed **$0.70 cumulative total, including the $0.093844 already spent**, would leave $0.606156. That proposal has not been implemented or executed. Any later call must still be counted against the cumulative remaining budget, and an over-cap request must still stop. Production settings, the $0.50 picture-check cap, Firestore rules and per-drawing confirmation would remain unchanged. This note records the cost deviation for review and stops paid work as the brief requires.
+At that stop, the approved $0.60 total had **$0.506156 remaining** after the actual $0.093844 charge. That was below a fresh cold cutting upper bound plus the reserved check headroom ($0.558968). Even the representative check reservation instead of that headroom would make a fresh attempt plus the already billed response $0.616692. A new attempt therefore needed explicit approval and a revised total cap; the proposed **$0.70 cumulative total, including the $0.093844 already spent**, would leave $0.606156. It had not been implemented or executed at the time of this note. The user subsequently approved one fresh attempt under that cumulative cap; its failed check and receipts are documented above. Production settings, the $0.50 picture-check cap, Firestore rules and per-drawing confirmation remained unchanged.
 
 ## Historical smoke preflight: refused by the $0.20 total cap
 

@@ -6,17 +6,24 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { createCanvas } from "@napi-rs/canvas";
 import sharp from "sharp";
 
-// Explicitly approved $0.60 smoke only. Production request builders, model
+// One fresh attempt explicitly approved at $0.70 cumulative, including the
+// previous $0.093844 receipt. Production request builders, model
 // settings, allowances and caching remain untouched. The production stores
 // run against the existing isolated broker REST fixture; Anthropic Files,
 // counting/generation and registered Cloudinary originals/derivatives are real.
 // A durable attempt flag refuses a second paid run, including after a crash.
-// Usage is persisted before the next call; no thinking/signatures are saved.
-const CAP = 600_000, CHECK_HEADROOM = 100_000;
-const EXECUTE = process.argv.includes("--execute-approved-060");
-const attemptPath = "artifacts/qa/stage-2e-paid-smoke-attempt.json";
-const resultPath = "artifacts/qa/stage-2e-paid-smoke-result.json";
-const outputPath = "artifacts/qa/stage-2e-paid-smoke.txt";
+// Usage is persisted before the next call. Complete signed checkpoints stay
+// in one ignored private local file, never in logs or committed receipts.
+// There is no resume entry point, and the earlier receipt stays unchanged.
+const CAP = 700_000, CHECK_HEADROOM = 100_000;
+const EXECUTE = process.argv.includes("--execute-approved-070");
+const attemptPath = "artifacts/qa/stage-2e-paid-smoke-070-attempt.json";
+const resultPath = "artifacts/qa/stage-2e-paid-smoke-070-result.json";
+const outputPath = "artifacts/qa/stage-2e-paid-smoke-070.txt";
+const privatePath = "artifacts/qa/stage-2e-paid-smoke-070-private-checkpoint.json";
+const previous = JSON.parse(readFileSync("artifacts/qa/stage-2e-paid-smoke-result.json", "utf8"));
+const PRIOR_ACTUAL = previous.actualMicroUsd;
+assert.equal(PRIOR_ACTUAL, 93_844); assert.equal(previous.paidCalls, 1);
 if (EXECUTE && existsSync(attemptPath)) throw new Error("A smoke attempt already exists. Never repeat or resume paid inference automatically.");
 const env = readFileSync(new URL("../../.env.local", import.meta.url), "utf8");
 for (const line of env.split(/\r?\n/)) {
@@ -35,7 +42,7 @@ const { pictureCheckRequest } = await import("../../lib/assistant/picture-check-
 const { cutAssets } = await import("../../lib/assistant/cut-assets.ts");
 const { cutGeometry } = await import("../../lib/assistant-cuts.ts");
 const { usageMicroUsd } = await import("../../lib/ai-import.ts");
-const { smokeQuote } = await import("./smoke-budget.mjs");
+const { smokeQuote, assertSmokeBudget } = await import("./smoke-budget.mjs");
 const network = globalThis.fetch, net = mockAssistantRest(), brokerFetch = globalThis.fetch;
 const providerFetch = (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input);
@@ -53,10 +60,11 @@ globalThis.fetch = (input, init) => {
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 0, timeout: 240_000, fetch: providerFetch });
 const sdk = sdkModel(client), files = sdkFiles(client), assets = cutAssets();
 const store = new AssistantCutStore("qa-stage-2e-smoke", "isolated-broker-token");
-const lines = [], record = { capMicroUsd: CAP, preparedOnly: !EXECUTE, startedAt: new Date().toISOString(), paidCalls: 0, actualMicroUsd: 0, receipts: [], estimates: [], cuts: [], verdicts: [], recuts: [], cleanup: [], status: "preflight" };
+const lines = [], record = { capMicroUsd: CAP, priorActualMicroUsd: PRIOR_ACTUAL, cumulativeActualMicroUsd: PRIOR_ACTUAL, preparedOnly: !EXECUTE, startedAt: new Date().toISOString(), paidCalls: 0, actualMicroUsd: 0, receipts: [], estimates: [], cuts: [], verdicts: [], recuts: [], cleanup: [], status: "preflight" };
 const log = line => { lines.push(line); console.log(line); if (EXECUTE) writeFileSync(outputPath, lines.join("\n") + "\n"); };
-const persist = () => { if (EXECUTE) writeFileSync(resultPath, JSON.stringify(record, null, 2) + "\n"); };
-let id, source, history = [], rawTurnMessages = [], pdfTask, pdfPage, phase = "cut", counted, bound = 0;
+const persist = () => { record.cumulativeActualMicroUsd = PRIOR_ACTUAL + record.actualMicroUsd; if (EXECUTE) writeFileSync(resultPath, JSON.stringify(record, null, 2) + "\n"); };
+let id, source, history = [], rawTurnMessages = [], lastResponse, pdfTask, pdfPage, phase = "cut", counted, bound = 0;
+const persistPrivate = () => { if (EXECUTE) writeFileSync(privatePath, JSON.stringify({ id, source, history, rawTurnMessages, lastResponse, documents: [...net.docs] }) + "\n"); };
 const attemptedAssets = [];
 const cost = usage => Math.ceil(usageMicroUsd({ ...usage, cache_creation_input_tokens: usage.cache_creation_input_tokens ?? 0, cache_read_input_tokens: usage.cache_read_input_tokens ?? 0 }));
 async function render(box) {
@@ -72,13 +80,12 @@ const model = {
     // 1-hour write. It changes no production request/ledger allowance.
     bound = q.upperBound;
     assert.equal(request.max_tokens, phase === "check" ? 1024 : 16000);
-    if (record.actualMicroUsd + bound + (phase === "cut" ? CHECK_HEADROOM : 0) > CAP) {
-      log(`${phase} refused: actual $${(record.actualMicroUsd/1e6).toFixed(6)} + upper bound $${(bound/1e6).toFixed(6)} + check headroom $${((phase === "cut" ? CHECK_HEADROOM : 0)/1e6).toFixed(6)} exceeds $0.60.`);
-      throw new Error("Smoke total cap refused before inference.");
-    }
-    counted = structuredClone(request);
+    const headroom = phase === "cut" ? CHECK_HEADROOM : 0;
     record.estimates.push({ phase, inputTokens: tokens, outputTokens: request.max_tokens, productionReserve: q.reserve, smokeUpperBound: bound }); persist();
-    log(`${phase} count: input ${tokens}; output allowance ${request.max_tokens}; production reservation $${(q.reserve/1e6).toFixed(6)}; smoke upper bound $${(bound/1e6).toFixed(6)}; actual so far $${(record.actualMicroUsd/1e6).toFixed(6)}.`);
+    try { assertSmokeBudget(CAP, PRIOR_ACTUAL, record.actualMicroUsd, bound, headroom); }
+    catch (error) { log(`${phase} refused: prior + fresh actual $${(record.cumulativeActualMicroUsd/1e6).toFixed(6)} + upper bound $${(bound/1e6).toFixed(6)} + check headroom $${(headroom/1e6).toFixed(6)} exceeds $0.70.`); throw error; }
+    counted = structuredClone(request);
+    log(`${phase} count: input ${tokens}; output allowance ${request.max_tokens}; production reservation $${(q.reserve/1e6).toFixed(6)}; smoke upper bound $${(bound/1e6).toFixed(6)}; cumulative actual so far $${(record.cumulativeActualMicroUsd/1e6).toFixed(6)}.`);
     return tokens;
   },
   final: async (request, signal) => {
@@ -87,17 +94,17 @@ const model = {
     record.paidCalls++; record.status = `${phase}-in-flight`; record.unknownUpperBound = bound; persist();
     writeFileSync(attemptPath, JSON.stringify({ startedAt: record.startedAt, paidCalls: record.paidCalls, phase, state: "started" }) + "\n");
     log(`${phase}: sending unchanged production request (paid call ${record.paidCalls}).`);
-    const response = await sdk.final(request, signal), actual = cost(response.usage);
+    const response = await sdk.final(request, signal), actual = cost(response.usage); lastResponse = response;
     record.actualMicroUsd += actual; delete record.unknownUpperBound;
-    record.receipts.push({ phase, usage: response.usage, actualMicroUsd: actual, stopReason: response.stop_reason, tools: response.content.filter(b => b.type === "tool_use").map(t => t.name) }); persist();
+    record.receipts.push({ phase, usage: response.usage, actualMicroUsd: actual, stopReason: response.stop_reason, tools: response.content.filter(b => b.type === "tool_use").map(t => t.name) }); persist(); persistPrivate();
     log(`${phase} usage: ${JSON.stringify(response.usage)}; actual cost $${(actual/1e6).toFixed(6)}; stop ${response.stop_reason}.`);
-    assert.ok(record.actualMicroUsd <= CAP, "Usage exceeded the approved smoke ceiling");
+    assertSmokeBudget(CAP, PRIOR_ACTUAL, record.actualMicroUsd, 0);
     return response;
   },
 };
 async function complete(cut) {
   assert.equal(cut.page, 1); assert.equal(cut.input.purpose, "drawing"); assert.ok(["401", "402", "403"].includes(cut.input.number));
-  const bytes = await render(cut.input.box), label = `stage-2e-smoke-${cut.input.number}-${cut.recutOf ? "recut" : "original"}.jpg`;
+  const bytes = await render(cut.input.box), label = `stage-2e-smoke-070-${cut.input.number}-${cut.recutOf ? "recut" : "original"}.jpg`;
   writeFileSync(`artifacts/qa/${label}`, bytes);
   const stored = await store.drafts.getOwn(id), signed = await store.ticketCut(id, cut.id, stored.updateTime, assets);
   assert.ok(signed.ticket && !signed.found); const ticket = signed.ticket;
@@ -109,11 +116,13 @@ async function complete(cut) {
   const done = await store.finishCut(id,cut.id,stored.updateTime,history,{upload:{public_id:body.public_id,version:body.version,signature:body.signature}},assets);
   history = done.messages; const applied = done.cuts.find(c=>c.id===cut.id); assert.equal(applied.status,"applied");
   const safe = { number:cut.input.number, sourcePage:cut.page, box:cut.input.box, file:label, cutId:cut.id };
-  (cut.recutOf ? record.recuts : record.cuts).push(safe); persist();
+  (cut.recutOf ? record.recuts : record.cuts).push(safe); persist(); persistPrivate();
   log(`${cut.input.number}: ${cut.recutOf ? "code-owned recut" : "original cut"} rendered/uploaded/verified/applied; number confirmation remains false.`);
 }
 try {
-  log("Approved total smoke cap $0.60; production settings unchanged. Page 1 alone; drawings 401, 402, 403.");
+  if (EXECUTE) { writeFileSync(attemptPath,JSON.stringify({startedAt:record.startedAt,paidCalls:0,state:"preflight"})+"\n",{flag:"wx"}); persist(); }
+  assert.equal(previous.receipts.reduce((sum, receipt) => sum + cost(receipt.usage), 0), PRIOR_ACTUAL);
+  log("Approved one fresh attempt: cumulative cap $0.70 including prior actual $0.093844; production settings unchanged. Page 1 alone; drawings 401, 402, 403.");
   const created = await store.create({ slug:"stage-2e-paid-smoke", visibility:"public" }); id = created.stored.draft.id;
   const name="Cinema City Price List.pdf", original=await PDFDocument.load(readFileSync(`C:/Users/admin/Desktop/Cinema City/${name}`)), one=await PDFDocument.create();
   const [page]=await one.copyPages(original,[0]); one.addPage(page); const bytes=await one.save(); assert.equal(one.getPageCount(),1);
@@ -133,20 +142,19 @@ try {
   }));
   const probe=await pictureCheckRequest(probes,[source],created.stored.draft,{reviewImage:async cut=>({type:"image",source:{type:"base64",media_type:"image/jpeg",data:probeImages.get(cut.id).toString("base64")}})},AbortSignal.timeout(30000));
   const checkTokens=await sdk.count(probe,AbortSignal.timeout(60000)), checkQuote=pictureCheckReservation(ledger,checkTokens,probe.max_tokens);
-  assert.ok(checkQuote.reserve<=CHECK_HEADROOM); assert.ok(cutUpper+CHECK_HEADROOM<=CAP);
-  record.preflight={cutInputTokens:tokens,cutOutputTokens:initial.max_tokens,cutProductionReserve:q.reserve,cutUpperBound:cutUpper,representativeCheckInputTokens:checkTokens,representativeCheckReserve:checkQuote.reserve,checkHeadroom:CHECK_HEADROOM,combinedUpperBound:cutUpper+CHECK_HEADROOM};
-  log(`Preflight: cutting upper bound including possible 1-hour writes $${(cutUpper/1e6).toFixed(6)}; representative three-picture check $${(checkQuote.reserve/1e6).toFixed(6)}; reserved check headroom $0.100000; combined upper bound $${((cutUpper+CHECK_HEADROOM)/1e6).toFixed(6)} <= $0.60.`);
-  if (!EXECUTE) {log("Preparation complete; paid calls 0, uploads 0. Execution requires --execute-approved-060 and a fresh attempt flag.");}
+  assert.ok(checkQuote.reserve<=CHECK_HEADROOM); const preflight = assertSmokeBudget(CAP,PRIOR_ACTUAL,0,cutUpper,CHECK_HEADROOM);
+  record.preflight={cutInputTokens:tokens,cutOutputTokens:initial.max_tokens,cutProductionReserve:q.reserve,cutUpperBound:cutUpper,representativeCheckInputTokens:checkTokens,representativeCheckReserve:checkQuote.reserve,checkHeadroom:CHECK_HEADROOM,combinedUpperBound:preflight.projected}; persist();
+  log(`Preflight: cutting upper bound including possible 1-hour writes $${(cutUpper/1e6).toFixed(6)}; representative three-picture check $${(checkQuote.reserve/1e6).toFixed(6)}; reserved check headroom $0.100000; prior + combined upper bound $${(preflight.projected/1e6).toFixed(6)} <= $0.70.`);
+  if (!EXECUTE) {log("Preparation complete; paid calls 0, uploads 0. Execution requires --execute-approved-070 and a fresh attempt flag.");}
   else {
-    writeFileSync(attemptPath,JSON.stringify({startedAt:record.startedAt,paidCalls:0,state:"prepared"})+"\n",{flag:"wx"}); persist();
-    source=await stageSource(store,files,id,prepared,"public"); log("One page staged through the real Files API (24-hour expiry).");
+    source=await stageSource(store,files,id,prepared,"public"); persistPrivate(); log("One page staged through the real Files API (24-hour expiry).");
     let checkpoint;
     for (let step=0;step<3;step++) {
       const stored=await store.drafts.getOwn(id), events=[];
       rawTurnMessages=structuredClone(history);
       if (!step) rawTurnMessages.push({role:"user",content:[...sourceBlocks([source]),{type:"text",text}]});
       await runTurn({id,updateTime:stored.updateTime,history,text:step?"":text,sourceIds:step?[]:[source.id],continuation:step>0,nonce:`smoke-${step}`},store,model,e=>events.push(e),AbortSignal.timeout(240000));
-      checkpoint=events.find(e=>e.type==="checkpoint"); assert.ok(checkpoint,"A complete paid checkpoint is required; no retry"); history=checkpoint.messages;
+      checkpoint=events.find(e=>e.type==="checkpoint"); assert.ok(checkpoint,"A complete paid checkpoint is required; no retry"); history=checkpoint.messages; persistPrivate();
       if (checkpoint.cuts?.length || !checkpoint.continue) break;
       log("Normal proposal-tool continuation requested; it will be freshly counted against the same total cap.");
     }
@@ -155,18 +163,18 @@ try {
     for(const cut of checkpoint.cuts) await complete(cut);
     phase="check"; const stored=await store.drafts.getOwn(id);
     const checked=await runPictureCheck({id,updateTime:stored.updateTime,turnKey:checkpoint.cuts[0].turnKey,history,manual:false},store,model,AbortSignal.timeout(240000),assets);
-    history=checked.messages; record.checkFailed=checked.failed; record.checkReply=checked.reply;
+    history=checked.messages; persistPrivate(); record.checkFailed=checked.failed; record.checkReply=checked.reply;
     record.verdicts=checkpoint.cuts.map(c=>{const saved=checked.cuts.find(x=>x.id===c.id);return {number:c.input.number,...saved.review};}); persist();
     for(const verdict of record.verdicts) log(`Verdict ${verdict.number}: ${verdict.verdict??"unchecked"}; ${verdict.reason??checked.reply}`);
     assert.equal(checked.failed,false,"A failed check is not retried");
     for(const recut of checked.cuts.filter(c=>c.recutOf&&c.status==="pending")) await complete(recut);
     const final=await store.snapshot(id); assert.equal(final.ledger.spent,record.actualMicroUsd); assert.equal(final.ledger.calls,record.paidCalls);
     assert.ok(final.stored.draft.drawingConfirmations.every(f=>!f.confirmed));
-    record.status="passed"; log(`Smoke passed: ${record.paidCalls} real paid calls; actual total $${(record.actualMicroUsd/1e6).toFixed(6)}; recuts ${record.recuts.length}; no recut was checked again.`); persist();
+    record.status="passed"; persist(); log(`Smoke passed: ${record.paidCalls} fresh real paid calls; fresh actual $${(record.actualMicroUsd/1e6).toFixed(6)}; cumulative actual $${(record.cumulativeActualMicroUsd/1e6).toFixed(6)}; recuts ${record.recuts.length}; no recut was checked again.`);
   }
 } catch(error) {
   record.status="failed"; record.failure=String(error instanceof Error?error.message:"Smoke failed").slice(0,500); persist();
-  log(`Smoke stopped: ${record.failure}; actual known total $${(record.actualMicroUsd/1e6).toFixed(6)}; paid calls ${record.paidCalls}; no automatic retry.`); process.exitCode=1;
+  log(`Smoke stopped: ${record.failure}; fresh actual known $${(record.actualMicroUsd/1e6).toFixed(6)}; cumulative actual known $${(record.cumulativeActualMicroUsd/1e6).toFixed(6)}; fresh paid calls ${record.paidCalls}; no retry.`); process.exitCode=1;
 } finally {
   for(const cut of attemptedAssets) {
     try {await assets.delete(cut); assert.equal(await assets.find(cut),null); record.cleanup.push({kind:"cut",cutId:cut.id,deleted:true});}

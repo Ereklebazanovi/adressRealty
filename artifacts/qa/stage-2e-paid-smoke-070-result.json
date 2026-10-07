@@ -1,0 +1,192 @@
+{
+  "capMicroUsd": 700000,
+  "priorActualMicroUsd": 93844,
+  "cumulativeActualMicroUsd": 210609,
+  "preparedOnly": false,
+  "startedAt": "2026-10-07T22:44:33.728Z",
+  "paidCalls": 3,
+  "actualMicroUsd": 116765,
+  "receipts": [
+    {
+      "phase": "cut",
+      "usage": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 2566,
+        "cache_read_input_tokens": 8768,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2566
+        },
+        "output_tokens": 214,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens_details": {
+          "thinking_tokens": 162
+        }
+      },
+      "actualMicroUsd": 26578,
+      "stopReason": "tool_use",
+      "tools": [
+        "get_draft",
+        "list_projects"
+      ]
+    },
+    {
+      "phase": "cut",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1451,
+        "cache_read_input_tokens": 11334,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1451
+        },
+        "output_tokens": 1644,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens_details": {
+          "thinking_tokens": 845
+        }
+      },
+      "actualMicroUsd": 46763,
+      "stopReason": "tool_use",
+      "tools": [
+        "cut_page_picture",
+        "cut_page_picture",
+        "cut_page_picture"
+      ]
+    },
+    {
+      "phase": "check",
+      "usage": {
+        "input_tokens": 5736,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 1024,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens_details": {
+          "thinking_tokens": 715
+        }
+      },
+      "actualMicroUsd": 43424,
+      "stopReason": "max_tokens",
+      "tools": [
+        "review_picture_cuts"
+      ]
+    }
+  ],
+  "estimates": [
+    {
+      "phase": "cut",
+      "inputTokens": 15108,
+      "outputTokens": 16000,
+      "productionReserve": 389500,
+      "smokeUpperBound": 459000
+    },
+    {
+      "phase": "cut",
+      "inputTokens": 18394,
+      "outputTokens": 16000,
+      "productionReserve": 354743,
+      "smokeUpperBound": 387219
+    },
+    {
+      "phase": "check",
+      "inputTokens": 9506,
+      "outputTokens": 1024,
+      "productionReserve": 64208,
+      "smokeUpperBound": 64208
+    }
+  ],
+  "cuts": [
+    {
+      "number": "401",
+      "sourcePage": 1,
+      "box": {
+        "x": 0.37,
+        "y": 0.41,
+        "width": 0.19,
+        "height": 0.13
+      },
+      "file": "stage-2e-smoke-070-401-original.jpg",
+      "cutId": "8cc4f84407b9e255cb716ee3e7455e778ab4e6fcac0e917dffb4deeb3f5720e0"
+    },
+    {
+      "number": "402",
+      "sourcePage": 1,
+      "box": {
+        "x": 0.37,
+        "y": 0.245,
+        "width": 0.196,
+        "height": 0.185
+      },
+      "file": "stage-2e-smoke-070-402-original.jpg",
+      "cutId": "e62bbf968efe796296a07544115a2d792a809d069862f51b0b3afbd827069740"
+    },
+    {
+      "number": "403",
+      "sourcePage": 1,
+      "box": {
+        "x": 0.56,
+        "y": 0.11,
+        "width": 0.105,
+        "height": 0.32
+      },
+      "file": "stage-2e-smoke-070-403-original.jpg",
+      "cutId": "7da20641c8969c2e452085e9a62dfaaf8225079cbf3ec760e1746d2fdc461e02"
+    }
+  ],
+  "verdicts": [
+    {
+      "number": "401"
+    },
+    {
+      "number": "402"
+    },
+    {
+      "number": "403"
+    }
+  ],
+  "recuts": [],
+  "cleanup": [
+    {
+      "kind": "cut",
+      "cutId": "8cc4f84407b9e255cb716ee3e7455e778ab4e6fcac0e917dffb4deeb3f5720e0",
+      "deleted": true
+    },
+    {
+      "kind": "cut",
+      "cutId": "e62bbf968efe796296a07544115a2d792a809d069862f51b0b3afbd827069740",
+      "deleted": true
+    },
+    {
+      "kind": "cut",
+      "cutId": "7da20641c8969c2e452085e9a62dfaaf8225079cbf3ec760e1746d2fdc461e02",
+      "deleted": true
+    },
+    {
+      "kind": "source",
+      "removed": 1,
+      "failed": 0
+    }
+  ],
+  "status": "failed",
+  "preflight": {
+    "cutInputTokens": 15108,
+    "cutOutputTokens": 16000,
+    "cutProductionReserve": 389500,
+    "cutUpperBound": 459000,
+    "representativeCheckInputTokens": 9450,
+    "representativeCheckReserve": 63952,
+    "checkHeadroom": 100000,
+    "combinedUpperBound": 652844
+  },
+  "checkFailed": true,
+  "checkReply": "სურათების შემოწმების პასუხი სრულად ვერ მივიღეთ. ავტომატურად აღარ გამეორდება.",
+  "failure": "A failed check is not retried\n\ntrue !== false\n"
+}

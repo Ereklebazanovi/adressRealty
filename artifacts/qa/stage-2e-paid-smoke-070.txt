@@ -1,0 +1,24 @@
+Approved one fresh attempt: cumulative cap $0.70 including prior actual $0.093844; production settings unchanged. Page 1 alone; drawings 401, 402, 403.
+Preflight: cutting upper bound including possible 1-hour writes $0.459000; representative three-picture check $0.063952; reserved check headroom $0.100000; prior + combined upper bound $0.652844 <= $0.70.
+One page staged through the real Files API (24-hour expiry).
+cut count: input 15108; output allowance 16000; production reservation $0.389500; smoke upper bound $0.459000; cumulative actual so far $0.093844.
+cut: sending unchanged production request (paid call 1).
+cut usage: {"input_tokens":4,"cache_creation_input_tokens":2566,"cache_read_input_tokens":8768,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":2566},"output_tokens":214,"service_tier":"standard","inference_geo":"global","output_tokens_details":{"thinking_tokens":162}}; actual cost $0.026578; stop tool_use.
+Normal proposal-tool continuation requested; it will be freshly counted against the same total cap.
+cut count: input 18394; output allowance 16000; production reservation $0.354743; smoke upper bound $0.387219; cumulative actual so far $0.120422.
+cut: sending unchanged production request (paid call 2).
+cut usage: {"input_tokens":2,"cache_creation_input_tokens":1451,"cache_read_input_tokens":11334,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":1451},"output_tokens":1644,"service_tier":"standard","inference_geo":"global","output_tokens_details":{"thinking_tokens":845}}; actual cost $0.046763; stop tool_use.
+401: original cut rendered/uploaded/verified/applied; number confirmation remains false.
+402: original cut rendered/uploaded/verified/applied; number confirmation remains false.
+403: original cut rendered/uploaded/verified/applied; number confirmation remains false.
+check count: input 9506; output allowance 1024; production reservation $0.064208; smoke upper bound $0.064208; cumulative actual so far $0.167185.
+check: sending unchanged production request (paid call 3).
+check usage: {"input_tokens":5736,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":1024,"service_tier":"standard","inference_geo":"global","output_tokens_details":{"thinking_tokens":715}}; actual cost $0.043424; stop max_tokens.
+Verdict 401: unchecked; სურათების შემოწმების პასუხი სრულად ვერ მივიღეთ. ავტომატურად აღარ გამეორდება.
+Verdict 402: unchecked; სურათების შემოწმების პასუხი სრულად ვერ მივიღეთ. ავტომატურად აღარ გამეორდება.
+Verdict 403: unchecked; სურათების შემოწმების პასუხი სრულად ვერ მივიღეთ. ავტომატურად აღარ გამეორდება.
+Smoke stopped: A failed check is not retried
+
+true !== false
+; fresh actual known $0.116765; cumulative actual known $0.210609; fresh paid calls 3; no retry.
+Cleanup: 3/3 uploaded originals/derivatives deleted; source-file failures 0. No live Firestore writes, publication, deployment or push.
