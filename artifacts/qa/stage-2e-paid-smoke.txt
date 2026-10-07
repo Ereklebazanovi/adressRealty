@@ -1,0 +1,9 @@
+Approved total smoke cap $0.60; production settings unchanged. Page 1 alone; drawings 401, 402, 403.
+Preflight: cutting upper bound including possible 1-hour writes $0.458968; representative three-picture check $0.063880; reserved check headroom $0.100000; combined upper bound $0.558968 <= $0.60.
+One page staged through the real Files API (24-hour expiry).
+cut count: input 15105; output allowance 16000; production reservation $0.389484; smoke upper bound $0.458968; actual so far $0.000000.
+cut: sending unchanged production request (paid call 1).
+cut usage: {"input_tokens":4,"cache_creation_input_tokens":11331,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":11331},"output_tokens":159,"service_tier":"standard","inference_geo":"global","output_tokens_details":{"thinking_tokens":131}}; actual cost $0.093844; stop tool_use.
+Normal proposal-tool continuation requested; it will be freshly counted against the same total cap.
+Smoke stopped: Smoke total cap refused before inference.; actual known total $0.093844; paid calls 1; no automatic retry.
+Cleanup: 0/0 uploaded originals/derivatives deleted; source-file failures 0. No live Firestore writes, publication, deployment or push.

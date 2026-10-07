@@ -1,0 +1,63 @@
+{
+  "capMicroUsd": 600000,
+  "preparedOnly": false,
+  "startedAt": "2026-10-07T21:57:34.920Z",
+  "paidCalls": 1,
+  "actualMicroUsd": 93844,
+  "receipts": [
+    {
+      "phase": "cut",
+      "usage": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 11331,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 11331
+        },
+        "output_tokens": 159,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens_details": {
+          "thinking_tokens": 131
+        }
+      },
+      "actualMicroUsd": 93844,
+      "stopReason": "tool_use",
+      "tools": [
+        "get_draft"
+      ]
+    }
+  ],
+  "estimates": [
+    {
+      "phase": "cut",
+      "inputTokens": 15105,
+      "outputTokens": 16000,
+      "productionReserve": 389484,
+      "smokeUpperBound": 458968
+    }
+  ],
+  "cuts": [],
+  "verdicts": [],
+  "recuts": [],
+  "cleanup": [
+    {
+      "kind": "source",
+      "removed": 1,
+      "failed": 0
+    }
+  ],
+  "status": "failed",
+  "preflight": {
+    "cutInputTokens": 15105,
+    "cutOutputTokens": 16000,
+    "cutProductionReserve": 389484,
+    "cutUpperBound": 458968,
+    "representativeCheckInputTokens": 9434,
+    "representativeCheckReserve": 63880,
+    "checkHeadroom": 100000,
+    "combinedUpperBound": 558968
+  },
+  "failure": "Smoke total cap refused before inference."
+}

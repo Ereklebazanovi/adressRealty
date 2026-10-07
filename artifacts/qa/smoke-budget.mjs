@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import { reservation, pictureCheckReservation } from "../../lib/assistant/budget.ts";
+import { requestFor } from "../../lib/assistant/model.ts";
+
+// Production hashes raw conversation messages, before requestFor adds cache
+// directives to its copy. Quoting from SDK messages silently loses a warm
+// prefix and can falsely refuse a legitimate tool continuation in the smoke.
+export function smokeQuote(phase, ledger, request, rawMessages, tokens, now) {
+  if (phase === "check") {
+    const q = pictureCheckReservation(ledger, tokens, request.max_tokens);
+    return { ...q, upperBound: q.reserve };
+  }
+  assert.deepEqual(request, requestFor(rawMessages), "The smoke must preserve the exact production request");
+  const q = reservation(ledger, rawMessages, tokens, 15, now);
+  return { ...q, upperBound: q.reserve + Math.ceil((tokens - q.cached) * 1.15) * 4 };
+}
