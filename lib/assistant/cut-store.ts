@@ -30,13 +30,17 @@ export class AssistantCutStore extends AssistantStore {
     if (Buffer.byteLength(JSON.stringify(encodeFields(state)), "utf8") > 850_000) throw new DraftStoreError("სურათების ჩანაწერი მეტისმეტად დიდია.");
     return this.write(this.cutPath(state.conversationId), { ...state, seal: recordSeal(`cuts:${this.uid}`, state) }, time);
   }
-  private draftWrite(stored: StoredDraft, changed = false) {
+  // Every projectDrafts update must stamp updatedAt with the request time: the
+  // rule demands it, and rewriting the old value was refused live (2026-10-07),
+  // which failed the first real cut checkpoint after a paid read. The cut hash
+  // excludes updatedAt, so the fresh stamp never invalidates a pending cut.
+  private draftWrite(stored: StoredDraft) {
     assertDraftSize(stored.draft);
     const fields = encodeFields(stored.draft);
     fields.createdAt = { timestampValue: stored.draft.createdAt };
-    fields.updatedAt = { timestampValue: stored.draft.updatedAt };
+    delete fields.updatedAt;
     return { update: { name: `${this.root}/projectDrafts/${stored.draft.id}`, fields }, currentDocument: { updateTime: stored.updateTime },
-      ...(changed ? { updateTransforms: [{ fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }] } : {}) };
+      updateTransforms: [{ fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }] };
   }
   async checkpointCuts(id: string, stored: StoredDraft, ledger: AssistantLedger, ledgerTime: string, cuts: PictureCut[], turnKey: string) {
     const state = await this.getCuts(id), previous = state.value.turnKey === turnKey ? state.value.turnCount : 0;
@@ -44,7 +48,8 @@ export class AssistantCutStore extends AssistantStore {
     const next = { ...state.value, slug: stored.draft.slug, total: state.value.total + cuts.length, turnKey, turnCount: previous + cuts.length, draftHash: cutDraftHash(stored), cuts: [...state.value.cuts, ...cuts] };
     const value = sealLedger(this.uid, id, ledger);
     const result = await this.commit([this.write(this.path(id), value, ledgerTime), this.cutWrite(next, state.updateTime), this.draftWrite(stored)]);
-    return { value, updateTime: result.writeResults[0].updateTime, stored: { ...stored, updateTime: result.writeResults[2].updateTime }, cuts: next.cuts };
+    const draftResult = result.writeResults[2];
+    return { value, updateTime: result.writeResults[0].updateTime, stored: { draft: { ...stored.draft, updatedAt: draftResult.transformResults?.[0]?.timestampValue ?? draftResult.updateTime }, updateTime: draftResult.updateTime }, cuts: next.cuts };
   }
   private history(messages: MessageParam[], state: CutState, ledger: AssistantLedger) {
     if (!Array.isArray(messages) || messages.length > 150 || Buffer.byteLength(JSON.stringify(messages), "utf8") > 3_800_000) throw new DraftStoreError("საუბარი ვერ დადასტურდა.");
@@ -101,9 +106,9 @@ export class AssistantCutStore extends AssistantStore {
     resultBlock.content = resultText; if (!success) resultBlock.is_error = true; else delete resultBlock.is_error;
     const next = { ...state.value, draftHash: cutDraftHash(nextStored), cuts: state.value.cuts.map(c => c === cut ? { ...c, url, result: resultText, status: success ? "applied" as const : "skipped" as const } : c) };
     const value = sealLedger(this.uid, id, { ...ledger.value, historyHash: historyHash(history) });
-    const committed = await this.commit([this.write(this.path(id), value, ledger.updateTime), this.cutWrite(next, state.updateTime), this.draftWrite(nextStored, success)]);
+    const committed = await this.commit([this.write(this.path(id), value, ledger.updateTime), this.cutWrite(next, state.updateTime), this.draftWrite(nextStored)]);
     const time = committed.writeResults[2].updateTime;
-    return { stored: { draft: { ...nextStored.draft, updatedAt: success ? committed.writeResults[2].transformResults?.[0]?.timestampValue ?? time : nextStored.draft.updatedAt }, updateTime: time }, ledger: value, cuts: next.cuts, messages: history };
+    return { stored: { draft: { ...nextStored.draft, updatedAt: committed.writeResults[2].transformResults?.[0]?.timestampValue ?? time }, updateTime: time }, ledger: value, cuts: next.cuts, messages: history };
   }
   async cleanupCuts(id?: string, assets?: CutAssets, deadline = Date.now() + 240_000) {
     const states: Version[] = id ? [await this.getCuts(id)] : (await this.request(`assistantCuts/${this.uid}:runQuery`, { structuredQuery: { from: [{ collectionId: "conversations" }] } }) ?? []).flatMap((row: { document?: { fields: Record<string, unknown>; updateTime: string } }) => row.document ? [this.unpack(row.document, String(decodeFields(row.document.fields).conversationId))] : []);

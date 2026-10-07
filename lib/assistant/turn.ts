@@ -163,7 +163,9 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
     // A complete response can be charged even if a tool/write fails. Unknown
     // inference keeps the reservation. A failed settlement leaves the claim
     // intact too; no second model call is made to repair a network failure.
-    void error;
+    // The office sees one plain line; the reason is logged by message only
+    // (no document content), since this path hid the cut-checkpoint refusal.
+    console.error("assistant turn failed after inference:", (error as { status?: number })?.status ?? "", error instanceof Error ? error.message.slice(0, 300) : "");
     const ledger = settled ? version.value : settledLedger(version.value, quote.reserve, usage, checkpointMessages, messages, now());
     const saved = settled ? version : await store.putLedger(p.id, ledger, version.updateTime).catch(() => null);
     await emit({ type: "error", message: "წაკითხვა შეწყდა. მიღებული მონაცემები და ხარჯი გადაამოწმეთ; ავტომატურად აღარ გამეორდება.", ...(saved ? { ledger: saved.value } : {}) });

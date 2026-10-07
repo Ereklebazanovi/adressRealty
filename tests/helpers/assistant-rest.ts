@@ -23,6 +23,11 @@ export function mockAssistantRest(projectId = "cut-test") {
       for (const w of body.writes) {
         const key = (w.update?.name ?? w.delete).split("/documents/")[1], old = docs.get(key);
         if (w.currentDocument?.exists === false && old || w.currentDocument?.updateTime && old?.updateTime !== w.currentDocument.updateTime) return new Response("", { status: 409 });
+        // Mirror the published rule: every projectDrafts write must stamp
+        // updatedAt with the request time. Rewriting the stored value was
+        // refused live on 2026-10-07 while this mock accepted it.
+        const stamped = (w as { updateTransforms?: { fieldPath: string; setToServerValue?: string }[] }).updateTransforms?.some(t => t.fieldPath === "updatedAt" && t.setToServerValue === "REQUEST_TIME");
+        if (w.update && key.startsWith("projectDrafts/") && !stamped) return new Response("", { status: 403 });
       }
       return Response.json({ writeResults: body.writes.map((w: { update?: { name: string; fields: Record<string, unknown> }; delete?: string; updateTransforms?: { fieldPath: string }[] }) => {
         const key = (w.update?.name ?? w.delete!).split("/documents/")[1], stamp = time();
