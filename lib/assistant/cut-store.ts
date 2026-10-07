@@ -15,7 +15,12 @@ import { cutAssets, type CutAssets } from "./cut-assets";
  * messages and thinking prefixes are never rewritten or automatically resumed. */
 type Version = { value: CutState; updateTime: string | null };
 const emptyState = (id: string): CutState => ({ conversationId: id, slug: "", total: 0, turnKey: "", turnCount: 0, draftHash: "", cuts: [] });
-export const cutDraftHash = (stored: StoredDraft) => { const { updatedAt, ...draft } = stored.draft; void updatedAt; return hash(draft); };
+// Key order is not data: Firestore returns map fields in its own order, so a
+// hash of the in-memory draft never matched the same draft read back, and every
+// live cut was refused as "changed" (2026-10-07). Sort keys before hashing.
+const sortedKeys = (value: unknown): unknown => Array.isArray(value) ? value.map(sortedKeys)
+  : value && typeof value === "object" ? Object.fromEntries(Object.keys(value).sort().map(k => [k, sortedKeys((value as Record<string, unknown>)[k])])) : value;
+export const cutDraftHash = (stored: StoredDraft) => { const { updatedAt, ...draft } = stored.draft; void updatedAt; return hash(sortedKeys(JSON.parse(JSON.stringify(draft)))); };
 export class AssistantCutStore extends AssistantStore {
   private cutPath(id: string) { this.path(id); return `assistantCuts/${this.uid}/conversations/${id}`; }
   private unpack(document: { fields: Record<string, unknown>; updateTime: string } | null, id: string): Version {

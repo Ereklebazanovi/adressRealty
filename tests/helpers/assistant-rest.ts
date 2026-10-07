@@ -9,7 +9,15 @@ export function mockAssistantRest(projectId = "cut-test") {
   const docs = new Map<string, { name: string; fields: Record<string, unknown>; updateTime: string }>();
   const writes: unknown[][] = [], original = globalThis.fetch; let clock = 0;
   const time = () => `2026-10-07T10:00:00.${String(++clock).padStart(6, "0")}Z`;
-  const put = (path: string, value: object) => { docs.set(path, { name: `${root}/${path}`, fields: encodeFields(value as Record<string, unknown>), updateTime: time() }); };
+  // Like the real service, return map fields in an order of its own (reversed
+  // here), so nothing may depend on the key order it wrote.
+  const reorder = (fields: Record<string, unknown>): Record<string, unknown> => Object.fromEntries(Object.keys(fields).reverse().map(k => {
+    const v = fields[k] as { mapValue?: { fields?: Record<string, unknown> }; arrayValue?: { values?: unknown[] } };
+    if (v?.mapValue?.fields) return [k, { mapValue: { fields: reorder(v.mapValue.fields) } }];
+    if (v?.arrayValue?.values) return [k, { arrayValue: { values: v.arrayValue.values.map(x => (x as { mapValue?: { fields?: Record<string, unknown> } })?.mapValue?.fields ? { mapValue: { fields: reorder((x as { mapValue: { fields: Record<string, unknown> } }).mapValue.fields) } } : x) } }];
+    return [k, v];
+  }));
+  const put = (path: string, value: object) => { docs.set(path, { name: `${root}/${path}`, fields: reorder(encodeFields(value as Record<string, unknown>)), updateTime: time() }); };
   globalThis.fetch = async (input, init) => {
     const request = input instanceof Request ? input : new Request(input, init), url = new URL(request.url);
     assert.equal(url.hostname, "firestore.googleapis.com", "Only mocked broker storage may be contacted");
@@ -32,7 +40,7 @@ export function mockAssistantRest(projectId = "cut-test") {
       return Response.json({ writeResults: body.writes.map((w: { update?: { name: string; fields: Record<string, unknown> }; delete?: string; updateTransforms?: { fieldPath: string }[] }) => {
         const key = (w.update?.name ?? w.delete!).split("/documents/")[1], stamp = time();
         if (w.delete) docs.delete(key);
-        else { const fields = structuredClone(w.update!.fields); for (const t of w.updateTransforms ?? []) fields[t.fieldPath] = { timestampValue: stamp }; docs.set(key, { name: w.update!.name, fields, updateTime: stamp }); }
+        else { const fields = structuredClone(w.update!.fields); for (const t of w.updateTransforms ?? []) fields[t.fieldPath] = { timestampValue: stamp }; docs.set(key, { name: w.update!.name, fields: reorder(fields), updateTime: stamp }); }
         return { updateTime: stamp, transformResults: (w.updateTransforms ?? []).map(() => ({ timestampValue: stamp })) };
       }) });
     }
