@@ -1,0 +1,5 @@
+upload: upload 200; receipt verified; exact original found; unsigned original 200; review derivative 16x8 JPEG 285 bytes; substituted URL refused
+upload: test original and derivatives deleted; find returned null
+authenticated: upload 200; receipt verified; exact original found; unsigned original 401; review derivative 16x8 JPEG 285 bytes; substituted URL refused
+authenticated: test original and derivatives deleted; find returned null
+Review credit estimate: 2 new derivatives = 0.002 transformation credits; 570 delivered derivative bytes, plus tiny temporary storage. No paid inference.

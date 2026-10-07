@@ -1,9 +1,9 @@
-import { cutGeometry, type CutBox } from "./assistant-cuts";
+import { cutGeometry, type CutBox, type CutInput } from "./assistant-cuts";
 
 /** Only the chosen region leaves this device. PDF.js retains vector labels,
  * leader lines and page rotation; extracting just an embedded raster would
  * lose those on apartment drawings. Originals and rendered cuts stay in IDB. */
-export async function renderPictureCut(original: File, pageNumber: number, box: CutBox): Promise<File> {
+export async function renderPictureCut(original: File, pageNumber: number, box: CutBox, purpose: CutInput["purpose"]): Promise<File> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   pdfjs.GlobalWorkerOptions.workerSrc = "/api/pdf-worker";
   const task = pdfjs.getDocument({ data: new Uint8Array(await original.arrayBuffer()) });
@@ -11,7 +11,7 @@ export async function renderPictureCut(original: File, pageNumber: number, box: 
     const pdf = await task.promise;
     if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > pdf.numPages) throw new Error("PDF გვერდი ვერ მოიძებნა.");
     const page = await pdf.getPage(pageNumber), base = page.getViewport({ scale: 1 });
-    const geometry = cutGeometry(base.width, base.height, box), viewport = page.getViewport({ scale: geometry.scale });
+    const geometry = cutGeometry(base.width, base.height, box, purpose), viewport = page.getViewport({ scale: geometry.scale });
     const canvas = document.createElement("canvas"); canvas.width = geometry.width; canvas.height = geometry.height;
     try {
       await page.render({ canvas, viewport, transform: [1, 0, 0, 1, -geometry.left, -geometry.top], background: "rgb(255,255,255)" }).promise;

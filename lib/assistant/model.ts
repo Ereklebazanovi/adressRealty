@@ -4,6 +4,7 @@ import type { Message, MessageParam, MessageCreateParamsNonStreaming, ContentBlo
 import { ASSISTANT_SYSTEM } from "./prompt";
 import { PROJECT_DRAFT_TOOLS } from "../project-draft-tools";
 import { CUT_PAGE_TOOL } from "../assistant-cuts";
+import { REVIEW_PICTURES_TOOL } from "../assistant-picture-review";
 
 /** An injected SDK surface makes the complete paid boundary testable without
  * an environment toggle or a mock backdoor in the deployed assistant. */
@@ -24,7 +25,7 @@ export function requestFor(messages: MessageParam[], maxOutput = 16_000): Messag
   }
   return { model: "claude-opus-5-5", max_tokens: maxOutput,
     system: [{ type: "text", text: ASSISTANT_SYSTEM, cache_control: { type: "ephemeral", ttl: "1h" } }],
-    tools: [...PROJECT_DRAFT_TOOLS, CUT_PAGE_TOOL] as unknown as Tool[], tool_choice: { type: "auto" },
+    tools: [...PROJECT_DRAFT_TOOLS, CUT_PAGE_TOOL, REVIEW_PICTURES_TOOL] as unknown as Tool[], tool_choice: { type: "auto" },
     thinking: { type: "adaptive" }, output_config: { effort: "medium" }, messages: copy };
 }
 export function sdkClient() {

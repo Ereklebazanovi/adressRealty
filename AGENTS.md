@@ -312,14 +312,25 @@ get made most often.
   and preserves the spending ledger. The ceiling has no input on this screen:
   a ceiling refusal offers a confirmed $2 increase, never an automatic retry.
   Links come in stage 2b; videos are acknowledged and added separately.
-  PDF pictures are cut locally from the original in this browser. Each box
-  gains 4% of the page on every side, clamped to the page; only the chosen JPEG
-  is uploaded. Cuts stop inference and complete through a free broker action,
+  PDF pictures are cut locally from the original in this browser. Drawings
+  gain 4% of the page on every side, clamped to the page. Photo and plan-picture
+  cuts use the model's box exactly (2026-10-07: padding pulled Cinema City's
+  navy frame, neighbouring photos and partial type titles into the pictures).
+  Only the chosen JPEG is uploaded. Cuts stop inference and complete through
+  a free broker action,
   with 40 per office turn and 200 per conversation across continuations/reloads.
   Owner manifests at `assistantCuts/{uid}/conversations/{id}` track deterministic
   originals before upload, unused-asset deletion and published assets to keep.
   Numbered replacement drawings require a fresh office confirmation. Better
-  cuts require another office message and tool call, never an automatic retry.
+  cuts require another office message and tool call, except for the bounded
+  stage 2e check (2026-10-07): once after an office turn's cuts, counted with
+  the actual registered pictures and capped at $0.50 within the conversation
+  ceiling and call limits. A failed check is never automatically retried; the
+  office may try it once. Code may re-cut a checked picture once on the same
+  page, with its purpose/target unchanged. Re-cuts are never re-checked.
+  The thumbnail grid allows bulk number confirmation only for shown drawings
+  that are checked or re-cut, excluding bad/doubtful/unchecked pictures, and
+  retains a separate record per drawing. Removal is a free owner action.
 - **New projects are reviewed before publication.** The six-step guide keeps
   one unfinished draft per broker in this browser's local storage. It does
   not create a public Firestore draft. The final action validates and creates

@@ -38,15 +38,17 @@ export function initialLedger(ceilingUsd = Number(process.env.ASSISTANT_CONVERSA
   return { ceiling: Math.round(ceilingUsd * 1_000_000), spent: 0, reserved: 0, calls: 0, closed: false, published: false,
     historyHash: historyHash([]), cacheTokens: 0, cacheAt: 0, cacheHash: "", cacheMessages: 0, pending: "", pendingAt: 0, seal: "" };
 }
-export function reservation(ledger: AssistantLedger, messages: MessageParam[], inputTokens: number, tableRows: number, now: number) {
+export function reservation(ledger: AssistantLedger, messages: MessageParam[], inputTokens: number, tableRows: number, now: number, checkCap?: number) {
   if (ledger.closed) throw new Error("ეს საუბარი დახურულია. გახსენით ახალი საუბარი.");
   if (ledger.calls >= CALL_LIMIT) throw new Error("ამ საუბრის წაკითხვების ზღვარი მიღწეულია. შეამოწმეთ მიღებული შედეგი.");
   if (ledger.pending) throw new Error("წინა წაკითხვა ჯერ არ დასრულებულა. ავტომატურად აღარ გავიმეორებთ.");
   const cached = ledger.cacheAt > now - 55 * 60_000 && ledger.cacheAt <= now
     && ledger.cacheHash === cachePrefixHash(messages.slice(0, ledger.cacheMessages)) ? Math.min(inputTokens, ledger.cacheTokens) : 0;
-  const inputCost = Math.ceil(cached * 0.2 + Math.ceil((inputTokens - cached) * 1.15) * 4);
+  // A picture check has a hard per-call cap, including possible 1h cache
+  // writes ($8/M). Count its real inline images and reserve the worst case.
+  const inputCost = Math.ceil(cached * 0.2 + Math.ceil((inputTokens - cached) * 1.15) * (checkCap === undefined ? 4 : 8));
   const allowance = tableRows > 150 ? 32_768 : 16_000;
-  const remaining = ledger.ceiling - ledger.spent - ledger.reserved - inputCost;
+  const remaining = Math.min(ledger.ceiling - ledger.spent - ledger.reserved, checkCap ?? Infinity) - inputCost;
   const maxOutput = Math.min(allowance, Math.floor(remaining / 20));
   if (maxOutput < 1024) throw new ConversationCeilingError();
   return { reserve: inputCost + maxOutput * 20, maxOutput, cached };

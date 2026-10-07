@@ -44,6 +44,7 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
   let version = await store.getLedger(p.id);
   const cutState = store.getCuts ? (await store.getCuts(p.id)).value : null;
   if (cutState?.cuts.some(c => c.status === "pending")) throw new Error("ჯერ სურათების მომზადება დაასრულეთ ან გამოტოვეთ.");
+  if (cutState?.checks?.some(c => c.status === "running" && c.startedAt > now() - 300_000)) throw new Error("სურათების შემოწმება ჯერ მიმდინარეობს.");
   if (version.value.historyHash !== historyHash(p.history)) throw new Error("საუბრის წინა ნაწილი ამ მოწყობილობაზე არ ემთხვევა. წაკითხვა არ დაწყებულა; განაახლეთ საუბარი.");
   if (p.continuation && (p.history.at(-1)?.role !== "user" || !asBlocks(p.history.at(-1)!.content).some(b => b.type === "tool_result"))) throw new Error("გასაგრძელებელი წაკითხვა ვერ მოიძებნა.");
   const sources = await store.ownSources(p.id), selected = p.sourceIds.map(id => sources.find(s => s.id === id));
@@ -107,7 +108,7 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
               if (cuts.length + (cutState.turnKey === turnKey ? cutState.turnCount : 0) >= CUTS_PER_TURN || cuts.length + cutState.total >= CUTS_PER_CONVERSATION) throw new Error("Cut limit reached: 40 per office turn, 200 per conversation. Do not retry.");
               const id = hash({ conversation: p.id, tool: call.id });
               if (cutState.cuts.some(c => c.id === id) || cuts.some(c => c.id === id)) throw new Error("Repeated cut ID. Do not retry.");
-              const cut: PictureCut = { id, toolId: call.id, sourceId: source.id, sourcePartId: source.partId, name: source.name, page: source.page, input,
+              const cut: PictureCut = { id, turnKey, toolId: call.id, sourceId: source.id, sourcePartId: source.partId, name: source.name, page: source.page, input,
                 publicId: `address-realty/projects/assistant/${stored.draft.ownerUid}/${p.id}/${id}`, deliveryType: stored.draft.project.visibility === "vip" ? "authenticated" : "upload", uploadRequested: false, url: "", status: "pending" };
               cut.result = JSON.stringify({ ok: true, _cutPending: id, message: "Browser will prepare this chosen picture locally. No inference continuation; no automatic retry." });
               cuts.push(cut); toolResults.push({ type: "tool_result", tool_use_id: call.id, content: cut.result });

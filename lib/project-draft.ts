@@ -178,6 +178,16 @@ function parsedChange(draft: ProjectDraft, input: Partial<ProjectDoc>): ToolOutc
   if (!(draft.project.visibility === "vip" ? vipPhotosAreProtected(parsed) : publicPhotosAreOpen(parsed))) return toolResult(draft, [], ["Photo access must match public/VIP visibility."]);
   return toolResult({ ...draft, project: parsed }, Object.keys(input).filter(k => !equalValue(draft.project[k as keyof ProjectDoc], parsed[k as keyof ProjectDoc])).map(k => `Changed ${k}.`));
 }
+/** Free office removal also serves a checked remove verdict. Reuse the same
+ * parser and access gate as every stage 1 picture mutation; do not touch live
+ * content or discard the cut's cleanup receipt. */
+export function removeDraftPicture(draft: ProjectDraft, image: string): ToolOutcome {
+  const p = draft.project;
+  if (typeof image !== "string" || !image || ![p.image, ...p.gallery.map(x => x.src), ...p.plans.map(x => x.planImage), ...p.layoutImages.map(x => x.image)].includes(image)) return toolResult(draft, [], ["Picture no longer belongs to this proposal."]);
+  const outcome = parsedChange(draft, { image: p.image === image ? "" : p.image, gallery: p.gallery.filter(x => x.src !== image), plans: p.plans.map(x => x.planImage === image ? { ...x, planImage: "" } : x), layoutImages: p.layoutImages.filter(x => x.image !== image) });
+  if (outcome.result.ok) outcome.draft.drawingConfirmations = outcome.draft.drawingConfirmations.filter(x => x.image !== image);
+  return outcome;
+}
 export function setProjectFacts(draft: ProjectDraft, input: ProjectFacts): ToolOutcome {
   const allowed = ["slug", "name", "developer", "location", "district", "status", "handover", "floors", "amenities", "mapQuery", "pricePerSqmUsd", "parking"];
   if (Object.keys(input).some(k => !allowed.includes(k))) return toolResult(draft, [], ["Unsupported project fact; visibility is an office action."]);

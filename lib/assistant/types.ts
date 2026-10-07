@@ -1,6 +1,6 @@
 import type { MessageParam, Message, Usage } from "@anthropic-ai/sdk/resources/messages";
 import type { StoredDraft } from "../firebase/project-drafts";
-import type { PictureCut } from "../assistant-cuts";
+import type { PictureCut, PictureCheck } from "../assistant-cuts";
 import type { CutUpload } from "./cut-assets";
 
 /** Transport types only. The browser never imports the SDK implementation,
@@ -25,6 +25,8 @@ export type AssistantConversation = {
   preparedKeys?: string[];
   sourceFiles?: Record<string, string>;
   cuts?: PictureCut[];
+  checks?: PictureCheck[];
+  badPictures?: Record<string, string>;
   localCuts?: Record<string, { file: File; upload?: CutUpload }>;
   retentionNotified?: boolean;
   stored: StoredDraft; ledger: AssistantLedger; interrupted: boolean;

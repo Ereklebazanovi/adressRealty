@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { ArrowUp, Menu, Paperclip, Square, X, Sparkles } from "lucide-react";
 import type { AssistantConversation, PreparedSource } from "@/lib/assistant/types";
 import type { DrawingConfirmation } from "@/lib/project-draft";
@@ -92,9 +92,9 @@ export function AssistantAdmin() {
     } catch (error) { setNotice(officeError(error, "ფაილი ვერ მომზადდა. სხვა ასლი დაამატეთ.")); }
     finally { setBusy(false); setProgress(""); if (input.current) input.current.value = ""; composer.current?.focus(); }
   }
-  async function send() {
-    if (busy || !user || current.current?.ledger.closed || current.current?.ledger.pending || current.current?.cuts?.some(c => c.status === "pending") || (!text.trim() && !attachments.some(a => a.parts.some(p => p.enabled)))) return;
-    const question = text.trim(), files = attachments; setText(""); setBusy(true); setNotice(""); setCeilingReached(false); setSubmitted(question || "ფაილები პროექტისთვის"); setProgress("ფიქრობს...");
+  async function send(composed?: string) {
+    if (busy || !user || current.current?.ledger.closed || current.current?.ledger.pending || current.current?.cuts?.some(c => c.status === "pending") || (!(composed ?? text).trim() && !attachments.some(a => a.parts.some(p => p.enabled)))) return;
+    const question = (composed ?? text).trim(), files = composed ? [] : attachments; setText(""); setBusy(true); setNotice(""); setCeilingReached(false); setSubmitted(question || "ფაილები პროექტისთვის"); setProgress("ფიქრობს...");
     const controller = new AbortController(); abort.current = controller; setWork([]); setReading(true);
     let value = current.current, continuation = false, more = true, firstCheckpoint = false;
     try {
@@ -169,7 +169,7 @@ export function AssistantAdmin() {
         let file = current.current!.localCuts?.[cut.id]?.file;
         if (!file) {
           if (candidates.length !== 1) throw new Error(`${cut.name}: საწყისი PDF ამ მოწყობილობაზე ვერ მოიძებნა. სურათი გამოტოვეთ და ფაილი კვლავ დაამატეთ.`);
-          file = await renderPictureCut(candidates[0], cut.page, cut.input.box);
+          file = await renderPictureCut(candidates[0], cut.page, cut.input.box, cut.input.purpose);
           await persist({ ...current.current!, localCuts: { ...current.current!.localCuts, [cut.id]: { file } } });
         }
         const ticket = await api({ action: "cut_ticket", id: current.current!.id, cutId: cut.id, updateTime: current.current!.stored.updateTime });
@@ -191,6 +191,33 @@ export function AssistantAdmin() {
     const cleanup = await api({ action: "cut_cleanup", id: current.current!.id });
     await persist({ ...current.current!, transcript: [...current.current!.transcript, { role: "assistant", text: skip ? "სურათები გამოტოვებულია. უკეთესი სურათი ჩატში სთხოვეთ." : `არჩეული სურათები შეთავაზებაშია.${current.current!.stored.draft.drawingConfirmations.some(f => !f.confirmed) ? " ნახაზზე დაბეჭდილი ნომრები ცალკე დაადასტურეთ." : ""} უკეთესი სურათი ჩატში შეგიძლიათ სთხოვოთ.` }] });
     if (cleanup.failed.length) setNotice("ზოგი გამოუყენებელი სურათი ვერ წაიშალა. შემდეგ გახსნაზე კვლავ შევამოწმებთ.");
+    const turnKeys = [...new Set(current.current!.cuts?.filter(c => c.turnKey && !c.recutOf && c.status === "applied").map(c => c.turnKey!) ?? [])];
+    for (const turnKey of turnKeys) if (!current.current!.checks?.some(c => c.turnKey === turnKey)) await checkPictures(turnKey, false, signal);
+  }
+  async function checkPictures(turnKey: string, manual: boolean, signal?: AbortSignal) {
+    if (!current.current || !user || signal?.aborted) return;
+    setProgress("მოწმდება სურათები...");
+    const value = current.current;
+    // No effect or reload starts a paid check. Only the end of free cut
+    // completion reaches this automatic branch, and the server consumes its
+    // durable attempt before counting. The other entry is the office button.
+    const response = await fetch("/api/admin/assistant", { method: "POST", headers: { authorization: `Bearer ${await user.getIdToken()}`, "content-type": "application/json" }, signal,
+      body: JSON.stringify({ action: "picture_check", id: value.id, updateTime: value.stored.updateTime, turnKey, manual, history: value.messages }) });
+    const result = await response.json(); if (!response.ok) throw new Error(result.error ?? "სურათების შემოწმება ვერ დასრულდა.");
+    await persist({ ...current.current!, stored: result.stored, ledger: result.ledger, cuts: result.cuts, checks: result.checks, messages: result.messages, interrupted: false,
+      receipts: [...current.current!.receipts, ...(result.usage || result.unknown ? [{ id: crypto.randomUUID(), usage: result.usage, cost: result.cost, unknown: !!result.unknown }] : [])],
+      transcript: [...current.current!.transcript, { role: "assistant", text: result.reply }] });
+    if (window.innerWidth < 1024) setPreview(true);
+    if (result.failed) setNotice(result.reply);
+    if (result.cuts.some((c: { status: string }) => c.status === "pending")) await finishPictures(false, signal);
+  }
+  async function retryPictureCheck(event: ReactMouseEvent<HTMLButtonElement>) {
+    const turnKey = event.currentTarget.dataset.turnKey!;
+    if (busy) return; setBusy(true); setReading(true); setNotice("");
+    const controller = new AbortController(); abort.current = controller;
+    try { await checkPictures(turnKey, true, controller.signal); }
+    catch (error) { setNotice(officeError(error, "სურათების შემოწმება ვერ დასრულდა. ავტომატურად აღარ გამეორდება.")); }
+    finally { setBusy(false); setReading(false); setProgress(""); abort.current = null; }
   }
   async function resumePictures(skip = false) {
     if (busy) return; setBusy(true); setReading(true); setWork([]); setNotice("");
@@ -235,14 +262,25 @@ export function AssistantAdmin() {
     try { const value = current.current, result = await api({ action: "drawing", id: value.id, updateTime: value.stored.updateTime, drawing: { image: flag.image, block: flag.block, numbers: flag.proposedNumbers, printedLabel: flag.printedLabel } }); await persist({ ...value, stored: result.stored }); }
     catch { setNotice("ნახაზის შეთავაზება შეიცვალა. თავიდან შეამოწმეთ."); } finally { setBusy(false); }
   }
+  async function drawings(flags: DrawingConfirmation[], badImages: string[]) {
+    if (!current.current || busy) return; setBusy(true);
+    try { const value = current.current, result = await api({ action: "drawings_confirm", id: value.id, updateTime: value.stored.updateTime, drawings: flags, badImages }); await persist({ ...value, stored: result.stored }); }
+    catch (error) { setNotice(officeError(error, "ნახაზების შეთავაზება შეიცვალა. თავიდან შეამოწმეთ.")); } finally { setBusy(false); }
+  }
+  async function removePicture(image: string) {
+    if (!current.current || busy) return; setBusy(true);
+    try { const value = current.current, result = await api({ action: "picture_remove", id: value.id, updateTime: value.stored.updateTime, image }); await persist({ ...value, stored: result.stored }); await api({ action: "cut_cleanup", id: value.id }); }
+    catch (error) { setNotice(officeError(error, "სურათი ვერ წაიშალა. თავიდან შეამოწმეთ.")); } finally { setBusy(false); }
+  }
   async function increaseLimit() {
     if (!current.current || busy) return; setBusy(true);
     try { const { ledger } = await api({ action: "limit", id: current.current.id, ceiling: Math.min(100, current.current.ledger.ceiling / 1_000_000 + 2) }); await persist({ ...current.current, ledger }); setRaise(false); setCeilingReached(false); setNotice("ზღვარი გაზრდილია. გასაგრძელებლად შეტყობინება გაგზავნეთ."); }
     catch { setNotice("ხარჯის ზღვარი ვერ შეიცვალა."); } finally { setBusy(false); }
   }
   const closed = conversation?.ledger.closed ?? false, pendingCuts = conversation?.cuts?.filter(c => c.status === "pending").length ?? 0, pending = !!conversation?.ledger.pending || pendingCuts > 0, proposal = !!conversation && hasProposal(conversation.stored.draft);
+  const retryChecks = [...new Set(conversation?.cuts?.filter(c => c.turnKey && !c.recutOf && c.status === "applied").map(c => c.turnKey!) ?? [])].filter(key => { const check = conversation?.checks?.find(c => c.turnKey === key); return !check || !check.manual && check.status !== "done"; });
   const list = <AssistantConversations rows={rows} activeId={conversation?.id} busy={busy} onNew={newChat} onOpen={id => void open(id)} onDelete={setDeleting}/>;
-  const review = conversation && proposal ? <AssistantReview key={`${conversation.id}:${conversation.stored.draft.slug}`} draft={conversation.stored.draft} cuts={conversation.cuts} busy={busy || pending} closed={closed} published={conversation.ledger.published === true} onConfirm={() => void confirm()} onDrawing={flag => void drawing(flag)} onConfigure={input => void configure(input)}/> : null;
+  const review = conversation && proposal ? <AssistantReview key={`${conversation.id}:${conversation.stored.draft.slug}`} draft={conversation.stored.draft} cuts={conversation.cuts} busy={busy || pending} closed={closed} published={conversation.ledger.published === true} onConfirm={() => void confirm()} onDrawing={flag => void drawing(flag)} onConfigure={input => void configure(input)} onRemove={image => void removePicture(image)} onRecut={message => { setPreview(false); void send(message); }} onDrawings={(flags, bad) => void drawings(flags, bad)} bad={conversation.badPictures ?? {}} onBad={badPictures => { if (current.current) void persist({ ...current.current, badPictures }); }}/> : null;
   return <div className="flex h-full min-h-0 text-petrol">
     <aside className="hidden w-48 shrink-0 border-r border-rule bg-surface-2 xl:w-52 lg:block">{list}</aside>
     <div className="flex min-w-0 flex-1 flex-col bg-ivory">
@@ -257,6 +295,7 @@ export function AssistantAdmin() {
           {!!conversation?.ledger.pending && !busy && <button type="button" onClick={() => void api({ action: "abandon", id: conversation!.id }).then(result => persist({ ...current.current!, ledger: result.ledger, interrupted: true })).catch(() => setNotice("წაკითხვა ჯერ შეიძლება მიმდინარეობდეს. ხუთი წუთის შემდეგ გადაამოწმეთ."))} className="rounded-xl border border-rule bg-surface px-4 py-3 text-left text-sm text-petrol/80">შეწყვეტილი წაკითხვის გადამოწმება</button>}
           {pendingCuts > 0 && !busy && !closed && <div className="space-y-3 rounded-xl border border-rule bg-surface p-4 text-sm text-petrol/80"><p>მოსამზადებელი სურათები: {pendingCuts}. დასრულება ახალ წაკითხვას არ იწყებს.</p><div className="flex flex-wrap gap-3"><button type="button" onClick={() => void resumePictures()} className="rounded-lg border border-rule px-3 py-2 font-medium">სურათების მომზადება</button><button type="button" onClick={() => void resumePictures(true)} className="rounded-lg px-3 py-2">სურათების გამოტოვება</button></div></div>}
           <div ref={bottom}/>
+          {!busy && !closed && !pending && retryChecks.map(key => <div key={key} className="space-y-2 text-sm text-petrol/80"><p>{conversation?.checks?.find(c => c.turnKey === key)?.reason || "სურათები შეუმოწმებელია."}</p><button type="button" data-turn-key={key} onClick={retryPictureCheck} className="rounded-xl border border-rule bg-surface px-4 py-3">სურათების შემოწმება</button></div>)}
         </div></div>
         <div className="mx-auto w-full max-w-[808px] shrink-0 px-4 pt-2 pb-4 sm:px-6 sm:pb-6">
           <div className="rounded-2xl border border-rule bg-surface p-3 shadow-sm">
@@ -267,7 +306,7 @@ export function AssistantAdmin() {
         </div>
       </section>
     </div>
-    {proposal && <aside className="hidden w-[340px] shrink-0 overflow-hidden border-l border-rule motion-safe:animate-[preview-in_220ms_ease-out] lg:block xl:w-[360px]">{review}</aside>}
+    {proposal && <aside className="hidden w-[340px] shrink-0 overflow-hidden border-l border-rule motion-safe:animate-[preview-in_220ms_ease-out] lg:block xl:w-[520px]">{review}</aside>}
     <AssistantDialog open={drawer} title="საუბრები" onClose={() => setDrawer(false)}><div className="h-[65dvh]">{list}</div></AssistantDialog>
     <AssistantDialog open={preview && proposal} title="პროექტი" onClose={() => setPreview(false)} sheet><div className="h-[calc(90dvh-65px)]">{preview ? review : null}</div></AssistantDialog>
     <AssistantDialog open={!!deleting} title="საუბრის წაშლა" onClose={() => { if (!busy) setDeleting(null); }}><p className="text-sm leading-relaxed text-petrol/80">საუბარი და შეთავაზება წაიშლება. საიტზე არაფერი შეიცვლება.</p><div className="mt-6 flex justify-end gap-2"><button type="button" disabled={busy} onClick={() => setDeleting(null)} className="rounded-xl border border-rule px-4 py-2 text-sm">გაუქმება</button><button type="button" disabled={busy} onClick={() => void remove()} className="rounded-xl bg-danger px-4 py-2 text-sm font-medium text-on-brand disabled:opacity-50">წაშლა</button></div></AssistantDialog>

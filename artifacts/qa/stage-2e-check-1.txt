@@ -1,0 +1,7 @@
+tools accepted: 14 input tokens 6813
+(a) picture-check history accepted: office -> assistant thinking + 35 cut_page_picture -> user 35 tool_results -> check with 35 real inline JPEGs; drop_block binding; reserved input tokens 181933
+(b) NEXT office history accepted: appendCheckResult synthetic assistant text + recut tool_use (no thinking) -> user tool_result -> office message; drop_block binding; reserved input tokens 160056
+Cinema City estimate fixture: two PDFs, 2 + 21 staged visual pages, 30 drawings + 5 plan pictures; 35 representative real 768-edge drawing JPEGs (36309 bytes each), not a paid invoice.
+warm cache (previous office prefix): cached tokens 146936; buffered input/cache-write estimate $0.351364; output allowance 7431; maximum reservation $0.499984; accepted under $0.50.
+cold cache: buffered input/cache-write estimate $1.673784; plus minimum 1024 output tokens $0.020480 = $1.694264; REFUSED before inference by $0.50 cap.
+paid inference calls: 0

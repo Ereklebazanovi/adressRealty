@@ -7,6 +7,10 @@ import { assertDraftSize, DraftStoreError, encodeFields, type StoredDraft } from
 import { applyPictureCut, CUTS_PER_CONVERSATION, CUTS_PER_TURN, projectPictureUrls, type CutState, type PictureCut } from "../assistant-cuts";
 import type { AssistantLedger } from "./types";
 import { cutAssets, type CutAssets } from "./cut-assets";
+import { removeDraftPicture, type DrawingConfirmation } from "../project-draft";
+import { pictureStatus } from "../assistant-picture-review";
+import type { PictureCheck } from "../assistant-cuts";
+import { appendCheckResult } from "./check-history";
 
 /** Cut manifests survive proposal deletion, separately from content-free
  * spending. A checkpoint, cut completion and their history seals commit with
@@ -31,7 +35,7 @@ export class AssistantCutStore extends AssistantStore {
     return { value: state, updateTime: document.updateTime };
   }
   async getCuts(id: string) { return this.unpack(await this.request(this.cutPath(id)), id); }
-  private cutWrite(state: CutState, time: string | null) {
+  protected cutWrite(state: CutState, time: string | null) {
     if (Buffer.byteLength(JSON.stringify(encodeFields(state)), "utf8") > 850_000) throw new DraftStoreError("სურათების ჩანაწერი მეტისმეტად დიდია.");
     return this.write(this.cutPath(state.conversationId), { ...state, seal: recordSeal(`cuts:${this.uid}`, state) }, time);
   }
@@ -39,7 +43,7 @@ export class AssistantCutStore extends AssistantStore {
   // rule demands it, and rewriting the old value was refused live (2026-10-07),
   // which failed the first real cut checkpoint after a paid read. The cut hash
   // excludes updatedAt, so the fresh stamp never invalidates a pending cut.
-  private draftWrite(stored: StoredDraft) {
+  protected draftWrite(stored: StoredDraft) {
     assertDraftSize(stored.draft);
     const fields = encodeFields(stored.draft);
     fields.createdAt = { timestampValue: stored.draft.createdAt };
@@ -56,7 +60,7 @@ export class AssistantCutStore extends AssistantStore {
     const draftResult = result.writeResults[2];
     return { value, updateTime: result.writeResults[0].updateTime, stored: { draft: { ...stored.draft, updatedAt: draftResult.transformResults?.[0]?.timestampValue ?? draftResult.updateTime }, updateTime: draftResult.updateTime }, cuts: next.cuts };
   }
-  private history(messages: MessageParam[], state: CutState, ledger: AssistantLedger) {
+  protected history(messages: MessageParam[], state: CutState, ledger: AssistantLedger) {
     if (!Array.isArray(messages) || messages.length > 150 || Buffer.byteLength(JSON.stringify(messages), "utf8") > 3_800_000) throw new DraftStoreError("საუბარი ვერ დადასტურდა.");
     const copy = structuredClone(messages), last = copy.at(-1);
     if (last?.role === "user" && Array.isArray(last.content)) {
@@ -65,7 +69,11 @@ export class AssistantCutStore extends AssistantStore {
         if (cut?.result) { block.content = cut.result; if (JSON.parse(cut.result).ok === false) block.is_error = true; else delete block.is_error; }
       }
     }
-    if (historyHash(copy) !== ledger.historyHash) throw new DraftStoreError("საუბრის წინა ნაწილი არ ემთხვევა. წაკითხვა არ დაწყებულა.");
+    if (historyHash(copy) !== ledger.historyHash) {
+      const check = state.checks?.find(c => c.status === "done" && c.historyBaseHash === historyHash(copy));
+      if (check) { const repaired = appendCheckResult(copy, check, state.cuts); if (historyHash(repaired) === ledger.historyHash) return repaired; }
+      throw new DraftStoreError("საუბრის წინა ნაწილი არ ემთხვევა. წაკითხვა არ დაწყებულა.");
+    }
     return copy;
   }
   async syncCuts(id: string, messages: MessageParam[]) {
@@ -73,7 +81,65 @@ export class AssistantCutStore extends AssistantStore {
     return { ...(await this.snapshot(id)), messages: this.history(messages, state.value, ledger.value) };
   }
   async assertNoPendingCuts(id: string) {
-    if ((await this.getCuts(id)).value.cuts.some(c => c.status === "pending")) throw new Error("ჯერ სურათების მომზადება დაასრულეთ ან გამოტოვეთ.");
+    const state = (await this.getCuts(id)).value;
+    if (state.cuts.some(c => c.status === "pending")) throw new Error("ჯერ სურათების მომზადება დაასრულეთ ან გამოტოვეთ.");
+    if (state.checks?.some(c => c.status === "running" && c.startedAt > Date.now() - 300_000)) throw new Error("სურათების შემოწმება ჯერ მიმდინარეობს.");
+  }
+  async beginPictureCheck(id: string, expected: string, turnKey: string, manual: boolean, messages: MessageParam[], now: number) {
+    const state = await this.getCuts(id), stored = await this.drafts.getOwn(id), ledger = await this.getLedger(id);
+    const old = state.value.checks?.find(c => c.turnKey === turnKey);
+    const turnCuts = state.value.cuts.filter(c => c.turnKey === turnKey && !c.recutOf);
+    if (!turnCuts.length || turnCuts.some(c => c.status === "pending") || ledger.value.pending || ledger.value.closed || expected !== stored.updateTime
+      || old && (!manual || old.manual || old.status === "done" || old.status === "running" && old.startedAt > now - 300_000)) throw new DraftStoreError("სურათების ეს შემოწმება უკვე დაწყებულია ან დასრულებულია.", 409);
+    const history = this.history(messages, state.value, ledger.value), urls = projectPictureUrls(stored.draft);
+    const cuts = turnCuts.filter(c => c.status === "applied" && urls.has(c.url));
+    if (!cuts.length) throw new DraftStoreError("შესამოწმებელი სურათი აღარ არის.");
+    const check: PictureCheck = { turnKey, status: "running", manual, startedAt: now, reason: "", cutIds: cuts.map(c => c.id), historyBaseHash: historyHash(history) };
+    const next = { ...state.value, checks: [...(state.value.checks ?? []).filter(c => c.turnKey !== turnKey), check] };
+    // The manifest CAS consumes the automatic attempt BEFORE counting/fetching,
+    // so another tab/reload cannot start it twice even before the paid claim.
+    await this.commit([this.cutWrite(next, state.updateTime), this.draftWrite(stored)]);
+    return { stored: await this.drafts.getOwn(id), check, cuts, history };
+  }
+  async failPictureCheck(id: string, check: PictureCheck, reason: string) {
+    const state = await this.getCuts(id);
+    const current = state.value.checks?.find(c => c.turnKey === check.turnKey);
+    if (current?.startedAt !== check.startedAt || current.status !== "running") return;
+    await this.commit([this.cutWrite({ ...state.value, checks: state.value.checks!.map(c => c === current ? { ...c, status: "failed", reason } : c) }, state.updateTime)]);
+  }
+  async savePictureCheck(id: string, stored: StoredDraft, ledger: AssistantLedger, ledgerTime: string, check: PictureCheck, cuts: PictureCut[], recuts: PictureCut[]) {
+    const state = await this.getCuts(id), current = state.value.checks?.find(c => c.turnKey === check.turnKey);
+    if (current?.status !== "running" || current.startedAt !== check.startedAt || recuts.length > CUTS_PER_TURN || state.value.total + recuts.length > CUTS_PER_CONVERSATION) throw new DraftStoreError("სურათების შეთავაზება შეიცვალა.", 409);
+    const next = { ...state.value, cuts: [...cuts, ...recuts], total: state.value.total + recuts.length, turnKey: hash({ check: check.turnKey }), turnCount: recuts.length, draftHash: cutDraftHash(stored),
+      checks: state.value.checks!.map(c => c === current ? { ...check, status: "done" as const } : c) };
+    const value = sealLedger(this.uid, id, ledger);
+    await this.commit([this.write(this.path(id), value, ledgerTime), this.cutWrite(next, state.updateTime), this.draftWrite(stored)]);
+    return this.snapshot(id);
+  }
+  async removePicture(id: string, expected: string, image: string) {
+    await this.assertNoPendingCuts(id);
+    const stored = await this.drafts.getOwn(id), ledger = await this.getLedger(id);
+    if (ledger.value.closed || ledger.value.pending || stored.updateTime !== expected) throw new DraftStoreError("სურათის შეთავაზება შეიცვალა.", 409);
+    const outcome = removeDraftPicture(stored.draft, image);
+    if (!outcome.result.ok) throw new DraftStoreError("სურათი ამ შეთავაზებაში აღარ არის.");
+    await this.commit([this.draftWrite({ ...stored, draft: outcome.draft })]);
+    return this.drafts.getOwn(id);
+  }
+  async confirmPictures(id: string, expected: string, drawings: DrawingConfirmation[], badImages: string[]) {
+    await this.assertNoPendingCuts(id);
+    const stored = await this.drafts.getOwn(id), ledger = await this.getLedger(id), state = await this.getCuts(id);
+    if (ledger.value.closed || ledger.value.pending || stored.updateTime !== expected || !Array.isArray(drawings) || !drawings.length || drawings.length > 200 || !Array.isArray(badImages)) throw new DraftStoreError("ნახაზების შეთავაზება შეიცვალა.", 409);
+    const draft = structuredClone(stored.draft), seen = new Set<string>();
+    for (const shown of drawings) {
+      const flag = draft.drawingConfirmations.find(f => f.image === shown.image && f.block === shown.block && f.printedLabel === shown.printedLabel && f.proposedNumbers === shown.proposedNumbers && !f.confirmed);
+      const cut = state.value.cuts.find(c => c.url === shown.image), status = pictureStatus(cut);
+      const drawing = draft.project.layoutImages.find(d => d.image === shown.image && d.block === shown.block);
+      if (!flag || !drawing || badImages.includes(flag.image) || !["ok", "recut"].includes(status) || seen.has(`${flag.image}/${flag.block}`)) throw new DraftStoreError("ამ ნახაზის ნომრები ცალკე გადაამოწმეთ.");
+      seen.add(`${flag.image}/${flag.block}`); flag.confirmed = true; drawing.number = flag.proposedNumbers;
+    }
+    // One atomic office action; every drawing retains its own evidence record.
+    await this.commit([this.draftWrite({ ...stored, draft })]);
+    return this.drafts.getOwn(id);
   }
   private async editableCut(id: string, cutId: string, expected: string, allowStale = false) {
     const state = await this.getCuts(id), stored = await this.drafts.getOwn(id), ledger = await this.getLedger(id);
@@ -160,5 +226,5 @@ export class AssistantCutStore extends AssistantStore {
     }
     return { removed, failed };
   }
-  override async snapshot(id: string) { return { ...await super.snapshot(id), cuts: (await this.getCuts(id)).value.cuts }; }
+  override async snapshot(id: string) { const state = (await this.getCuts(id)).value; return { ...await super.snapshot(id), cuts: state.cuts, checks: state.checks ?? [] }; }
 }

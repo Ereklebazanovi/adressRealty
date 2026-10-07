@@ -7,6 +7,7 @@ import { reviewedDraft } from "@/lib/assistant/confirm";
 import { ConversationCeilingError } from "@/lib/assistant/budget";
 import { DraftStoreError } from "@/lib/firebase/project-drafts";
 import type { PreparedSource, AssistantEvent } from "@/lib/assistant/types";
+import { parsePictureCheck, runPictureCheck } from "@/lib/assistant/picture-check";
 
 /** Auth precedes all reads and SDK construction. No paid retry/resume, URL
  * fetch or model-confirm action exists. The stream carries complete durable
@@ -74,10 +75,16 @@ export async function POST(request: Request) {
       return json({ ledger: (await store.putLedger(id, { ...ledger, pending: "", pendingAt: 0 }, ledgerTime)).value });
     }
     if (ledger.closed) throw new Error("ეს საუბარი დახურულია.");
+    if (body.action === "picture_check") {
+      const { action, ...payload } = body; void action;
+      return json(await runPictureCheck(parsePictureCheck(payload), store, sdkModel(), AbortSignal.any([request.signal, AbortSignal.timeout(240_000)])));
+    }
     if (body.action === "cut_ticket") return json(await store.ticketCut(id, body.cutId, body.updateTime));
     if (body.action === "cut_finish") return json(await store.finishCut(id, body.cutId, body.updateTime, body.history, { skip: body.skip === true, recover: body.recover === true, upload: body.upload }));
     if (body.action === "cut_cleanup") return json(await store.cleanupCuts(id, undefined, deadline));
     await store.assertNoPendingCuts(id);
+    if (body.action === "picture_remove") return json({ stored: await store.removePicture(id, body.updateTime, body.image) });
+    if (body.action === "drawings_confirm") return json({ stored: await store.confirmPictures(id, body.updateTime, body.drawings, body.badImages) });
     if (body.action === "configure") {
       if (ledger.pending) throw new Error("წაკითხვა ჯერ მიმდინარეობს.");
       return json({ stored: await store.drafts.configureNew(id, body.updateTime, body.input) });

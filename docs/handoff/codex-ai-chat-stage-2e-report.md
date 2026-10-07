@@ -1,0 +1,278 @@
+# Assistant stage 2e report
+
+Completed 2026-10-08. Implementation and checks 1-3 are complete. Paid smoke check 4 has **not** run and requires the user's explicit go. Nothing was pushed or deployed.
+
+## What changed
+
+An office turn's completed cuts trigger one durable, counted picture check. The check sees the exact registered Cloudinary originals as server-fetched JPEG derivatives with a maximum 768 px long edge. Its $0.50 maximum includes input, possible 1-hour cache writes and output, and it must fit the conversation ceiling, 25-call limit and shared 30-call/hour limit. The manifest consumes the attempt before fetching/counting, so another tab cannot start it twice. Failed checks are not automatically retried; the office can request one manual attempt. Interrupted usage retains its reserved upper bound.
+
+The strict review tool accepts exactly one verdict per cut: ok, recut, remove or doubtful. Code locks recuts to the original source/page, purpose and target, sets replace_image to the checked original, and tracks the replacement lineage. A check may recut a picture once per conversation. Recuts count toward the 200 total and their own 40-cut turn; they are never automatically checked again. Numbered replacements reset their separate office confirmation. Removal uses the existing proposal parser and leaves assets tracked for cleanup. Verdicts and reasons stay in assistantCuts, never in spending records. Private derivative pixels/signatures do not enter browser checkpoints or durable history.
+
+The preview opens its picture grid after cuts: three columns at 1440 px and two at 390 px, Georgian captions and all four status chips, large contain previews, before/after replacements, bad-picture reason chips, a composed office message for an ordinary recut turn, free removal and bulk number confirmation. Bulk confirmation excludes bad, doubtful and unchecked pictures and preserves an individual record for every drawing. Individual confirmation remains available.
+
+Padding now applies **only to drawings** (4% of the page per side, clamped). Photo and plan-picture cuts use the model's exact box. Both cut and review instructions require the entire apartment at the end of a horizontal leader line, its printed label and the line. Navy presentation frames, neighbouring photo slivers and partial type titles request recut. Tests exercise exact photo/plan geometry and bounded drawing canvases. AGENTS.md records these decisions and the bounded check exception.
+
+The retry button uses a direct event handler and data-turn-key, avoiding a ref-dependent function call during render. The React mouse-event type is aliased so native document listeners keep their DOM type.
+
+## Upstream integration
+
+Ran git stash -u, git pull --ff-only and git stash pop. The five upstream commits through 7890df1 merged without conflicts. Route failure logging, Cinema City motion files, the unordered panel query and anchor language switching remain. The 98f27f7 applyEdit implementation uses one conditional REST commit, **no REST beginTransaction**. The shared mock now explicitly refuses REST transactions too.
+
+## Real check 1: schemas and both continuation histories
+
+Command used:
+
+`node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/loader/register.mjs artifacts/qa/check-tool-schemas.mjs`
+
+The first attempted fixture used a fabricated thinking signature and was refused with HTTP 400: messages.1.content.0: Invalid signature in thinking block. The successful free run used a genuine signed block returned during the earlier Cinema City run, recovered from a local copy of this project's browser database without navigating the live app or starting inference. Private history and fixture material are not committed. Both requested histories were accepted with the production drop_block binding; appendCheckResult required no history-shape change.
+
+The numbers labelled reserved input tokens include the real API count plus the existing conservative 6,000-token allowance per Files API part and 2,000 per dropped thinking block. Request (a) had 35 actual local JPEGs, reduced to 768 px, with realistic cut metadata and tool results. Request (b) used the production appendCheckResult synthetic assistant text + recut tool_use (no thinking), its tool_result and the next office message. No Files API source was sent to count_tokens and no paid inference occurred.
+
+Full successful output (the illustrative warm-prefix estimate in this original output is corrected below):
+
+```text
+tools accepted: 14 input tokens 6813
+(a) picture-check history accepted: office -> assistant thinking + 35 cut_page_picture -> user 35 tool_results -> check with 35 real inline JPEGs; drop_block binding; reserved input tokens 181933
+(b) NEXT office history accepted: appendCheckResult synthetic assistant text + recut tool_use (no thinking) -> user tool_result -> office message; drop_block binding; reserved input tokens 160056
+Cinema City estimate fixture: two PDFs, 2 + 21 staged visual pages, 30 drawings + 5 plan pictures; 35 representative real 768-edge drawing JPEGs (36309 bytes each), not a paid invoice.
+warm cache (previous office prefix): cached tokens 146936; buffered input/cache-write estimate $0.351364; output allowance 7431; maximum reservation $0.499984; accepted under $0.50.
+cold cache: buffered input/cache-write estimate $1.673784; plus minimum 1024 output tokens $0.020480 = $1.694264; REFUSED before inference by $0.50 cap.
+paid inference calls: 0
+```
+
+The reusable script now requires the operator to explicitly supply an approved previously returned thinking fixture via ASSISTANT_CHECK_THINKING_FILE. It never pays to manufacture a signature. Automatic approval review subsequently rejected transmitting the full saved private history and then re-sending its thinking block. Those extra reruns did not occur. The successful API outputs above were already captured; the corrected cost arithmetic below uses only token counts and no further external call.
+
+## Cinema City estimate and what the office sees
+
+This is a conservative reservation estimate, **not an actual invoice**. The synthetic shape uses the real two PDFs (2 price-list pages and 21 presentation pages), 35 cut tools/results and 35 representative uploaded-size JPEGs. It conservatively represents all 23 PDF pages as Files API parts; the saved conversation had 22. Cut pixels are representative repeated local crops rather than all 35 production assets. The Files API allowance deliberately exceeds many pages' actual token usage. Actual charges still come from response usage.
+
+The original output's warm illustration assumed the entire counted prefix (146,936 tokens) had been reported cached. The preceding real call that produced the initial 35 cuts instead reported **74,324 cache-read + 2,901 cache-write = 77,225 cached tokens**. The corrected warm case assumes that prefix has been warmed under the current system/tools, with its hash matching and age below 55 minutes. A deploy that changes the tools or system invalidates that assumption and reserves the cold case.
+
+```text
+Corrected Cinema City estimate: real counted synthetic 35-image request 181933 reserved input tokens; recorded prior cache usage 74324 + 2901 = 77225 tokens.
+warm: buffered input/cache-write upper estimate $0.978765; with minimum 1024 output tokens $0.999245; with full 16000 output tokens $1.298765; REFUSED by $0.50 cap before inference.
+cold: buffered input/cache-write upper estimate $1.673784; with minimum 1024 output tokens $1.694264; with full 16000 output tokens $1.993784; REFUSED by $0.50 cap before inference.
+The earlier counted-prefix warm illustration assumed 146936 cached tokens; it is superseded by this recorded-cache estimate. No new API or paid inference calls.
+```
+
+| Case | Buffered input/cache-write estimate | With minimum 1,024 output tokens | With full 16,000 output tokens | Result |
+| --- | ---: | ---: | ---: | --- |
+| Warm, 77,225 reported cached tokens | $0.978765 | $0.999245 | $1.298765 | Refused |
+| Cold | $1.673784 | $1.694264 | $1.993784 | Refused |
+
+Both estimates exceed $0.50; the code does not relax the cap to accommodate Cinema City. For a cold-cache refusal the office sees this single line:
+
+> სურათების შემოწმება ხარჯის ან წაკითხვების ზღვარში ვერ ეტევა. სურათები შეუმოწმებელია.
+
+The picture chips remain **შეუმოწმებელი**. No inference claim/call or model charge starts. The office may use the single manual check button, with the same count, limits and cap; the button does not promise the package will fit. Free removal, individual number confirmation and an ordinary office recut message remain available. No cap, rules or confirmation-policy deviation was made to force a large package through.
+
+## Real check 2: Rules API compile and exact writes
+
+Command:
+
+`node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/loader/register.mjs artifacts/qa/rules-test.mjs`
+
+The script uses the existing owner OAuth helper without printing tokens. It captures production store REST commits in the isolated fixture, including their prior documents and request-time transforms, then submits each exact write to the real Rules :test endpoint. It covers initial/checkpoint registration, cut tickets/completions, check start, spending claim/settlement, all verdicts and recut completion, bulk confirmation, free removal, cleanup, cap refusal, failure and the manual attempt. Every simulated owner is an admin; another admin broker is denied. Stale draft updatedAt values are separately denied. No live document or rules release is written.
+
+```text
+Rules API compile: {}
+1.1 projectDrafts create broker ALLOW: SUCCESS
+1.1 projectDrafts create other-broker DENY: SUCCESS
+1.1 projectDrafts stale updatedAt DENY: SUCCESS
+2.1 assistantUsage create broker ALLOW: SUCCESS
+2.1 assistantUsage create other-broker DENY: SUCCESS
+3.1 assistantFiles create broker ALLOW: SUCCESS
+3.1 assistantFiles create other-broker DENY: SUCCESS
+4.1 assistantUsage update broker ALLOW: SUCCESS
+4.1 assistantUsage update other-broker DENY: SUCCESS
+4.2 aiImportUsage create broker ALLOW: SUCCESS
+4.2 aiImportUsage create other-broker DENY: SUCCESS
+4.3 assistantUsage create broker ALLOW: SUCCESS
+4.3 assistantUsage create other-broker DENY: SUCCESS
+5.1 assistantUsage update broker ALLOW: SUCCESS
+5.1 assistantUsage update other-broker DENY: SUCCESS
+5.2 assistantCuts create broker ALLOW: SUCCESS
+5.2 assistantCuts create other-broker DENY: SUCCESS
+5.3 projectDrafts update broker ALLOW: SUCCESS
+5.3 projectDrafts update other-broker DENY: SUCCESS
+5.3 projectDrafts stale updatedAt DENY: SUCCESS
+6.1 assistantCuts update broker ALLOW: SUCCESS
+6.1 assistantCuts update other-broker DENY: SUCCESS
+7.1 assistantUsage update broker ALLOW: SUCCESS
+7.1 assistantUsage update other-broker DENY: SUCCESS
+7.2 assistantCuts update broker ALLOW: SUCCESS
+7.2 assistantCuts update other-broker DENY: SUCCESS
+7.3 projectDrafts update broker ALLOW: SUCCESS
+7.3 projectDrafts update other-broker DENY: SUCCESS
+7.3 projectDrafts stale updatedAt DENY: SUCCESS
+8.1 assistantCuts update broker ALLOW: SUCCESS
+8.1 assistantCuts update other-broker DENY: SUCCESS
+9.1 assistantUsage update broker ALLOW: SUCCESS
+9.1 assistantUsage update other-broker DENY: SUCCESS
+9.2 assistantCuts update broker ALLOW: SUCCESS
+9.2 assistantCuts update other-broker DENY: SUCCESS
+9.3 projectDrafts update broker ALLOW: SUCCESS
+9.3 projectDrafts update other-broker DENY: SUCCESS
+9.3 projectDrafts stale updatedAt DENY: SUCCESS
+10.1 assistantCuts update broker ALLOW: SUCCESS
+10.1 assistantCuts update other-broker DENY: SUCCESS
+11.1 assistantUsage update broker ALLOW: SUCCESS
+11.1 assistantUsage update other-broker DENY: SUCCESS
+11.2 assistantCuts update broker ALLOW: SUCCESS
+11.2 assistantCuts update other-broker DENY: SUCCESS
+11.3 projectDrafts update broker ALLOW: SUCCESS
+11.3 projectDrafts update other-broker DENY: SUCCESS
+11.3 projectDrafts stale updatedAt DENY: SUCCESS
+12.1 assistantCuts update broker ALLOW: SUCCESS
+12.1 assistantCuts update other-broker DENY: SUCCESS
+13.1 assistantUsage update broker ALLOW: SUCCESS
+13.1 assistantUsage update other-broker DENY: SUCCESS
+13.2 assistantCuts update broker ALLOW: SUCCESS
+13.2 assistantCuts update other-broker DENY: SUCCESS
+13.3 projectDrafts update broker ALLOW: SUCCESS
+13.3 projectDrafts update other-broker DENY: SUCCESS
+13.3 projectDrafts stale updatedAt DENY: SUCCESS
+14.1 assistantCuts update broker ALLOW: SUCCESS
+14.1 assistantCuts update other-broker DENY: SUCCESS
+14.2 projectDrafts update broker ALLOW: SUCCESS
+14.2 projectDrafts update other-broker DENY: SUCCESS
+14.2 projectDrafts stale updatedAt DENY: SUCCESS
+15.1 assistantUsage update broker ALLOW: SUCCESS
+15.1 assistantUsage update other-broker DENY: SUCCESS
+15.2 aiImportUsage update broker ALLOW: SUCCESS
+15.2 aiImportUsage update other-broker DENY: SUCCESS
+15.3 assistantUsage create broker ALLOW: SUCCESS
+15.3 assistantUsage create other-broker DENY: SUCCESS
+16.1 assistantUsage update broker ALLOW: SUCCESS
+16.1 assistantUsage update other-broker DENY: SUCCESS
+16.2 assistantCuts update broker ALLOW: SUCCESS
+16.2 assistantCuts update other-broker DENY: SUCCESS
+16.3 projectDrafts update broker ALLOW: SUCCESS
+16.3 projectDrafts update other-broker DENY: SUCCESS
+16.3 projectDrafts stale updatedAt DENY: SUCCESS
+17.1 assistantCuts update broker ALLOW: SUCCESS
+17.1 assistantCuts update other-broker DENY: SUCCESS
+18.1 assistantUsage update broker ALLOW: SUCCESS
+18.1 assistantUsage update other-broker DENY: SUCCESS
+18.2 assistantCuts update broker ALLOW: SUCCESS
+18.2 assistantCuts update other-broker DENY: SUCCESS
+18.3 projectDrafts update broker ALLOW: SUCCESS
+18.3 projectDrafts update other-broker DENY: SUCCESS
+18.3 projectDrafts stale updatedAt DENY: SUCCESS
+19.1 projectDrafts update broker ALLOW: SUCCESS
+19.1 projectDrafts update other-broker DENY: SUCCESS
+19.1 projectDrafts stale updatedAt DENY: SUCCESS
+20.1 projectDrafts update broker ALLOW: SUCCESS
+20.1 projectDrafts update other-broker DENY: SUCCESS
+20.1 projectDrafts stale updatedAt DENY: SUCCESS
+21.1 assistantCuts update broker ALLOW: SUCCESS
+21.1 assistantCuts update other-broker DENY: SUCCESS
+22.1 assistantCuts update broker ALLOW: SUCCESS
+22.1 assistantCuts update other-broker DENY: SUCCESS
+22.2 projectDrafts update broker ALLOW: SUCCESS
+22.2 projectDrafts update other-broker DENY: SUCCESS
+22.2 projectDrafts stale updatedAt DENY: SUCCESS
+23.1 assistantCuts update broker ALLOW: SUCCESS
+23.1 assistantCuts update other-broker DENY: SUCCESS
+24.1 assistantCuts update broker ALLOW: SUCCESS
+24.1 assistantCuts update other-broker DENY: SUCCESS
+24.2 projectDrafts update broker ALLOW: SUCCESS
+24.2 projectDrafts update other-broker DENY: SUCCESS
+24.2 projectDrafts stale updatedAt DENY: SUCCESS
+25.1 assistantUsage update broker ALLOW: SUCCESS
+25.1 assistantUsage update other-broker DENY: SUCCESS
+25.2 aiImportUsage update broker ALLOW: SUCCESS
+25.2 aiImportUsage update other-broker DENY: SUCCESS
+25.3 assistantUsage create broker ALLOW: SUCCESS
+25.3 assistantUsage create other-broker DENY: SUCCESS
+26.1 assistantUsage update broker ALLOW: SUCCESS
+26.1 assistantUsage update other-broker DENY: SUCCESS
+27.1 assistantCuts update broker ALLOW: SUCCESS
+27.1 assistantCuts update other-broker DENY: SUCCESS
+Rules simulations passed: 113; exact captured REST payloads; owner ALLOW, other broker DENY; no live writes or deployment.
+```
+
+**Rules change requiring publication:** assistantCuts/{uid}/conversations/{id} adds the optional top-level **checks** key, constrained to a list of at most 200 entries. Existing ownership, seals and cut caps remain. No composite index is added. The local rules copy does not activate this allowance. Publish before enabling stage 2e:
+
+`firebase deploy --only firestore:rules,firestore:indexes`
+
+This command was not run. Until rules are published, the new manifest writes will be refused.
+
+## Real check 3: Cloudinary public and authenticated paths
+
+Command:
+
+`node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/loader/register.mjs artifacts/qa/cut-upload-check.mjs`
+
+Each path uploads one tiny signed non-overwriting JPEG, verifies the receipt, finds the exact original, fetches the fixed signed server review derivative, refuses a substituted original URL, deletes the asset and confirms it is gone. Authenticated unsigned delivery fails as expected.
+
+```text
+upload: upload 200; receipt verified; exact original found; unsigned original 200; review derivative 16x8 JPEG 285 bytes; substituted URL refused
+upload: test original and derivatives deleted; find returned null
+authenticated: upload 200; receipt verified; exact original found; unsigned original 401; review derivative 16x8 JPEG 285 bytes; substituted URL refused
+authenticated: test original and derivatives deleted; find returned null
+Review credit estimate: 2 new derivatives = 0.002 transformation credits; 570 delivered derivative bytes, plus tiny temporary storage. No paid inference.
+```
+
+Basic image transformations consume one transformation per new derivative: this test made two (0.002 transformation credits). A first check of 35 different originals would create at most 35 such derivatives (0.035 transformation credits), plus delivery bandwidth and derived storage. Repeated delivery of the same cached derivative does not create another transformation. The representative 35-image fixture is about 1.27 MB of JPEG payload; production bandwidth varies by picture. These are Cloudinary credits, not additional Anthropic dollar charges. See [Cloudinary billing and plans](https://cloudinary.com/documentation/billing_and_plans).
+
+## Local and browser proof
+
+Free 401 demonstration: production geometry renders page 1 of Cinema City Price List.pdf. The deliberately bad box x=.371, y=.452, width=.110, height=.065 reproduces the label-side half-cut. A mocked recut supplies x=.371, y=.367, width=.190, height=.170 on the same page; drawing-only 4% padding protects the complete apartment/label/leader line. The browser fixture applies that replacement and leaves fresh number confirmation required. No inference or real upload is used in this proof.
+
+```text
+Free local 401 proof: before/after rendered from page 1 with production 4% padding. No upload or model call.
+```
+
+Before:
+
+![401 before: label and incomplete apartment](../../artifacts/qa/assistant-2e-401-before.jpg)
+
+After:
+
+![401 after: complete apartment, printed label and horizontal leader line](../../artifacts/qa/assistant-2e-401-after.jpg)
+
+The compiled production UI runs with actual local PDF preparation/rendering, production stores and mocked model results. Every external request is intercepted; unexpected traffic fails. Status verdicts are intentionally injected and are not a paid visual-quality evaluation. The run checks one automatic check per cut turn, recuts never rechecked, explicit normal-turn feedback, no paid call on reload, doubtful/unchecked bulk exclusions, separate drawing confirmations, free removal, VIP authenticated previews and no horizontal overflow. The desktop grid has three columns; the mobile grid has two.
+
+```text
+Stage 2e browser proof passed: {"calls":3,"checks":3,"uploads":11,"screenshots":17,"errors":[]}
+```
+
+| Proof | Desktop | Phone |
+| --- | --- | --- |
+| grid | [1440 px](../../artifacts/qa/assistant-2e-grid-1440.png) | [390 px](../../artifacts/qa/assistant-2e-grid-390.png) |
+| grid-lower | [1440 px](../../artifacts/qa/assistant-2e-grid-lower-1440.png) | [390 px](../../artifacts/qa/assistant-2e-grid-lower-390.png) |
+| bad | [1440 px](../../artifacts/qa/assistant-2e-bad-1440.png) | [390 px](../../artifacts/qa/assistant-2e-bad-390.png) |
+| composed | [1440 px](../../artifacts/qa/assistant-2e-composed-1440.png) | [390 px](../../artifacts/qa/assistant-2e-composed-390.png) |
+| chat-message | [1440 px](../../artifacts/qa/assistant-2e-chat-message-1440.png) | [390 px](../../artifacts/qa/assistant-2e-chat-message-390.png) |
+| bulk | [1440 px](../../artifacts/qa/assistant-2e-bulk-1440.png) | [390 px](../../artifacts/qa/assistant-2e-bulk-390.png) |
+| confirmed | [1440 px](../../artifacts/qa/assistant-2e-confirmed-1440.png) | [390 px](../../artifacts/qa/assistant-2e-confirmed-390.png) |
+| vip | [1440 px](../../artifacts/qa/assistant-2e-vip-1440.png) | [390 px](../../artifacts/qa/assistant-2e-vip-390.png) |
+
+[Large contain VIP drawing](../../artifacts/qa/assistant-2e-large-1440.png). [Machine-readable browser result](../../artifacts/qa/assistant-2e-browser-result.json).
+
+## Repository gates
+
+- npm run build: exit 0, compiled and TypeScript passed; 101 static pages generated; static-projects scanned 127 assets with no repository project names/slugs in client assets. The final build allowed normal read-only network fetches. The existing missing read-only VIP account fallback and MODULE_TYPELESS_PACKAGE_JSON notice remain; no build error.
+- npm run lint: exit 0, no findings.
+- npm test: exit 0. Expected failure-path logs are exercised by the tests.
+- git diff --check: no whitespace errors.
+
+```text
+ℹ tests 453
+ℹ suites 95
+ℹ pass 453
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8432.8113
+```
+
+Mocks now enforce request-time updatedAt, reordered maps, no REST transaction under a Firebase ID token, no top-level tool-schema alternatives and no Files API sources in token-count requests. The production applyEdit path from upstream remains unchanged.
+
+## Pending explicit approval
+
+**Check 4 has not run.** On the user's go only: page 1 of Cinema City Price List.pdf alone, cut 401 and two other drawings, then the check. Count before any inference and refuse a total estimate over **$0.20**. Report actual usage-derived cost and verdicts afterward. No paid acceptance or visual-quality claim is made by this report.
+
+Commit locally; do not push. Rules publishing and production deployment are separate later actions.

@@ -8,6 +8,7 @@ export function mockAssistantRest(projectId = "cut-test") {
   const root = `projects/${projectId}/databases/(default)/documents`;
   const docs = new Map<string, { name: string; fields: Record<string, unknown>; updateTime: string }>();
   const writes: unknown[][] = [], original = globalThis.fetch; let clock = 0;
+  const commits: { writes: unknown[]; before: Map<string, { name: string; fields: Record<string, unknown>; updateTime: string }>; requestTime: string }[] = [];
   const time = () => `2026-10-07T10:00:00.${String(++clock).padStart(6, "0")}Z`;
   // Like the real service, return map fields in an order of its own (reversed
   // here), so nothing may depend on the key order it wrote.
@@ -22,6 +23,9 @@ export function mockAssistantRest(projectId = "cut-test") {
     const request = input instanceof Request ? input : new Request(input, init), url = new URL(request.url);
     assert.equal(url.hostname, "firestore.googleapis.com", "Only mocked broker storage may be contacted");
     const path = decodeURIComponent(url.pathname.split("/documents")[1] ?? ""), body = request.method === "POST" ? await request.json() : null;
+    // Firebase ID tokens cannot begin a REST transaction. Do not let this
+    // shared fixture reintroduce the production failure fixed in 98f27f7.
+    if (path === ":beginTransaction" || body?.transaction) return new Response("REST transactions require Google OAuth", { status: 403 });
     if (path.endsWith(":runQuery")) {
       const prefix = `${path.slice(1, -9)}${path.slice(1, -9) ? "/" : ""}${body.structuredQuery.from[0].collectionId}/`;
       return Response.json([...docs.entries()].filter(([p]) => p.startsWith(prefix) && !p.slice(prefix.length).includes("/")).map(([, document]) => ({ document })));
@@ -37,8 +41,10 @@ export function mockAssistantRest(projectId = "cut-test") {
         const stamped = (w as { updateTransforms?: { fieldPath: string; setToServerValue?: string }[] }).updateTransforms?.some(t => t.fieldPath === "updatedAt" && t.setToServerValue === "REQUEST_TIME");
         if (w.update && key.startsWith("projectDrafts/") && !stamped) return new Response("", { status: 403 });
       }
+      const stamp = time();
+      commits.push({ writes: structuredClone(body.writes), before: structuredClone(docs), requestTime: stamp });
       return Response.json({ writeResults: body.writes.map((w: { update?: { name: string; fields: Record<string, unknown> }; delete?: string; updateTransforms?: { fieldPath: string }[] }) => {
-        const key = (w.update?.name ?? w.delete!).split("/documents/")[1], stamp = time();
+        const key = (w.update?.name ?? w.delete!).split("/documents/")[1];
         if (w.delete) docs.delete(key);
         else { const fields = structuredClone(w.update!.fields); for (const t of w.updateTransforms ?? []) fields[t.fieldPath] = { timestampValue: stamp }; docs.set(key, { name: w.update!.name, fields: reorder(fields), updateTime: stamp }); }
         return { updateTime: stamp, transformResults: (w.updateTransforms ?? []).map(() => ({ timestampValue: stamp })) };
@@ -46,5 +52,5 @@ export function mockAssistantRest(projectId = "cut-test") {
     }
     const document = docs.get(path.slice(1)); return document ? Response.json(document) : new Response("", { status: 404 });
   };
-  return { docs, writes, put, read: (path: string) => decodeFields(docs.get(path)?.fields), restore: () => { globalThis.fetch = original; } };
+  return { docs, writes, commits, put, read: (path: string) => decodeFields(docs.get(path)?.fields), restore: () => { globalThis.fetch = original; } };
 }

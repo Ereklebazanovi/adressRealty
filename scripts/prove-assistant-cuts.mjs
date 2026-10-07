@@ -18,7 +18,7 @@ for (const proof of proofs) {
     const fullView = page.getViewport({ scale: 1.1 }), full = createCanvas(Math.ceil(fullView.width), Math.ceil(fullView.height));
     await page.render({ canvas: full, canvasContext: full.getContext('2d'), viewport: fullView, background: 'rgb(255,255,255)' }).promise;
     await writeFile(`artifacts/qa/assistant-2d-b-${proof.id}-page.png`, full.toBuffer('image/png'));
-    const geometry = cutGeometry(base.width, base.height, proof.box), canvas = createCanvas(geometry.width, geometry.height);
+    const geometry = cutGeometry(base.width, base.height, proof.box, proof.id === "401" ? "drawing" : "plan"), canvas = createCanvas(geometry.width, geometry.height);
     await page.render({ canvas, canvasContext: canvas.getContext('2d'), viewport: page.getViewport({ scale: geometry.scale }), transform: [1,0,0,1,-geometry.left,-geometry.top], background: 'rgb(255,255,255)' }).promise;
     const bytes = canvas.toBuffer('image/jpeg', 92);
     await writeFile(`artifacts/qa/assistant-2d-b-${proof.id}.jpg`, bytes);

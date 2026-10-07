@@ -3,8 +3,8 @@ import { addLayoutImages, addPhotos, setPlanNames, type ProjectDraft } from "./p
 import { numbersOf } from "./layout-images";
 
 /** Displayed-page fractions survive PDF rotation and different render scales.
- * Padding belongs to the renderer, rather than the model: a tight model box
- * must not silently lose a printed apartment number or its leader line. */
+ * Drawing padding protects labels/leader lines. Photos use the exact box:
+ * padding pulled Cinema City's page frame and neighbouring photos into cuts. */
 export type CutBox = { x: number; y: number; width: number; height: number };
 export type CutInput = { source_id: string; box: CutBox; replace_image?: string } & (
   | { purpose: "photo"; kind: typeof ALL_IMAGE_KINDS[number]; main: boolean }
@@ -17,8 +17,12 @@ export type PictureCut = {
   uploadRequested: boolean; url: string; status: "pending" | "applied" | "skipped" | "deleted" | "published";
   result?: string;
   ticketAt?: number;
+  turnKey?: string;
+  recutOf?: string;
+  review?: { verdict: "ok" | "recut" | "remove" | "doubtful"; reason: string };
 };
-export type CutState = { conversationId: string; slug: string; total: number; turnKey: string; turnCount: number; draftHash: string; cuts: PictureCut[] };
+export type PictureCheck = { turnKey: string; status: "running" | "done" | "failed"; manual: boolean; startedAt: number; reason: string; cutIds: string[]; historyBaseHash: string; summary?: string };
+export type CutState = { conversationId: string; slug: string; total: number; turnKey: string; turnCount: number; draftHash: string; cuts: PictureCut[]; checks?: PictureCheck[] };
 export const CUTS_PER_TURN = 40, CUTS_PER_CONVERSATION = 200;
 export const CUT_PADDING = 0.04;
 const str = (value: unknown, max: number, required = false) => typeof value === "string" && value.length <= max && (!required || !!value.trim());
@@ -29,13 +33,15 @@ export function parseCutBox(value: unknown): CutBox {
     || b.x < 0 || b.y < 0 || b.x >= 1 || b.y >= 1 || b.width <= 0 || b.height <= 0 || b.x + b.width > 1.000000001 || b.y + b.height > 1.000000001) throw new Error("სურათის მონაკვეთი არასწორია.");
   return { ...b };
 }
-export function paddedCutBox(value: CutBox): CutBox {
-  const b = parseCutBox(value), x = Math.max(0, b.x - CUT_PADDING), y = Math.max(0, b.y - CUT_PADDING);
+export function paddedCutBox(value: CutBox, purpose: CutInput["purpose"]): CutBox {
+  const b = parseCutBox(value);
+  if (purpose !== "drawing") return b;
+  const x = Math.max(0, b.x - CUT_PADDING), y = Math.max(0, b.y - CUT_PADDING);
   return { x, y, width: Math.min(1, b.x + b.width + CUT_PADDING) - x, height: Math.min(1, b.y + b.height + CUT_PADDING) - y };
 }
-export function cutGeometry(pageWidth: number, pageHeight: number, box: CutBox) {
+export function cutGeometry(pageWidth: number, pageHeight: number, box: CutBox, purpose: CutInput["purpose"]) {
   if (![pageWidth, pageHeight].every(v => Number.isFinite(v) && v > 0)) throw new Error("PDF გვერდის ზომა არასწორია.");
-  const b = paddedCutBox(box), w = pageWidth * b.width, h = pageHeight * b.height;
+  const b = paddedCutBox(box, purpose), w = pageWidth * b.width, h = pageHeight * b.height;
   // Render the region directly, not a 300-dpi full-page canvas. The same
   // bound works for large architectural sheets and portrait/rotated pages.
   const scale = Math.min(300 / 72, 4094 / Math.max(w, h), Math.sqrt(11_990_000 / (w * h)));
@@ -57,7 +63,7 @@ export function parseCutInput(value: unknown): CutInput {
   return structuredClone(p);
 }
 export const CUT_PAGE_TOOL = {
-  name: "cut_page_picture", description: "Choose a picture from a visual PDF page already supplied in this conversation. source_id is its exact page source ID; box is top-left fractions of the rotated displayed page. The browser pads each side by 4% of the page and renders locally. Up to 40 cuts per office turn, 200 per conversation. No inference continuation follows cuts. Use photo, plan (existing boardPlan) or drawing. Required by purpose: photo needs kind and main; plan needs boardPlan; drawing needs areaSqm (or null), block (may be empty) and number (may be empty). Drawings must include the visible printed number AND leader line in the box; numbered drawings still require office confirmation. A better cut requires a new office request and a new call; replace_image names the prior proposal image to replace. Never retry automatically.",
+  name: "cut_page_picture", description: "Choose a picture from a visual PDF page already supplied in this conversation. source_id is its exact page source ID; box is top-left fractions of the rotated displayed page. The browser pads drawings only by 4% of the page on each side. Photo and plan-picture boxes are rendered exactly without padding. Up to 40 cuts per office turn, 200 per conversation. No inference continuation follows cuts. Use photo, plan (existing boardPlan) or drawing. Required by purpose: photo needs kind and main; plan needs boardPlan; drawing needs areaSqm (or null), block (may be empty) and number (may be empty). Drawings must include the WHOLE apartment the leader line ends in, the visible printed number AND the entire leader line. When the label sits beside a plan on a horizontal leader line, include the whole apartment, not just its label-side half. Plan pictures must be one type photo, not a page layout or text. Photos must be one image, not a collage or text; numbered drawings still require office confirmation. A better cut requires a new office request and a new call; replace_image names the prior proposal image to replace. Never retry automatically.",
   input_schema: {
     type: "object", additionalProperties: false, required: ["source_id", "box", "purpose"],
     properties: {

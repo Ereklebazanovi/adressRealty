@@ -11,11 +11,12 @@ import { planBadgeLabels } from "@/lib/data";
 import { formatAmount } from "@/lib/utils";
 import { useAuth } from "./auth-provider";
 import type { PictureCut } from "@/lib/assistant-cuts";
+import { AssistantPictures } from "./assistant-pictures";
 
 /** A proposal reads like the public card, without links or lead capture.
  * Details stay folded; missing facts appear only after the office tries the
  * final action. Protected photos use the same broker preview as the editor. */
-function PreviewPhoto({ source, alt, contain = false }: { source: string; alt: string; contain?: boolean }) {
+function PreviewPhoto({ source, alt, contain = false, large = false }: { source: string; alt: string; contain?: boolean; large?: boolean }) {
   const { user } = useAuth(), [protectedPhoto, setProtectedPhoto] = useState<{ source: string; url: string } | null>(null);
   const protectedSource = source.includes("/image/authenticated/");
   useEffect(() => {
@@ -26,16 +27,19 @@ function PreviewPhoto({ source, alt, contain = false }: { source: string; alt: s
     return () => { controller.abort(); if (url) URL.revokeObjectURL(url); };
   }, [user, source, protectedSource]);
   const src = protectedSource ? protectedPhoto?.source === source ? protectedPhoto.url : "" : source;
-  return <div className="relative aspect-3/2 overflow-hidden bg-surface-2">{src ? <Image src={src} alt={alt} fill unoptimized sizes="400px" className={contain ? "object-contain" : "object-cover"}/> : <div className="flex h-full items-center justify-center text-petrol/70"><Building2 className="size-9" strokeWidth={1}/></div>}</div>;
+  return <div className={`relative ${large ? "h-[70dvh]" : "aspect-3/2"} overflow-hidden bg-surface-2`}>{src ? <Image src={src} alt={alt} fill unoptimized sizes="400px" className={contain ? "object-contain" : "object-cover"}/> : <div className="flex h-full items-center justify-center text-petrol/70"><Building2 className="size-9" strokeWidth={1}/></div>}</div>;
 }
 function Detail({ title, children }: { title: string; children: ReactNode }) {
   return <details className="group border-t border-rule py-4"><summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium">{title}<ChevronDown className="size-4 text-petrol/70 transition-transform group-open:rotate-180"/></summary><div className="mt-4 space-y-3 text-sm text-petrol/90">{children}</div></details>;
 }
-export function AssistantReview({ draft, cuts = [], busy, closed, published, onConfirm, onDrawing, onConfigure }: {
+export function AssistantReview({ draft, cuts = [], busy, closed, published, onConfirm, onDrawing, onConfigure, onRemove, onRecut, onDrawings, bad, onBad }: {
   draft: ProjectDraft; busy: boolean; closed: boolean; published: boolean;
   cuts?: PictureCut[];
   onConfirm(): void; onDrawing(drawing: DrawingConfirmation): void;
   onConfigure(input: { slug?: string; visibility?: "public" | "vip" }): void;
+  onRemove(image: string): void; onRecut(message: string): void;
+  onDrawings(flags: DrawingConfirmation[], badImages: string[]): void;
+  bad: Record<string, string>; onBad(value: Record<string, string>): void;
 }) {
   const review = reviewOf(draft), [link, setLink] = useState(draft.slug), p = review.p;
   const fromPrice = review.summary.fromPriceUsd;
@@ -53,10 +57,9 @@ export function AssistantReview({ draft, cuts = [], busy, closed, published, onC
         </div>
       </article>
       <div className="mt-5">
+        <AssistantPictures draft={draft} cuts={cuts} busy={busy} closed={closed} Photo={PreviewPhoto} onRemove={onRemove} onRecut={onRecut} onDrawing={onDrawing} onDrawings={onDrawings} bad={bad} onBad={onBad}/>
         {!!draft.units.length && <Detail title={`ბლოკები და ბინები · ${review.counts.total}`}>{review.summary.blocks.map(b => <p key={b.block}>{b.block || "პროექტი"}: {b.total} ბინა · თავისუფალი {b.available}</p>)}<div className="max-h-60 overflow-auto"><table className="w-full text-xs"><thead><tr className="text-left text-petrol/70"><th className="py-2">ბინა</th><th>მ²</th><th>ფასი ($)</th><th>მდგომარეობა</th></tr></thead><tbody>{draft.units.map(u => <tr key={`${u.block}/${u.number}`} className="border-t border-rule"><td className="py-2">{u.block} {u.number}</td><td>{u.areaSqm}</td><td>{u.priceUsd?.toLocaleString() ?? "მოთხოვნით"}</td><td>{statusName(u.status)}</td></tr>)}</tbody></table></div></Detail>}
-        {!!p.plans.length && <Detail title={`გეგმარებები · ${p.plans.length}`}>{p.plans.map(plan => <div key={plan.id}>{plan.planImage && <PreviewPhoto source={plan.planImage} alt={pick(plan.name, "ka")} contain/>}{provenance(plan.planImage)}<p className="mt-2">{pick(plan.name, "ka")} · {plan.areaSqm} მ²-დან · {plan.priceFromUsd ? `$${formatAmount(plan.priceFromUsd)}-დან` : "ფასი მოთხოვნით"}</p>{!!plan.badges.length && <p className="mt-1 text-xs text-petrol/70">{plan.badges.map(badge => pick(planBadgeLabels[badge], "ka")).join(" · ")}</p>}</div>)}</Detail>}
-        {!!p.layoutImages.length && <Detail title={`ნახაზები · ${p.layoutImages.length}`}>{p.layoutImages.map(d => { const flag = draft.drawingConfirmations.find(f => f.image === d.image && f.block === d.block); return <div key={`${d.image}/${d.block}`}><PreviewPhoto source={d.image} alt={`${d.block} ${d.areaSqm ?? ""} მ²`} contain/>{provenance(d.image)}{flag && <><p className="mt-2">წარწერა: {flag.printedLabel}</p><p>ბინები: {flag.proposedNumbers}</p>{!flag.confirmed && <button type="button" disabled={busy || closed} onClick={() => onDrawing(flag)} className="mt-2 rounded-lg border border-rule px-3 py-2 text-xs disabled:opacity-50">ვადასტურებ ნახაზზე ამ ნომრებს</button>}</>}</div>; })}</Detail>}
-        {!!p.gallery.length && <Detail title={`ფოტოები · ${p.gallery.length}`}>{p.gallery.map(photo => <div key={photo.src}><PreviewPhoto source={photo.src} alt={p.name}/>{provenance(photo.src)}</div>)}</Detail>}
+        {!!p.plans.length && <Detail title={`გეგმარებები · ${p.plans.length}`}>{p.plans.map(plan => <div key={plan.id}><p className="mt-2">{pick(plan.name, "ka")} · {plan.areaSqm} მ²-დან · {plan.priceFromUsd ? `$${formatAmount(plan.priceFromUsd)}-დან` : "ფასი მოთხოვნით"}</p>{!!plan.badges.length && <p className="mt-1 text-xs text-petrol/70">{plan.badges.map(badge => pick(planBadgeLabels[badge], "ka")).join(" · ")}</p>}</div>)}</Detail>}
         <Detail title="პროექტის შესახებ">{review.fields.filter(f => f.value && f.value !== "დასაზუსტებელია").map(f => <p key={f.field}>{f.label}: {f.value}</p>)}{!!p.pricePerSqmUsd && <p>საწყისი ფასი: ${formatAmount(p.pricePerSqmUsd)} / მ²</p>}{p.parking && <p>პარკინგი: {p.parking.spaces} ადგილი · {p.parking.areaSqm} მ² თითო ადგილზე · ${formatAmount(p.parking.priceUsd)} თითო ადგილზე</p>}{pick(p.highlight, "ka") && <p className="whitespace-pre-wrap leading-relaxed">{pick(p.highlight, "ka")}</p>}{pick(p.about, "ka") && <p className="whitespace-pre-wrap leading-relaxed">{pick(p.about, "ka")}</p>}</Detail>
         {draft.kind === "new" && !closed && <Detail title="ბმული და წვდომა"><form onSubmit={e => { e.preventDefault(); onConfigure({ slug: link }); }}><label className="block text-xs text-petrol/70">ბმულის ბოლო ნაწილი<input aria-label="ბმულის ბოლო ნაწილი" value={link} onChange={e => setLink(e.target.value)} disabled={busy} className="mt-2 w-full rounded-lg border border-rule bg-surface px-3 py-2 text-sm"/></label><button type="submit" disabled={busy || link === draft.slug} className="mt-2 text-xs font-medium text-brand-700 disabled:opacity-50">ბმულის შეცვლა</button></form><label className="flex cursor-pointer items-center justify-between gap-3 pt-2">მხოლოდ VIP<input aria-label="მხოლოდ VIP" type="checkbox" checked={p.visibility === "vip"} disabled={busy} onChange={e => onConfigure({ visibility: e.target.checked ? "vip" : "public" })} className="size-4 accent-brand-600"/></label></Detail>}
       </div>

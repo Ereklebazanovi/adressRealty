@@ -34,16 +34,22 @@ async function harness() {
   };
   return { net, store, created, service, uploaded, deleted, run, get calls() { return calls; } };
 }
-test("cuts pad 4% of each displayed page side, clamp edges and bound large/rotated-page canvases", () => {
-  assert.deepEqual(paddedCutBox({ x: 0, y: .97, width: .03, height: .03 }), { x: 0, y: .9299999999999999, width: .07, height: .07000000000000006 });
-  for (const [w, h] of [[1920, 1080], [1080, 1920], [40000, 30000]]) {
-    const g = cutGeometry(w, h, { x: .1, y: .2, width: .6, height: .6 }); assert.ok(g.width <= 4096 && g.height <= 4096 && g.width * g.height <= 12_000_000); assert.ok(g.scale <= 300 / 72);
+test("only drawings pad 4%; photo and plan boxes stay exact, with bounded canvases", () => {
+  assert.deepEqual(paddedCutBox({ x: 0, y: .97, width: .03, height: .03 }, "drawing"), { x: 0, y: .9299999999999999, width: .07, height: .07000000000000006 });
+  const exact = { x: .1, y: .2, width: .6, height: .6 };
+  for (const purpose of ["photo", "plan"] as const) {
+    assert.deepEqual(paddedCutBox(exact, purpose), exact);
+    const g = cutGeometry(1920, 1080, exact, purpose);
+    assert.deepEqual(g.box, exact);
   }
-  for (const box of [{ x: -1, y: 0, width: .1, height: .1 }, { x: 0, y: 0, width: NaN, height: .1 }, { x: 1, y: 0, width: .1, height: .1 }, { x: 0, y: 0, width: 0, height: .1 }]) assert.throws(() => paddedCutBox(box));
+  for (const [w, h] of [[1920, 1080], [1080, 1920], [40000, 30000]]) {
+    const g = cutGeometry(w, h, { x: .1, y: .2, width: .6, height: .6 }, "drawing"); assert.ok(g.width <= 4096 && g.height <= 4096 && g.width * g.height <= 12_000_000); assert.ok(g.scale <= 300 / 72);
+  }
+  for (const box of [{ x: -1, y: 0, width: .1, height: .1 }, { x: 0, y: 0, width: NaN, height: .1 }, { x: 1, y: 0, width: .1, height: .1 }, { x: 0, y: 0, width: 0, height: .1 }]) assert.throws(() => paddedCutBox(box, "drawing"));
   assert.throws(() => parseCutInput({ ...drawing, printed_label: "Apartment 402" })); assert.throws(() => parseCutInput({ ...photo, confirmed: true }));
 });
 test("assistant adds exactly one cut tool; originals reject transformations, signatures, queries and foreign URL hosts", () => {
-  assert.equal(requestFor([]).tools!.length, 13); assert.equal(CUT_PAGE_TOOL.name, "cut_page_picture");
+  assert.equal(requestFor([]).tools!.length, 14); assert.equal(CUT_PAGE_TOOL.name, "cut_page_picture");
   assert.ok(cloudinaryImage("https://res.cloudinary.com/test/image/authenticated/v123/address-realty/projects/a.jpg"));
   for (const url of ["https://res.cloudinary.com/test/image/upload/c_crop,w_400/v1/a.jpg", "https://res.cloudinary.com/test/image/authenticated/s--abc--/v1/a.jpg", "https://res.cloudinary.com/test/image/upload/v1/a.jpg?x=1", "https://res.cloudinary.com.evil/test/image/upload/v1/a.jpg", "https://res.cloudinary.com/test/image/upload/v1/a%2Fb.jpg"]) assert.equal(cloudinaryImage(url), false);
 });

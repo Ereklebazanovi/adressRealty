@@ -101,7 +101,7 @@ test("SDK uses adaptive thinking, medium effort, 12 draft tools plus a cut tool,
   const history: MessageParam[] = [{ role: "user", content: "file" }], original = structuredClone(history);
   const request = requestFor(history);
   assert.equal(request.model, "claude-opus-5-5"); assert.deepEqual(request.thinking, { type: "adaptive" }); assert.equal(request.output_config?.effort, "medium");
-  assert.deepEqual(request.tools?.map(t => "name" in t ? t.name : "unknown"), [...PROJECT_DRAFT_TOOLS.map(t => t.name), "cut_page_picture"]); assert.deepEqual(history, original);
+  assert.deepEqual(request.tools?.map(t => "name" in t ? t.name : "unknown"), [...PROJECT_DRAFT_TOOLS.map(t => t.name), "cut_page_picture", "review_picture_cuts"]); assert.deepEqual(history, original);
   assert.equal((request.system as { cache_control: { ttl: string } }[])[0].cache_control.ttl, "1h");
   let streamed = 0, finalized = 0;
   const sdk = sdkModel({ messages: { countTokens: async () => ({ input_tokens: 100 }), stream: () => { streamed++; return { finalMessage: async () => { finalized++; return message([{ type: "text", text: officeText, citations: null }]); } }; } } } as unknown as Parameters<typeof sdkModel>[0]);
@@ -264,7 +264,15 @@ function mockNetwork() {
     if (url.includes("identitytoolkit.googleapis.com")) return Response.json({ users: [{ localId: "broker", email: "broker@example.test" }] });
     if (url.includes("api.anthropic.com")) {
       // Counts with staged files use the beta endpoint (`?beta=true`) to drop prefix-bound thinking.
-      if (/\/messages\/count_tokens(\?|$)/.test(url)) return Response.json({ input_tokens: 6200 });
+      if (/\/messages\/count_tokens(\?|$)/.test(url)) {
+        const counted = body as { messages: MessageParam[]; tools?: { input_schema: Record<string, unknown> }[] };
+        // Keep the transport mock as strict as the free real API checks.
+        // Files must be replaced before counting, and tool alternatives may
+        // appear inside properties but never at the schema's top level.
+        if (counted.messages.some(m => Array.isArray(m.content) && m.content.some(b => (b.type === "document" || b.type === "image") && b.source.type === "file"))) return Response.json({ error: { message: "File sources are not supported" } }, { status: 400 });
+        if (counted.tools?.some(t => ["anyOf", "oneOf", "allOf"].some(k => k in t.input_schema))) return Response.json({ error: { message: "Top-level schema alternatives are not supported" } }, { status: 400 });
+        return Response.json({ input_tokens: 6200 });
+      }
       if (url.endsWith("/messages")) {
         const result = responses.shift(); assert.ok(result, "No real inference: a mocked response is required");
         const start = { ...result, content: [], stop_reason: null, stop_sequence: null };
