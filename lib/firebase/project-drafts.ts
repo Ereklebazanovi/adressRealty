@@ -8,6 +8,7 @@ import { validateProposedBoard } from "../availability-import";
 import { boardSaveFields, projectSaveFields } from "../project-save";
 import { createProjectDraft, draftDiff, draftToPublishable, equalValue, resolveQuestion, setDraftVisibility, setProjectFacts, type ProjectDraft, type ProjectSnapshot } from "../project-draft";
 import { dispatchDraftTool, DRAFT_MUTATION_TOOLS, type DraftToolCall, type DraftToolContext } from "../project-draft-tools";
+import { confirmationProject } from "../assistant-questions";
 
 /**
  * All reads and writes carry the broker's own ID token. There is no fallback
@@ -242,7 +243,9 @@ export class ProjectDraftStore implements DraftToolContext {
     const { project, units } = draftToPublishable(draft);
     // Keep the stored plan figures, as the existing editor does. Public reads
     // derive sale minima from the board; a sale must not rewrite presentation.
-    const storedProject = { ...project, plans: draft.project.plans };
+    // confirmationProject, not draft.project: with a picture question still
+    // open, the plan pictures stay the published ones like every other picture.
+    const storedProject = { ...project, plans: confirmationProject(draft).plans };
     const draftFields = encodeFields(draft);
     draftFields.createdAt = { timestampValue: draft.createdAt };
     delete draftFields.updatedAt;
