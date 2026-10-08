@@ -63,7 +63,11 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
   const officeTurn = [...messages].reverse().find(m => m.role === "user" && !asBlocks(m.content).some(b => b.type === "tool_result"));
   const turnKey = historyHash(messages.slice(0, officeTurn ? messages.indexOf(officeTurn) + 1 : messages.length));
   const sourceRowCounts = officeTurn ? asBlocks(officeTurn.content).flatMap(b => b.type === "text" ? [...b.text.matchAll(/^Source .*table rows (\d+)\./gm)].map(m => Number(m[1])) : []) : [];
-  const rows = Math.max(0, ...selected.map(s => s!.rows), ...sourceRowCounts);
+  // Sum, not the largest sheet: a workbook arrives as one source per sheet,
+  // and Tbilisi Acres (8 sheets of 51-68 rows, 2026-10-08) got the small
+  // allowance and was cut off mid-way through its apartments.
+  const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+  const rows = Math.max(sum(selected.map(s => s!.rows)), sum(sourceRowCounts));
   await emit({ type: "progress", message: "ფასდება საუბრის ხარჯი" });
   const inputTokens = await model.count(requestFor(messages), signal);
   if (!Number.isInteger(inputTokens) || inputTokens < 1) throw new Error("ხარჯის შეფასება ვერ მოხერხდა. წაკითხვა არ დაწყებულა.");
