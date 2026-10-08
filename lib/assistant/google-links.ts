@@ -135,7 +135,9 @@ export async function listGoogleLink(value: string, uid: string, key: string, si
   const root = await metadata(link,key,keys,signal,io), files: LinkFile[] = [], folders: LinkListing["folders"] = [];
   if (root.mimeType !== FOLDER) return { name:root.name,files:[asFile({meta:root,resourceKeys:keys},"",uid,key,now)],folders };
   let seen = 0;
-  async function children(parent: Metadata, folder: string, depth: number, inheritedKeys: string) {
+  // Two folder levels below the link: a developer's project folder keeps its
+  // photos in Photos/exterior (Tbilisi Downtown, 2026-10-08), out of reach at one.
+  async function children(parent: Metadata, folder: string, depth: number, inheritedKeys: string, path: string) {
     let page = "";
     do {
       const url = apiURL(); url.searchParams.set("q", "'" + parent.id + "' in parents and trashed = false"); url.searchParams.set("fields","nextPageToken,files(" + FIELDS + ")"); url.searchParams.set("pageSize","100"); url.searchParams.set("supportsAllDrives","true"); url.searchParams.set("includeItemsFromAllDrives","true"); if(page)url.searchParams.set("pageToken",page);
@@ -145,15 +147,19 @@ export async function listGoogleLink(value: string, uid: string, key: string, si
         if (++seen > 500) throw new LinkError(LINK_COPY.folders);
         const m = checkedMetadata(raw), childKeys = [inheritedKeys, m.resourceKey ? m.id + "/" + m.resourceKey : ""].filter(Boolean).join(",");
         if (m.mimeType === FOLDER) {
-          folders.push({id:m.id,name:depth ? parent.name + " / " + m.name : m.name,deeper:depth>0});
-          if (!depth) await children(m,m.id,1,childKeys);
-        } else files.push(asFile({meta:m,resourceKeys:childKeys},folder,uid,key,now,depth > 0 && OUTDATED.test(parent.name)));
+          const named = path ? path + " / " + m.name : m.name;
+          folders.push({id:m.id,name:named,deeper:depth>=2});
+          if (depth < 2) await children(m,m.id,depth+1,childKeys,named);
+        } else files.push(asFile({meta:m,resourceKeys:childKeys},folder,uid,key,now,OUTDATED.test(path)));
       }
       if (data.nextPageToken === page) throw new LinkError(LINK_COPY.folders);
       page = data.nextPageToken ?? "";
     } while(page);
   }
-  await children(root,"",0,keys);
+  await children(root,"",0,keys,"");
+  // A whole project folder preselects far beyond one link's allowance; the
+  // office would untick dozens of files. Then it starts empty and they choose.
+  if (selectionProblem(files.filter(f=>f.selected))) for (const f of files) f.selected = false;
   return { name:root.name,files,folders };
 }
 export function selectGoogleFiles(tokens: unknown, uid: string, key: string, now = Date.now()) {

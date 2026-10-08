@@ -85,6 +85,17 @@ describe("Google listing and owner-sealed selections",()=>{
     const listing=await listGoogleLink("https://drive.google.com/drive/folders/"+folderId,uid,key,AbortSignal.timeout(10000),f.io),by=(name:string)=>listing.files.find(f=>f.name===name);
     assert.equal(by("Commercial Proposal.pdf")?.selected,true);assert.equal(by("Price List - ENG.pdf")?.selected,false);assert.equal(by("Price List - ENG.pdf")?.disabled,undefined);assert.equal(by("Golden.pdf")?.selected,true);
   });
+  it("lists two folder levels, points deeper, and starts a whole project folder unchecked",async()=>{
+    const folder=(id:string,name:string)=>meta({id,name,mimeType:"application/vnd.google-apps.folder",size:undefined}),pdfs=(prefix:string,n:number,size=String(30_000_000))=>Array.from({length:n},(_,i)=>meta({id:prefix+"_file_"+String(i).padStart(4,"0"),name:prefix+i+".pdf",size}));
+    const tree:Record<string,object[]>={[folderId]:[folder("photos_folder_123","Photos"),folder("price_folder_1234","Pricelist")],photos_folder_123:[folder("exterior_folder_1","exterior")],exterior_folder_1:[...pdfs("render",8),folder("deep_folder_12345","raw")],price_folder_1234:pdfs("price",1,"1000")};
+    const io={resolve:async()=>[{address:"142.250.1.1"}],fetch:async(input:RequestInfo|URL)=>{const u=new URL(String(input));return u.pathname.endsWith("/files")?Response.json({files:tree[u.searchParams.get("q")!.split("'")[1]]??[]}):Response.json(folder(folderId,"Downtown"));}} as GoogleIO;
+    const listing=await listGoogleLink("https://drive.google.com/drive/folders/"+folderId,uid,key,AbortSignal.timeout(10000),io);
+    assert.equal(listing.files.filter(f=>f.folder==="exterior_folder_1").length,8);assert.deepEqual(listing.folders.find(f=>f.id==="exterior_folder_1"),{id:"exterior_folder_1",name:"Photos / exterior",deeper:false});
+    assert.deepEqual(listing.folders.find(f=>f.id==="deep_folder_12345"),{id:"deep_folder_12345",name:"Photos / exterior / raw",deeper:true});
+    // 8 x 30 MB preselected would exceed 160 MB: nothing starts checked.
+    assert.equal(listing.files.some(f=>f.selected),false);assert.equal(listing.files.some(f=>f.disabled),false);
+    tree.exterior_folder_1=pdfs("render",2);const small=await listGoogleLink("https://drive.google.com/drive/folders/"+folderId,uid,key,AbortSignal.timeout(10000),io);assert.equal(small.files.every(f=>f.selected),true);
+  });
   it("refuses incomplete oversized listings",async()=>{
     const f=fixture({root:meta({id:folderId,mimeType:"application/vnd.google-apps.folder"}),children:Array.from({length:501},(_,i)=>meta({id:"public_file_"+i}))});await assert.rejects(listGoogleLink("https://drive.google.com/drive/folders/"+folderId,uid,key,AbortSignal.timeout(10000),f.io));
   });
