@@ -18,6 +18,7 @@ import { AssistantWorking, type AssistantWork } from "./assistant-working";
 import { replyWithQuestions } from "@/lib/assistant-copy";
 import { renderPictureCut } from "@/lib/assistant-cut-render";
 import { putFile } from "./image-upload";
+import { pictureNotice } from "@/lib/assistant-questions";
 import { transcriptChunks, type OfficeConversation } from "@/lib/assistant-transcript";
 import { AssistantLinks } from "./assistant-links";
 import { googleLinksIn, withoutGoogleLinks } from "@/lib/assistant-links";
@@ -248,11 +249,12 @@ export function AssistantAdmin() {
     const response = await fetch("/api/admin/assistant", { method: "POST", headers: { authorization: `Bearer ${await user.getIdToken()}`, "content-type": "application/json" }, signal,
       body: JSON.stringify({ action: "picture_check", id: value.id, updateTime: value.stored.updateTime, turnKey, manual, history: value.messages }) });
     const result = await response.json(); if (!response.ok) throw new Error(result.error ?? "სურათების შემოწმება ვერ დასრულდა.");
+    const visible = pictureNotice(current.current!.transcript, current.current!.pictureNoticeTurns ?? [], turnKey, result.reply, result.failed);
     await persist({ ...current.current!, stored: result.stored, ledger: result.ledger, cuts: result.cuts, checks: result.checks, messages: result.messages, interrupted: false,
       receipts: [...current.current!.receipts, ...(result.usage || result.unknown ? [{ id: crypto.randomUUID(), usage: result.usage, cost: result.cost, unknown: !!result.unknown }] : [])],
-      transcript: [...current.current!.transcript, { role: "assistant", text: result.reply }] });
+      transcript: visible.transcript, pictureNoticeTurns: visible.seen });
     if (window.innerWidth < 1024) setPreview(true);
-    if (result.failed) setNotice(result.reply);
+    if (result.failed) setNotice("");
     if (result.cuts.some((c: { status: string }) => c.status === "pending")) await finishPictures(false, signal);
   }
   async function retryPictureCheck(event: ReactMouseEvent<HTMLButtonElement>) {
@@ -269,6 +271,16 @@ export function AssistantAdmin() {
     try { await finishPictures(skip, controller.signal); }
     catch (error) { setNotice(officeError(error, "სურათი ვერ მომზადდა. მიღებული სურათები შენარჩუნებულია; ავტომატურად აღარ გამეორდება.")); }
     finally { setBusy(false); setReading(false); setProgress(""); abort.current = null; }
+  }
+  async function answerQuestion(questionId: string, answer: string) {
+    if (shared || busy || !current.current || current.current.ledger.closed || current.current.ledger.pending) return;
+    setBusy(true); setNotice("");
+    try {
+      const value = current.current, question = value.stored.draft.questions.find(q => q.id === questionId);
+      const result = await api({ action: "answer_question", id: value.id, updateTime: value.stored.updateTime, questionId, answer });
+      await persist({ ...value, stored: result.stored, transcript: [...value.transcript, { role: "user", text: `კითხვაზე პასუხი (უფასო): ${question?.question ?? ""}\n${answer.trim()}` }] });
+    } catch (error) { setNotice(officeError(error, "პასუხი ვერ შეინახა. განაახლეთ შეთავაზება და კვლავ სცადეთ.")); }
+    finally { setBusy(false); }
   }
   async function confirm() {
     if (!current.current || busy || !user) return;
@@ -324,7 +336,7 @@ export function AssistantAdmin() {
   const closed = conversation?.ledger.closed ?? false, pendingCuts = conversation?.cuts?.filter(c => c.status === "pending").length ?? 0, pending = !!conversation?.ledger.pending || pendingCuts > 0, proposal = !!conversation && hasProposal(conversation.stored.draft);
   const retryChecks = [...new Set(conversation?.cuts?.filter(c => c.turnKey && !c.recutOf && c.status === "applied").map(c => c.turnKey!) ?? [])].filter(key => { const check = conversation?.checks?.find(c => c.turnKey === key); return !check || !check.manual && check.status !== "done"; });
   const list = <AssistantConversations rows={rows} activeId={shared?.row.id ?? conversation?.id} ownerUid={user?.uid} busy={busy || linkBusy} onNew={newChat} onOpen={id => void open(id)} onDelete={setDeleting}/>;
-  const review = conversation && proposal ? <AssistantReview key={`${conversation.id}:${conversation.stored.draft.slug}`} draft={conversation.stored.draft} cuts={conversation.cuts} busy={busy || linkBusy || pending} closed={closed} published={conversation.ledger.published === true} onConfirm={() => void confirm()} onDrawing={flag => void drawing(flag)} onConfigure={input => void configure(input)} onRemove={image => void removePicture(image)} onRecut={message => { setPreview(false); void send(message); }} onDrawings={(flags, bad) => void drawings(flags, bad)} bad={conversation.badPictures ?? {}} onBad={badPictures => { if (current.current) void persist({ ...current.current, badPictures }); }}/> : null;
+  const review = conversation && proposal ? <AssistantReview key={`${conversation.id}:${conversation.stored.draft.slug}`} draft={conversation.stored.draft} onAnswer={(id, answer) => void answerQuestion(id, answer)} cuts={conversation.cuts} busy={busy || linkBusy || pending} closed={closed} published={conversation.ledger.published === true} onConfirm={() => void confirm()} onDrawing={flag => void drawing(flag)} onConfigure={input => void configure(input)} onRemove={image => void removePicture(image)} onRecut={message => { setPreview(false); void send(message); }} onDrawings={(flags, bad) => void drawings(flags, bad)} bad={conversation.badPictures ?? {}} onBad={badPictures => { if (current.current) void persist({ ...current.current, badPictures }); }}/> : null;
   return <div className="flex h-full min-h-0 text-petrol">
     <aside className="hidden w-48 shrink-0 border-r border-rule bg-surface-2 xl:w-52 lg:block">{list}</aside>
     <div className="flex min-w-0 flex-1 flex-col bg-ivory">
@@ -341,7 +353,7 @@ export function AssistantAdmin() {
           {!!conversation?.ledger.pending && !busy && <button type="button" onClick={() => void api({ action: "abandon", id: conversation!.id }).then(result => persist({ ...current.current!, ledger: result.ledger, interrupted: true })).catch(() => setNotice("წაკითხვა ჯერ შეიძლება მიმდინარეობდეს. ხუთი წუთის შემდეგ გადაამოწმეთ."))} className="rounded-xl border border-rule bg-surface px-4 py-3 text-left text-sm text-petrol/80">შეწყვეტილი წაკითხვის გადამოწმება</button>}
           {pendingCuts > 0 && !busy && !closed && <div className="space-y-3 rounded-xl border border-rule bg-surface p-4 text-sm text-petrol/80"><p>მოსამზადებელი სურათები: {pendingCuts}. დასრულება ახალ წაკითხვას არ იწყებს.</p><div className="flex flex-wrap gap-3"><button type="button" onClick={() => void resumePictures()} className="rounded-lg border border-rule px-3 py-2 font-medium">სურათების მომზადება</button><button type="button" onClick={() => void resumePictures(true)} className="rounded-lg px-3 py-2">სურათების გამოტოვება</button></div></div>}
           <div ref={bottom}/>
-          {!busy && !closed && !pending && retryChecks.map(key => <div key={key} className="space-y-2 text-sm text-petrol/80"><p>{conversation?.checks?.find(c => c.turnKey === key)?.reason || "სურათები შეუმოწმებელია."}</p><button type="button" data-turn-key={key} onClick={retryPictureCheck} className="rounded-xl border border-rule bg-surface px-4 py-3">სურათების შემოწმება</button></div>)}
+          {!busy && !closed && !pending && retryChecks.map(key => <div key={key} className="space-y-2 text-sm text-petrol/80"><p>{"შემოწმება ჯერ არ დასრულებულა."}</p><button type="button" data-turn-key={key} onClick={retryPictureCheck} className="rounded-xl border border-rule bg-surface px-4 py-3">სურათების შემოწმება</button></div>)}
         </div></div>
         {!shared && <div className="mx-auto w-full max-w-[808px] shrink-0 px-4 pt-2 pb-4 sm:px-6 sm:pb-6">
           <div className="rounded-2xl border border-rule bg-surface p-3 shadow-sm">

@@ -32,6 +32,7 @@ export type AssistantConversation = {
   localCuts?: Record<string, { file: File; upload?: CutUpload }>;
   retentionNotified?: boolean;
   officeShared?: boolean;
+  pictureNoticeTurns?: string[];
   stored: StoredDraft; ledger: AssistantLedger; interrupted: boolean;
 };
 export type AssistantEvent =

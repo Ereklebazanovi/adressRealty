@@ -11,6 +11,8 @@ import { planBadgeLabels } from "@/lib/data";
 import { formatAmount } from "@/lib/utils";
 import { useAuth } from "./auth-provider";
 import type { PictureCut } from "@/lib/assistant-cuts";
+import { pictureQuestion } from "@/lib/assistant-questions";
+import { AssistantQuestion } from "./assistant-question";
 import { AssistantPictures } from "./assistant-pictures";
 
 /** A proposal reads like the public card, without links or lead capture.
@@ -32,9 +34,10 @@ function PreviewPhoto({ source, alt, contain = false, large = false }: { source:
 function Detail({ title, children }: { title: string; children: ReactNode }) {
   return <details className="group border-t border-rule py-4"><summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium">{title}<ChevronDown className="size-4 text-petrol/70 transition-transform group-open:rotate-180"/></summary><div className="mt-4 space-y-3 text-sm text-petrol/90">{children}</div></details>;
 }
-export function AssistantReview({ draft, cuts = [], busy, closed, published, onConfirm, onDrawing, onConfigure, onRemove, onRecut, onDrawings, bad, onBad }: {
+export function AssistantReview({ draft, cuts = [], busy, closed, published, onConfirm, onDrawing, onConfigure, onRemove, onRecut, onDrawings, bad, onBad, onAnswer }: {
   draft: ProjectDraft; busy: boolean; closed: boolean; published: boolean;
   cuts?: PictureCut[];
+  onAnswer(id: string, answer: string): void;
   onConfirm(): void; onDrawing(drawing: DrawingConfirmation): void;
   onConfigure(input: { slug?: string; visibility?: "public" | "vip" }): void;
   onRemove(image: string): void; onRecut(message: string): void;
@@ -48,6 +51,9 @@ export function AssistantReview({ draft, cuts = [], busy, closed, published, onC
     <div className="min-h-0 flex-1 overflow-y-auto p-5">
       <p className="mb-4 text-xs font-medium text-petrol/70">{draft.kind === "edit" ? "იყო → იქნება" : "პროექტის შეთავაზება"}</p>
       {draft.kind === "edit" && <div className="my-5 space-y-3 text-sm leading-relaxed">{[...review.projectChanges, ...review.apartmentChanges].map((c, i) => <p key={i}>{c}</p>)}{!review.projectChanges.length && !review.apartmentChanges.length && <p className="text-petrol/70">ცვლილება ჯერ არ არის</p>}</div>}
+      {!!draft.questions.filter(q => q.answer === null).length && <div className="mb-5 space-y-3"><p className="text-sm font-medium">ასისტენტის კითხვები</p><p className="text-xs leading-relaxed text-petrol/70">პასუხის შენახვა უფასოა. ასისტენტი მას შემდეგი წაკითხვისას ნახავს; პროექტის მონაცემები ავტომატურად არ იცვლება.</p>{draft.questions.filter(q => q.answer === null).map(q => <AssistantQuestion key={q.id} question={q} disabled={busy || closed} onAnswer={onAnswer}/>)}</div>}
+      {draft.questions.some(q => q.answer === null && pictureQuestion(q)) && <p className="mb-5 text-sm leading-relaxed text-petrol/70">სურათების საკითხი შეგიძლიათ მოგვიანებით გადაწყვიტოთ. მონაცემების დადასტურებისას არსებული სურათები დარჩება.</p>}
+      {draft.questions.some(q => q.answer !== null) && <Detail title="შენახული პასუხები">{draft.questions.filter(q => q.answer !== null).map(q => <p key={q.id}>{q.question}<br/><span className="text-petrol/70">პასუხი: {q.answer}</span></p>)}</Detail>}
       <article className="overflow-hidden rounded-2xl border border-rule bg-surface">
         <PreviewPhoto source={p.image} alt={pick(p.imageAlt, "ka") || p.name}/>
         {p.image && <div className="px-5">{provenance(p.image)}</div>}
@@ -64,6 +70,6 @@ export function AssistantReview({ draft, cuts = [], busy, closed, published, onC
         {draft.kind === "new" && !closed && <Detail title="ბმული და წვდომა"><form onSubmit={e => { e.preventDefault(); onConfigure({ slug: link }); }}><label className="block text-xs text-petrol/70">ბმულის ბოლო ნაწილი<input aria-label="ბმულის ბოლო ნაწილი" value={link} onChange={e => setLink(e.target.value)} disabled={busy} className="mt-2 w-full rounded-lg border border-rule bg-surface px-3 py-2 text-sm"/></label><button type="submit" disabled={busy || link === draft.slug} className="mt-2 text-xs font-medium text-brand-700 disabled:opacity-50">ბმულის შეცვლა</button></form><label className="flex cursor-pointer items-center justify-between gap-3 pt-2">მხოლოდ VIP<input aria-label="მხოლოდ VIP" type="checkbox" checked={p.visibility === "vip"} disabled={busy} onChange={e => onConfigure({ visibility: e.target.checked ? "vip" : "public" })} className="size-4 accent-brand-600"/></label></Detail>}
       </div>
     </div>
-    <div className="border-t border-rule bg-surface p-5">{published ? <p className="flex items-center justify-center gap-2 text-sm font-medium text-petrol/80"><Check className="size-4"/> განთავსდა</p> : <button type="button" onClick={onConfirm} disabled={busy || closed} className="w-full rounded-xl bg-brand-600 px-4 py-3 text-sm font-semibold text-on-brand disabled:opacity-50">{draft.kind === "new" ? "საიტზე განთავსება" : "ცვლილებების დადასტურება"}</button>}</div>
+    <div className="border-t border-rule bg-surface p-5">{!published && !review.canConfirm && <p className="mb-3 text-xs leading-relaxed text-petrol/80">დადასტურებამდე დასასრულებელია: {review.blockers.slice(0, 3).join(" · ")}{review.blockers.length > 3 ? ` · კიდევ ${review.blockers.length - 3} საკითხი` : ""}</p>}{published ? <p className="flex items-center justify-center gap-2 text-sm font-medium text-petrol/80"><Check className="size-4"/> განთავსდა</p> : <button type="button" onClick={onConfirm} disabled={busy || closed} className="w-full rounded-xl bg-brand-600 px-4 py-3 text-sm font-semibold text-on-brand disabled:opacity-50">{draft.kind === "new" ? "საიტზე განთავსება" : "ცვლილებების დადასტურება"}</button>}</div>
   </section>;
 }

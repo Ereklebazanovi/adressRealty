@@ -1,0 +1,19 @@
+{
+  "screens": [
+    "founder-part-2-questions-1440.png",
+    "founder-part-2-questions-390.png",
+    "founder-part-2-pictures-can-wait-1440.png",
+    "founder-part-2-pictures-can-wait-390.png"
+  ],
+  "freeAnswers": 2,
+  "modelCalls": 0,
+  "liveWrites": 0,
+  "assertions": [
+    "short text and choice answer controls",
+    "version-locked free owner action",
+    "facts stay unchanged after answering",
+    "non-picture question blocks in Georgian beside confirm",
+    "picture question leaves confirmation free and old media intact",
+    "390/1440 no overflow"
+  ]
+}

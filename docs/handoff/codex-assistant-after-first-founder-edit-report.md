@@ -37,3 +37,32 @@ Published using the explicitly authorized `firebase deploy --only firestore:rule
 Compiled Chrome QA: list, read-only conversation, legacy owner conversation and owner composer at both 390 and 1440 px, no horizontal overflow, no browser errors. Eight screenshots: `artifacts/qa/founder-part-1-{list,read-only,legacy,owner}-{390,1440}.png`. Machine assertions: `founder-part-1-browser.json`. Source deployment comparison: `founder-part-1-rules-live.txt`. Final gates: `founder-part-1-{build,lint,test}-pagination.txt`; full Rules output: `founder-part-1-rules.txt`.
 
 The first build hit a transient public cover download timeout; subsequent builds passed. A missing mock sealing key was corrected before all 481 tests passed. Automatic review rejected wider draft/file access and use of the VIP reader; the user's explicit new-only sharing choice removes that dependency. Nothing remains blocked. No push.
+
+## Part 2: free answers in the preview
+
+Completed after Part 1 commit `fd50c53`. Unanswered questions have a bounded 2,000-character answer box and short choice buttons when alternatives are evident. A free owner API action invokes the existing `resolveQuestion` reducer through a conflict-checked `answerQuestion` store method. It writes only the proposal, never the ledger, project or board. The answer also appears in the visible transcript. Answering records words without silently changing facts.
+
+Inspection found that the next request did not automatically carry newly answered questions unless the model called a draft tool. The next office turn now includes only the current recorded question/answer pairs in its user evidence, before counting/claiming. An isolated count mock asserts this and stops before any spending or inference. No new tool or system-prompt schema is introduced.
+
+Picture questions no longer block factual confirmation. For existing-project edits with an unanswered picture decision, the prepared project and displayed diff preserve the original main/gallery/plan/drawing pictures. Numbered drawings that actually reach publication still require their explicit evidence confirmation. Factual questions merely referring to an image remain blockers. Other questions and missing facts appear in plain Georgian beside the confirm button; edit refusal no longer leaks English internal diagnostics. The preview explains that existing pictures will remain.
+
+A durable per-turn notice marker keeps a refused/failed picture-check reply once across automatic/manual attempts and reloads. The retry control uses separate neutral copy, instead of repeating the refusal. Successful later verdicts still appear. The superseded sold mapping was not added; `unavailable` belongs to Part 4.
+
+Files: `components/admin/assistant-question.tsx`, `assistant-review.tsx`, `assistant-admin.tsx`; `lib/assistant-questions.ts`, `assistant-review.ts`, `project-draft.ts`, `firebase/project-drafts.ts`, `assistant/{turn,types}.ts`; the assistant API, AGENTS, three new regressions and the updated Georgian deletion-refusal assertion.
+
+Actual outputs:
+
+```text
+npm run build: exit 0
+[static-projects] 127 assets checked; no repo project names or slugs found.
+npm run lint: exit 0, no errors or warnings
+npm test: exit 0
+ℹ tests 484
+ℹ suites 99
+ℹ pass 484
+ℹ fail 0
+Chrome QA: freeAnswers 2; modelCalls 0; liveWrites 0
+390/1440 no overflow; no browser errors
+```
+
+Full logs: `artifacts/qa/founder-part-2-{build,lint,test}-final.txt`. Screenshots: `founder-part-2-{questions,pictures-can-wait}-{390,1440}.png`; assertions: `founder-part-2-browser.json`. Production compiled UI, isolated mock identity/proposal/media only. No live project, board or draft writes, no paid model calls. Existing rules and tool/system schemas are unchanged, so no new rules deployment or real schema count is required for this part. All gates pass; nothing remains open. No push.

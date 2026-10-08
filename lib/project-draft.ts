@@ -7,6 +7,7 @@ import { numbersOf, parseLayoutImages } from "./layout-images";
 import { newProjectProblems, projectFromImportedBoard } from "./project-onboarding";
 import { plansFromBoard, projectWithBoard } from "./project-board";
 import { parseLocalized, parseProjectDoc, PLAN_ID_PATTERN, type ProjectDoc } from "./projects";
+import { pictureQuestion, confirmationProject } from "./assistant-questions";
 import { officeTextKey } from "./assistant-copy";
 
 /**
@@ -83,12 +84,12 @@ const fieldProblem: Record<string, string> = {
 };
 
 export function draftToPublishable(draft: ProjectDraft) {
-  const project = projectWithBoard(draft.project, draft.units.length ? { units: draft.units, updatedAt: null } : null);
+  const project = projectWithBoard(confirmationProject(draft), draft.units.length ? { units: draft.units, updatedAt: null } : null);
   const problems = newProjectProblems(project, draft.units, draft.kind === "edit" && draft.base?.boardUpdateTime === null && !draft.units.length, String(project.handover?.year ?? ""))
     .map(problem => fieldProblem[problem.field] ?? `Review ${problem.field}.`);
   if (isProvisionalDraft(draft)) problems.push(fieldProblem.slug);
-  for (const question of draft.questions.filter(q => q.answer === null)) problems.push(`Office question: ${question.question}`);
-  for (const drawing of draft.drawingConfirmations.filter(d => d.proposedNumbers && !d.confirmed)) problems.push(`Broker confirmation required for drawing numbers ${drawing.proposedNumbers} (${drawing.image}).`);
+  for (const question of draft.questions.filter(q => q.answer === null && !pictureQuestion(q))) problems.push(`Office question: ${question.question}`);
+  for (const drawing of draft.drawingConfirmations.filter(d => d.proposedNumbers && !d.confirmed && project.layoutImages.some(image => image.image === d.image && image.block === d.block))) problems.push(`Broker confirmation required for drawing numbers ${drawing.proposedNumbers} (${drawing.image}).`);
   for (const drawing of project.layoutImages.filter(d => d.number)) {
     if (!draft.drawingConfirmations.some(f => f.image === drawing.image && f.block === drawing.block && f.proposedNumbers === drawing.number && f.confirmed)) problems.push(`Broker confirmation required for drawing numbers ${drawing.number} (${drawing.image}).`);
   }
@@ -321,8 +322,9 @@ export function draftDiff(draft: ProjectDraft) {
   const problems = draftToPublishable(draft).problems;
   if (!draft.base || draft.kind !== "edit") return { projectChanges: [], apartmentChanges: [], problems: [...problems, "An edit base is required."] };
   const describe = (field: string, v: unknown) => field === "handover" && v ? `${(v as { year: number }).year} Q${(v as { quarter: number }).quarter}` : typeof v === "string" ? v || "empty" : JSON.stringify(v);
-  const projectChanges = Object.keys(draft.project).filter(k => !equalValue(draft.project[k as keyof ProjectDoc], draft.base!.project[k as keyof ProjectDoc]))
-    .map(k => `${k === "image" ? "Main photo" : k}: ${describe(k, draft.base!.project[k as keyof ProjectDoc])} -> ${describe(k, draft.project[k as keyof ProjectDoc])}`);
+  const effective = confirmationProject(draft);
+  const projectChanges = Object.keys(effective).filter(k => !equalValue(effective[k as keyof ProjectDoc], draft.base!.project[k as keyof ProjectDoc]))
+    .map(k => `${k === "image" ? "Main photo" : k}: ${describe(k, draft.base!.project[k as keyof ProjectDoc])} -> ${describe(k, effective[k as keyof ProjectDoc])}`);
   const before = new Map(draft.base.units.map(u => [identity(u), u]));
   const after = new Map(draft.units.map(u => [identity(u), u]));
   const apartmentChanges = draft.units.flatMap(u => {

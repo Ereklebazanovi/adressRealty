@@ -50,7 +50,9 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
   const sources = await store.ownSources(p.id), selected = p.sourceIds.map(id => sources.find(s => s.id === id));
   if (selected.some(s => !s)) throw new Error("ფაილი ამ საუბარს არ ეკუთვნის.");
   const messages = structuredClone(p.history);
-  if (!p.continuation) messages.push({ role: "user", content: [...sourceBlocks(selected as StagedSource[]), { type: "text", text: p.text.trim() || "წაიკითხეთ არჩეული ფაილები და მოამზადეთ პროექტის შეთავაზება." }] });
+  const answers = stored.draft.questions.filter(q => q.answer !== null).map(q => ({ question: q.question, answer: q.answer }));
+  const officeText = (p.text.trim() || "წაიკითხეთ არჩეული ფაილები და მოამზადეთ პროექტის შეთავაზება.") + (answers.length ? "\n\nRecorded office answers in the current proposal (not automatic fact changes):\n" + JSON.stringify(answers) : "");
+  if (!p.continuation) messages.push({ role: "user", content: [...sourceBlocks(selected as StagedSource[]), { type: "text", text: officeText }] });
   // IDs keep PDFs/images small; selected workbook text still expands here.
   // Leave room for the complete response, review and the next request before
   // spending, rather than lose the paid checkpoint at the platform boundary.

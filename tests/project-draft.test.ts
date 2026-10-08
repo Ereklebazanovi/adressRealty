@@ -356,7 +356,7 @@ test("edit confirmation refuses owner mismatch, deleted apartments and motion mu
   const store = new ProjectDraftStore({ uid: "broker-one", token: "broker-token" });
   await assert.rejects(store.applyEdit({ ...openEdit(), ownerUid: "someone-else" }), /another broker/);
   const missing = openEdit(); missing.units = missing.units.slice(1);
-  await assert.rejects(store.applyEdit(missing), /cannot be deleted/);
+  await assert.rejects(store.applyEdit(missing), /არსებული ბინები არ წაიშლება/);
   const motion = openEdit(); motion.project.motion = null;
   await assert.rejects(store.applyEdit(motion), /Motion is a developer step/);
 });

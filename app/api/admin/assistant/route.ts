@@ -90,6 +90,10 @@ export async function POST(request: Request) {
       return json({ ledger: (await store.putLedger(id, { ...ledger, pending: "", pendingAt: 0 }, ledgerTime)).value });
     }
     if (ledger.closed) throw new Error("ეს საუბარი დახურულია.");
+    if (body.action === "answer_question") {
+      if (ledger.pending) throw new DraftStoreError("წაკითხვა ჯერ მიმდინარეობს. დასრულებას დაელოდეთ.", 409);
+      return json({ stored: await store.drafts.answerQuestion(id, body.updateTime, body.questionId, body.answer) });
+    }
     if (body.action === "picture_check") {
       const { action, ...payload } = body; void action;
       return json(await runPictureCheck(parsePictureCheck(payload), store, sdkModel(), AbortSignal.any([request.signal, AbortSignal.timeout(240_000)])));
