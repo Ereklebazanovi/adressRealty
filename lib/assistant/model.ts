@@ -72,7 +72,7 @@ export function sdkModel(client = sdkClient()): AssistantModel {
       const { request: countable, fileParts, thinkingBlocks } = countableRequest(request);
       const { max_tokens, output_config, ...input } = countable;
       void max_tokens; void output_config;
-      if (!fileParts) return (await client.messages.countTokens(input, { signal })).input_tokens;
+      if (!fileParts && !thinkingBlocks) return (await client.messages.countTokens(input, { signal })).input_tokens;
       const counted = await client.beta.messages.countTokens({
         ...input,
         thinking: { type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } },
@@ -80,7 +80,13 @@ export function sdkModel(client = sdkClient()): AssistantModel {
       } as unknown as Parameters<typeof client.beta.messages.countTokens>[0], { signal });
       return counted.input_tokens + fileParts * FILE_PART_TOKEN_ESTIMATE + thinkingBlocks * THINKING_BLOCK_TOKEN_ESTIMATE;
     },
-    final: async (request, signal) => client.messages.stream(request, { signal }).finalMessage(),
+    // Earlier thinking is bound to the prefix that produced it. A deploy that
+    // changes the system prompt or tools re-binds every open conversation, and
+    // the API then refused to continue one at all (Tbilisi Acres, 2026-10-08).
+    // drop_block omits a mismatched block instead; matching blocks still count.
+    final: async (request, signal) => countableRequest(request).thinkingBlocks
+      ? await client.beta.messages.stream({ ...request, thinking: { type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } }, betas: [THINKING_BINDING_BETA] } as unknown as Parameters<typeof client.beta.messages.stream>[0], { signal }).finalMessage() as unknown as Message
+      : client.messages.stream(request, { signal }).finalMessage(),
   };
 }
 export const asBlocks = (content: MessageParam["content"]): ContentBlockParam[] => typeof content === "string" ? [{ type: "text", text: content }] : content;
