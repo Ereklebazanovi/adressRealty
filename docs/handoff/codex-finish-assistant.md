@@ -1,13 +1,95 @@
 # Codex brief: finish the panel assistant for the founders (from 2026-10-09)
 
-Read `AGENTS.md` in full, then this file, then
-`docs/handoff/claude-session-2026-10-08.md` sections 5-7 (verification gate,
-gotchas, useful places). Reply to the user (Erekle) **only in Georgian**,
+Read `AGENTS.md` in full, then this file, then all of
+`docs/handoff/claude-session-2026-10-08.md` (its sections 5-7 are the
+verification gate, gotchas and useful places). Reply to the user (Erekle) **only in Georgian**,
 short and calm, one action at a time; he is tired after long sessions. Code,
 commits and `docs/handoff/` files stay English.
 
 Claude's limits are running out, so **you own this to the end**, including
 deploys (see "Deploying" below). Claude may review later.
+
+## Full context: Claude is gone after this, you are the only builder
+
+Claude's weekly limit is spent; assume no Claude review. Read ALL of
+`docs/handoff/claude-session-2026-10-08.md` (not only sections 5-7) and this
+file. What follows is what Claude knew that is not written anywhere else.
+
+**The mindset: we are closing, not expanding.** The user wants the assistant
+finished and handed to the founders, then the project closed. No new features,
+no redesigns, no "while we are here". Fix what blocks a founder, verify it
+live, stop. New ideas (Gubi's visitor-facing "dealer AI" from aipo.ge, NEXT
+catalogue auto-sync, a car "dealer AI" for Gubi's other business) are
+separate future projects, after payment. If the user asks for one, say so
+kindly and ask whether he really wants it now.
+
+**Why closing matters to him.** Contract 2,100 GEL (3 x 700), all three
+stages delivered, **0 GEL paid** as of 2026-10-09. Everything beyond the
+contract (VIP, selections, board, assistant, five languages...) is included in
+the 2,100, by the user's decision. On 2026-10-09 he sends the founders a
+delivered-work PDF (Desktop: "Adress Realty - შესრულებული სამუშაო.pdf",
+source `artifacts/report/`) and asks firmly for payment. Do not nag about
+money; do not add scope; if asked, help with wording.
+
+**How often we got stuck, and why (do not repeat these):**
+- Mocks passed while live failed, five times in the assistant alone: REST
+  `:beginTransaction` refused to a Firebase ID token (403), route errors
+  invisible in logs, the picture check resending the whole conversation
+  (always over its cap), output allowance sized by one sheet, open
+  conversations breaking after a prompt change (thinking re-bind). Rule:
+  a path never run against the real service is untested. Check real schemas
+  (free count_tokens), real rules (`:test`), real uploads, production logs.
+- Founder friction, 2026-10-08 (Emin's first solo edit): he could not see
+  where to confirm on a laptop, an open question silently blocked confirm,
+  answering it cost money, his NEXT links were refused, NEXT's "not available"
+  had no status, a status notice repeated three times, and nobody could see
+  his chat. All fixed that night except confirm visibility (Part 1 here).
+  Expect the next founder run to find one or two more of this kind: plain
+  words, obvious next step, nothing silent.
+- Data traps: developer files contradict themselves (Downtown: floor column
+  says 1 for floors 2-3, one area typo); always give the LATEST price list
+  (Cinema City's Drive price list was July's and caused the "wrong numbers").
+  NEXT's own catalogue marks its "NOT AVAILABLE" apartments as SOLD
+  internally; the founders still want them shown as unavailable.
+- Process traps: Codex once touched public files outside its brief; keep
+  every change inside the task. Turbopack cache goes stale after routing
+  changes (`rm -rf .next`). Windows: Georgian in shell arguments becomes "?",
+  write a `.mjs` and read results from a file; CRLF files; `$` tokens in a
+  JS replace string corrupted `firestore.rules` once (use a function
+  replacer). Claude Code's auto mode blocked live owner writes; the user
+  approves outward actions himself.
+
+**The people.**
+- Erekle (the user): web developer, built this alone, friend-level client
+  relationship, tired after long sessions. Georgian replies only, short,
+  concrete, one action at a time, then wait for his screenshot. When he is
+  lost, restate in three lines where we are. Use they/them for everyone.
+- Gubi (also Kurban) and Emin: founders, equal say, not technical. Gubi
+  mostly on a Samsung phone, gives specs by circled screenshots and voice
+  notes, sends strategy ideas in late-night bursts; confirm back what you
+  understood before building anything he asks. Emin on a laptop, careful
+  with numbers (his Word list of Cinema City corrections was exact). Both
+  read Georgian; office copy in the panel is Georgian only.
+- Emin signs in with the office account (uid `MoGbbA…`), Erekle with his
+  own (`mA4sJR…`). Both are admins.
+
+**Facts that live only in Claude's memory:**
+- Brand "Adress Realty", one d, in all visible copy; internal ids keep
+  "address". Premium, never boutique; apartment/ბინა, never lot/ლოტი; the
+  agency covers all Georgia; no em dashes in visible copy; palette and
+  typefaces are locked (from the logo).
+- Lead alerts go to adressrealty@gmail.com and the user's Gmail;
+  info@adressrealty.com has no mailbox, never use it.
+- DNS is at Vercel (GoDaddy is registrar only). Vercel Pro ($20/month) is
+  the user's plan for all his projects, not this site's usage.
+- Anthropic account adressrealty@gmail.com, the user's card, about $3 left;
+  the founders are to take over billing.
+- Firebase CLI owner login is `ebazanovi@gmail.com` (use `--account`).
+- Live owner reads/writes: `artifacts/tbilisi-acres/live-access.mjs`
+  (read-only helper; a write needs the user's yes and an `updateTime`
+  precondition, plus a local backup of what you overwrite). Owner writes
+  from scripts do not refresh the public cache; pages revalidate within an
+  hour, or a panel save refreshes at once.
 
 ## The result the user wants
 
