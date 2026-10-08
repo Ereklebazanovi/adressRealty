@@ -3,7 +3,7 @@
 import { useState, type ComponentType } from "react";
 import { ChevronDown, Check } from "lucide-react";
 import { pick } from "@/lib/i18n";
-import type { ProjectDraft, DrawingConfirmation } from "@/lib/project-draft";
+import { PUBLISHED_DRAWING_LABEL, type ProjectDraft, type DrawingConfirmation } from "@/lib/project-draft";
 import type { PictureCut } from "@/lib/assistant-cuts";
 import { BAD_PICTURE_REASONS, PICTURE_STATUS, pictureStatus, pictureFeedback } from "@/lib/assistant-picture-review";
 import { AssistantDialog } from "./assistant-dialog";
@@ -49,10 +49,13 @@ export function AssistantPictures({ draft, cuts, busy, closed, Photo, onRemove, 
             <button type="button" aria-label={`${p.caption}: გადიდება`} onClick={() => setLarge(p)} className="block w-full"><Photo source={p.image} alt={p.caption} contain/></button>
             <div className="space-y-2 p-2.5">
               <p className="break-words text-sm font-medium">{p.caption}</p>
-              <span className={`inline-block rounded-md px-1.5 py-1 text-[10px] leading-relaxed ${status === "ok" ? "bg-petrol/10 text-petrol" : "bg-surface-2 text-petrol/80"}`}>{PICTURE_STATUS[status]}</span>
+              {/* A status belongs to a picture cut in this conversation. One already
+                  on the site was never part of a check, and "unchecked" on it read
+                  as something left to do (the first office test, 2026-10-08). */}
+              {cut && <span className={`inline-block rounded-md px-1.5 py-1 text-[10px] leading-relaxed ${status === "ok" ? "bg-petrol/10 text-petrol" : "bg-surface-2 text-petrol/80"}`}>{PICTURE_STATUS[status]}</span>}
               {status === "doubtful" && <p className="text-xs leading-relaxed text-petrol/80">{cut?.review?.reason}</p>}
               {cut && <p className="break-words text-[10px] leading-relaxed text-petrol/70">{cut.name} · გვერდი {cut.page}</p>}
-              {flag && <p className="break-words text-xs text-petrol/80">წარწერა: {flag.printedLabel}</p>}
+              {flag && flag.printedLabel !== PUBLISHED_DRAWING_LABEL && <p className="break-words text-xs text-petrol/80">წარწერა: {flag.printedLabel}</p>}
               {old && <details><summary className="cursor-pointer text-xs text-petrol/80">იყო → იქნება</summary><div className="mt-2 grid grid-cols-2 gap-1"><button type="button" aria-label={`${p.caption}: იყო`} onClick={() => setLarge({ image: old, caption: `${p.caption}: იყო` })}><Photo source={old} alt="იყო" contain/></button><button type="button" aria-label={`${p.caption}: იქნება`} onClick={() => setLarge(p)}><Photo source={p.image} alt="იქნება" contain/></button></div></details>}
               {!closed && <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={busy} aria-pressed={!!bad[p.image]} onClick={() => setBad(v => { const next = { ...v }; if (next[p.image]) delete next[p.image]; else next[p.image] = BAD_PICTURE_REASONS[0]; return next; })} className="rounded-lg border border-rule px-2 py-1.5 text-xs disabled:opacity-50">ცუდია</button><button type="button" disabled={busy} onClick={() => onRemove(p.image)} className="px-1 py-1.5 text-xs text-danger disabled:opacity-50">წაშლა</button></div>}
               {bad[p.image] && <div className="flex flex-wrap gap-1" aria-label={`${p.caption}: მიზეზი`}>{BAD_PICTURE_REASONS.map(reason => <button type="button" key={reason} disabled={busy || closed} aria-pressed={bad[p.image] === reason} onClick={() => setBad(v => ({ ...v, [p.image]: reason }))} className={`rounded-lg border px-2 py-1.5 text-left text-xs ${bad[p.image] === reason ? "border-brand-600 bg-brand-600/10 text-petrol" : "border-rule text-petrol/80"}`}>{reason}</button>)}</div>}

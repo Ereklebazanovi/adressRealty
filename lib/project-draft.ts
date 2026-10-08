@@ -160,7 +160,7 @@ export function startEdit(draft: ProjectDraft, input: ProjectSnapshot): ToolOutc
   // same suggestion here, visibly in the edit diff, while the base stays exact.
   if (!project.pricePerSqmUsd && input.units.length) project.pricePerSqmUsd = projectFromImportedBoard(project, input.units).pricePerSqmUsd;
   const next: ProjectDraft = { ...draft, kind: "edit", slug: input.project.slug, marketRateSet: input.project.pricePerSqmUsd > 0, project, units: structuredClone(input.units), fileName: input.fileName,
-    base: structuredClone(input), drawingConfirmations: input.project.layoutImages.filter(d => d.number).map(d => ({ image: d.image, block: d.block, proposedNumbers: d.number, printedLabel: "Previously broker-published drawing", confirmed: true })) };
+    base: structuredClone(input), drawingConfirmations: input.project.layoutImages.filter(d => d.number).map(d => ({ image: d.image, block: d.block, proposedNumbers: d.number, printedLabel: PUBLISHED_DRAWING_LABEL, confirmed: true })) };
   return toolResult(next, [`Opened edit proposal for ${next.slug}; published content is unchanged.`]);
 }
 export function getDraft(draft: ProjectDraft, query: ApartmentQuery = {}): ToolOutcome {
@@ -181,6 +181,10 @@ function parsedChange(draft: ProjectDraft, input: Partial<ProjectDoc>): ToolOutc
 /** Free office removal also serves a checked remove verdict. Reuse the same
  * parser and access gate as every stage 1 picture mutation; do not touch live
  * content or discard the cut's cleanup receipt. */
+/** The marker start_edit gives drawings already confirmed on the live site.
+ * It is stored in drafts, so the value must not change; it is not a printed
+ * label and the office never sees it as one. */
+export const PUBLISHED_DRAWING_LABEL = "Previously broker-published drawing";
 export function removeDraftPicture(draft: ProjectDraft, image: string): ToolOutcome {
   const p = draft.project;
   if (typeof image !== "string" || !image || ![p.image, ...p.gallery.map(x => x.src), ...p.plans.map(x => x.planImage), ...p.layoutImages.map(x => x.image)].includes(image)) return toolResult(draft, [], ["Picture no longer belongs to this proposal."]);
