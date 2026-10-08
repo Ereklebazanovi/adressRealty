@@ -311,7 +311,12 @@ get made most often.
   Conversation deletion asks once, removes the proposal/files/local history
   and preserves the spending ledger. The ceiling has no input on this screen:
   a ceiling refusal offers a confirmed $2 increase, never an automatic retry.
-  Links come in stage 2b; videos are acknowledged and added separately.
+  Links become ordinary browser attachments through the stage 2b Google adapter;
+  videos are acknowledged and added separately. GOOGLE_DRIVE_API_KEY is server-only,
+  restricted to Drive; without it the office sees a plain not-set-up line, with no
+  keyless fallback. Fixed Google HTTPS hosts, manual redirect/private-IP refusal
+  and signed owner selections apply; DNS pinning is omitted (the user, 2026-10-08).
+  Originals stay capped at 80 MiB, links at 160 MiB / 60 files.
   PDF pictures are cut locally from the original in this browser. Drawings
   gain 4% of the page on every side, clamped to the page. Photo and plan-picture
   cuts use the model's box exactly (2026-10-07: padding pulled Cinema City's

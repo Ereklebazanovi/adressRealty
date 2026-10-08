@@ -1,0 +1,23 @@
+{
+  "mockedOnly": true,
+  "exactHTTPHandler": true,
+  "streamedProgress": true,
+  "plainSetupAndPrivate": true,
+  "largeBrochureDisabled": true,
+  "originalByteHash": "f506f8ced6922f3390b58edd43fedccb805c2e382998422225433287a149441c",
+  "screenshots": [
+    "assistant-2b-picker-1440.png",
+    "assistant-2b-picker-390.png",
+    "assistant-2b-progress-1440.png",
+    "assistant-2b-progress-390.png",
+    "assistant-2b-refusal-1440.png",
+    "assistant-2b-refusal-390.png",
+    "assistant-2b-setup-1440.png",
+    "assistant-2b-setup-390.png"
+  ],
+  "linkRequests": 6,
+  "downloads": 2,
+  "paidCalls": 0,
+  "external": 0,
+  "errors": []
+}

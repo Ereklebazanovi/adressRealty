@@ -1,0 +1,53 @@
+{
+  "realGoogle": true,
+  "exactHTTPHandler": true,
+  "identityFixture": true,
+  "downstreamStagingFixture": true,
+  "liveWrites": 0,
+  "paidCalls": 0,
+  "files": [
+    {
+      "name": "Cinema City Price List.pdf",
+      "bytes": 1742020,
+      "hash": "589a7a4eb00c963cd3903533305756128e3380b73c53c750ff4f10d1de731f11",
+      "preparedParts": 2,
+      "sameBytesAndPreparedParts": true
+    },
+    {
+      "name": "ENG. Cinema City.pdf",
+      "bytes": 18788300,
+      "hash": "489d53d7b8937e54d78ca3d93319d84b06ec8a3126d9d9103d1b75dc7b8d8ab9",
+      "preparedParts": 21,
+      "sameBytesAndPreparedParts": true
+    }
+  ],
+  "listing": {
+    "name": "CINEMA CITY BY NEXT",
+    "files": 71,
+    "folders": 12,
+    "brochureBytes": 89708766,
+    "brochureDisabled": true
+  },
+  "preparedPartCount": 23,
+  "preparedPartsEqual": true,
+  "normalization": "Source IDs and PDF creation/modification timestamps only; local ENG file named to match Drive metadata",
+  "indexedDBOriginals": true,
+  "localOnlyLinkProvenance": true,
+  "publicSheetExport": true,
+  "sheetRelists": 0,
+  "missingLinkPlainRefusal": true,
+  "linkRequests": 8,
+  "downloads": 2,
+  "googleRequests": 17,
+  "blockedTurns": 2,
+  "external": 0,
+  "errors": [],
+  "screenshots": [
+    "assistant-2b-real-picker-1440.png",
+    "assistant-2b-real-picker-390.png",
+    "assistant-2b-real-progress-1440.png",
+    "assistant-2b-real-progress-390.png",
+    "assistant-2b-real-refusal-1440.png",
+    "assistant-2b-real-refusal-390.png"
+  ]
+}

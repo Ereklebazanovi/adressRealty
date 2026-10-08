@@ -1,0 +1,157 @@
+
+> address-realty@0.1.0 build
+> next build && node --import ./tests/loader/register.mjs scripts/check-static-projects.mjs
+
+▲ Next.js 16.3.8 (Turbopack)
+- Environments: .env.local
+✓ Running next.config.ts took 57ms
+- Experiments (use with caution):
+  ✓ globalNotFound
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 3.6s
+  Running TypeScript ...
+  Finished TypeScript in 16.8s ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/102) ...
+node.exe : [projects] privileged read unavailable; serving the public portfolio only
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([projects] priv... portfolio only:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+[projects] privileged read unavailable; serving the public portfolio only
+[projects] privileged read unavailable; serving the public portfolio only
+[projects] privileged read unavailable; serving the public portfolio only
+[projects] privileged read unavailable; serving the public portfolio only
+[projects] privileged read unavailable; serving the public portfolio only
+[projects] privileged read unavailable; serving the public portfolio only
+[projects] privileged read unavailable; serving the public portfolio only
+[projects] privileged read unavailable; serving the public portfolio only
+[projects] privileged read unavailable; serving the public portfolio only
+  Generating static pages using 11 workers (25/102)
+  Generating static pages using 11 workers (50/102)
+  Generating static pages using 11 workers (76/102)
+✓ Generating static pages using 11 workers (102/102) in 17.8s
+  Finalizing page optimization ...
+
+Route (app)                                           Revalidate  Expire
+┌ ƒ /_not-found
+├   /[locale]
+│ ├ ● /az                                                     1h      1y
+│ ├ ● /tr                                                     1h      1y
+│ ├ ● /en                                                     1h      1y
+│ └ ● [+2 more paths]
+├   /[locale]/about
+│ ├ ● /az/about                                               1h      1y
+│ ├ ● /tr/about                                               1h      1y
+│ ├ ● /en/about                                               1h      1y
+│ └ ● [+2 more paths]
+├   /[locale]/contact
+│ ├ ● /az/contact                                             1h      1y
+│ ├ ● /tr/contact                                             1h      1y
+│ ├ ● /en/contact                                             1h      1y
+│ └ ● [+2 more paths]
+├   /[locale]/links
+│ ├ ● /az/links                                               1h      1y
+│ ├ ● /tr/links                                               1h      1y
+│ ├ ● /en/links                                               1h      1y
+│ └ ● [+2 more paths]
+├   /[locale]/opengraph-image
+│ ├ ● /az/opengraph-image
+│ ├ ● /tr/opengraph-image
+│ ├ ● /en/opengraph-image
+│ └ ● [+2 more paths]
+├   /[locale]/projects
+│ ├ ● /az/projects                                            1h      1y
+│ ├ ● /tr/projects                                            1h      1y
+│ ├ ● /en/projects                                            1h      1y
+│ └ ● [+2 more paths]
+├   /[locale]/projects/[slug]
+│ ├ ● /az/projects/tbilisi-boulevard                          1h      1y
+│ ├ ● /az/projects/tbilisi-acres                              1h      1y
+│ ├ ● /az/projects/cinema-city                                1h      1y
+│ └ ● [+12 more paths]
+├   /[locale]/projects/[slug]/opengraph-image
+│ ├ ● /az/projects/tbilisi-boulevard/opengraph-image          1h      1y
+│ ├ ● /az/projects/tbilisi-acres/opengraph-image              1h      1y
+│ ├ ● /az/projects/cinema-city/opengraph-image                1h      1y
+│ └ ● [+12 more paths]
+├ ƒ /[locale]/s/[id]
+├ ƒ /[locale]/s/[id]/opengraph-image
+├ ƒ /[locale]/s/[id]/projects/[slug]
+├   /[locale]/tour
+│ ├ ● /az/tour                                                1h      1y
+│ ├ ● /tr/tour                                                1h      1y
+│ ├ ● /en/tour                                                1h      1y
+│ └ ● [+2 more paths]
+├ ƒ /[locale]/unsubscribe
+├   /[locale]/vip
+│ ├ ● /az/vip                                                 1h      1y
+│ ├ ● /tr/vip                                                 1h      1y
+│ ├ ● /en/vip                                                 1h      1y
+│ └ ● [+2 more paths]
+├ ƒ /[locale]/vip/[token]
+├ ƒ /[locale]/vip/[token]/projects/[slug]
+├   /[locale]/why-georgia
+│ ├ ● /az/why-georgia                                         1h      1y
+│ ├ ● /tr/why-georgia                                         1h      1y
+│ ├ ● /en/why-georgia                                         1h      1y
+│ └ ● [+2 more paths]
+├ ○ /admin
+├ ○ /admin/ai-import
+├ ○ /admin/assistant
+├ ƒ /admin/brokers
+├ ○ /admin/contacts
+├ ○ /admin/content
+├ ○ /admin/login
+├ ƒ /admin/offers
+├ ○ /admin/offers/history
+├ ○ /admin/pages
+├ ○ /admin/partners
+├ ○ /admin/projects                                           1h      1y
+├ ƒ /admin/projects/[slug]
+├ ○ /admin/projects/new
+├ ƒ /admin/selections
+├ ƒ /admin/selections/[id]
+├ ƒ /admin/selections/new
+├ ○ /admin/settings                                           1h      1y
+├ ○ /admin/tour
+├ ƒ /admin/vip
+├ ƒ /api/admin/ai-import
+├ ƒ /api/admin/assistant
+├ ƒ /api/admin/assistant/links
+├ ƒ /api/admin/drafts
+├ ƒ /api/cloudinary/preview
+├ ƒ /api/cloudinary/sign
+├ ƒ /api/files/[id]
+├ ƒ /api/leads
+├ ƒ /api/offers
+├ ƒ /api/offers/batch
+├ ƒ /api/pdf-worker
+├ ƒ /api/resend-webhook
+├ ƒ /api/revalidate
+├ ƒ /api/selections/[id]/view
+├ ƒ /api/translate
+├ ƒ /api/unsubscribe
+├ ƒ /api/vip-access/[id]/view
+├ ƒ /api/vip-cover/[key]
+├ ƒ /api/vip-media/[kind]/[token]/[slug]/[slot]
+├ ○ /icon.svg
+├ ○ /robots.txt
+└ ƒ /sitemap.xml
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand
+
+(node:18640) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/address-realty/lib/demo-projects.ts is
+not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\address-realty\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[static-projects] 127 assets checked; no repo project names or slugs found.

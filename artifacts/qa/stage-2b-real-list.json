@@ -1,0 +1,713 @@
+{
+  "name": "CINEMA CITY BY NEXT",
+  "files": [
+    {
+      "id": "1KTnh02ZU3iLYO_-oH9Oz1X6Iei8RoP5_o4ZyfR89rLw",
+      "name": "Brochure. Cinema City by NEXT",
+      "mime": "application/vnd.google-apps.document",
+      "size": 14569,
+      "modified": 1790148456209,
+      "folder": "1YxHnd67BeHP8Sbt0GPqwg8T69aifzW9M",
+      "disabled": "აირჩიეთ PDF, Excel, CSV ან სურათი.",
+      "selected": false
+    },
+    {
+      "id": "135FvbhwtFq9IooiuKTgmbJqWh5jCctf3",
+      "name": "Brochure. Cinema City by NEXT.pdf",
+      "mime": "application/pdf",
+      "size": 89708766,
+      "modified": 1784185400975,
+      "folder": "1YxHnd67BeHP8Sbt0GPqwg8T69aifzW9M",
+      "disabled": "ფაილი 80 მბ-ზე დიდია. უფრო მცირე ასლი ან მხოლოდ საჭირო გვერდები დაამატეთ.",
+      "selected": false
+    },
+    {
+      "id": "1HmJQcfiC-dR_g63apb20-nKC3f1xSMT_",
+      "name": "20260814 - Interior Brochure (Cinema City).pdf",
+      "mime": "application/pdf",
+      "size": 47388831,
+      "modified": 1786709164000,
+      "folder": "1HNGN1bEU_NDK7gVowqKlpi5PM5pKaomn",
+      "selected": true
+    },
+    {
+      "id": "11ASn1EpJUeYR-ap-IRGUdDb74n8bqBrJ",
+      "name": "20260709 - Technical Information - INTERNAL USE ONLY.pdf",
+      "mime": "application/pdf",
+      "size": 16311461,
+      "modified": 1783431873000,
+      "folder": "1HNGN1bEU_NDK7gVowqKlpi5PM5pKaomn",
+      "selected": true
+    },
+    {
+      "id": "1RpEPM1k7uFf12v7-Eb6mNlm-jJDsNA3S",
+      "name": "cinema history ENG ",
+      "mime": "video/mp4",
+      "size": 210702918,
+      "modified": 1785739864007,
+      "folder": "1iS5zxmVqQDfAgkzRtrtEdfuTg-7NXElP",
+      "disabled": "ვიდეოები ცალკე ემატება.",
+      "selected": false
+    },
+    {
+      "id": "1n4xr5eerCzbgVzJw4C5QDonwCpucCc-N",
+      "name": "cinema history GEO",
+      "mime": "video/mp4",
+      "size": 202440614,
+      "modified": 1785739468812,
+      "folder": "1iS5zxmVqQDfAgkzRtrtEdfuTg-7NXElP",
+      "disabled": "ვიდეოები ცალკე ემატება.",
+      "selected": false
+    },
+    {
+      "id": "1TAjlORIES-23LW4_cYbpSg4aegFrnhvI",
+      "name": "Event Cinema City.mp4",
+      "mime": "video/mp4",
+      "size": 217319449,
+      "modified": 1785419113000,
+      "folder": "1iS5zxmVqQDfAgkzRtrtEdfuTg-7NXElP",
+      "disabled": "ვიდეოები ცალკე ემატება.",
+      "selected": false
+    },
+    {
+      "id": "1CBF0u6ejHCZyyf8Tc6-sqSZKYEjRMAMX",
+      "name": "cinema studio 2 30sec.mov",
+      "mime": "video/quicktime",
+      "size": 50490771,
+      "modified": 1784299965000,
+      "folder": "1iS5zxmVqQDfAgkzRtrtEdfuTg-7NXElP",
+      "disabled": "ვიდეოები ცალკე ემატება.",
+      "selected": false
+    },
+    {
+      "id": "1VU35doDQAPdo7TYzPt1GJwFeI49YjrPd",
+      "name": "Cinema City Price List.pdf",
+      "mime": "application/pdf",
+      "size": 1742020,
+      "modified": 1784290816000,
+      "folder": "1kJJkCPdUrPxm03ziXFpT0I8yb3S-Ozzf",
+      "selected": true
+    },
+    {
+      "id": "1BXyK5O9rJsTwNoYCzaj1wXaxeGGmWvH5",
+      "name": "Cinema Studio - Archive",
+      "mime": "application/vnd.google-apps.shortcut",
+      "size": null,
+      "modified": 1785403271671,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "disabled": "აირჩიეთ PDF, Excel, CSV ან სურათი.",
+      "selected": false
+    },
+    {
+      "id": "1sXyQNsVLiHnPBp1yRs2pWTM9mzQEK4gJ",
+      "name": "hf_20260713_111416_77e12380-8424-48ed-9cb6-27814b826dbd.png",
+      "mime": "image/png",
+      "size": 9283850,
+      "modified": 1783901724000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1icEzsl76pRyS2LXV5CHVaVeQSXNq2NGZ",
+      "name": "hf_20260713_111416_a40117cd-3813-4027-a8b6-bd4e64123011.png",
+      "mime": "image/png",
+      "size": 8982441,
+      "modified": 1783901722000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1L85DhSfUJqWsxMsGA4BzRHhq1JAmMqAI",
+      "name": "hf_20260713_105948_af9d3710-03cb-4980-9fb0-7ea283f34288.png",
+      "mime": "image/png",
+      "size": 19719126,
+      "modified": 1783901050000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "11_E4-QV6ht-K701DeFmB3JqgBOcXX1UT",
+      "name": "hf_20260713_105953_b03b6c5a-1423-4300-bcc7-fb3de34a7d4d.png",
+      "mime": "image/png",
+      "size": 39306230,
+      "modified": 1783901050000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1aMEjd_ECOXSqhGbQQonRwHASFWRQg21s",
+      "name": "hf_20260713_105958_aeae07ed-e2b8-4df0-b223-788210ff43ac.png",
+      "mime": "image/png",
+      "size": 36766947,
+      "modified": 1783901050000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1ljIuXulmlvKxxOe8M1QWbs1KdcrDLuUG",
+      "name": "hf_20260713_105311_9f763a3e-cc58-4c95-bc11-7e65c54df747.png",
+      "mime": "image/png",
+      "size": 20012400,
+      "modified": 1783900584000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1eozCqHNDCFIwAK0wGysr8b-fGGIkA9kU",
+      "name": "hf_20260713_103255_55561e66-744a-4e42-a7a3-1d3fc4d4f635.png",
+      "mime": "image/png",
+      "size": 6999512,
+      "modified": 1783899288000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "16ThfOZawF1Mglk2O_q0QYFtygVUseNCr",
+      "name": "hf_20260713_103255_fa93c7e6-606d-4567-b7e0-6161bffa4560.png",
+      "mime": "image/png",
+      "size": 8998767,
+      "modified": 1783899288000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1fXFsMoAD83ujToa0sYWq_rL78NjfesYA",
+      "name": "hf_20260713_101521_c138b90c-6bb7-4e1c-9ab2-73fdf4b4d500.png",
+      "mime": "image/png",
+      "size": 6379218,
+      "modified": 1783898166000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1_dzIIN-TBiDt7_Q598ZOPAZhZapSOrJS",
+      "name": "hf_20260713_101522_a6522637-5416-482a-85f0-811cf0e2c9a6.png",
+      "mime": "image/png",
+      "size": 8467468,
+      "modified": 1783898164000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1BrEEaGfcjomdtoOgEy4oqb7xzQz5s3Y2",
+      "name": "hf_20260713_100502_fa3e9318-0bec-420b-ab27-1cede72858bd.png",
+      "mime": "image/png",
+      "size": 9106555,
+      "modified": 1783897872000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1r70sIVC2uUw9ZShrpKAzYKtzTVL7r1Ud",
+      "name": "hf_20260713_100502_10227ce4-2bae-43d5-bb69-60ca20643c96.png",
+      "mime": "image/png",
+      "size": 9690285,
+      "modified": 1783897870000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1V4BmPWJ3mN0o15A1SBdmpfQaFko9QQfz",
+      "name": "hf_20260713_093345_e949d775-a605-443f-86e7-b52d1d8fd959.png",
+      "mime": "image/png",
+      "size": 33366866,
+      "modified": 1783897116000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1n2yVjPuu34J-iXpLb8eL_lEbcRmo-wxy",
+      "name": "hf_20260713_094356_477c0c15-9531-4ab0-a42d-29719294098a.png",
+      "mime": "image/png",
+      "size": 30565782,
+      "modified": 1783897116000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1ZENLHynrOdAnoB0T6BtqmsKq07LN3_9O",
+      "name": "hf_20260713_092626_27a63b7c-feea-4be7-bb87-8d3fc73db1ae.png",
+      "mime": "image/png",
+      "size": 20657045,
+      "modified": 1783897114000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1w5YMeIBC60f2ak5sTFy8Em2ES6_yYddW",
+      "name": "hf_20260713_092517_80371fbd-0cbc-49a4-8010-9461d85aac32.png",
+      "mime": "image/png",
+      "size": 30862178,
+      "modified": 1783897114000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1lxR_HIbPjrXXteCHS60Y2CPTqfdKM76m",
+      "name": "hf_20260713_092003_414eb10f-98df-402a-a84d-6bd5d0d638ca.png",
+      "mime": "image/png",
+      "size": 33888786,
+      "modified": 1783897112000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1z2W8yI4IUE2AVn2JakTAv5gTWgtvMuvj",
+      "name": "hf_20260713_091201_d4fc5105-79e7-4572-a29b-45c1a290fa2e.png",
+      "mime": "image/png",
+      "size": 34090008,
+      "modified": 1783897112000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1fXEeZ0fRQGtxx68bxN95Hh_tr_E8UM1d",
+      "name": "hf_20260713_091623_5add4cc4-7574-451f-a009-e40f4f3869c8.png",
+      "mime": "image/png",
+      "size": 36141204,
+      "modified": 1783897112000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1smaijJ8fPMgIXH_YAb9aborVxuGEpcd0",
+      "name": "hf_20260713_085305_85017d84-01d5-416d-96d8-49199f3c4f14.png",
+      "mime": "image/png",
+      "size": 23389114,
+      "modified": 1783897110000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1prDuuwm1iBCSJpcu8nVEfppHrH9894qk",
+      "name": "hf_20260713_085523_cdfe0bbb-5daa-4fff-aa7e-da0c1a6e9cea.png",
+      "mime": "image/png",
+      "size": 32102040,
+      "modified": 1783897110000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1msMGAWVaZVprvFkico12fAmc67jy_KfY",
+      "name": "hf_20260713_090243_4facbff3-ba8c-4949-9ffa-7a7dcbd7c4d7.png",
+      "mime": "image/png",
+      "size": 21546858,
+      "modified": 1783897110000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1OBYcdzfoHvKCmnO1SunCqakLPetQymfV",
+      "name": "hf_20260713_084313_e11ccf1f-dc14-4ffe-8a48-15d753cdaeeb.png",
+      "mime": "image/png",
+      "size": 32582320,
+      "modified": 1783897108000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1CwbG9rYi6MsYL9sHbwCWwwkeMvgA1VYb",
+      "name": "hf_20260713_095142_153cc8bb-f25a-4fb0-a950-29d4ca8ca2df.png",
+      "mime": "image/png",
+      "size": 32381650,
+      "modified": 1783897108000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "13NcTPkLSIbz0ThPz1b5f5MyzR89D1KJm",
+      "name": "hf_20260701_112522_9131e65a-2b72-4fcd-9f93-2dab637f33ce (1).png",
+      "mime": "image/png",
+      "size": 35115223,
+      "modified": 1782866006000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1QU9uokWBPPXubNfc_oxtn1kM-Q4I0WP1",
+      "name": "restautant interior.png",
+      "mime": "image/png",
+      "size": 32332852,
+      "modified": 1782791144000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1wFB-jFq_8KU2bav6gjREcOrdrzIRy4kN",
+      "name": "ornament glass.png",
+      "mime": "image/png",
+      "size": 40577264,
+      "modified": 1782791136000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1WBn7BzTMGv4zNv6YzKyZA6RbD02iK-sO",
+      "name": "interior restaurant.png",
+      "mime": "image/png",
+      "size": 40925339,
+      "modified": 1782791126000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1bB3vUhd5qAPF2ZOgtc2dI_4k6XalSVDy",
+      "name": "hf_20260624_171930_ebbca136-314f-4b55-a619-7a71084090e7.png",
+      "mime": "image/png",
+      "size": 38241362,
+      "modified": 1782791114000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "10Dktb-xC0SANT7BuSitdydZoV2qPPz1v",
+      "name": "hf_20260617_122902_89e33b87-5b07-4ec2-b096-dce26f1925ce (1).png",
+      "mime": "image/png",
+      "size": 9251637,
+      "modified": 1782791104000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1wdXvlMM1tdCLVEKm8XnVa9aNpDGay9dS",
+      "name": "hf_20260617_121549_51a9e65e-935d-4f7c-9b7f-d08700d4f3b9.png",
+      "mime": "image/png",
+      "size": 8789128,
+      "modified": 1782791096000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1gIzG72h-fVq-OZ9X5YCdFzPOfsIFbHer",
+      "name": "close-up window.png",
+      "mime": "image/png",
+      "size": 8630485,
+      "modified": 1782791092000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1hu2jkkG4fy4GkZRe3XzjiskKu1BYjrLw",
+      "name": "angle view.jpeg",
+      "mime": "image/jpeg",
+      "size": 3518337,
+      "modified": 1782791086000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "12Q3CX0K42ErJEq1LtAi2NFY5_M27C4QS",
+      "name": "apartment.webp",
+      "mime": "image/webp",
+      "size": 94022,
+      "modified": 1782790886000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1Dxszs1_H7WNZ1vXs4_wwNv_mnuUQNpgl",
+      "name": "close-up.webp",
+      "mime": "image/webp",
+      "size": 52712,
+      "modified": 1782790886000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "113zvmJemNTUPhZE6JG61Wli9Z0EYHD27",
+      "name": "hf_20260629_164618_c17c0615-c836-4c78-9c5f-8a4a9d693add.png",
+      "mime": "image/png",
+      "size": 36288022,
+      "modified": 1782790532000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1C03jHGVHAyUCCCGw2IcTBmGiUItQhml_",
+      "name": "hf_20260629_153635_34e30c49-9237-4a74-ba2e-4f22c1b9e7f7.png",
+      "mime": "image/png",
+      "size": 42944853,
+      "modified": 1782790526000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1QoSpQ6Rr2abzy7OUwQOg1ny4tnadhfya",
+      "name": "hf_20260630_135830_de99bb55-34ef-47a1-8d1d-178abb8242e6.png",
+      "mime": "image/png",
+      "size": 29727192,
+      "modified": 1782788690000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "14RXEa1dw0dQMPUoJASV_jj3Bs3cHqirX",
+      "name": "hf_20260630_140324_750eb180-ff18-43e5-b125-e6b698489a73.png",
+      "mime": "image/png",
+      "size": 29081677,
+      "modified": 1782788690000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "10PGZUDB_ZRdyxL0LqAUzDp4Drh-qJ-dI",
+      "name": "hf_20260630_140143_995f2c49-f1a6-4738-a895-0c6d778ca37a.png",
+      "mime": "image/png",
+      "size": 25525368,
+      "modified": 1782788688000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1wU_YGEugEQA-MvKyKd1rNX4XIy-AO57b",
+      "name": "hf_20260630_133958_c1eb3c2e-0f25-40c9-accc-3c4fabcffa81.png",
+      "mime": "image/png",
+      "size": 23010216,
+      "modified": 1782787400000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1Hd1vK8NMJiuee5iyoY0DBRh8TBaCVU0G",
+      "name": "hf_20260630_133754_fd984e60-e03e-4ee6-aa57-33c9776c7d10.png",
+      "mime": "image/png",
+      "size": 22737309,
+      "modified": 1782787398000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1-3jlKK2yZZm4mJsmRCgB5hVVI53_DZxK",
+      "name": "hf_20260630_112249_af695b24-b35b-42dd-ad38-3019a4c8e4c8.png",
+      "mime": "image/png",
+      "size": 23277291,
+      "modified": 1782779572000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1NdLC4YBVdEMyyuqZzC-pNhtRIInfbScV",
+      "name": "hf_20260630_112244_3330d7ed-c7d1-4c4b-a23e-6250f0fff5e2.png",
+      "mime": "image/png",
+      "size": 24328029,
+      "modified": 1782779566000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1WYRezlYxJxlF-C2dmnvjyEVx4EbFFW6s",
+      "name": "hf_20260630_112132_576992ad-723d-4617-9cf4-77eaf0a61f10.png",
+      "mime": "image/png",
+      "size": 39419703,
+      "modified": 1782779564000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1LNDlZul7WAC4Yr3q2Wn4Cw8xaO-ZHLAg",
+      "name": "hf_20260630_111949_c9ff7c6b-62a6-4592-8d1a-61beb0a80b98.png",
+      "mime": "image/png",
+      "size": 23208079,
+      "modified": 1782779558000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1I3RIFeCkW2PDh_HUwvry1NxD5X5WbnFp",
+      "name": "hf_20260630_111649_721d1249-1fed-472a-b991-968bed289fe9.png",
+      "mime": "image/png",
+      "size": 25601111,
+      "modified": 1782779556000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1K6FC5FBYqdonGi4Dj9b89_0voM1Dz5WI",
+      "name": "hf_20260630_103931_1fd4a20f-687d-4c4c-9807-5682d07bea71.png",
+      "mime": "image/png",
+      "size": 38663804,
+      "modified": 1782779546000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1CNRwKRiHTU8qYlbvMT3DZ3sRLOLpSvNA",
+      "name": "hf_20260630_102932_e95575d5-5dd6-4730-a97e-b0ec0845da33.png",
+      "mime": "image/png",
+      "size": 23219836,
+      "modified": 1782779536000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1dIwl_m1qtivrYb38eiI9iQgAx_WjQFj6",
+      "name": "hf_20260629_151250_a82b28a7-2677-4df6-901c-3ff035a1f873.png",
+      "mime": "image/png",
+      "size": 41126851,
+      "modified": 1782707706000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1dwzH2M405uzfP4jCxnRCieiq4jIil-SV",
+      "name": "hf_20260629_151001_7c5f824a-f0d6-4824-87f4-c4e10cffb381.png",
+      "mime": "image/png",
+      "size": 30240277,
+      "modified": 1782707706000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1U4Faw_5_KwsenscPEuGoyv8N6W9xodF9",
+      "name": "hf_20260629_150929_e6526093-d668-4a66-88c8-a04b411efc49.png",
+      "mime": "image/png",
+      "size": 36225297,
+      "modified": 1782707704000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1Gzgu_NmhQjm0FRd310rUli4DCktUHG2C",
+      "name": "hf_20260629_150411_8db017a9-6a91-4d8f-bf01-2f6b0961ed3d.png",
+      "mime": "image/png",
+      "size": 37733936,
+      "modified": 1782707704000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1cmCjVdjOgo5v9UXf5Am1J3FikXnLqfp-",
+      "name": "hf_20260629_145707_c70c2d29-23b4-4e6b-a8a6-c78f90037889.png",
+      "mime": "image/png",
+      "size": 38730706,
+      "modified": 1782707704000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1M_SLP5pjCcjNkkSOVL_faGPt-fRGGPtH",
+      "name": "hf_20260629_145710_cef6970e-5554-4223-8a8f-ca7ae1a8f505.png",
+      "mime": "image/png",
+      "size": 19131532,
+      "modified": 1782707704000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1Ia1Kifw8G4ZATMscUxRRrGIAUWD5Jp-N",
+      "name": "hf_20260629_150942_bc390fef-6e75-4bef-963d-ec1c0935ad03.png",
+      "mime": "image/png",
+      "size": 34481344,
+      "modified": 1782707704000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1yc2Ob7Gs-3Hb7DNc0RepshWURlnbNUOr",
+      "name": "hf_20260617_122902_06c5e986-65da-4788-a997-dfed1efac88e.png",
+      "mime": "image/png",
+      "size": 8118691,
+      "modified": 1782084322000,
+      "folder": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "selected": true
+    },
+    {
+      "id": "1UhxjCBiUQQf4-_mYWNAg2B6i70S30in3",
+      "name": "ENG. Cinema City.pdf",
+      "mime": "application/pdf",
+      "size": 18788300,
+      "modified": 1791269582984,
+      "folder": "1-_dcr5XHGjseuv8XzOePUUZsJxRVORtj",
+      "selected": true
+    },
+    {
+      "id": "1CiCF7fJy2du3cZw0pFFlhk0-C2_cnPS1",
+      "name": "RUS. Cinema City.pdf",
+      "mime": "application/pdf",
+      "size": 19321569,
+      "modified": 1791269571829,
+      "folder": "1-_dcr5XHGjseuv8XzOePUUZsJxRVORtj",
+      "selected": true
+    },
+    {
+      "id": "17jmDUg6-hCd_0HrtifKbDfuJjozf6ywE",
+      "name": "GEO. Cinema City.pdf",
+      "mime": "application/pdf",
+      "size": 21748447,
+      "modified": 1791269560584,
+      "folder": "1-_dcr5XHGjseuv8XzOePUUZsJxRVORtj",
+      "selected": true
+    },
+    {
+      "id": "1oHIugfIPaoPTFgwDSYA7ikJjoQSFUaXX",
+      "name": "TUR. Cinema City.pdf",
+      "mime": "application/pdf",
+      "size": 18806508,
+      "modified": 1791269532552,
+      "folder": "1-_dcr5XHGjseuv8XzOePUUZsJxRVORtj",
+      "selected": true
+    }
+  ],
+  "folders": [
+    {
+      "id": "1YxHnd67BeHP8Sbt0GPqwg8T69aifzW9M",
+      "name": "Brochure",
+      "deeper": false
+    },
+    {
+      "id": "19lWMF0peLJtzz02ANhcMelg3MrayqnEP",
+      "name": "Contracts",
+      "deeper": false
+    },
+    {
+      "id": "1KQUHGBkVcEbW1IgVD73YSTxTlgfP3cdB",
+      "name": "Contracts / White Frame",
+      "deeper": true
+    },
+    {
+      "id": "1fjBgwDSg0eGac0IBaHO-gC850jpVqoyy",
+      "name": "Contracts / Completed",
+      "deeper": true
+    },
+    {
+      "id": "1HNGN1bEU_NDK7gVowqKlpi5PM5pKaomn",
+      "name": "FAQ _ Technical information",
+      "deeper": false
+    },
+    {
+      "id": "1OQAJqttGe9doXm0iP-R829qhBdFywGLA",
+      "name": "FAQ _ Technical information / Solar Study",
+      "deeper": true
+    },
+    {
+      "id": "1iS5zxmVqQDfAgkzRtrtEdfuTg-7NXElP",
+      "name": "videos",
+      "deeper": false
+    },
+    {
+      "id": "1qSjTeZPKmnKPIYE--ot0-rBths7KNHU2",
+      "name": "videos / Drone Video ",
+      "deeper": true
+    },
+    {
+      "id": "1kJJkCPdUrPxm03ziXFpT0I8yb3S-Ozzf",
+      "name": "Price List Cinema City ",
+      "deeper": false
+    },
+    {
+      "id": "18qmfM3PjDeX13KrI1tGrZxJVYDcc2R_9",
+      "name": "Cinema City Renders NEXT",
+      "deeper": false
+    },
+    {
+      "id": "1etR36lWNPPnBzPnGesETO38ikiXKQd4B",
+      "name": "Cinema City Renders NEXT / Interior Lobby",
+      "deeper": true
+    },
+    {
+      "id": "1-_dcr5XHGjseuv8XzOePUUZsJxRVORtj",
+      "name": "Presentation",
+      "deeper": false
+    }
+  ]
+}

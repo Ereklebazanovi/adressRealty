@@ -1,0 +1,63 @@
+/** Links are an input adapter. Shared limits/copy keep the picker honest before
+ * transfer; Google metadata is never trusted as evidence about a project. */
+export const LINK_BYTES = 160 * 1024 * 1024;
+export const LINK_FILES = 60;
+export const ORIGINAL_BYTES = 80 * 1024 * 1024;
+export const WORKBOOK_BYTES = 8 * 1024 * 1024;
+export const LINK_COPY = {
+  setup: "ბმულებიდან ფაილების დამატება ჯერ არ არის გამართული.",
+  private: "ბმული ვერ გაიხსნა. Google Drive-ში გაზიარება შეცვალეთ: „ბმულის მქონე ნებისმიერი პირი“.",
+  temporary: "ბმული ახლა ვერ გაიხსნა. ცოტა მოგვიანებით კვლავ სცადეთ.",
+  large: "ფაილი 80 მბ-ზე დიდია. უფრო მცირე ასლი ან მხოლოდ საჭირო გვერდები დაამატეთ.",
+  workbook: "ცხრილი 8 მბ-ზე დიდია. მხოლოდ საჭირო ფურცლები დატოვეთ.",
+  total: "ერთ ბმულზე აირჩიეთ მაქსიმუმ 60 ფაილი და 160 მბ.",
+  unsupported: "აირჩიეთ PDF, Excel, CSV ან სურათი.",
+  video: "ვიდეოები ცალკე ემატება.",
+  changed: "ფაილი შეიცვალა ან ჩამოტვირთვა ვერ დასრულდა. ბმული თავიდან გახსენით.",
+  folders: "ამ საქაღალდეში ძალიან ბევრი ფაილია. საჭირო ქვესაქაღალდის ბმული დაამატეთ.",
+  auth: "ოფისის ანგარიშით შედით.",
+};
+export type GoogleLink = { id: string; kind: "folder" | "file" | "sheet"; resourceKey?: string };
+export type LinkFile = { id: string; name: string; mime: string; size: number | null; modified: number; folder: string; disabled?: string; selected: boolean; ticket: string };
+export type LinkListing = { name: string; files: LinkFile[]; folders: { id: string; name: string; deeper: boolean }[] };
+const ID = /^[A-Za-z0-9_-]{10,200}$/;
+export function parseGoogleLink(value: string): GoogleLink | null {
+  try {
+    const u = new URL(value);
+    if (u.protocol !== "https:" || u.username || u.password || (u.port && u.port !== "443")) return null;
+    let kind: GoogleLink["kind"] = "file", id: string | undefined;
+    if (u.hostname === "drive.google.com") {
+      const folder = u.pathname.match(/^\/(?:drive\/(?:u\/\d+\/)?)?folders\/([\w-]+)\/?$/);
+      const file = u.pathname.match(/^\/file\/d\/([\w-]+)(?:\/[^/]*)?\/?$/);
+      if (folder) { kind = "folder"; id = folder[1]; }
+      else if (file) id = file[1];
+      else if (["/open", "/uc"].includes(u.pathname)) id = u.searchParams.get("id") ?? undefined;
+    } else if (u.hostname === "docs.google.com") {
+      id = u.pathname.match(/^\/spreadsheets\/d\/([\w-]+)(?:\/.*)?$/)?.[1]; kind = "sheet";
+    }
+    const resourceKey = u.searchParams.get("resourcekey") ?? undefined;
+    if (!id || !ID.test(id) || (resourceKey && !ID.test(resourceKey))) return null;
+    return { id, kind, ...(resourceKey ? { resourceKey } : {}) };
+  } catch { return null; }
+}
+export function googleLinksIn(text: string) {
+  return [...new Set((text.match(/https:\/\/[^\s<>"“”]+/g) ?? []).map(s => s.replace(/[),.;!?]+$/, "")))].filter(s => parseGoogleLink(s));
+}
+export function withoutGoogleLinks(text: string) {
+  for (const link of googleLinksIn(text)) text = text.split(link).join("");
+  return text.trim();
+}
+export function fileBudget(file: Pick<LinkFile, "size" | "name" | "mime">) { return file.size ?? fileCap(file); }
+export function fileCap(file: Pick<LinkFile, "name" | "mime">) { return /\.(xlsx|xls|csv)$/i.test(file.name) || file.mime === "application/vnd.google-apps.spreadsheet" ? WORKBOOK_BYTES : ORIGINAL_BYTES; }
+export function selectionProblem(files: Pick<LinkFile, "size" | "name" | "mime" | "disabled">[]) {
+  if (!files.length || files.length > LINK_FILES || files.reduce((n, f) => n + fileBudget(f), 0) > LINK_BYTES) return LINK_COPY.total;
+  if (files.some(f => f.disabled || fileBudget(f) > fileCap(f))) return LINK_COPY.changed;
+  return null;
+}
+export function linkSize(bytes: number) { return bytes < 1024 * 1024 ? Math.ceil(bytes / 1024) + " კბ" : (bytes / (1024 * 1024)).toFixed(1) + " მბ"; }
+
+/** Network/JSON exceptions are browser diagnostics, never office instructions. */
+export function plainLinkError(error: unknown) {
+  const message = error instanceof Error ? error.message : "";
+  return Object.values(LINK_COPY).find(value => value === message) ?? LINK_COPY.temporary;
+}

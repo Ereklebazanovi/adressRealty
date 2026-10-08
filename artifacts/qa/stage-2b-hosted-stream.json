@@ -1,0 +1,14 @@
+{
+  "vercelPreview": true,
+  "exactHTTPAdapter": true,
+  "nonceAuthenticatedFixtureOwner": true,
+  "productionDeployed": false,
+  "paidCalls": 0,
+  "bytes": 18788300,
+  "aboveBufferedLimit": true,
+  "sha256": "489d53d7b8937e54d78ca3d93319d84b06ec8a3126d9d9103d1b75dc7b8d8ab9",
+  "sameLocalBytes": true,
+  "firstByteSeconds": 2.618342,
+  "httpStatus": 200,
+  "preview": "https://adressrealty-o9m2sr5ej-erekle-bazanovis-projects.vercel.app"
+}

@@ -18,12 +18,15 @@ import { AssistantWorking, type AssistantWork } from "./assistant-working";
 import { replyWithQuestions } from "@/lib/assistant-copy";
 import { renderPictureCut } from "@/lib/assistant-cut-render";
 import { putFile } from "./image-upload";
+import { AssistantLinks } from "./assistant-links";
+import { googleLinksIn, withoutGoogleLinks } from "@/lib/assistant-links";
 
 /** Conversation setup happens through messages. Files prepare freely before
  * the first send; then the controller stages them with the proposal's access.
  * Only explicit office handlers change spending limits, access or publication.
- * Every paid continuation still waits for the durable stage 2 checkpoint. */
-type Attachment = { file: File; parts: { part: PreparedSource; enabled: boolean }[] };
+ * Link downloads feed the same drop handler before send; URLs never become
+ * model instructions. Every paid continuation waits for its durable checkpoint. */
+type Attachment = { file: File; sourceLink?: string; parts: { part: PreparedSource; enabled: boolean }[] };
 const suggestions = ["ახალი პროექტის დამატება", "არსებული პროექტის შეცვლა", "კითხვა პროექტებზე"];
 export function AssistantAdmin() {
   const { user } = useAuth();
@@ -33,8 +36,11 @@ export function AssistantAdmin() {
   const [work, setWork] = useState<AssistantWork[]>([]);
   const [notice, setNotice] = useState(""), [submitted, setSubmitted] = useState(""), [ceilingReached, setCeilingReached] = useState(false);
   const [drawer, setDrawer] = useState(false), [preview, setPreview] = useState(false), [deleting, setDeleting] = useState<ConversationRow | null>(null);
+  const [linkUrl, setLinkUrl] = useState(""), [linkBusy, setLinkBusy] = useState(false);
+  const consumedLinks = useRef(new Set<string>());
   const [blockers, setBlockers] = useState<string[] | null>(null), [raise, setRaise] = useState(false);
   const input = useRef<HTMLInputElement>(null), composer = useRef<HTMLTextAreaElement>(null), abort = useRef<AbortController | null>(null), bottom = useRef<HTMLDivElement>(null);
+  const linkToken = useCallback(async () => { if (!user) throw new Error("ოფისის ანგარიშით შედით."); return user.getIdToken(); }, [user]);
   const activeKey = user ? `adress-assistant-active:${user.uid}` : "";
   const api = useCallback(async (body?: object, id?: string) => {
     if (!user) throw new Error("ოფისის ანგარიშით შედით.");
@@ -48,7 +54,7 @@ export function AssistantAdmin() {
   }, []);
   const open = useCallback(async (id: string) => {
     if (!user) return;
-    setBusy(true); setNotice(""); setDrawer(false); setPreview(false); setAttachments([]); setCeilingReached(false); setText("");
+    setBusy(true); setNotice(""); setDrawer(false); setPreview(false); setAttachments([]); setCeilingReached(false); setText(""); setLinkUrl(""); consumedLinks.current.clear();
     try {
       const result = await api(undefined, id), local = await readConversation(id, user.uid);
       const value: AssistantConversation = local ? { ...local, ...result, interrupted: local.interrupted || !!result.ledger.pending } : { version: 1, id, ownerUid: user.uid, ...result, messages: [], originals: [], receipts: [], transcript: [], interrupted: false };
@@ -71,30 +77,36 @@ export function AssistantAdmin() {
     return () => { active = false; };
   }, [user, api, open]);
   useEffect(() => {
-    if (!busy) return;
+    if (!busy && !linkBusy) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
     const navigate = (event: MouseEvent) => { if ((event.target as Element).closest("a[href]") && !window.confirm("წაკითხვა მიმდინარეობს. გვერდიდან გასვლა შეწყვეტს მას. გახვიდეთ?")) { event.preventDefault(); event.stopPropagation(); } };
     window.addEventListener("beforeunload", warn); document.addEventListener("click", navigate, true);
     return () => { window.removeEventListener("beforeunload", warn); document.removeEventListener("click", navigate, true); };
-  }, [busy]);
+  }, [busy, linkBusy]);
   useEffect(() => { bottom.current?.scrollIntoView({ block: "nearest", behavior: "instant" }); }, [conversation?.transcript.length, submitted, notice, progress]);
   useEffect(() => () => abort.current?.abort(), []);
-  function newChat() { current.current = null; setConversation(null); setText(""); setAttachments([]); setNotice(""); setCeilingReached(false); setDrawer(false); setPreview(false); sessionStorage.removeItem(activeKey); composer.current?.focus(); }
-  async function addFiles(files: File[]) {
-    if (busy || current.current?.ledger.closed) return;
+  function newChat() { setLinkUrl(""); consumedLinks.current.clear(); current.current = null; setConversation(null); setText(""); setAttachments([]); setNotice(""); setCeilingReached(false); setDrawer(false); setPreview(false); sessionStorage.removeItem(activeKey); composer.current?.focus(); }
+  async function addFiles(files: File[], sourceLink?: string) {
+    if (busy || current.current?.ledger.closed) return false;
+    let success = true;
     setBusy(true); setNotice(""); setProgress("მზადდება ფაილები...");
     try {
       for (const file of files) {
-        const problem = unsupportedFile(file); if (problem) { setNotice(problem); continue; }
+        const problem = unsupportedFile(file); if (problem) { setNotice(problem); success = false; continue; }
         const parts = await prepareDroppedFile(file, () => {});
-        setAttachments(old => [...old.filter(a => packageFileKey(a.file) !== packageFileKey(file)), { file, parts }]);
+        setAttachments(old => [...old.filter(a => packageFileKey(a.file) !== packageFileKey(file)), { file, parts, ...(sourceLink ? { sourceLink } : {}) }]);
       }
-    } catch (error) { setNotice(officeError(error, "ფაილი ვერ მომზადდა. სხვა ასლი დაამატეთ.")); }
+    } catch (error) { setNotice(officeError(error, "ფაილი ვერ მომზადდა. სხვა ასლი დაამატეთ.")); success = false; }
     finally { setBusy(false); setProgress(""); if (input.current) input.current.value = ""; composer.current?.focus(); }
+    return success;
   }
   async function send(composed?: string) {
-    if (busy || !user || current.current?.ledger.closed || current.current?.ledger.pending || current.current?.cuts?.some(c => c.status === "pending") || (!(composed ?? text).trim() && !attachments.some(a => a.parts.some(p => p.enabled)))) return;
-    const question = (composed ?? text).trim(), files = composed ? [] : attachments; setText(""); setBusy(true); setNotice(""); setCeilingReached(false); setSubmitted(question || "ფაილები პროექტისთვის"); setProgress("ფიქრობს...");
+    if (busy || linkBusy || !user || current.current?.ledger.closed || current.current?.ledger.pending || current.current?.cuts?.some(c => c.status === "pending") || (!(composed ?? text).trim() && !attachments.some(a => a.parts.some(p => p.enabled)))) return;
+    const unresolved = googleLinksIn(composed ?? text).find(url => !consumedLinks.current.has(url));
+    if (unresolved) { setLinkUrl(unresolved); return; }
+    const question = withoutGoogleLinks(composed ?? text), files = composed ? [] : attachments;
+    if (!question && !files.some(a => a.parts.some(p => p.enabled))) return;
+    setText(""); setBusy(true); setNotice(""); setCeilingReached(false); setSubmitted(question || "ფაილები პროექტისთვის"); setProgress("ფიქრობს...");
     const controller = new AbortController(); abort.current = controller; setWork([]); setReading(true);
     let value = current.current, continuation = false, more = true, firstCheckpoint = false;
     try {
@@ -105,7 +117,7 @@ export function AssistantAdmin() {
       }
       const selected: string[] = [];
       for (const attachment of files) {
-        await persist({ ...current.current!, originals: [...current.current!.originals.filter(f => packageFileKey(f) !== packageFileKey(attachment.file)), attachment.file], interrupted: true });
+        await persist({ ...current.current!, originals: [...current.current!.originals.filter(f => packageFileKey(f) !== packageFileKey(attachment.file)), attachment.file], ...(attachment.sourceLink ? { sourceLinks: { ...current.current!.sourceLinks, [packageFileKey(attachment.file)]: attachment.sourceLink } } : {}), interrupted: true });
         let photoUrl: string | undefined;
         if (/^image\//.test(attachment.file.type) || /\.(png|jpe?g|webp)$/i.test(attachment.file.name)) {
           setProgress("მზადდება სურათები...");
@@ -279,13 +291,13 @@ export function AssistantAdmin() {
   }
   const closed = conversation?.ledger.closed ?? false, pendingCuts = conversation?.cuts?.filter(c => c.status === "pending").length ?? 0, pending = !!conversation?.ledger.pending || pendingCuts > 0, proposal = !!conversation && hasProposal(conversation.stored.draft);
   const retryChecks = [...new Set(conversation?.cuts?.filter(c => c.turnKey && !c.recutOf && c.status === "applied").map(c => c.turnKey!) ?? [])].filter(key => { const check = conversation?.checks?.find(c => c.turnKey === key); return !check || !check.manual && check.status !== "done"; });
-  const list = <AssistantConversations rows={rows} activeId={conversation?.id} busy={busy} onNew={newChat} onOpen={id => void open(id)} onDelete={setDeleting}/>;
-  const review = conversation && proposal ? <AssistantReview key={`${conversation.id}:${conversation.stored.draft.slug}`} draft={conversation.stored.draft} cuts={conversation.cuts} busy={busy || pending} closed={closed} published={conversation.ledger.published === true} onConfirm={() => void confirm()} onDrawing={flag => void drawing(flag)} onConfigure={input => void configure(input)} onRemove={image => void removePicture(image)} onRecut={message => { setPreview(false); void send(message); }} onDrawings={(flags, bad) => void drawings(flags, bad)} bad={conversation.badPictures ?? {}} onBad={badPictures => { if (current.current) void persist({ ...current.current, badPictures }); }}/> : null;
+  const list = <AssistantConversations rows={rows} activeId={conversation?.id} busy={busy || linkBusy} onNew={newChat} onOpen={id => void open(id)} onDelete={setDeleting}/>;
+  const review = conversation && proposal ? <AssistantReview key={`${conversation.id}:${conversation.stored.draft.slug}`} draft={conversation.stored.draft} cuts={conversation.cuts} busy={busy || linkBusy || pending} closed={closed} published={conversation.ledger.published === true} onConfirm={() => void confirm()} onDrawing={flag => void drawing(flag)} onConfigure={input => void configure(input)} onRemove={image => void removePicture(image)} onRecut={message => { setPreview(false); void send(message); }} onDrawings={(flags, bad) => void drawings(flags, bad)} bad={conversation.badPictures ?? {}} onBad={badPictures => { if (current.current) void persist({ ...current.current, badPictures }); }}/> : null;
   return <div className="flex h-full min-h-0 text-petrol">
     <aside className="hidden w-48 shrink-0 border-r border-rule bg-surface-2 xl:w-52 lg:block">{list}</aside>
     <div className="flex min-w-0 flex-1 flex-col bg-ivory">
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-rule px-4 lg:px-6"><button type="button" aria-label="საუბრების მენიუ" onClick={() => setDrawer(true)} className="rounded-lg p-2 text-petrol/70 lg:hidden"><Menu className="size-5"/></button><h1 className="min-w-0 flex-1 truncate text-sm font-medium">{conversation?.stored.draft.project.name || "ასისტენტი"}</h1>{proposal && <button type="button" onClick={() => setPreview(true)} className="rounded-full border border-rule bg-surface px-3 py-1.5 text-xs font-medium lg:hidden">პროექტი</button>}</header>
-      <section aria-label="ჩატი" className="flex min-h-0 flex-1 flex-col" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void addFiles(Array.from(e.dataTransfer.files)); }}>
+      <section aria-label="ჩატი" className="flex min-h-0 flex-1 flex-col" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (linkBusy) return; void addFiles(Array.from(e.dataTransfer.files)); }}>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-7 sm:px-8"><div className="mx-auto max-w-[760px] space-y-7">
           {!conversation?.transcript.length && !submitted && !notice && <div className="mx-auto mt-[min(17dvh,160px)] max-w-lg text-center"><Sparkles className="mx-auto mb-5 size-8 text-brand-600" strokeWidth={1.4}/><h2 className="font-display text-3xl font-normal">რით დაგეხმაროთ?</h2><p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-petrol/70">მომწერეთ პროექტის შესახებ ან დაამატეთ დეველოპერის ფაილები.</p><div className="mt-7 flex flex-wrap justify-center gap-2">{suggestions.map(s => <button type="button" key={s} disabled={busy || closed} onClick={() => { setText(s); composer.current?.focus(); }} className="rounded-full border border-rule bg-surface px-3 py-2 text-xs text-petrol/80 hover:border-brand-600/40 disabled:opacity-50">{s}</button>)}</div></div>}
           {conversation?.transcript.map((m, i) => <div key={i} className={m.role === "user" ? "ml-auto max-w-[90%] rounded-2xl border border-rule bg-surface px-5 py-4 text-sm leading-relaxed" : "max-w-full text-sm leading-7"}><p className="whitespace-pre-wrap break-words">{m.text}</p></div>)}
@@ -299,9 +311,11 @@ export function AssistantAdmin() {
         </div></div>
         <div className="mx-auto w-full max-w-[808px] shrink-0 px-4 pt-2 pb-4 sm:px-6 sm:pb-6">
           <div className="rounded-2xl border border-rule bg-surface p-3 shadow-sm">
+            {linkUrl && user && <AssistantLinks key={user.uid + linkUrl} url={linkUrl} token={linkToken} onAttach={file => addFiles([file], linkUrl)} onBusy={setLinkBusy} onClose={() => setLinkUrl("")} onConsumed={url => { consumedLinks.current.add(url); }}/>}
+            {!linkUrl && googleLinksIn(text).length > 0 && <button type="button" disabled={busy || closed || pending} onClick={() => setLinkUrl(googleLinksIn(text)[0])} className="mb-3 rounded-lg border border-rule px-3 py-2 text-xs text-petrol/80">ბმულის ფაილები</button>}
             {!!attachments.length && <div className="mb-3 flex flex-wrap gap-2">{attachments.map(a => <div key={packageFileKey(a.file)} className="flex max-w-full items-start rounded-xl border border-rule bg-surface-2 text-xs"><details className="min-w-0"><summary className="max-w-56 cursor-pointer list-none truncate px-3 py-2">{a.file.name}</summary><div className="max-h-40 max-w-64 space-y-2 overflow-auto border-t border-rule p-3">{a.parts.map(({ part, enabled }, index) => <label key={part.id} className="flex items-start gap-2 text-petrol/80"><input type="checkbox" checked={enabled} disabled={busy} onChange={e => setAttachments(old => old.map(item => item === a ? { ...item, parts: item.parts.map((p, i) => i === index ? { ...p, enabled: e.target.checked } : p) } : item))}/><span className="break-words">{part.kind === "text" ? part.name : `გვერდი ${part.page}`}</span></label>)}</div></details><button type="button" aria-label={`${a.file.name}: მოცილება`} disabled={busy} onClick={() => setAttachments(old => old.filter(item => item !== a))} className="p-2 text-petrol/70"><X className="size-3.5"/></button></div>)}</div>}
-            <textarea ref={composer} aria-label="შეტყობინება" value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} disabled={busy || closed || pending} placeholder="დაწერეთ..." rows={2} className="max-h-40 w-full resize-none bg-transparent px-2 py-1 text-sm leading-relaxed outline-none disabled:opacity-50"/>
-            <div className="mt-1 flex items-center gap-3"><input ref={input} type="file" multiple accept=".pdf,.xlsx,.xls,.csv,.png,.jpg,.jpeg,.webp,.mp4,.mov,.webm" className="hidden" onChange={e => void addFiles(Array.from(e.target.files ?? []))}/><button type="button" aria-label="ფაილების დამატება" onClick={() => input.current?.click()} disabled={busy || closed || pending} className="rounded-lg p-2 text-petrol/70 hover:bg-surface-2 disabled:opacity-50"><Paperclip className="size-5"/></button><span title={conversation?.ledger.reserved ? `დაზუსტებამდე დაკავებულია ${money(conversation.ledger.reserved)}` : `საუბრის ზღვარი ${money(conversation?.ledger.ceiling ?? 4_000_000)}`} className="text-xs tabular-nums text-petrol/70">{(conversation?.ledger.reserved ?? 0) > 0 ? `≤ ${money(conversation!.ledger.spent + conversation!.ledger.reserved)}` : money(conversation?.ledger.spent ?? 0)}</span><button type="button" aria-label={reading ? "შეჩერება" : "გაგზავნა"} onClick={() => reading ? abort.current?.abort() : void send()} disabled={reading ? false : busy || closed || pending || (!text.trim() && !attachments.some(a => a.parts.some(p => p.enabled)))} className="ml-auto flex size-9 items-center justify-center rounded-xl bg-brand-600 text-on-brand disabled:opacity-40">{reading ? <Square className="size-4"/> : <ArrowUp className="size-5"/>}</button></div>
+            <textarea ref={composer} aria-label="შეტყობინება" value={text} onChange={e => setText(e.target.value)} onPaste={e => { const url = googleLinksIn(e.clipboardData.getData("text/plain"))[0]; if (url && !busy && !closed && !pending) setLinkUrl(url); }} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} disabled={busy || linkBusy || closed || pending} placeholder="დაწერეთ..." rows={2} className="max-h-40 w-full resize-none bg-transparent px-2 py-1 text-sm leading-relaxed outline-none disabled:opacity-50"/>
+            <div className="mt-1 flex items-center gap-3"><input ref={input} type="file" multiple accept=".pdf,.xlsx,.xls,.csv,.png,.jpg,.jpeg,.webp,.mp4,.mov,.webm" className="hidden" onChange={e => void addFiles(Array.from(e.target.files ?? []))}/><button type="button" aria-label="ფაილების დამატება" onClick={() => input.current?.click()} disabled={busy || linkBusy || closed || pending} className="rounded-lg p-2 text-petrol/70 hover:bg-surface-2 disabled:opacity-50"><Paperclip className="size-5"/></button><span title={conversation?.ledger.reserved ? `დაზუსტებამდე დაკავებულია ${money(conversation.ledger.reserved)}` : `საუბრის ზღვარი ${money(conversation?.ledger.ceiling ?? 4_000_000)}`} className="text-xs tabular-nums text-petrol/70">{(conversation?.ledger.reserved ?? 0) > 0 ? `≤ ${money(conversation!.ledger.spent + conversation!.ledger.reserved)}` : money(conversation?.ledger.spent ?? 0)}</span><button type="button" aria-label={reading ? "შეჩერება" : "გაგზავნა"} onClick={() => reading ? abort.current?.abort() : void send()} disabled={reading ? false : busy || linkBusy || closed || pending || (!text.trim() && !attachments.some(a => a.parts.some(p => p.enabled)))} className="ml-auto flex size-9 items-center justify-center rounded-xl bg-brand-600 text-on-brand disabled:opacity-40">{reading ? <Square className="size-4"/> : <ArrowUp className="size-5"/>}</button></div>
           </div>
         </div>
       </section>

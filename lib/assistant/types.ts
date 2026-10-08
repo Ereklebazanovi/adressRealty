@@ -24,6 +24,8 @@ export type AssistantConversation = {
   transcript: { role: "user" | "assistant"; text: string }[]; pendingResponse?: Message;
   preparedKeys?: string[];
   sourceFiles?: Record<string, string>;
+  /** Original-key to pasted link: browser provenance only, never staged/model-bound. */
+  sourceLinks?: Record<string, string>;
   cuts?: PictureCut[];
   checks?: PictureCheck[];
   badPictures?: Record<string, string>;

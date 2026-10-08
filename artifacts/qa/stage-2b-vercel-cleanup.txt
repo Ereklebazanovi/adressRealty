@@ -1,0 +1,11 @@
+ Vercel CLI 63.1.0 (Node.js 24.8.0)
+Fetching deployment(s) "https://adressrealty-o9m2sr5ej-erekle-bazanovis-projects.vercel.app" in erekle-bazanovis-projects
+> Found 1 deployment for removal in erekle-bazanovis-projects [1s]
+> Success! Removed 1 deployment [623ms]
+- adressrealty-o9m2sr5ej-erekle-bazanovis-projects.vercel.app
+
+ Vercel CLI 63.1.0 (Node.js 24.8.0)
+Fetching deployment(s) "https://adressrealty-ofdx72yay-erekle-bazanovis-projects.vercel.app" in erekle-bazanovis-projects
+> Found 1 deployment for removal in erekle-bazanovis-projects [1s]
+> Success! Removed 1 deployment [513ms]
+- adressrealty-ofdx72yay-erekle-bazanovis-projects.vercel.app

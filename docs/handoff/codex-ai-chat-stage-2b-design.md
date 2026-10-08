@@ -1,6 +1,6 @@
 # Stage 2b design: links become attachments
 
-2026-10-08. For Claude's review; stop before implementation. Read AGENTS.md, the complete links brief and stage 2e report, and the dropped-file path.
+2026-10-08. Approved for implementation with the user's changes below. Read AGENTS.md, the complete links brief and stage 2e report, and the dropped-file path.
 
 ## Office flow
 
@@ -10,13 +10,13 @@ Create ordinary browser File objects with safe original names, MIME and stable D
 
 ## Listing
 
-Recommend Drive API v3 files.list parent queries plus files.get metadata: [Google documents API-key listing of public folders](https://developers.google.com/workspace/drive/api/guides/search-files#list_files_in_a_public_folder). Use a dedicated Drive-only restricted key in a server-only Sensitive Vercel variable; preserve shared-link resource keys. Paginate, bound listing to 500 entries, show deeper folders as unavailable and exclude shortcuts. No silent truncation or Google sign-in.
+Recommend Drive API v3 files.list parent queries plus files.get metadata: [Google documents API-key listing of public folders](https://developers.google.com/workspace/drive/api/guides/search-files#list_files_in_a_public_folder). Use GOOGLE_DRIVE_API_KEY, a Drive-only restricted key in a server-only Sensitive Vercel variable. Without it show a plain links-not-set-up line, with no keyless fallback; preserve shared-link resource keys. Paginate, bound listing to 500 entries, show deeper folders as unavailable and exclude shortcuts. No silent truncation or Google sign-in.
 
 API failure modes: missing/misconfigured key, quota, restricted download or revoked sharing. Keyless embeddedfolderview worked on 2026-10-07 but is undocumented HTML vulnerable to parsing, metadata and consent-page changes; do not silently fall back. Distinguish temporary/configuration failures from private/missing links. For private/missing: “ბმული ვერ გაიხსნა. Google Drive-ში გაზიარება შეცვალეთ: „ბმულის მქონე ნებისმიერი პირი“.”
 
 ## Transit, safety and limits
 
-Owner-authenticated Node listing/download handlers check the current broker ID token on every request and same-origin mutations. Accept Google IDs/resource keys, never arbitrary upstream URLs. A short-lived signed selection ticket binds owner, files, versions and caps. Construct HTTPS URLs server-side; exact host allowlist: www.googleapis.com, drive.google.com, docs.google.com, drive.usercontent.google.com. Validate every manual redirect, reject credentials/nonstandard ports and private/reserved IPv4/IPv6, and pin validated DNS addresses against rebinding. Never forward office credentials. Check MIME/extensions/signatures; reject HTML/login/confirmation pages, deceptive lengths and changed versions. Bound concurrency/timeouts and propagate cancellation.
+Owner-authenticated Node listing/download handlers check the current broker ID token on every request and same-origin mutations. Accept Google IDs/resource keys, never arbitrary upstream URLs. A short-lived signed selection ticket binds owner, files, versions and caps. Construct HTTPS URLs server-side; exact host allowlist: www.googleapis.com, drive.google.com, docs.google.com, drive.usercontent.google.com. Validate every manual redirect, reject credentials/nonstandard ports and private/reserved IPv4/IPv6, and refuse private addresses resolved for redirects. DNS pinning is omitted by the user's explicit decision; fixed Google URLs and the manual redirect allowlist remain. Never forward office credentials. Check MIME/extensions/signatures; reject HTML/login/confirmation pages, deceptive lengths and changed versions. Bound concurrency/timeouts and propagate cancellation.
 
 Vercel's buffered request/response cap is [4.5 MB](https://vercel.com/docs/functions/limitations); [streamed responses are exempt](https://vercel.com/kb/guide/how-to-bypass-vercel-body-size-limit-serverless-functions). Choose bounded binary streaming with backpressure and byte counting, reassembled into a File in the browser. No whole-file server buffer, base64 or temporary disk; discard incomplete files. This handles the 19 MB presentation without Range dependence: [Google supports blob ranges, but not Workspace-export ranges](https://developers.google.com/workspace/drive/api/guides/manage-downloads). Export public Sheets as .xlsx through this same stream into the workbook reader; Google's 10 MB export ceiling is further bounded by our 8 MiB workbook limit.
 

@@ -1,0 +1,207 @@
+import "server-only";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
+import { LINK_COPY, fileCap, parseGoogleLink, selectionProblem, type GoogleLink, type LinkFile, type LinkListing } from "../assistant-links";
+
+/** Fixed Google URLs, manually checked redirects and transient streams keep this
+ * adapter out of storage/model paths. DNS pinning was explicitly rejected;
+ * redirect resolution only refuses private addresses, it does not replace fetch. */
+const HOSTS = new Set(["www.googleapis.com", "drive.google.com", "docs.google.com", "drive.usercontent.google.com"]);
+const SHEET = "application/vnd.google-apps.spreadsheet", FOLDER = "application/vnd.google-apps.folder";
+const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const FIELDS = "id,name,mimeType,size,modifiedTime,resourceKey,version,capabilities(canDownload)";
+export class LinkError extends Error { status: number; constructor(message: string, status = 400) { super(message); this.status = status; } }
+type Metadata = { id: string; name: string; mimeType: string; size?: string; modifiedTime: string; resourceKey?: string; version?: string; capabilities?: { canDownload?: boolean } };
+type Source = { meta: Metadata; resourceKeys: string };
+type Ticket = { uid: string; expires: number; kind: "file" | "selection"; sources: Source[] };
+export type GoogleIO = { fetch: typeof fetch; resolve: (host: string) => Promise<{ address: string }[]> };
+const ioDefault: GoogleIO = { fetch: (...args) => fetch(...args), resolve: host => lookup(host, { all: true }) };
+export function privateAddress(address: string): boolean {
+  address = address.replace(/^\[|\]$/g, "").toLowerCase();
+  if (address.startsWith("::ffff:")) {
+    const mapped = address.slice(7);
+    if (isIP(mapped) === 4) return privateAddress(mapped);
+    const hex = mapped.split(":");
+    if (hex.length === 2 && hex.every(s => /^[\da-f]{1,4}$/.test(s))) {
+      const v = parseInt(hex[0],16) * 65536 + parseInt(hex[1],16);
+      return privateAddress([v>>>24, (v>>>16)&255, (v>>>8)&255, v&255].join("."));
+    }
+    return true;
+  }
+  if (isIP(address) === 4) {
+    const [a,b] = address.split(".").map(Number);
+    return a === 0 || a === 10 || a === 127 || a >= 224 || a === 169 && b === 254 || a === 172 && b >= 16 && b <= 31 || a === 192 && (b === 168 || b === 0 || b === 2) || a === 100 && b >= 64 && b <= 127 || a === 198 && (b === 18 || b === 19 || b === 51) || a === 203 && b === 0;
+  }
+  // Public Google IPv6 is global unicast. Reject unspecified, loopback, local,
+  // mapped and reserved space rather than guessing that a novel range is safe.
+  return isIP(address) !== 6 || !/^[23][\da-f]{3}:/.test(address) || address.startsWith("2001:db8:");
+}
+export function allowedGoogleURL(value: string) {
+  const u = new URL(value);
+  if (u.protocol !== "https:" || u.username || u.password || (u.port && u.port !== "443") || isIP(u.hostname.replace(/^\[|\]$/g,"")) || !HOSTS.has(u.hostname)) throw new LinkError(LINK_COPY.private);
+  return u;
+}
+function configured(key: string) { if (!key.trim()) throw new LinkError(LINK_COPY.setup, 503); }
+function seal(payload: Ticket, key: string) {
+  const data = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  return data + "." + createHmac("sha256", key).update("assistant-google-selection-v1:" + data).digest("base64url");
+}
+function unseal(value: unknown, uid: string, key: string, kind: Ticket["kind"], now: number): Ticket {
+  configured(key);
+  if (typeof value !== "string" || value.length > 100_000) throw new LinkError(LINK_COPY.changed);
+  const [data, signature, extra] = value.split(".");
+  const expected = createHmac("sha256", key).update("assistant-google-selection-v1:" + data).digest();
+  const actual = Buffer.from(signature ?? "", "base64url");
+  if (extra || actual.length !== expected.length || !timingSafeEqual(actual, expected)) throw new LinkError(LINK_COPY.changed);
+  let parsed: Ticket;
+  try { parsed = JSON.parse(Buffer.from(data,"base64url").toString("utf8")); } catch { throw new LinkError(LINK_COPY.changed); }
+  if (parsed.uid !== uid || parsed.kind !== kind || !Number.isFinite(parsed.expires) || parsed.expires <= now || !Array.isArray(parsed.sources) || !parsed.sources.length || parsed.sources.length > 60) throw new LinkError(LINK_COPY.changed, 403);
+  return parsed;
+}
+async function googleFetch(url: URL, key: string, resourceKeys: string, signal: AbortSignal, io: GoogleIO) {
+  for (let hop = 0; hop <= 4; hop++) {
+    allowedGoogleURL(url.href);
+    const headers: Record<string,string> = { "accept-encoding": "identity" };
+    if (url.hostname === "www.googleapis.com") headers["X-Goog-Api-Key"] = key;
+    if (resourceKeys) headers["X-Goog-Drive-Resource-Keys"] = resourceKeys;
+    const response = await io.fetch(url.href, { headers, redirect: "manual", cache: "no-store", signal });
+    if ([301,302,303,307,308].includes(response.status)) {
+      const location = response.headers.get("location"); await response.body?.cancel();
+      if (!location || hop === 4) throw new LinkError(LINK_COPY.private);
+      url = allowedGoogleURL(new URL(location, url).href);
+      const addresses = await io.resolve(url.hostname);
+      if (!addresses.length || addresses.some(a => privateAddress(a.address))) throw new LinkError(LINK_COPY.private);
+      continue;
+    }
+    if (!response.ok) {
+      // Classify Google's bounded reason codes, never expose its diagnostic
+      // body, URL or key. Quota/configuration errors are not sharing failures.
+      let reason="";const reader=response.body?.getReader();
+      if(reader){let text="",bytes=0;const decoder=new TextDecoder();try{while(true){const {value,done}=await reader.read();if(done)break;bytes+=value.length;if(bytes>16_000)break;text+=decoder.decode(value,{stream:true});}reason=text;}catch{}finally{await reader.cancel().catch(()=>{});}}
+      if(/keyInvalid|API_KEY_INVALID|API_KEY_SERVICE_BLOCKED|accessNotConfigured|SERVICE_DISABLED|API key not valid/i.test(reason))throw new LinkError(LINK_COPY.setup,503);
+      if(/quotaExceeded|rateLimitExceeded|userRateLimitExceeded|RESOURCE_EXHAUSTED/i.test(reason)||response.status===429||response.status>=500)throw new LinkError(LINK_COPY.temporary,503);
+      throw new LinkError([401,403,404].includes(response.status)?LINK_COPY.private:LINK_COPY.temporary);
+    }
+    return response;
+  }
+  throw new LinkError(LINK_COPY.private);
+}
+async function googleJSON(url: URL, key: string, keys: string, signal: AbortSignal, io: GoogleIO) {
+  const response = await googleFetch(url,key,keys,signal,io);
+  if (!response.headers.get("content-type")?.toLowerCase().startsWith("application/json")) { await response.body?.cancel(); throw new LinkError(LINK_COPY.temporary); }
+  const reader = response.body?.getReader(); if (!reader) throw new LinkError(LINK_COPY.temporary);
+  let text = "", bytes = 0; const decoder = new TextDecoder();
+  try { while (true) { const { value, done } = await reader.read(); if (done) break; bytes += value.length; if (bytes > 300_000) throw new LinkError(LINK_COPY.folders); text += decoder.decode(value,{stream:true}); } text += decoder.decode(); return JSON.parse(text); }
+  finally { await reader.cancel().catch(()=>{}); }
+}
+function apiURL(id?: string) { return new URL("https://www.googleapis.com/drive/v3/files" + (id ? "/" + encodeURIComponent(id) : "")); }
+async function metadata(link: GoogleLink, key: string, keys: string, signal: AbortSignal, io: GoogleIO): Promise<Metadata> {
+  const url = apiURL(link.id); url.searchParams.set("fields",FIELDS); url.searchParams.set("supportsAllDrives","true");
+  return checkedMetadata(await googleJSON(url,key,keys,signal,io));
+}
+function checkedMetadata(input: unknown): Metadata {
+  const m = input as Metadata;
+  if (!m || m.resourceKey && !/^[\w-]{10,200}$/.test(m.resourceKey) || !/^[\w-]{10,200}$/.test(m.id) || typeof m.name !== "string" || !m.name.trim() || typeof m.mimeType !== "string" || !Number.isFinite(Date.parse(m.modifiedTime)) || (m.size !== undefined && !/^\d+$/.test(m.size))) throw new LinkError(LINK_COPY.temporary);
+  return { ...m, name: m.name.replace(/[\u0000-\u001f\u007f/\\]/g,"_").slice(0,180) };
+}
+function asFile(source: Source, folder: string, uid: string, key: string, now: number): LinkFile {
+  const m = source.meta, sheet = m.mimeType === SHEET;
+  const name = sheet ? m.name.replace(/\.xlsx$/i,"") + ".xlsx" : m.name;
+  const size = sheet ? null : m.size === undefined ? null : Number(m.size);
+  let disabled: string | undefined;
+  if (m.mimeType.startsWith("video/") || /\.(mp4|mov|webm|mkv|avi)$/i.test(name)) disabled = LINK_COPY.video;
+  else if (!/\.(pdf|xlsx|xls|csv|png|jpe?g|webp)$/i.test(name) || m.mimeType.startsWith("application/vnd.google-apps.") && !sheet) disabled = LINK_COPY.unsupported;
+  else if (!sheet && size === null) disabled = LINK_COPY.changed;
+  else if (size !== null && size > fileCap({ name,mime:m.mimeType })) disabled = fileCap({name,mime:m.mimeType}) < 80*1024*1024 ? LINK_COPY.workbook : LINK_COPY.large;
+  else if (m.capabilities?.canDownload === false) disabled = LINK_COPY.private;
+  return { id:m.id,name,mime:m.mimeType,size,modified:Date.parse(m.modifiedTime),folder,disabled,selected:!disabled && !/contract|agreement|ხელშეკრულ|договор|sözleşme|müqavilə/i.test(name),ticket: disabled ? "" : seal({uid,expires:now+600_000,kind:"file",sources:[source]},key) };
+}
+export async function listGoogleLink(value: string, uid: string, key: string, signal: AbortSignal, io = ioDefault, now = Date.now()): Promise<LinkListing> {
+  configured(key); const link = parseGoogleLink(value); if (!link) throw new LinkError(LINK_COPY.private);
+  const keys = link.resourceKey ? link.id + "/" + link.resourceKey : "";
+  const root = await metadata(link,key,keys,signal,io), files: LinkFile[] = [], folders: LinkListing["folders"] = [];
+  if (root.mimeType !== FOLDER) return { name:root.name,files:[asFile({meta:root,resourceKeys:keys},"",uid,key,now)],folders };
+  let seen = 0;
+  async function children(parent: Metadata, folder: string, depth: number, inheritedKeys: string) {
+    let page = "";
+    do {
+      const url = apiURL(); url.searchParams.set("q", "'" + parent.id + "' in parents and trashed = false"); url.searchParams.set("fields","nextPageToken,files(" + FIELDS + ")"); url.searchParams.set("pageSize","100"); url.searchParams.set("supportsAllDrives","true"); url.searchParams.set("includeItemsFromAllDrives","true"); if(page)url.searchParams.set("pageToken",page);
+      const data = await googleJSON(url,key,inheritedKeys,signal,io);
+      if (!Array.isArray(data.files) || data.nextPageToken && typeof data.nextPageToken !== "string") throw new LinkError(LINK_COPY.temporary);
+      for (const raw of data.files) {
+        if (++seen > 500) throw new LinkError(LINK_COPY.folders);
+        const m = checkedMetadata(raw), childKeys = [inheritedKeys, m.resourceKey ? m.id + "/" + m.resourceKey : ""].filter(Boolean).join(",");
+        if (m.mimeType === FOLDER) {
+          folders.push({id:m.id,name:depth ? parent.name + " / " + m.name : m.name,deeper:depth>0});
+          if (!depth) await children(m,m.id,1,childKeys);
+        } else files.push(asFile({meta:m,resourceKeys:childKeys},folder,uid,key,now));
+      }
+      if (data.nextPageToken === page) throw new LinkError(LINK_COPY.folders);
+      page = data.nextPageToken ?? "";
+    } while(page);
+  }
+  await children(root,"",0,keys);
+  return { name:root.name,files,folders };
+}
+export function selectGoogleFiles(tokens: unknown, uid: string, key: string, now = Date.now()) {
+  if (!Array.isArray(tokens) || !tokens.length || tokens.length > 60) throw new LinkError(LINK_COPY.total);
+  const sources = tokens.map(token=>unseal(token,uid,key,"file",now).sources[0]);
+  if (new Set(sources.map(s=>s.meta.id)).size !== sources.length) throw new LinkError(LINK_COPY.changed);
+  const files = sources.map(s=>asFile(s,"",uid,key,now)), problem = selectionProblem(files);
+  if (problem) throw new LinkError(problem);
+  return { ticket:seal({uid,expires:now+600_000,kind:"selection",sources},key),files:files.map(f=>({id:f.id,name:f.name,size:f.size,modified:f.modified,mime:f.mime})) };
+}
+function signatureOK(bytes: Uint8Array, name: string) {
+  const ascii = new TextDecoder().decode(bytes), starts = (...v:number[])=>v.every((n,i)=>bytes[i]===n);
+  if (/\.pdf$/i.test(name)) return ascii.startsWith("%PDF-");
+  if (/\.png$/i.test(name)) return starts(137,80,78,71,13,10,26,10);
+  if (/\.jpe?g$/i.test(name)) return starts(255,216,255);
+  if (/\.webp$/i.test(name)) return ascii.startsWith("RIFF") && ascii.slice(8,12)==="WEBP";
+  if (/\.xlsx$/i.test(name)) return starts(80,75,3,4);
+  if (/\.xls$/i.test(name)) return starts(208,207,17,224,161,177,26,225);
+  if (/\.csv$/i.test(name)) { try { new TextDecoder("utf-8",{fatal:true}).decode(bytes,{stream:true}); return !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(ascii) && !/^\s*(?:<!doctype|<html|<script)/i.test(ascii); } catch { return false; } }
+  return false;
+}
+function mimeOK(type: string, name: string) {
+  const expected = /\.pdf$/i.test(name) ? ["application/pdf"] : /\.xlsx$/i.test(name) ? [XLSX,"application/zip"] : /\.xls$/i.test(name) ? ["application/vnd.ms-excel"] : /\.csv$/i.test(name) ? ["text/csv","text/plain","application/csv","application/vnd.ms-excel"] : /\.png$/i.test(name) ? ["image/png"] : /\.webp$/i.test(name) ? ["image/webp"] : ["image/jpeg"];
+  return [...expected,"application/octet-stream"].includes(type.toLowerCase().split(";")[0].trim());
+}
+export async function downloadGoogleFile(token: unknown, id: unknown, uid: string, key: string, signal: AbortSignal, io = ioDefault, now = Date.now()) {
+  const ticket = unseal(token,uid,key,"selection",now), source = ticket.sources.find(s=>s.meta.id===id);
+  if (!source) throw new LinkError(LINK_COPY.changed,403);
+  const current = await metadata({id:source.meta.id,kind:"file"},key,source.resourceKeys,signal,io);
+  if (current.modifiedTime !== source.meta.modifiedTime || current.size !== source.meta.size || current.version !== source.meta.version || current.mimeType !== source.meta.mimeType || current.name !== source.meta.name || current.capabilities?.canDownload === false) throw new LinkError(LINK_COPY.changed);
+  const file = asFile(source,"",uid,key,now); if (file.disabled) throw new LinkError(file.disabled);
+  const sheet = source.meta.mimeType === SHEET, url = apiURL(file.id);
+  if (sheet) { url.pathname += "/export"; url.searchParams.set("mimeType",XLSX); } else { url.searchParams.set("alt","media"); url.searchParams.set("supportsAllDrives","true"); }
+  const response = await googleFetch(url,key,source.resourceKeys,signal,io), cap = fileCap(file);
+  const length = response.headers.get("content-length"), known = length === null ? null : Number(length);
+  if (known !== null && (!/^\d+$/.test(length!) || !Number.isSafeInteger(known) || known > cap || file.size !== null && known !== file.size) || !mimeOK(response.headers.get("content-type")??"",file.name)) { await response.body?.cancel(); throw new LinkError(LINK_COPY.changed); }
+  const reader = response.body?.getReader(); if (!reader) throw new LinkError(LINK_COPY.changed);
+  // Inspect at most 512 bytes. Retain upstream chunks without copying an entire
+  // original; backpressure/cancellation continue after the checked prefix.
+  let buffered: Uint8Array[] = [], total = 0, head = new Uint8Array(512), headBytes = 0;
+  try {
+    while(headBytes < 512) {
+      const {value,done}=await reader.read();if(done)break;total+=value.length;
+      if(total>cap)throw new LinkError(LINK_COPY.changed);
+      buffered.push(value);const take=Math.min(value.length,512-headBytes);head.set(value.subarray(0,take),headBytes);headBytes+=take;
+    }
+    if (!headBytes || !signatureOK(head.subarray(0,headBytes),file.name)) throw new LinkError(LINK_COPY.changed);
+    head=new Uint8Array(0);
+  } catch(error) { await reader.cancel().catch(()=>{}); throw error; }
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        if(signal.aborted)throw new LinkError(LINK_COPY.changed);
+        if(buffered.length){controller.enqueue(buffered.shift()!);return;}
+        const {value,done}=await reader.read();
+        if(done){if(known!==null&&total!==known||file.size!==null&&total!==file.size)throw new LinkError(LINK_COPY.changed);controller.close();return;}
+        total+=value.length;if(total>cap)throw new LinkError(LINK_COPY.changed);controller.enqueue(value);
+      } catch(error) { buffered=[];await reader.cancel().catch(()=>{});controller.error(error); }
+    },
+    async cancel() { buffered=[];await reader.cancel().catch(()=>{}); },
+  });
+  return new Response(body,{headers:{"content-type":sheet?XLSX:response.headers.get("content-type")!,"cache-control":"no-store","x-content-type-options":"nosniff","x-file-size":String(file.size??known??0)}});
+}
