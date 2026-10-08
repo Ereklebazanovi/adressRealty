@@ -110,7 +110,7 @@ export type SelectionDoc = {
 /** One apartment as the page renders it: the stored item, joined to live data. */
 export type ResolvedItem =
   | {
-      state: "available" | "soldOut";
+      state: "available" | "soldOut" | "unavailable";
       item: SelectionItem;
       project: Project;
       plan: UnitPlan;
@@ -270,7 +270,9 @@ export function resolveItems(
     const plan = project?.plans.find((entry) => entry.id === item.planId);
     if (!project || !plan) return { state: "gone", item };
     return {
-      state: plan.soldOut ? "soldOut" : "available",
+      // Board groups with no free apartments may be reserved or unreleased,
+      // not sold. Keep legacy manual sold flags reading as before.
+      state: plan.soldOut ? (plan.boardPlan ? "unavailable" : "soldOut") : "available",
       item,
       project,
       plan,

@@ -1,0 +1,11 @@
+ordinary tool schemas accepted: 14; real input tokens 9090
+standalone picture-check accepted by real count_tokens: one user message; review_picture_cuts only; adaptive thinking; low effort; no cache controls/history/earlier thinking
+source page parts: 3, deduplicated: price list pages 1 + 2; presentation page 15; same owner-page Files API shape
+real JPEGs: 35 distinct (30 local PDF drawing crops + 5 existing clean type photos); max long edge 768 px; total 1569653 bytes
+real API input tokens (Files placeholders): 26004; conservative file allowance 3 x 6000 = 18000; reserved input tokens: 44004; earlier thinking blocks: 0
+output allowance: 10000 tokens (3,000 + 35 x 200, capped at 10,000); maximum output cost $0.200000
+warm chat cache: standalone cached tokens 0; buffered fresh input $0.202420; maximum reservation $0.402420; ACCEPTED under $0.50
+cold chat cache: standalone cached tokens 0; buffered fresh input $0.202420; maximum reservation $0.402420; ACCEPTED under $0.50
+over-cap policy: refuse the whole check before inference; no split, automatic retry or cap increase
+(b) not rerun: appendCheckResult and ordinary requestFor are unchanged; preserved real acceptance output in stage-2e-check-1.txt and the report
+paid inference calls: 0; Files API uploads: 0; conversation/earlier thinking blocks transmitted: 0

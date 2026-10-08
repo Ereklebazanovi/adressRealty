@@ -7,7 +7,9 @@ import { parseLocalized, type ProjectDoc } from "./projects";
  * The board owns quantities; stored plans own presentation and stable links.
  * Derive on every read, never write summaries back from a sale: two documents
  * updated separately can disagree, and a broker saving old copy can undo it.
- * Reserved apartments are not offers. Unknown prices do not become $0 offers.
+ * Reserved, sold and unreleased apartments are not offers. Unknown prices
+ * do not become $0 offers. `soldOut` on a board group means none available,
+ * not proof of sale; presentation uses the neutral boardPlan label.
  */
 const key = (name: string) => name.trim().toLowerCase().replace(/\s+/g, " ");
 

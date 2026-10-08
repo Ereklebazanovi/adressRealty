@@ -178,7 +178,7 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
           </details>
         </>}
         <div className="grid gap-2 sm:grid-cols-2">
-          {diff.blocks.map(block=><p key={block.block} className="text-sm text-petrol/80">{block.block || "ერთი შენობა"}: {block.total} ბინა ({block.available} თავისუფალი, {block.reserved} დაჯავშნილი, {block.sold} გაყიდული)</p>)}
+          {diff.blocks.map(block=><p key={block.block} className="text-sm text-petrol/80">{block.block || "ერთი შენობა"}: {block.total} ბინა ({block.available} თავისუფალი, {block.reserved} დაჯავშნილი, {block.sold} გაყიდული, {block.unavailable} მიუწვდომელი)</p>)}
         </div>
         <p className="text-sm text-petrol">ახალი: {diff.added.length} · ფასი შეიცვალა: {diff.changed.filter(c=>c.before.priceUsd!==c.after.priceUsd).length} · სტატუსი შეიცვალა: {diff.changed.filter(c=>c.before.status!==c.after.status).length} · ფაილში აღარ არის: {diff.missing.length}</p>
         {keptBlocks>0 && <p className="text-sm text-petrol/80">ამ ცხრილში არმოცემული ბლოკებიდან {keptBlocks} ბინა არსებული მონაცემებით დარჩება.</p>
@@ -193,7 +193,7 @@ export function AvailabilityImport({ current, onApply, applyLabel = "ცხრ�
           </select>
         </label>}
         <div><p className="text-sm font-medium text-petrol">საიტის გეგმარებები (მხოლოდ თავისუფალი ბინებიდან)</p>
-          {plans.map(plan=><p className="mt-1 text-sm text-petrol/80" key={plan.id}>{pick(plan.name,sourceLocale)}: {plan.areaSqm} მ²-დან · {plan.soldOut ? "თავისუფალი აღარ არის" : plan.priceFromUsd ? `$${formatAmount(plan.priceFromUsd)}-დან` : "ფასი მოთხოვნით"}</p>)}
+          {plans.map(plan=><p className="mt-1 text-sm text-petrol/80" key={plan.id}>{pick(plan.name,sourceLocale)}: {plan.areaSqm} მ²{!plan.soldOut && "-დან"} · {plan.soldOut ? "თავისუფალი აღარ არის" : plan.priceFromUsd ? `$${formatAmount(plan.priceFromUsd)}-დან` : "ფასი მოთხოვნით"}</p>)}
         </div>
         {proposal.warnings.length>0 && <details><summary className="cursor-pointer text-sm font-medium text-petrol">შესამოწმებელი მინიშნებები ({proposal.warnings.length})</summary><GroupedIssues issues={proposal.warnings} /></details>}
         <details><summary className="cursor-pointer text-sm text-petrol">ყველა მიღებული ბინა ({proposal.units.length})</summary>

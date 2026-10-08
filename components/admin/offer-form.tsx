@@ -252,7 +252,7 @@ export function OfferForm({
       value: String(index),
       // Marked, not hidden: quoting a sold layout as a reference point is a
       // real thing to do, doing it without noticing is not.
-      label: `${pick(row.name, sourceLocale)} · ${row.areaSqm} m² · $${formatAmount(row.priceFromUsd)}${row.soldOut ? ` · ${ui.planSoldOut}` : ""}`,
+      label: `${pick(row.name, sourceLocale)} · ${row.areaSqm} m² · $${formatAmount(row.priceFromUsd)}${row.soldOut ? ` · ${row.boardPlan ? ui.planUnavailable : ui.planSoldOut}` : ""}`,
     })),
   ];
 

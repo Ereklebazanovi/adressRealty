@@ -1,0 +1,10 @@
+Rules API compile: {}
+availability create office ALLOW: SUCCESS
+availability create non-office DENY: SUCCESS
+availability update office ALLOW: SUCCESS
+availability update non-office DENY: SUCCESS
+projectDrafts create office ALLOW: SUCCESS
+projectDrafts create non-office DENY: SUCCESS
+projectDrafts update office ALLOW: SUCCESS
+projectDrafts update non-office DENY: SUCCESS
+unavailable rules simulations: 8 passed; unchanged rules accept the fourth status; no live writes or deployment.

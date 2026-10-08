@@ -89,7 +89,7 @@ test("read tools report board minima, per-block counts, missing content and offi
   const original = empty();
   const result = await dispatchDraftTool(original, { name: "list_projects", input: {} }, { ...context, listProjects: async () => [acres, missing] });
   assert.equal(result.draft, original);
-  assert.deepEqual(result.result.projects![0].counts, { total: 129, available: 121, reserved: 8, sold: 0 });
+  assert.deepEqual(result.result.projects![0].counts, { total: 129, available: 121, reserved: 8, sold: 0, unavailable: 0 });
   assert.equal(result.result.projects![0].fromPriceUsd, 98040);
   assert.ok(result.result.projects![1].missing.includes("No film."));
   assert.ok(result.result.projects![1].missing.includes("No drawings."));

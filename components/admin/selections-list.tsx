@@ -283,6 +283,7 @@ function SelectionRow({
                 <span className="text-petrol/70"> · {entry.item.snapshot.planName}</span>
               </span>
               {entry.state === "soldOut" && <Badge>{ui.planSoldOut}</Badge>}
+              {entry.state === "unavailable" && <Badge>{ui.planUnavailable}</Badge>}
               {entry.state === "gone" && <Badge>{ui.selGone}</Badge>}
             </li>
           ))}

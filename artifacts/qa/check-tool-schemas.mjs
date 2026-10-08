@@ -10,11 +10,14 @@ import { cinemaPictureCheckFixture } from "./cinema-picture-check-fixture.mjs";
 // Preserve stage-2e-check-1.txt as the historical (b) acceptance evidence.
 const env=readFileSync(new URL("../../.env.local",import.meta.url),"utf8");
 const client=new Anthropic({apiKey:env.match(/^ANTHROPIC_API_KEY=(.*)$/m)[1].trim().replace(/^"|"$/g,""),maxRetries:0});
+// A new check must not overwrite historical/user acceptance artifacts.
+const prefix=process.env.ASSISTANT_SCHEMA_CHECK_PREFIX ?? "stage-2e-standalone";
+assert.match(prefix,/^[a-z0-9-]+$/);
 const output=[], print=console.log;
-console.log=(...args)=>{const line=args.join(" ");output.push(line);print(line);writeFileSync("artifacts/qa/stage-2e-standalone-check.txt",output.join("\n")+"\n");};
+console.log=(...args)=>{const line=args.join(" ");output.push(line);print(line);writeFileSync(`artifacts/qa/${prefix}-check.txt`,output.join("\n")+"\n");};
 try {
-  const tools=requestFor([]).tools;
-  const schema=await client.messages.countTokens({model:"claude-opus-5-5",tools,thinking:{type:"adaptive"},messages:[{role:"user",content:"test"}]});
+  const ordinary=requestFor([]), tools=ordinary.tools;
+  const schema=await client.messages.countTokens({model:"claude-opus-5-5",tools,system:ordinary.system,thinking:{type:"adaptive"},messages:[{role:"user",content:"test"}]});
   console.log(`ordinary tool schemas accepted: ${tools.length}; real input tokens ${schema.input_tokens}`);
   const {request,cuts,sources,dimensions,lengths,totalBytes}=await cinemaPictureCheckFixture();
   const countedShape=countableRequest(request);
@@ -35,7 +38,7 @@ try {
     console.log(`${name}: standalone cached tokens ${q.cached}; buffered fresh input $${((q.reserve-q.maxOutput*20)/1e6).toFixed(6)}; maximum reservation $${(q.reserve/1e6).toFixed(6)}; ACCEPTED under $0.50`);
   }
   const estimate={inputTokens:tokens,rawInputTokens:rawTokens,fileParts:countedShape.fileParts,cutCount:cuts.length,maxOutput:request.max_tokens,totalJpegBytes:totalBytes};
-  writeFileSync("artifacts/qa/stage-2e-standalone-count.json",JSON.stringify(estimate,null,2)+"\n");
+  writeFileSync(`artifacts/qa/${prefix}-count.json`,JSON.stringify(estimate,null,2)+"\n");
   console.log("over-cap policy: refuse the whole check before inference; no split, automatic retry or cap increase");
   console.log("(b) not rerun: appendCheckResult and ordinary requestFor are unchanged; preserved real acceptance output in stage-2e-check-1.txt and the report");
   console.log("paid inference calls: 0; Files API uploads: 0; conversation/earlier thinking blocks transmitted: 0");

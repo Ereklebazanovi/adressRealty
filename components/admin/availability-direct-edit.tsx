@@ -42,6 +42,7 @@ const tileClass: Record<UnitStatus, string> = {
   available: "border-brand-600/45 bg-brand-600/10 text-brand-700",
   reserved: "border-petrol/30 bg-petrol/8 text-petrol",
   sold: "border-rule bg-petrol/5 text-petrol/70 line-through",
+  unavailable: "border-dashed border-petrol/40 bg-surface text-petrol/80",
 };
 
 function draftOf(unit: AvailabilityUnit): Draft {
@@ -185,7 +186,7 @@ export function AvailabilityDirectEdit({
           <h3 className="text-[0.88rem] font-semibold text-petrol">{ui.title}</h3>
           <p className="mt-1 text-[0.78rem] leading-relaxed text-petrol/80">{ui.hint}</p>
         </div>
-        <p className="text-[0.74rem] text-petrol/80">{ui.counts(counts.available, counts.reserved, counts.sold)}</p>
+        <p className="text-[0.74rem] text-petrol/80">{ui.counts(counts.available, counts.reserved, counts.sold, counts.unavailable)}</p>
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)]">
@@ -227,7 +228,7 @@ export function AvailabilityDirectEdit({
                     <div className="flex flex-wrap gap-1.5">
                       {floor.units.map((unit) => (
                         <button key={identity(unit)} type="button" onClick={() => choose(unit)}
-                          aria-label={ui.apartment(unit.block, unit.number, unit.status)}
+                          aria-label={ui.apartment(unit.block, unit.number, ui.statuses[unit.status])}
                           className={cn("min-h-9 min-w-11 rounded border px-1.5 text-[0.75rem] font-medium", tileClass[unit.status], selected && identity(selected) === identity(unit) && "outline-2 outline-brand-600")}>
                           {unit.number}
                         </button>

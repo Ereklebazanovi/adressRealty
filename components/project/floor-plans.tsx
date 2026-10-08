@@ -119,7 +119,7 @@ function PlanCard({
 
   // Unencoded, so the stored lead reads as the sentence the broker receives.
   const enquiryText = fill(
-    t(sold ? dict.detail.soldEnquiry : dict.detail.unitEnquiry),
+    t(sold ? (plan.boardPlan ? dict.detail.unavailableEnquiry : dict.detail.soldEnquiry) : dict.detail.unitEnquiry),
     {
       project: project.name,
       location: t(project.location),

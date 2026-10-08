@@ -118,3 +118,63 @@ npm test: exit 0
 ```
 
 Real evidence: `artifacts/qa/founder-part-3-real.{txt,json}`, supplied URLs in `founder-part-3-links.json`; compiled assertions `founder-part-3-{browser,real-browser}.json`. Screenshots at both widths: `founder-part-3-{picker,attachments}-{390,1440}.png` (mocks), `founder-part-3-real-browser-{picker,attachments}-{390,1440}.png` (actual originals). No horizontal overflow or browser errors. Final gate logs: `founder-part-3-{build,lint,test}-verified.txt`. Tool/system schemas and Firestore rules are unchanged for this part, so no additional schema count or rules deployment is required. No paid model calls, no live project/board/draft writes, no push; nothing remains open.
+
+## Part 4: unreleased apartments have their own status
+
+The reviewed picture-preservation fix `5350cda` is present. `git pull --ff-only` returned `Already up to date.` before continuation.
+
+Added `unavailable` (ka “მიუწვდომელი”, en “Not available”, and Azerbaijani, Turkish and Russian labels) to the shared apartment status contract. Exact developer words NOT AVAILABLE / not available / ხელმისაწვდომი არ არის / მიუწვდომელი / недоступно read as unavailable without a question. The free workbook reader, strict stored/sheet parsers, direct edit, export/template dropdowns and example, review/diffs, compact page code `u`, ordinary reader proposals, assistant mutations and filtered read schemas all accept it. Blank-status choices include it; colour alone determines no status. The assistant and old reader prompts no longer treat unreleased or grey stock as sold. The stale assistant link instruction now describes selected browser attachments and preserved filename mappings.
+
+The public board has a separate dashed outline, label, count and clickable status filter. Only available stock sets advertised minima; cheaper unavailable rows cannot lower either headline figure. No public offer price is shown for unreleased stock. Board-owned plan groups with no available apartments use neutral availability stamps/enquiries in plans, the docked bar and public/VIP selections, rather than claiming a sale. Existing manual sold flags retain their meaning. The editor, selection/offer references and assistant preview also distinguish no availability from sold. The board editor’s accessible labels now use Georgian status names. Existing omission policies (keep or explicitly mark sold) remain explicit office decisions.
+
+No stored document was migrated. Cinema City apartments 406, 801, 807, 809, 810, 812 and 813 were not changed. Emin can correct them in the panel after application deployment. AGENTS records the founders’ decision.
+
+Files: `lib/{availability,availability-import,ai-import,ai-import-compact,ai-import-server,assistant-review,data,dictionary,project-board,selections}.ts`, `lib/assistant/prompt.ts`, public `availability-board`, plan/contact and selection components; office direct edit/template/import/project editor/preview/selection/offer/copy components; compatibility expectations and `tests/unavailable.test.ts`; `scripts/qa-unavailable.mjs`, `scripts/check-unavailable-rules.mjs`, the free schema check, and AGENTS. New tests cover all named words, free workbook/export roundtrip, old statuses, direct edit/diff counts, compact/ordinary proposals, actual tool dispatch/read filtering, minima, public/VIP selections and legacy manual sold plans.
+
+Real free tool/system acceptance (the ordinary count includes the current system prompt; new output prefix preserves historical checks):
+
+```text
+ordinary tool schemas accepted: 14; real input tokens 9090
+standalone picture-check accepted by real count_tokens: one user message; review_picture_cuts only; adaptive thinking; low effort; no cache controls/history/earlier thinking
+source page parts: 3, deduplicated: price list pages 1 + 2; presentation page 15; same owner-page Files API shape
+real JPEGs: 35 distinct (30 local PDF drawing crops + 5 existing clean type photos); max long edge 768 px; total 1569653 bytes
+real API input tokens (Files placeholders): 26004; conservative file allowance 3 x 6000 = 18000; reserved input tokens: 44004; earlier thinking blocks: 0
+output allowance: 10000 tokens (3,000 + 35 x 200, capped at 10,000); maximum output cost $0.200000
+warm chat cache: standalone cached tokens 0; buffered fresh input $0.202420; maximum reservation $0.402420; ACCEPTED under $0.50
+cold chat cache: standalone cached tokens 0; buffered fresh input $0.202420; maximum reservation $0.402420; ACCEPTED under $0.50
+over-cap policy: refuse the whole check before inference; no split, automatic retry or cap increase
+(b) not rerun: appendCheckResult and ordinary requestFor are unchanged; preserved real acceptance output in stage-2e-check-1.txt and the report
+paid inference calls: 0; Files API uploads: 0; conversation/earlier thinking blocks transmitted: 0
+```
+
+Rules do not enumerate apartment statuses: bounded unit lists are validated deeply by application parsers. No rules/index change or extra rules deployment was necessary. Real compile/simulations and deployed-source comparison:
+
+```text
+Rules API compile: {}
+availability create office ALLOW: SUCCESS
+availability create non-office DENY: SUCCESS
+availability update office ALLOW: SUCCESS
+availability update non-office DENY: SUCCESS
+projectDrafts create office ALLOW: SUCCESS
+projectDrafts create non-office DENY: SUCCESS
+projectDrafts update office ALLOW: SUCCESS
+projectDrafts update non-office DENY: SUCCESS
+unavailable rules simulations: 8 passed; unchanged rules accept the fourth status; no live writes or deployment.
+Live rules equal firestore.rules byte-for-byte.
+Release: projects/adressrealty-72be6/rulesets/bc35e3e5-e3be-40f3-ad38-80f58a572cc0
+SHA-256: 26f9b7f08d42992a02217cea748fddbcf534fed0522919b49a9dafdb9e578c22
+No project, board or draft writes.
+```
+
+Visual QA mounted the actual public/office components on an ephemeral local fixture route, removed in `finally` and absent from the final build. Four displayed statuses/counts, unavailable/available filtering, no strike or price on unreleased stock, $120,000 / 60 m² minima despite $1 / smaller unreleased rows, zero headline for wholly unreleased stock, neutral plan/selection stamps and enquiries, direct editor choice, workbook review and preview counts all passed. Fourteen screenshots at 390/1440: `artifacts/qa/founder-part-4-{board,filter,plans,selection,editor,import,assistant}-{390,1440}.png`. Screens were inspected; no horizontal overflow or browser errors. Assertions: `founder-part-4-browser.json`.
+
+Final gates (all exit 0):
+
+```text
+npm run build: passed
+[static-projects] 127 assets checked; no repo project names or slugs found.
+npm run lint: no errors or warnings
+npm test: 493 tests, 99 suites, 493 pass, 0 fail
+```
+
+Logs: `artifacts/qa/founder-part-4-{build,lint,test}-verified.txt`. The old test expecting “not available or grey” to mean sold was updated to the founders’ superseding decision; no test was weakened to permit incorrect statuses. No paid calls, live project/board/draft writes or push. Part 4 is complete; the separately requested whole-assistant free QA follows after its commit.

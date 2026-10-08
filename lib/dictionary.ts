@@ -1367,6 +1367,14 @@ export const dict = {
       "გამარჯობა! «{unit}», დაახლოებით {area} მ², პროექტში {project} ({location}) უკვე გაყიდულია. შეგიძლიათ მსგავსი ბინა შემომთავაზოთ?",
       "Здравствуйте! «{unit}», около {area} м², в проекте {project} ({location}) уже нет в продаже. Можете предложить похожую квартиру?",
     ),
+    /** A board group can be reserved or not yet released, without any sale. */
+    unavailableEnquiry: t(
+      "Salam! {project} ({location}) layihəsində «{unit}», təxminən {area} m², hazırda mövcud deyil. Oxşar mənzil təklif edə bilərsinizmi?",
+      "Merhaba! {project} ({location}) projesindeki «{unit}», yaklaşık {area} m², şu anda müsait değil. Benzer bir daire önerebilir misiniz?",
+      "Hello! «{unit}», about {area} m², at {project} ({location}) is currently unavailable. Could you suggest a similar apartment?",
+      "გამარჯობა! «{unit}», დაახლოებით {area} მ², პროექტში {project} ({location}) ამჟამად თავისუფალი არ არის. შეგიძლიათ მსგავსი ბინა შემომთავაზოთ?",
+      "Здравствуйте! «{unit}», около {area} м², в проекте {project} ({location}) сейчас недоступна. Можете предложить похожую квартиру?",
+    ),
   },
 
   /**
@@ -1394,6 +1402,7 @@ export const dict = {
       available: t("Boş", "Müsait", "Available", "თავისუფალი", "Свободна"),
       reserved: t("Rezerv edilib", "Rezerve", "Reserved", "დაჯავშნილი", "Забронирована"),
       sold: t("Satılıb", "Satıldı", "Sold", "გაყიდული", "Продана"),
+      unavailable: t("Mövcud deyil", "Müsait değil", "Not available", "მიუწვდომელი", "Недоступна"),
     },
     views: {
       sea: t("Dəniz", "Deniz", "Sea", "ზღვა", "Море"),
@@ -1465,6 +1474,14 @@ export const dict = {
       "Hello! Apartment {n} at {project} (floor {floor}) is no longer available. Could you suggest a similar one?",
       "გამარჯობა! ბინა {n} პროექტში {project} (სართული {floor}) უკვე აღარ არის თავისუფალი. შეგიძლიათ მსგავსი შემომთავაზოთ?",
       "Здравствуйте! Квартира {n} в проекте {project} (этаж {floor}) уже недоступна. Можете предложить похожую?",
+    ),
+    /** Unreleased stock was never offered, so do not say "no longer". */
+    unavailableEnquiry: t(
+      "Salam! {project} layihəsində {n} nömrəli mənzil hazırda mövcud deyil (mərtəbə {floor}). Oxşar mənzil təklif edə bilərsinizmi?",
+      "Merhaba! {project} projesindeki {n} numaralı daire şu anda müsait değil (kat {floor}). Benzer bir daire önerebilir misiniz?",
+      "Hello! Apartment {n} at {project} (floor {floor}) is not available. Could you suggest a similar one?",
+      "გამარჯობა! ბინა {n} პროექტში {project} (სართული {floor}) მიუწვდომელია. შეგიძლიათ მსგავსი შემომთავაზოთ?",
+      "Здравствуйте! Квартира {n} в проекте {project} (этаж {floor}) сейчас недоступна. Можете предложить похожую?",
     ),
   },
 

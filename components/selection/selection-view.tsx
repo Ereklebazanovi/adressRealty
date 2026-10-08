@@ -318,7 +318,7 @@ function Glance({ items }: { items: ResolvedItem[] }) {
                       <span className="col-span-3 text-[0.76rem] text-petrol/70">
                         {entry.state === "soldOut"
                           ? t(dict.detail.planSold)
-                          : t(dict.selection.gone)}
+                          : entry.state === "unavailable" ? t(dict.card.noAvailability) : t(dict.selection.gone)}
                       </span>
                     )}
                   </span>
@@ -414,7 +414,9 @@ function SelectionCard({
   const stamp =
     entry.state === "soldOut"
       ? t(dict.detail.planSold)
-      : entry.state === "gone"
+      : entry.state === "unavailable"
+        ? t(dict.card.noAvailability)
+        : entry.state === "gone"
         ? t(dict.selection.gone)
         : null;
 

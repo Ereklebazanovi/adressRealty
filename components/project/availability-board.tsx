@@ -8,6 +8,7 @@ import { useLocale } from "@/components/site/locale-context";
 import { useLeadCapture } from "@/components/site/use-lead-capture";
 import { useSettings } from "@/components/site/settings-context";
 import {
+  UNIT_STATUSES,
   UNIT_VIEWS,
   blocksOf,
   countsOf,
@@ -35,7 +36,8 @@ import { cn, formatAmount } from "@/lib/utils";
  * The palette is locked, so there is no green and no amber here. Available
  * is the brand terracotta - the one colour on this site that means "this is
  * the action" - reserved is a petrol hatch, sold is muted and struck through.
- * Three shapes as well as three tints, so the board reads without colour too.
+ * Unreleased stock has a dashed outline without a strike. Four shapes as
+ * well as tints, so no colour is mistaken for proof that an apartment sold.
  *
  * ## Filters dim, they do not delete
  *
@@ -51,6 +53,7 @@ const CELL: Record<UnitStatus, string> = {
   reserved:
     "border-petrol/25 text-petrol/80 hover:border-petrol/45 bg-[repeating-linear-gradient(135deg,transparent_0_4px,color-mix(in_oklab,var(--color-petrol)_13%,transparent)_4px_6px)]",
   sold: "border-rule bg-petrol/[0.04] text-petrol/70 line-through hover:border-petrol/30",
+  unavailable: "border-dashed border-petrol/40 bg-surface text-petrol/80 hover:bg-petrol/4",
 };
 
 const keyOf = (unit: AvailabilityUnit) => `${unit.block}\u0000${unit.number}`;
@@ -82,7 +85,7 @@ export function AvailabilityBoard({ availability, project }: { availability: Ava
   const [block, setBlock] = useState(blocks[0] ?? "");
   const [layout, setLayout] = useState("");
   const [view, setView] = useState<UnitView | "">("");
-  const [onlyAvailable, setOnlyAvailable] = useState(false);
+  const [status, setStatus] = useState<UnitStatus | "">("");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const detail = useRef<HTMLDivElement>(null);
 
@@ -90,7 +93,7 @@ export function AvailabilityBoard({ availability, project }: { availability: Ava
   const matches = (unit: AvailabilityUnit) =>
     (!layout || unit.plan === layout) &&
     (!view || unit.views.includes(view)) &&
-    (!onlyAvailable || unit.status === "available");
+    (!status || unit.status === status);
   const anyMatch = floors.some((floor) => floor.units.some(matches));
   const selected = units.find((unit) => keyOf(unit) === selectedKey) ?? null;
 
@@ -162,18 +165,21 @@ export function AvailabilityBoard({ availability, project }: { availability: Ava
                 ))}
               </>
             )}
-            <Chip active={onlyAvailable} onClick={() => setOnlyAvailable((value) => !value)}>
+            <Chip active={status === "available"} onClick={() => setStatus((value) => value === "available" ? "" : "available")}>
               {t(dict.availability.onlyAvailable)}
             </Chip>
           </div>
         </div>
 
-        <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[0.76rem] text-petrol/80">
-          {(["available", "reserved", "sold"] as const).map((status) => (
-            <li key={status} className="flex items-center gap-2">
-              <span className={cn("inline-block size-4 rounded border", CELL[status])} aria-hidden />
-              {t(dict.availability.status[status])}
-              <span className="text-petrol/70 tabular-nums">{counts[status]}</span>
+        <ul aria-label={t(dict.availability.heading)} className="mt-6 flex flex-wrap gap-x-3 gap-y-2 text-[0.76rem] text-petrol/80">
+          {UNIT_STATUSES.map((entry) => (
+            <li key={entry}>
+              <button type="button" aria-pressed={status === entry} onClick={() => setStatus(value => value === entry ? "" : entry)}
+                className={cn("flex items-center gap-2 rounded-lg border px-2 py-1.5 transition-colors", status === entry ? "border-petrol bg-petrol/5" : "border-transparent hover:border-rule")}>
+                <span className={cn("inline-block size-4 rounded border", CELL[entry])} aria-hidden />
+                {t(dict.availability.status[entry])}
+                <span className="text-petrol/70 tabular-nums">{counts[entry]}</span>
+              </button>
             </li>
           ))}
         </ul>
@@ -260,12 +266,13 @@ function UnitDetail({ unit, project }: { unit: AvailabilityUnit; project: Projec
   const layout = unit.plan ? layoutName(unit.plan, project, t) : "";
   const title = fill(t(dict.availability.apartment), { n: unit.number });
   const forSale = unit.status === "available";
-  // No price on a sold apartment, as on a sold floor-plan card: a figure
-  // nobody can pay is the one line that would be untrue.
-  const price = unit.status !== "sold" ? unit.priceUsd : null;
+  // Unreleased stock has no offer either. Retain the stored figure for the
+  // office, but never advertise it as a price the visitor can pay.
+  const showPrice = unit.status === "available" || unit.status === "reserved";
+  const price = showPrice ? unit.priceUsd : null;
 
   // Unencoded, so the stored lead reads as the sentence the broker receives.
-  const message = fill(t(forSale ? dict.availability.enquiry : dict.availability.similarEnquiry), {
+  const message = fill(t(forSale ? dict.availability.enquiry : unit.status === "unavailable" ? dict.availability.unavailableEnquiry : dict.availability.similarEnquiry), {
     project: project.name,
     n: unit.block ? `${unit.block}-${unit.number}` : unit.number,
     floor: unit.floor,
@@ -297,7 +304,7 @@ function UnitDetail({ unit, project }: { unit: AvailabilityUnit; project: Projec
             <dd className="mt-1.5 text-[0.95rem] text-petrol tabular-nums">{value}</dd>
           </div>
         ))}
-        {unit.status !== "sold" && (
+        {showPrice && (
           <div className="col-span-2">
             <dt className="eyebrow text-petrol/70">{t(dict.availability.price)}</dt>
             {price ? (
@@ -342,7 +349,7 @@ function UnitDetail({ unit, project }: { unit: AvailabilityUnit; project: Projec
             unit: {
               name: [title, unit.block && `${t(dict.availability.block)} ${unit.block}`, layout].filter(Boolean).join(" · "),
               areaSqm: unit.areaSqm,
-              priceFromUsd: unit.priceUsd ?? 0,
+              priceFromUsd: price ?? 0,
             },
             message,
           })

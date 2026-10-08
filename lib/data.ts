@@ -150,7 +150,9 @@ export type UnitPlan = {
    * building sold, which says more about it than a shorter list does. And a
    * link already sent to a client can still say "sold" about the apartment
    * it named, instead of pointing at nothing. A sold row does not count
-   * toward the project's "from" figures - see `headlineOf`.
+   * toward the project's "from" figures - see `headlineOf`. For a board-owned
+   * layout, this flag means no apartments available, including reserved or
+   * unreleased stock; boardPlan distinguishes its neutral availability copy.
    */
   soldOut: boolean;
 };

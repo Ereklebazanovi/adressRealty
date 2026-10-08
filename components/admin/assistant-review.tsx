@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { Building2, Check, ChevronDown } from "lucide-react";
 import type { ProjectDraft, DrawingConfirmation } from "@/lib/project-draft";
+import { UNIT_STATUSES } from "@/lib/availability";
 import { reviewOf, statusName } from "@/lib/assistant-review";
 import { ProjectCardHeading, ProjectCardPrice } from "@/components/project/project-card-content";
 import { pick } from "@/lib/i18n";
@@ -59,7 +60,7 @@ export function AssistantReview({ draft, cuts = [], busy, closed, published, onC
         {p.image && <div className="px-5">{provenance(p.image)}</div>}
         <div className="p-5"><ProjectCardHeading developer={p.developer} name={p.name || "ახალი პროექტი"} location={pick(p.location, "ka")} district={pick(p.district, "ka")} highlight={pick(p.highlight, "ka")} compact/>
           <ProjectCardPrice supplement={fromPrice ? "-დან" : undefined}>{fromPrice ? `$${formatAmount(fromPrice)}` : "ფასი მოთხოვნით"}</ProjectCardPrice>
-          <div className="mt-5 grid grid-cols-3 gap-2 border-t border-rule pt-4">{(["available", "reserved", "sold"] as const).map(s => <div key={s}><p className="text-lg font-medium tabular-nums">{review.counts[s]}</p><p className="mt-1 text-[11px] text-petrol/70">{statusName(s)}</p></div>)}</div>
+          <div className="mt-5 grid grid-cols-2 gap-3 border-t border-rule pt-4 sm:grid-cols-4">{UNIT_STATUSES.map(s => <div key={s}><p className="text-lg font-medium tabular-nums">{review.counts[s]}</p><p className="mt-1 text-[11px] text-petrol/70">{statusName(s)}</p></div>)}</div>
         </div>
       </article>
       <div className="mt-5">

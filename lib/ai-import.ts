@@ -1,4 +1,4 @@
-import { AVAILABILITY_COLUMNS, availabilityRows, parseAvailabilitySheet, sameUnit, type AvailabilityUnit, type UnitStatus } from "./availability";
+import { AVAILABILITY_COLUMNS, UNIT_STATUSES, STATUS_WORD_KA, availabilityRows, parseAvailabilitySheet, sameUnit, type AvailabilityUnit, type UnitStatus } from "./availability";
 import { unitIdentity, type ImportIssue, type ProposedBoard, type SheetChoice } from "./availability-import";
 import { parseLayoutImages } from "./layout-images";
 import { ALL_AMENITIES, ALL_STATUSES, blankProjectDoc, parseProjectDoc, parseLocalized, type ProjectDoc } from "./projects";
@@ -181,7 +181,7 @@ export function resolveAiBoard(extraction: AiExtraction, answers: Record<string,
     (q.field === "priceUsd" && extraction.units.some(u => q.options.every(o => u.priceOptions.some(p => p.label === o.value))))
     || (q.field === "status" && extraction.units.some(u => u.blankStatus)
       && (q.identities.length ? q.identities.every(id => extraction.units.some(u => u.blankStatus && unitIdentity(u) === id)) : /ცარიელ|blank|empty|пуст|boş/i.test(q.prompt))
-      && q.options.every(o => ["available", "reserved", "sold"].includes(o.value)));
+      && q.options.every(o => (UNIT_STATUSES as readonly string[]).includes(o.value)));
   for (const [identity, candidates] of groups) {
     let u = candidates[0];
     if (candidates.some(v => !sameUnit(v, u))) {
@@ -198,7 +198,7 @@ export function resolveAiBoard(extraction: AiExtraction, answers: Record<string,
     }
     if (u.blankStatus) {
       const id = "blank-status";
-      add({ id, prompt: "ცარიელი სტატუსი რას ნიშნავს?", options: [{ label: "თავისუფალი", value: "available" }, { label: "დაჯავშნილი", value: "reserved" }, { label: "გაყიდული", value: "sold" }], field: "status", identities: [] });
+      add({ id, prompt: "ცარიელი სტატუსი რას ნიშნავს?", options: UNIT_STATUSES.map(value => ({ label: STATUS_WORD_KA[value], value })), field: "status", identities: [] });
       status = (answers[id] as UnitStatus) || status;
     }
     for (const q of extraction.questions) {

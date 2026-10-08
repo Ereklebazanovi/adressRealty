@@ -263,6 +263,7 @@ describe("the grid", () => {
       available: 1,
       reserved: 1,
       sold: 1,
+      unavailable: 0,
       total: 3,
     });
   });

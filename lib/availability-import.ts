@@ -162,7 +162,7 @@ export function proposeWorkbook(sheets: WorkbookSheet[], choices: SheetChoice[])
       const stated = text(cell("status"));
       if (stated) {
         state = status(stated);
-        if (!state) { issue(rowIndex,"status","სტატუსი ვერ ამოვიცანი: ჩაწერეთ თავისუფალი, დაჯავშნილი ან გაყიდული.",stated); return; }
+        if (!state) { issue(rowIndex,"status","სტატუსი ვერ ამოვიცანი: ჩაწერეთ თავისუფალი, დაჯავშნილი, გაყიდული ან მიუწვდომელი.",stated); return; }
       } else if (choice.columns.status === undefined || choice.columns.status < 0) {
         // Some workbooks put RESERV in an unnamed notes column. Only exact
         // status words count; a phrase mentioning a reservation never does.

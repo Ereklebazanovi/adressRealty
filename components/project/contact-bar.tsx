@@ -59,12 +59,11 @@ export function ContactBar({
   // Kept unencoded so the lead record stores the same sentence the broker is
   // about to read in WhatsApp, rather than a percent-escaped URL.
   //
-  // `soldOut` only reaches here when every apartment in the project is sold -
-  // otherwise ProjectDetail never hands a sold one over - and then the bar
-  // asks what the card would: whether there is something like it.
+  // This flag only reaches here when no plan is available. Board groups can
+  // also be reserved or unreleased; never claim those apartments sold.
   const sold = plan.soldOut;
   const enquiryText = fill(
-    t(sold ? dict.detail.soldEnquiry : dict.detail.unitEnquiry),
+    t(sold ? (plan.boardPlan ? dict.detail.unavailableEnquiry : dict.detail.soldEnquiry) : dict.detail.unitEnquiry),
     {
       project: project.name,
       location: t(project.location),

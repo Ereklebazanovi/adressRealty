@@ -91,5 +91,5 @@ test("assistant local PDF preparation actually stages text without losing page i
 test("frozen office policy covers the five defaults while preserving real contradictions", () => {
   assert.equal(OFFICE_RULES.length,6);
   for(const rule of OFFICE_RULES) assert.ok(ASSISTANT_SYSTEM.includes(rule));
-  assert.match(ASSISTANT_SYSTEM,/On floors explicitly on sale, apartments marked not available or grey/); assert.match(ASSISTANT_SYSTEM,/turnkey date/); assert.match(ASSISTANT_SYSTEM,/odd price or a missing floor/);
+  assert.match(ASSISTANT_SYSTEM,/Use unavailable for not available/); assert.match(ASSISTANT_SYSTEM,/turnkey date/); assert.match(ASSISTANT_SYSTEM,/odd price or a missing floor/);
 });

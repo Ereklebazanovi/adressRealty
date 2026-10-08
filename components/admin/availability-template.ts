@@ -24,7 +24,7 @@ import { availabilityUi as ui } from "./copy";
  *    cell takes one of a few words: status (strict), view and this project's
  *    layouts (suggestions - a view may be two, a layout may be new).
  * 2. "ინსტრუქცია" - the panel's own guide, and this project's layout names.
- * 3. "მაგალითი" - three filled rows in the same columns. A sheet of its own
+ * 3. "მაგალითი" - four filled rows in the same columns. A sheet of its own
  *    rather than rows in the first one, which would be uploaded as apartments
  *    the moment somebody forgot to delete them.
  */
@@ -72,6 +72,7 @@ export function availabilityWorkbook(units: readonly AvailabilityUnit[], planNam
     { block: "A", floor: 3, number: "301", plan: plan(0), areaSqm: 54.5, priceUsd: 98000, views: ["sea"], status: "available" },
     { block: "A", floor: 3, number: "302", plan: plan(1), areaSqm: 78, priceUsd: null, views: ["sea", "city"], status: "reserved" },
     { block: "B", floor: 12, number: "12-05", plan: plan(2), areaSqm: 38, priceUsd: 64000, views: ["mountain"], status: "sold" },
+    { block: "B", floor: 12, number: "12-06", plan: plan(0), areaSqm: 54.5, priceUsd: null, views: ["city"], status: "unavailable" },
   ]);
 
   return buildWorkbook([

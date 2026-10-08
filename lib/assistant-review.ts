@@ -1,6 +1,6 @@
 import { createProjectDraft, equalValue, draftDiff, draftSummary, draftToPublishable, type ProjectDraft } from "./project-draft";
 import { pictureQuestion } from "./assistant-questions";
-import { countsOf } from "./availability";
+import { countsOf, STATUS_WORD_KA, type UnitStatus } from "./availability";
 import { pick } from "./i18n";
 import type { ProjectDoc } from "./projects";
 
@@ -12,7 +12,7 @@ export function officeError(error: unknown, fallback: string) {
   const text = error instanceof Error ? error.message : "";
   return /[\u10a0-\u10ff]/u.test(text) && !/\b(?:Firestore|Firebase|SDK|tools?|tokens?|draft|cache)\b/iu.test(text) ? text : fallback;
 }
-export const statusName = (status: string) => ({ available: "თავისუფალი", reserved: "დაჯავშნილი", sold: "გაყიდული" })[status] ?? status;
+export const statusName = (status: string) => STATUS_WORD_KA[status as UnitStatus] ?? status;
 export function hasProposal(draft: ProjectDraft) {
   const empty = createProjectDraft({ id: draft.id, ownerUid: draft.ownerUid, slug: draft.slug, now: draft.createdAt, visibility: draft.project.visibility });
   return draft.kind === "edit" || !!draft.units.length || !equalValue(draft.project, empty.project);

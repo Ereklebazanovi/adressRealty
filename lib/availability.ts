@@ -40,7 +40,7 @@ import type { Cell } from "./xlsx";
  * shape, not each apartment.
  */
 
-export const UNIT_STATUSES = ["available", "reserved", "sold"] as const;
+export const UNIT_STATUSES = ["available", "reserved", "sold", "unavailable"] as const;
 export type UnitStatus = (typeof UNIT_STATUSES)[number];
 
 export const UNIT_VIEWS = ["sea", "mountain", "city", "park", "lake", "yard"] as const;
@@ -127,6 +127,9 @@ const STATUS_WORDS: Record<UnitStatus, string[]> = {
   available: ["available", "free", "for sale", "თავისუფალი", "თავისუფალია", "იყიდება", "свободна", "свободно", "свободен", "в продаже", "müsait", "boş", "satışta"],
   reserved: ["reserved", "booked", "hold", "on hold", "დაჯავშნილი", "დაჯავშნილია", "ჯავშანი", "бронь", "забронирована", "забронировано", "резерв", "rezerve", "rezerv", "rezerv edilib"],
   sold: ["sold", "გაყიდული", "გაყიდულია", "продана", "продано", "продан", "satıldı", "satılıb"],
+  // Not released for sale is no evidence of a sale. Keep this explicit text
+  // separate from sold; colours and omitted rows still prove neither.
+  unavailable: ["unavailable", "not available", "ხელმისაწვდომი არ არის", "მიუწვდომელი", "недоступно", "недоступна", "недоступен", "müsait değil", "satışa açık değil", "mövcud deyil"],
 };
 
 const VIEW_WORDS: Record<UnitView, string[]> = {
@@ -146,6 +149,7 @@ export const STATUS_WORD_KA: Record<UnitStatus, string> = {
   available: "თავისუფალი",
   reserved: "დაჯავშნილი",
   sold: "გაყიდული",
+  unavailable: "მიუწვდომელი",
 };
 export const VIEW_WORD_KA: Record<UnitView, string> = {
   sea: "ზღვა",
@@ -523,7 +527,7 @@ export function floorsOf(
 }
 
 export function countsOf(units: readonly AvailabilityUnit[]): Record<UnitStatus, number> & { total: number } {
-  const counts = { available: 0, reserved: 0, sold: 0, total: units.length };
+  const counts = { available: 0, reserved: 0, sold: 0, unavailable: 0, total: units.length };
   for (const unit of units) counts[unit.status] += 1;
   return counts;
 }

@@ -1008,7 +1008,7 @@ export function SelectionBuilder({
                       </span>
                       <span className="shrink-0 text-right text-[0.74rem] text-petrol/80 tabular-nums">
                         {plan.soldOut
-                          ? ui.planSoldOut
+                          ? (plan.boardPlan ? ui.planUnavailable : ui.planSoldOut)
                           : `${plan.areaSqm} m² · $${formatAmount(plan.priceFromUsd)}`}
                       </span>
                     </label>
@@ -1050,7 +1050,7 @@ export function SelectionBuilder({
                 </span>
                 {/* What the client now sees on this card, said here too, so
                     keeping or removing it is a decision made knowingly. */}
-                {row.entry?.plan.soldOut && <Badge>{ui.planSoldOut}</Badge>}
+                {row.entry?.plan.soldOut && <Badge>{row.entry.plan.boardPlan ? ui.planUnavailable : ui.planSoldOut}</Badge>}
                 {!row.entry && <Badge tone="amber">{ui.selNoLongerThere}</Badge>}
                 <IconButton
                   variant="ghost"

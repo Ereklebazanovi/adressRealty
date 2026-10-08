@@ -753,7 +753,7 @@ export function ProjectEditor({ slug, renderBoardImport }: { slug: string | null
         </>}
         {guideStep===5 && <>
           <p className="text-sm text-petrol">{parsed.name || "პროექტის სახელი შესავსებია"} · {pick(parsed.location,sourceLocale)} · {parsed.visibility==="vip" ? "VIP" : "საჯარო"}</p>
-          <p className="text-sm text-petrol/80">{boardUnits.length ? `${boardUnits.length} ბინა · ${boardCounts.available} თავისუფალი · ${boardCounts.reserved} დაჯავშნილი · ${boardCounts.sold} გაყიდული` : "ბინების დეტალური ცხრილის გარეშე"}</p>
+          <p className="text-sm text-petrol/80">{boardUnits.length ? `${boardUnits.length} ბინა · ${boardCounts.available} თავისუფალი · ${boardCounts.reserved} დაჯავშნილი · ${boardCounts.sold} გაყიდული · ${boardCounts.unavailable} მიუწვდომელი` : "ბინების დეტალური ცხრილის გარეშე"}</p>
           <p className="text-sm text-petrol/80">{preview.priceUsd ? `$${preview.priceUsd.toLocaleString()}-დან` : "ფასი მოთხოვნით"} · {preview.minAreaSqm || "-"} მ²-დან · {parsed.plans.length} გეგმარება · {parsed.gallery.length} დამატებითი ფოტო</p>
           <p className="text-xs text-petrol/70">სურათების სახელები ფართით ავტომატურად არ დავაკავშირეთ. დარწმუნდით, რომ თითოეული ნახაზი სწორ გეგმარებას ეკუთვნის. მანქანური თარგმანებიც გადაამოწმეთ.</p>
           <label className="flex items-start gap-3 text-sm leading-relaxed text-petrol"><input type="checkbox" checked={publishConfirmed} onChange={event=>setPublishConfirmed(event.target.checked)} disabled={busy || importBusy}/>გადავამოწმე ფასები, სტატუსები, ფოტოები, მდებარეობა და დასრულების ვადა. პროექტი მზადაა გამოსაქვეყნებლად.</label>

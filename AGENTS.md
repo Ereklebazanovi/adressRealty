@@ -218,6 +218,12 @@ get made most often.
   item's `note` are one message to one person, in the language they were
   written to. A price quoted for one specific unit goes in the note; there is
   no field for it.
+- **An apartment has four statuses** (the founders, 2026-10-08): `available`,
+  `reserved`, `sold`, and `unavailable` (მიუწვდომელი). The last means the
+  developer has not released it for sale, never that it sold. Explicit
+  "not available" developer labels map to it without asking; colour alone
+  proves no status. Only available apartments set advertised price/area.
+  Old statuses are preserved; the office corrects historical sales itself.
 - **Availability has two office paths.** A broker changes one apartment
   directly on the project editor's board; Excel is for the first upload or
   bulk changes, so founders do not need to download a workbook for a sale.
