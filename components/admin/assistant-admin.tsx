@@ -18,6 +18,7 @@ import { AssistantWorking, type AssistantWork } from "./assistant-working";
 import { replyWithQuestions } from "@/lib/assistant-copy";
 import { renderPictureCut } from "@/lib/assistant-cut-render";
 import { putFile } from "./image-upload";
+import { transcriptChunks, type OfficeConversation } from "@/lib/assistant-transcript";
 import { AssistantLinks } from "./assistant-links";
 import { googleLinksIn, withoutGoogleLinks } from "@/lib/assistant-links";
 
@@ -31,6 +32,8 @@ const suggestions = ["ახალი პროექტის დამატ�
 export function AssistantAdmin() {
   const { user } = useAuth();
   const [conversation, setConversation] = useState<AssistantConversation | null>(null), current = useRef<AssistantConversation | null>(null);
+  const [shared, setShared] = useState<OfficeConversation | null>(null);
+  const mirrored = useRef(new Map<string, string[]>());
   const [rows, setRows] = useState<ConversationRow[]>([]), [text, setText] = useState(""), [attachments, setAttachments] = useState<Attachment[]>([]);
   const [busy, setBusy] = useState(false), [reading, setReading] = useState(false), [progress, setProgress] = useState("");
   const [work, setWork] = useState<AssistantWork[]>([]);
@@ -45,26 +48,46 @@ export function AssistantAdmin() {
   const api = useCallback(async (body?: object, id?: string) => {
     if (!user) throw new Error("ოფისის ანგარიშით შედით.");
     const response = await fetch(`/api/admin/assistant${id ? `?id=${encodeURIComponent(id)}` : ""}`, { method: body ? "POST" : "GET", headers: { authorization: `Bearer ${await user.getIdToken()}`, "content-type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) });
-    const result = await response.json(); if (!response.ok) throw new Error(result.error ?? "მოთხოვნა ვერ დასრულდა."); return result;
+    const result = await response.json(); if (!response.ok) throw new Error(result.error ?? "მოთხოვნა ვერ დასრულდა.");
+    // Page the shared words without re-fetching originals or paid history.
+    while (id && result.office?.next !== undefined) {
+      const page = await fetch(`/api/admin/assistant?id=${encodeURIComponent(id)}&after=${result.office.next}`, { headers: { authorization: `Bearer ${await user.getIdToken()}` } });
+      const next = await page.json(); if (!page.ok) throw new Error(next.error ?? "საუბარი სრულად ვერ ჩაიტვირთა.");
+      result.office.transcript.push(...next.office.transcript); result.office.next = next.office.next;
+    }
+    return result;
   }, [user]);
   const persist = useCallback(async (value: AssistantConversation) => {
     await saveConversation(value); current.current = value; setConversation(value);
     sessionStorage.setItem(`adress-assistant-active:${value.ownerUid}`, value.id);
-    setRows(old => [{ id: value.id, name: value.stored.draft.project.name, updateTime: value.stored.updateTime, published: value.ledger.published === true, closed: value.ledger.closed }, ...old.filter(row => row.id !== value.id)]);
-  }, []);
+    setRows(old => [{ id: value.id, name: value.stored.draft.project.name, updateTime: value.stored.updateTime, published: value.ledger.published === true, closed: value.ledger.closed, ownerUid: value.ownerUid, ownerName: user?.displayName || user?.email || "ოფისის თანამშრომელი", spent: value.ledger.spent, reserved: value.ledger.reserved, hasTranscript: value.officeShared === true }, ...old.filter(row => row.id !== value.id)]);
+    if (!value.officeShared) return;
+    const pendingText = value.pendingResponse?.content.filter(block => block.type === "text").map(block => block.text).join("\n") ?? "";
+    const chunks = transcriptChunks([...value.transcript, ...(pendingText ? [{ role: "assistant" as const, text: pendingText }] : [])]);
+    const keys = chunks.map(chunk => JSON.stringify(chunk)), before = mirrored.current.get(value.id) ?? [];
+    const changed = chunks.filter((_, i) => keys[i] !== before[i]);
+    // A mirror failure is visible and stops a new paid send. The local copy
+    // is already durable; an explicit next action can safely retry sharing.
+    for (let start = 0; start < Math.max(1, changed.length); start += 40) await api({ action: "share", id: value.id, count: chunks.length, chunks: changed.slice(start, start + 40) });
+    mirrored.current.set(value.id, keys);
+  }, [api, user]);
   const open = useCallback(async (id: string) => {
     if (!user) return;
     setBusy(true); setNotice(""); setDrawer(false); setPreview(false); setAttachments([]); setCeilingReached(false); setText(""); setLinkUrl(""); setLinkDone(false); consumedLinks.current.clear();
     try {
-      const result = await api(undefined, id), local = await readConversation(id, user.uid);
-      const value: AssistantConversation = local ? { ...local, ...result, interrupted: local.interrupted || !!result.ledger.pending } : { version: 1, id, ownerUid: user.uid, ...result, messages: [], originals: [], receipts: [], transcript: [], interrupted: false };
-      await persist(value);
+      const result = await api(undefined, id);
+      if (result.readOnly) { current.current = null; setConversation(null); setShared(result.office); sessionStorage.setItem(activeKey, id); return; }
+      setShared(null);
+      const local = await readConversation(id, user.uid);
+      const value: AssistantConversation = local ? { ...local, ...result, officeShared: result.office?.row.hasTranscript === true, interrupted: local.interrupted || !!result.ledger.pending } : { version: 1, id, ownerUid: user.uid, ...result, officeShared: result.office?.row.hasTranscript === true, messages: [], originals: [], receipts: [], transcript: result.office?.transcript ?? [], interrupted: false };
+      if (local) await persist(value); else { current.current = value; setConversation(value); }
       if (local?.messages.length && result.cuts?.length) await persist({ ...value, ...await api({ action: "cut_sync", id, history: local.messages }) });
       if (!local && result.ledger.calls) setNotice("ამ მოწყობილობაზე პროექტის შეთავაზება ჩანს. საუბარი და ფაილები წინა მოწყობილობაზეა; გასაგრძელებლად ახალი საუბარი გახსენით.");
+      else if (!value.officeShared) setNotice("ამ ძველი საუბრის შეტყობინებები დარჩა მოწყობილობაზე, სადაც დაიწერა. ის მხოლოდ თქვენთვის ჩანს.");
       else if (value.ledger.closed && !value.ledger.published) setNotice("ეს საუბარი შეწყვეტილია. გასაგრძელებლად ახალი საუბარი გახსენით.");
       else if (value.interrupted) setNotice("წინა წაკითხვა შეწყდა. მიღებული მონაცემები შენარჩუნებულია; ავტომატურად აღარ გაგრძელდება.");
     } catch { setNotice("საუბარი ვერ გაიხსნა. განაახლეთ გვერდი და კვლავ სცადეთ."); } finally { setBusy(false); }
-  }, [api, persist, user]);
+  }, [api, persist, user, activeKey]);
   useEffect(() => {
     if (!user) return;
     let active = true;
@@ -76,6 +99,13 @@ export function AssistantAdmin() {
     })().catch(() => { if (active) setNotice("საუბრები ვერ გაიხსნა. განაახლეთ გვერდი ან ოფისის პასუხისმგებელ პირს მიმართეთ."); });
     return () => { active = false; };
   }, [user, api, open]);
+  const sharedId = shared?.row.id;
+  useEffect(() => {
+    if (!sharedId) return;
+    let active = true;
+    const timer = setInterval(() => { void api(undefined, sharedId).then(result => { if (active) setShared(result.office); }).catch(() => { if (active) setNotice("საუბრის განახლება ვერ დასრულდა."); }); }, 10000);
+    return () => { active = false; clearInterval(timer); };
+  }, [api, sharedId]);
   useEffect(() => {
     if (!busy && !linkBusy) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
@@ -85,9 +115,9 @@ export function AssistantAdmin() {
   }, [busy, linkBusy]);
   useEffect(() => { bottom.current?.scrollIntoView({ block: "nearest", behavior: "instant" }); }, [conversation?.transcript.length, submitted, notice, progress]);
   useEffect(() => () => abort.current?.abort(), []);
-  function newChat() { setLinkDone(false); setLinkUrl(""); consumedLinks.current.clear(); current.current = null; setConversation(null); setText(""); setAttachments([]); setNotice(""); setCeilingReached(false); setDrawer(false); setPreview(false); sessionStorage.removeItem(activeKey); composer.current?.focus(); }
+  function newChat() { setShared(null); setLinkDone(false); setLinkUrl(""); consumedLinks.current.clear(); current.current = null; setConversation(null); setText(""); setAttachments([]); setNotice(""); setCeilingReached(false); setDrawer(false); setPreview(false); sessionStorage.removeItem(activeKey); composer.current?.focus(); }
   async function addFiles(files: File[], sourceLink?: string) {
-    if (busy || current.current?.ledger.closed) return false;
+    if (shared || busy || current.current?.ledger.closed) return false;
     let success = true;
     setBusy(true); setNotice(""); setProgress("მზადდება ფაილები...");
     try {
@@ -101,7 +131,7 @@ export function AssistantAdmin() {
     return success;
   }
   async function send(composed?: string) {
-    if (busy || linkBusy || !user || current.current?.ledger.closed || current.current?.ledger.pending || current.current?.cuts?.some(c => c.status === "pending") || (!(composed ?? text).trim() && !attachments.some(a => a.parts.some(p => p.enabled)))) return;
+    if (shared || busy || linkBusy || !user || current.current?.ledger.closed || current.current?.ledger.pending || current.current?.cuts?.some(c => c.status === "pending") || (!(composed ?? text).trim() && !attachments.some(a => a.parts.some(p => p.enabled)))) return;
     const unresolved = googleLinksIn(composed ?? text).find(url => !consumedLinks.current.has(url));
     if (unresolved) { setLinkUrl(unresolved); return; }
     const question = withoutGoogleLinks(composed ?? text), files = composed ? [] : attachments;
@@ -112,9 +142,11 @@ export function AssistantAdmin() {
     try {
       if (!value) {
         const result = await api({ action: "create" });
-        value = { version: 1, ownerUid: user.uid, id: result.stored.draft.id, stored: result.stored, ledger: result.ledger, messages: [], sources: [], originals: [], receipts: [], transcript: [], interrupted: false };
+        value = { version: 1, ownerUid: user.uid, id: result.stored.draft.id, officeShared: result.officeShared === true, stored: result.stored, ledger: result.ledger, messages: [], sources: [], originals: [], receipts: [], transcript: [], interrupted: false };
         await persist(value);
       }
+      await persist({ ...current.current!, transcript: [...current.current!.transcript, { role: "user", text: question || "ფაილები პროექტისთვის", files: files.map(a => a.file.name) }] });
+      setSubmitted("");
       const selected: string[] = [];
       for (const attachment of files) {
         await persist({ ...current.current!, originals: [...current.current!.originals.filter(f => packageFileKey(f) !== packageFileKey(attachment.file)), attachment.file], ...(attachment.sourceLink ? { sourceLinks: { ...current.current!.sourceLinks, [packageFileKey(attachment.file)]: attachment.sourceLink } } : {}), interrupted: true });
@@ -151,7 +183,7 @@ export function AssistantAdmin() {
               ...(event.cuts ? { cuts: event.cuts } : {}),
               retentionNotified: current.current!.retentionNotified || retention,
               receipts: [...current.current!.receipts, { id: crypto.randomUUID(), usage: event.usage, cost: event.cost, unknown: false }],
-              transcript: [...current.current!.transcript, ...(!continuation ? [{ role: "user" as const, text: question || "ფაილები პროექტისთვის" }] : []), ...(reply ? [{ role: "assistant" as const, text: reply + (retention ? `\n\n${FILE_RETENTION_REPLY}` : "") }] : [])] };
+              transcript: [...current.current!.transcript, ...(reply ? [{ role: "assistant" as const, text: reply + (retention ? `\n\n${FILE_RETENTION_REPLY}` : "") }] : [])] };
             await persist(value); setSubmitted(""); setAttachments([]); more = event.continue;
           }
         });
@@ -291,16 +323,18 @@ export function AssistantAdmin() {
   }
   const closed = conversation?.ledger.closed ?? false, pendingCuts = conversation?.cuts?.filter(c => c.status === "pending").length ?? 0, pending = !!conversation?.ledger.pending || pendingCuts > 0, proposal = !!conversation && hasProposal(conversation.stored.draft);
   const retryChecks = [...new Set(conversation?.cuts?.filter(c => c.turnKey && !c.recutOf && c.status === "applied").map(c => c.turnKey!) ?? [])].filter(key => { const check = conversation?.checks?.find(c => c.turnKey === key); return !check || !check.manual && check.status !== "done"; });
-  const list = <AssistantConversations rows={rows} activeId={conversation?.id} busy={busy || linkBusy} onNew={newChat} onOpen={id => void open(id)} onDelete={setDeleting}/>;
+  const list = <AssistantConversations rows={rows} activeId={shared?.row.id ?? conversation?.id} ownerUid={user?.uid} busy={busy || linkBusy} onNew={newChat} onOpen={id => void open(id)} onDelete={setDeleting}/>;
   const review = conversation && proposal ? <AssistantReview key={`${conversation.id}:${conversation.stored.draft.slug}`} draft={conversation.stored.draft} cuts={conversation.cuts} busy={busy || linkBusy || pending} closed={closed} published={conversation.ledger.published === true} onConfirm={() => void confirm()} onDrawing={flag => void drawing(flag)} onConfigure={input => void configure(input)} onRemove={image => void removePicture(image)} onRecut={message => { setPreview(false); void send(message); }} onDrawings={(flags, bad) => void drawings(flags, bad)} bad={conversation.badPictures ?? {}} onBad={badPictures => { if (current.current) void persist({ ...current.current, badPictures }); }}/> : null;
   return <div className="flex h-full min-h-0 text-petrol">
     <aside className="hidden w-48 shrink-0 border-r border-rule bg-surface-2 xl:w-52 lg:block">{list}</aside>
     <div className="flex min-w-0 flex-1 flex-col bg-ivory">
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-rule px-4 lg:px-6"><button type="button" aria-label="საუბრების მენიუ" onClick={() => setDrawer(true)} className="rounded-lg p-2 text-petrol/70 lg:hidden"><Menu className="size-5"/></button><h1 className="min-w-0 flex-1 truncate text-sm font-medium">{conversation?.stored.draft.project.name || "ასისტენტი"}</h1>{proposal && <button type="button" onClick={() => setPreview(true)} className="rounded-full border border-rule bg-surface px-3 py-1.5 text-xs font-medium lg:hidden">პროექტი</button>}</header>
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-rule px-4 lg:px-6"><button type="button" aria-label="საუბრების მენიუ" onClick={() => setDrawer(true)} className="rounded-lg p-2 text-petrol/70 lg:hidden"><Menu className="size-5"/></button><h1 className="min-w-0 flex-1 truncate text-sm font-medium">{shared?.row.name || conversation?.stored.draft.project.name || "ასისტენტი"}</h1>{proposal && <button type="button" onClick={() => setPreview(true)} className="rounded-full border border-rule bg-surface px-3 py-1.5 text-xs font-medium lg:hidden">პროექტი</button>}</header>
       <section aria-label="ჩატი" className="flex min-h-0 flex-1 flex-col" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (linkBusy) return; void addFiles(Array.from(e.dataTransfer.files)); }}>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-7 sm:px-8"><div className="mx-auto max-w-[760px] space-y-7">
-          {!conversation?.transcript.length && !submitted && !notice && <div className="mx-auto mt-[min(17dvh,160px)] max-w-lg text-center"><Sparkles className="mx-auto mb-5 size-8 text-brand-600" strokeWidth={1.4}/><h2 className="font-display text-3xl font-normal">რით დაგეხმაროთ?</h2><p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-petrol/70">მომწერეთ პროექტის შესახებ ან დაამატეთ დეველოპერის ფაილები.</p><div className="mt-7 flex flex-wrap justify-center gap-2">{suggestions.map(s => <button type="button" key={s} disabled={busy || closed} onClick={() => { setText(s); composer.current?.focus(); }} className="rounded-full border border-rule bg-surface px-3 py-2 text-xs text-petrol/80 hover:border-brand-600/40 disabled:opacity-50">{s}</button>)}</div></div>}
-          {conversation?.transcript.map((m, i) => <div key={i} className={m.role === "user" ? "ml-auto max-w-[90%] rounded-2xl border border-rule bg-surface px-5 py-4 text-sm leading-relaxed" : "max-w-full text-sm leading-7"}><p className="whitespace-pre-wrap break-words">{m.text}</p></div>)}
+          {!shared && !conversation?.transcript.length && !submitted && !notice && <div className="mx-auto mt-[min(17dvh,160px)] max-w-lg text-center"><Sparkles className="mx-auto mb-5 size-8 text-brand-600" strokeWidth={1.4}/><h2 className="font-display text-3xl font-normal">რით დაგეხმაროთ?</h2><p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-petrol/70">მომწერეთ პროექტის შესახებ ან დაამატეთ დეველოპერის ფაილები.</p><div className="mt-7 flex flex-wrap justify-center gap-2">{suggestions.map(s => <button type="button" key={s} disabled={busy || closed} onClick={() => { setText(s); composer.current?.focus(); }} className="rounded-full border border-rule bg-surface px-3 py-2 text-xs text-petrol/80 hover:border-brand-600/40 disabled:opacity-50">{s}</button>)}</div></div>}
+          {shared && <p className="text-sm leading-relaxed text-petrol/70">ეს საუბარი მხოლოდ წასაკითხადაა. გაგრძელება შეუძლია მის დამწყებს იმ მოწყობილობაზე, სადაც ფაილები დაამატა.</p>}
+          {shared && !shared.row.hasTranscript && <p className="text-sm leading-relaxed text-petrol/70">ამ ძველი საუბრის შეტყობინებები დარჩა მოწყობილობაზე, სადაც დაიწერა.</p>}
+          {(shared?.transcript ?? conversation?.transcript)?.map((m, i) => <div key={i} className={m.role === "user" ? "ml-auto max-w-[90%] rounded-2xl border border-rule bg-surface px-5 py-4 text-sm leading-relaxed" : "max-w-full text-sm leading-7"}><p className="whitespace-pre-wrap break-words">{m.text}</p>{!!m.files?.length && <p className="mt-2 break-words text-xs text-petrol/70">{m.files.join(" · ")}</p>}</div>)}
           {submitted && <p className="ml-auto max-w-[90%] rounded-2xl border border-rule bg-surface px-5 py-4 text-sm leading-relaxed">{submitted}</p>}
           {reading ? <AssistantWorking steps={work} message={progress}/> : busy && <p role="status" className="flex items-center gap-3 text-sm text-petrol/70"><span className="size-2 animate-pulse rounded-full bg-brand-600 motion-reduce:animate-none"/>{progress || "მზადდება..."}</p>}
           {notice && <div role="status" className="space-y-3 text-sm leading-relaxed text-petrol/80"><p>{notice}</p>{ceilingReached && <button type="button" disabled={busy || closed || (conversation?.ledger.ceiling ?? 0) >= 100_000_000} onClick={() => setRaise(true)} className="rounded-xl border border-rule bg-surface px-4 py-2 font-medium text-brand-700 disabled:opacity-50">ზღვრის გაზრდა $2-ით</button>}</div>}
@@ -309,7 +343,7 @@ export function AssistantAdmin() {
           <div ref={bottom}/>
           {!busy && !closed && !pending && retryChecks.map(key => <div key={key} className="space-y-2 text-sm text-petrol/80"><p>{conversation?.checks?.find(c => c.turnKey === key)?.reason || "სურათები შეუმოწმებელია."}</p><button type="button" data-turn-key={key} onClick={retryPictureCheck} className="rounded-xl border border-rule bg-surface px-4 py-3">სურათების შემოწმება</button></div>)}
         </div></div>
-        <div className="mx-auto w-full max-w-[808px] shrink-0 px-4 pt-2 pb-4 sm:px-6 sm:pb-6">
+        {!shared && <div className="mx-auto w-full max-w-[808px] shrink-0 px-4 pt-2 pb-4 sm:px-6 sm:pb-6">
           <div className="rounded-2xl border border-rule bg-surface p-3 shadow-sm">
             {linkUrl && user && <AssistantLinks key={user.uid + linkUrl} url={linkUrl} token={linkToken} onAttach={file => addFiles([file], linkUrl)} onBusy={setLinkBusy} onClose={() => setLinkUrl("")} onConsumed={url => { consumedLinks.current.add(url); }} onDone={() => { setText(old => old.split(linkUrl).join("").trim()); setLinkUrl(""); setLinkDone(true); composer.current?.focus(); }}/>}
             {linkDone && !linkUrl && !!attachments.length && <p role="status" className="mb-2 px-1 text-xs leading-relaxed text-petrol/80">ფაილები დაემატა. დაწერეთ, რა გნებავთ (მაგალითად „ახალი პროექტი“), და გააგზავნეთ.</p>}
@@ -318,7 +352,7 @@ export function AssistantAdmin() {
             <textarea ref={composer} aria-label="შეტყობინება" value={text} onChange={e => setText(e.target.value)} onPaste={e => { const url = googleLinksIn(e.clipboardData.getData("text/plain"))[0]; if (url && !busy && !closed && !pending) setLinkUrl(url); }} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} disabled={busy || linkBusy || closed || pending} placeholder="დაწერეთ..." rows={2} className="max-h-40 w-full resize-none bg-transparent px-2 py-1 text-sm leading-relaxed outline-none disabled:opacity-50"/>
             <div className="mt-1 flex items-center gap-3"><input ref={input} type="file" multiple accept=".pdf,.xlsx,.xls,.csv,.png,.jpg,.jpeg,.webp,.mp4,.mov,.webm" className="hidden" onChange={e => void addFiles(Array.from(e.target.files ?? []))}/><button type="button" aria-label="ფაილების დამატება" onClick={() => input.current?.click()} disabled={busy || linkBusy || closed || pending} className="rounded-lg p-2 text-petrol/70 hover:bg-surface-2 disabled:opacity-50"><Paperclip className="size-5"/></button><span title={conversation?.ledger.reserved ? `დაზუსტებამდე დაკავებულია ${money(conversation.ledger.reserved)}` : `საუბრის ზღვარი ${money(conversation?.ledger.ceiling ?? 4_000_000)}`} className="text-xs tabular-nums text-petrol/70">{(conversation?.ledger.reserved ?? 0) > 0 ? `≤ ${money(conversation!.ledger.spent + conversation!.ledger.reserved)}` : money(conversation?.ledger.spent ?? 0)}</span><button type="button" aria-label={reading ? "შეჩერება" : "გაგზავნა"} onClick={() => reading ? abort.current?.abort() : void send()} disabled={reading ? false : busy || linkBusy || closed || pending || (!text.trim() && !attachments.some(a => a.parts.some(p => p.enabled)))} className="ml-auto flex size-9 items-center justify-center rounded-xl bg-brand-600 text-on-brand disabled:opacity-40">{reading ? <Square className="size-4"/> : <ArrowUp className="size-5"/>}</button></div>
           </div>
-        </div>
+        </div>}
       </section>
     </div>
     {proposal && <aside className="hidden w-[340px] shrink-0 overflow-hidden border-l border-rule motion-safe:animate-[preview-in_220ms_ease-out] lg:block xl:w-[520px]">{review}</aside>}

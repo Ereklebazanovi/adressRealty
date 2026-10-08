@@ -1,5 +1,6 @@
 import { bearerToken, verifyAdmin } from "@/lib/firebase/verify-admin";
 import { AssistantCutStore as AssistantStore } from "@/lib/assistant/cut-store";
+import { OfficeConversationStore } from "@/lib/assistant/office-store";
 import { sdkModel } from "@/lib/assistant/model";
 import { sdkFiles, stageSource, cleanupFiles } from "@/lib/assistant/files";
 import { parseTurn, runTurn } from "@/lib/assistant/turn";
@@ -21,8 +22,13 @@ export async function GET(request: Request) {
     if (!admin.ok) return json({ error: "ოფისის ანგარიშით შედით." }, admin.status);
     const store = new AssistantStore(admin.uid, bearerToken(request));
     const id = new URL(request.url).searchParams.get("id");
-    if (id) return json(await store.snapshot(id));
-    return json({ conversations: await store.listConversations(), defaultCeiling: Number(process.env.ASSISTANT_CONVERSATION_CEILING_USD ?? 4) });
+    const office = new OfficeConversationStore(admin.uid, bearerToken(request));
+    if (id) {
+      const shared = await office.readOffice(id, Number(new URL(request.url).searchParams.get("after") ?? 0));
+      if (new URL(request.url).searchParams.has("after")) return json({ office: shared });
+      return json(shared.row.ownerUid === admin.uid ? { ...await store.snapshot(id), office: shared } : { readOnly: true, office: shared });
+    }
+    return json({ conversations: await office.listOffice(), defaultCeiling: Number(process.env.ASSISTANT_CONVERSATION_CEILING_USD ?? 4) });
   } catch (error) { return failure(error); }
 }
 export async function POST(request: Request) {
@@ -35,7 +41,15 @@ export async function POST(request: Request) {
     if (Buffer.byteLength(text, "utf8") > 4_000_000) return json({ error: "ფაილის ნაწილი მეტისმეტად დიდია." }, 413);
     const body = JSON.parse(text);
     const store = new AssistantStore(admin.uid, bearerToken(request));
-    if (body.action === "create") return json(await store.create({ slug: body.slug, visibility: body.visibility, kind: body.kind, ceiling: body.ceiling }), 201);
+    if (body.action === "share") {
+      await new OfficeConversationStore(admin.uid, bearerToken(request)).share(body.id, admin.displayName || admin.email || "ოფისის თანამშრომელი", body.count, body.chunks);
+      return json({ shared: true });
+    }
+    if (body.action === "create") {
+      const result = await store.create({ slug: body.slug, visibility: body.visibility, kind: body.kind, ceiling: body.ceiling });
+      await new OfficeConversationStore(admin.uid, bearerToken(request)).share(result.stored.draft.id, admin.displayName || admin.email || "ოფისის თანამშრომელი", 0, [], true);
+      return json({ ...result, officeShared: true }, 201);
+    }
     if (body.action === "cleanup") {
       const sources = await store.sources();
       const cleanup = { removed: [] as string[], failed: [] as string[] };
@@ -54,6 +68,7 @@ export async function POST(request: Request) {
     if (body.action === "cut_sync") return json(await store.syncCuts(id, body.history));
     if (body.action === "delete") {
       await store.deleteConversation(id, body.updateTime);
+      await new OfficeConversationStore(admin.uid, bearerToken(request)).deleteOffice(id);
       const sources = await store.ownSources(id);
       const files = sources.length ? await cleanupFiles(store, sdkFiles(), { conversationId: id }) : { removed: [], failed: [] }, cuts = await store.cleanupCuts(id, undefined, deadline);
       return json({ deleted: true, removed: [...files.removed, ...cuts.removed], failed: [...files.failed, ...cuts.failed] });

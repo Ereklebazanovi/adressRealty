@@ -1,0 +1,23 @@
+{
+  "screens": [
+    "founder-part-1-list-1440.png",
+    "founder-part-1-list-390.png",
+    "founder-part-1-read-only-1440.png",
+    "founder-part-1-read-only-390.png",
+    "founder-part-1-legacy-1440.png",
+    "founder-part-1-legacy-390.png",
+    "founder-part-1-owner-1440.png",
+    "founder-part-1-owner-390.png"
+  ],
+  "assertions": [
+    "all new office conversations listed",
+    "other owner read-only: no composer/confirm/delete",
+    "legacy owner-only line",
+    "owner continues with local history",
+    "visible user words mirrored before interrupted turn",
+    "SDK evidence excluded",
+    "390/1440 no horizontal overflow"
+  ],
+  "paidCalls": 0,
+  "liveWrites": 0
+}

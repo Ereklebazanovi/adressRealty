@@ -290,8 +290,11 @@ get made most often.
   proposal tools and the approved `cut_page_picture` tool (stage 2d Part B,
   2026-10-07). New projects call `publishProject`; edits call `applyEdit` only
   from the broker's confirm button. The guide, board editor and old AI import
-  remain independent. Chat history and originals stay in this browser's
-  IndexedDB; another device sees the proposal, not the conversation.
+  remain independent. New conversations mirror office-visible text and filenames to bounded
+  `assistantConversations` message chunks (the user, 2026-10-08). Every office
+  account can read them, their starter and spending; only the owner continues.
+  Old conversations remain owner-only. IndexedDB keeps the owner's history
+  and originals; prepared evidence paths also remain owner-only.
   Prepared reading-service files are deleted on publish/apply/delete, and the
   broker's own files older than 24 hours are cleaned up on the next visit.
   Owner manifests live in `assistantFiles/{uid}/parts/{partId}`, separate from

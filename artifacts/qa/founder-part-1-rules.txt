@@ -1,0 +1,136 @@
+Rules API compile: {}
+1.1 projectDrafts create broker ALLOW: SUCCESS
+1.1 projectDrafts create other-broker DENY: SUCCESS
+1.1 projectDrafts stale updatedAt DENY: SUCCESS
+2.1 assistantUsage create broker ALLOW: SUCCESS
+2.1 assistantUsage create other-broker DENY: SUCCESS
+3.1 assistantFiles create broker ALLOW: SUCCESS
+3.1 assistantFiles create other-broker DENY: SUCCESS
+4.1 assistantUsage update broker ALLOW: SUCCESS
+4.1 assistantUsage update other-broker DENY: SUCCESS
+4.2 aiImportUsage create broker ALLOW: SUCCESS
+4.2 aiImportUsage create other-broker DENY: SUCCESS
+4.3 assistantUsage create broker ALLOW: SUCCESS
+4.3 assistantUsage create other-broker DENY: SUCCESS
+5.1 assistantUsage update broker ALLOW: SUCCESS
+5.1 assistantUsage update other-broker DENY: SUCCESS
+5.2 assistantCuts create broker ALLOW: SUCCESS
+5.2 assistantCuts create other-broker DENY: SUCCESS
+5.3 projectDrafts update broker ALLOW: SUCCESS
+5.3 projectDrafts update other-broker DENY: SUCCESS
+5.3 projectDrafts stale updatedAt DENY: SUCCESS
+6.1 assistantCuts update broker ALLOW: SUCCESS
+6.1 assistantCuts update other-broker DENY: SUCCESS
+7.1 assistantUsage update broker ALLOW: SUCCESS
+7.1 assistantUsage update other-broker DENY: SUCCESS
+7.2 assistantCuts update broker ALLOW: SUCCESS
+7.2 assistantCuts update other-broker DENY: SUCCESS
+7.3 projectDrafts update broker ALLOW: SUCCESS
+7.3 projectDrafts update other-broker DENY: SUCCESS
+7.3 projectDrafts stale updatedAt DENY: SUCCESS
+8.1 assistantCuts update broker ALLOW: SUCCESS
+8.1 assistantCuts update other-broker DENY: SUCCESS
+9.1 assistantUsage update broker ALLOW: SUCCESS
+9.1 assistantUsage update other-broker DENY: SUCCESS
+9.2 assistantCuts update broker ALLOW: SUCCESS
+9.2 assistantCuts update other-broker DENY: SUCCESS
+9.3 projectDrafts update broker ALLOW: SUCCESS
+9.3 projectDrafts update other-broker DENY: SUCCESS
+9.3 projectDrafts stale updatedAt DENY: SUCCESS
+10.1 assistantCuts update broker ALLOW: SUCCESS
+10.1 assistantCuts update other-broker DENY: SUCCESS
+11.1 assistantUsage update broker ALLOW: SUCCESS
+11.1 assistantUsage update other-broker DENY: SUCCESS
+11.2 assistantCuts update broker ALLOW: SUCCESS
+11.2 assistantCuts update other-broker DENY: SUCCESS
+11.3 projectDrafts update broker ALLOW: SUCCESS
+11.3 projectDrafts update other-broker DENY: SUCCESS
+11.3 projectDrafts stale updatedAt DENY: SUCCESS
+12.1 assistantCuts update broker ALLOW: SUCCESS
+12.1 assistantCuts update other-broker DENY: SUCCESS
+13.1 assistantUsage update broker ALLOW: SUCCESS
+13.1 assistantUsage update other-broker DENY: SUCCESS
+13.2 assistantCuts update broker ALLOW: SUCCESS
+13.2 assistantCuts update other-broker DENY: SUCCESS
+13.3 projectDrafts update broker ALLOW: SUCCESS
+13.3 projectDrafts update other-broker DENY: SUCCESS
+13.3 projectDrafts stale updatedAt DENY: SUCCESS
+14.1 assistantCuts update broker ALLOW: SUCCESS
+14.1 assistantCuts update other-broker DENY: SUCCESS
+14.2 projectDrafts update broker ALLOW: SUCCESS
+14.2 projectDrafts update other-broker DENY: SUCCESS
+14.2 projectDrafts stale updatedAt DENY: SUCCESS
+15.1 assistantUsage update broker ALLOW: SUCCESS
+15.1 assistantUsage update other-broker DENY: SUCCESS
+15.2 aiImportUsage update broker ALLOW: SUCCESS
+15.2 aiImportUsage update other-broker DENY: SUCCESS
+15.3 assistantUsage create broker ALLOW: SUCCESS
+15.3 assistantUsage create other-broker DENY: SUCCESS
+16.1 assistantUsage update broker ALLOW: SUCCESS
+16.1 assistantUsage update other-broker DENY: SUCCESS
+16.2 assistantCuts update broker ALLOW: SUCCESS
+16.2 assistantCuts update other-broker DENY: SUCCESS
+16.3 projectDrafts update broker ALLOW: SUCCESS
+16.3 projectDrafts update other-broker DENY: SUCCESS
+16.3 projectDrafts stale updatedAt DENY: SUCCESS
+17.1 assistantCuts update broker ALLOW: SUCCESS
+17.1 assistantCuts update other-broker DENY: SUCCESS
+18.1 assistantUsage update broker ALLOW: SUCCESS
+18.1 assistantUsage update other-broker DENY: SUCCESS
+18.2 assistantCuts update broker ALLOW: SUCCESS
+18.2 assistantCuts update other-broker DENY: SUCCESS
+18.3 projectDrafts update broker ALLOW: SUCCESS
+18.3 projectDrafts update other-broker DENY: SUCCESS
+18.3 projectDrafts stale updatedAt DENY: SUCCESS
+19.1 projectDrafts update broker ALLOW: SUCCESS
+19.1 projectDrafts update other-broker DENY: SUCCESS
+19.1 projectDrafts stale updatedAt DENY: SUCCESS
+20.1 projectDrafts update broker ALLOW: SUCCESS
+20.1 projectDrafts update other-broker DENY: SUCCESS
+20.1 projectDrafts stale updatedAt DENY: SUCCESS
+21.1 assistantCuts update broker ALLOW: SUCCESS
+21.1 assistantCuts update other-broker DENY: SUCCESS
+22.1 assistantCuts update broker ALLOW: SUCCESS
+22.1 assistantCuts update other-broker DENY: SUCCESS
+22.2 projectDrafts update broker ALLOW: SUCCESS
+22.2 projectDrafts update other-broker DENY: SUCCESS
+22.2 projectDrafts stale updatedAt DENY: SUCCESS
+23.1 assistantCuts update broker ALLOW: SUCCESS
+23.1 assistantCuts update other-broker DENY: SUCCESS
+24.1 assistantCuts update broker ALLOW: SUCCESS
+24.1 assistantCuts update other-broker DENY: SUCCESS
+24.2 projectDrafts update broker ALLOW: SUCCESS
+24.2 projectDrafts update other-broker DENY: SUCCESS
+24.2 projectDrafts stale updatedAt DENY: SUCCESS
+25.1 assistantUsage update broker ALLOW: SUCCESS
+25.1 assistantUsage update other-broker DENY: SUCCESS
+25.2 aiImportUsage update broker ALLOW: SUCCESS
+25.2 aiImportUsage update other-broker DENY: SUCCESS
+25.3 assistantUsage create broker ALLOW: SUCCESS
+25.3 assistantUsage create other-broker DENY: SUCCESS
+26.1 assistantUsage update broker ALLOW: SUCCESS
+26.1 assistantUsage update other-broker DENY: SUCCESS
+27.1 assistantCuts update broker ALLOW: SUCCESS
+27.1 assistantCuts update other-broker DENY: SUCCESS
+28.1 assistantConversations create broker ALLOW: SUCCESS
+28.1 assistantConversations create other-broker DENY: SUCCESS
+29.1 assistantConversations update broker ALLOW: SUCCESS
+29.1 assistantConversations update other-broker DENY: SUCCESS
+29.2 assistantConversations create broker ALLOW: SUCCESS
+29.2 assistantConversations create other-broker DENY: SUCCESS
+assistantConversations/qa-chat read office ALLOW: SUCCESS
+assistantConversations/qa-chat read anonymous DENY: SUCCESS
+assistantConversations/qa-chat/messages/00000000 read office ALLOW: SUCCESS
+assistantConversations/qa-chat/messages/00000000 read anonymous DENY: SUCCESS
+assistantUsage/broker/conversations/qa-chat read office ALLOW: SUCCESS
+assistantUsage/broker/conversations/qa-chat read anonymous DENY: SUCCESS
+projectDrafts/qa-chat foreign evidence DENY: SUCCESS
+assistantFiles/broker/parts/qa-part foreign evidence DENY: SUCCESS
+assistantCuts/broker/conversations/qa-chat foreign evidence DENY: SUCCESS
+assistantUsage/broker/claims/qa-claim foreign evidence DENY: SUCCESS
+shared message unknown bytes DENY: SUCCESS
+shared message oversize text DENY: SUCCESS
+shared message oversize files DENY: SUCCESS
+shared message unknown role DENY: SUCCESS
+cannot share colleague draft DENY: SUCCESS
+Rules simulations passed: 134; exact captured REST payloads; owner ALLOW, other broker DENY; no live writes or deployment.

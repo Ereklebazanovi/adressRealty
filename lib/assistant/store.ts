@@ -27,7 +27,7 @@ export class AssistantStore {
     return `assistantUsage/${this.uid}/conversations/${id}`;
   }
   protected async request(path: string, body?: unknown) {
-    const response = await fetch(`${this.api}/${path}`, { method: body === undefined ? "GET" : "POST",
+    const response = await fetch(`${this.api}${path.startsWith(":") ? "" : "/"}${path}`, { method: body === undefined ? "GET" : "POST",
       headers: { authorization: `Bearer ${this.token}`, "content-type": "application/json" },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }), cache: "no-store", signal: AbortSignal.timeout(10_000) });
     if (response.status === 404) return null;

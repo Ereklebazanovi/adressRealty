@@ -1,0 +1,4 @@
+Live rules equal firestore.rules byte-for-byte.
+Release: projects/adressrealty-72be6/rulesets/bc35e3e5-e3be-40f3-ad38-80f58a572cc0
+SHA-256: 26f9b7f08d42992a02217cea748fddbcf534fed0522919b49a9dafdb9e578c22
+No project, board or draft writes.

@@ -21,7 +21,7 @@ export type AssistantLedger = {
 export type AssistantConversation = {
   version: 1; id: string; ownerUid: string; messages: MessageParam[];
   sources: StagedSource[]; originals: File[]; receipts: { id: string; usage: Usage | null; cost: number; unknown: boolean }[];
-  transcript: { role: "user" | "assistant"; text: string }[]; pendingResponse?: Message;
+  transcript: { role: "user" | "assistant"; text: string; files?: string[] }[]; pendingResponse?: Message;
   preparedKeys?: string[];
   sourceFiles?: Record<string, string>;
   /** Original-key to pasted link: browser provenance only, never staged/model-bound. */
@@ -31,6 +31,7 @@ export type AssistantConversation = {
   badPictures?: Record<string, string>;
   localCuts?: Record<string, { file: File; upload?: CutUpload }>;
   retentionNotified?: boolean;
+  officeShared?: boolean;
   stored: StoredDraft; ledger: AssistantLedger; interrupted: boolean;
 };
 export type AssistantEvent =

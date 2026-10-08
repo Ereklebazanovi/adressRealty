@@ -178,7 +178,9 @@ service cloud.firestore {
      * these three paths before opening the assistant to paid conversations.
      */
     match /assistantUsage/{uid}/conversations/{conversationId} {
-      allow get, list: if isAdmin() && request.auth.uid == uid;
+      allow get: if isAdmin() && (request.auth.uid == uid
+        || exists(/databases/$(database)/documents/assistantConversations/$(conversationId)));
+      allow list: if isAdmin() && request.auth.uid == uid;
       allow create, update: if isAdmin() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['ceiling', 'spent', 'reserved',
           'calls', 'closed', 'historyHash', 'cacheTokens', 'cacheAt', 'cacheHash',
@@ -212,9 +214,41 @@ service cloud.firestore {
         && request.resource.data.reserve is int
         && request.resource.data.reserve > 0 && request.resource.data.reserve <= 100000000;
     }
+    // Shared words are separate from model evidence and original files.
+    // Reading is office-wide; ownership stays immutable even on a guessed ID.
+    match /assistantConversations/{id} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['version', 'ownerUid', 'ownerName', 'name', 'count', 'updatedAt'])
+        && request.resource.data.version == 1
+        && request.resource.data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/projectDrafts/$(id)).data.ownerUid == request.auth.uid
+        && (!exists(/databases/$(database)/documents/assistantConversations/$(id)) || resource.data.ownerUid == request.auth.uid)
+        && isShortString(request.resource.data.ownerName, 200)
+        && isShortString(request.resource.data.name, 200)
+        && request.resource.data.count is int && request.resource.data.count >= 0 && request.resource.data.count <= 100000
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin() && resource.data.ownerUid == request.auth.uid;
+      match /messages/{messageId} {
+        allow read: if isAdmin();
+        allow create, update: if isAdmin()
+          && request.resource.data.keys().hasOnly(['ownerUid', 'index', 'role', 'text', 'files'])
+          && request.resource.data.ownerUid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/assistantConversations/$(id)).data.ownerUid == request.auth.uid
+          && (!exists(/databases/$(database)/documents/assistantConversations/$(id)/messages/$(messageId)) || resource.data.ownerUid == request.auth.uid)
+          && request.resource.data.index is int && request.resource.data.index >= 0 && request.resource.data.index < 100000
+          && messageId.matches('^[0-9]{8}$')
+          && request.resource.data.role in ['user', 'assistant']
+          && isShortString(request.resource.data.text, 6000)
+          && isShortString(request.resource.data.files, 12000);
+        allow delete: if isAdmin() && resource.data.ownerUid == request.auth.uid;
+      }
+    }
+
     /* Owner-scoped manifests survive a deleted draft so next-visit cleanup
      * can still find its files. Text tables are evidence, never spending data;
-     * original binaries and chat history stay only in the browser.
+     * original binaries stay only in the browser. Office-visible transcript
+     * text is mirrored separately, never through these evidence records.
      */
     match /assistantFiles/{uid}/parts/{partId} {
       allow get, list, delete: if isAdmin() && request.auth.uid == uid;

@@ -1,0 +1,375 @@
+{
+  "testResults": [
+    {
+      "state": "SUCCESS",
+      "visitedExpressions": [
+        {
+          "sourcePosition": {
+            "line": 220,
+            "column": 22,
+            "currentOffset": 12565,
+            "endOffset": 12571
+          },
+          "value": false
+        },
+        {
+          "sourcePosition": {
+            "line": 1055,
+            "column": 29,
+            "currentOffset": 59852,
+            "endOffset": 59856
+          },
+          "value": false
+        }
+      ]
+    },
+    {
+      "state": "SUCCESS",
+      "visitedExpressions": [
+        {
+          "sourcePosition": {
+            "line": 233,
+            "column": 24,
+            "currentOffset": 13529,
+            "endOffset": 13535
+          },
+          "value": true
+        },
+        {
+          "sourcePosition": {
+            "line": 1055,
+            "column": 29,
+            "currentOffset": 59852,
+            "endOffset": 59856
+          },
+          "value": false
+        }
+      ]
+    },
+    {
+      "state": "SUCCESS",
+      "visitedExpressions": [
+        {
+          "sourcePosition": {
+            "line": 233,
+            "column": 24,
+            "currentOffset": 13529,
+            "endOffset": 13535
+          },
+          "value": false
+        },
+        {
+          "sourcePosition": {
+            "line": 1055,
+            "column": 29,
+            "currentOffset": 59852,
+            "endOffset": 59856
+          },
+          "value": false
+        }
+      ]
+    },
+    {
+      "state": "SUCCESS",
+      "functionCalls": [
+        {
+          "function": "exists",
+          "args": [
+            "/databases/%28default%29/documents/assistantConversations/qa-chat"
+          ]
+        }
+      ],
+      "visitedExpressions": [
+        {
+          "sourcePosition": {
+            "line": 181,
+            "column": 21,
+            "currentOffset": 9785,
+            "endOffset": 9791
+          },
+          "value": true
+        },
+        {
+          "sourcePosition": {
+            "line": 1055,
+            "column": 29,
+            "currentOffset": 59852,
+            "endOffset": 59856
+          },
+          "value": false
+        }
+      ]
+    },
+    {
+      "state": "SUCCESS",
+      "visitedExpressions": [
+        {
+          "sourcePosition": {
+            "line": 181,
+            "column": 21,
+            "currentOffset": 9785,
+            "endOffset": 9791
+          },
+          "value": false
+        },
+        {
+          "sourcePosition": {
+            "line": 1055,
+            "column": 29,
+            "currentOffset": 59852,
+            "endOffset": 59856
+          },
+          "value": false
+        }
+      ]
+    },
+    {
+      "state": "SUCCESS",
+      "visitedExpressions": [
+        {
+          "sourcePosition": {
+            "line": 1005,
+            "column": 35,
+            "currentOffset": 56834,
+            "endOffset": 56840
+          },
+          "value": false
+        },
+        {
+          "sourcePosition": {
+            "line": 1055,
+            "column": 29,
+            "currentOffset": 59852,
+            "endOffset": 59856
+          },
+          "value": false
+        }
+      ]
+    },
+    {
+      "state": "SUCCESS",
+      "visitedExpressions": [
+        {
+          "sourcePosition": {
+            "line": 254,
+            "column": 35,
+            "currentOffset": 14893,
+            "endOffset": 14899
+          },
+          "value": false
+        },
+        {
+          "sourcePosition": {
+            "line": 1055,
+            "column": 29,
+            "currentOffset": 59852,
+            "endOffset": 59856
+          },
+          "value": false
+        }
+      ]
+    },
+    {
+      "state": "SUCCESS",
+      "visitedExpressions": [
+        {
+          "sourcePosition": {
+            "line": 282,
+            "column": 22,
+            "currentOffset": 16966,
+            "endOffset": 16972
+          },
+          "value": false
+        },
+        {
+          "sourcePosition": {
+            "line": 1055,
+            "column": 29,
+            "currentOffset": 59852,
+            "endOffset": 59856
+          },
+          "value": false
+        }
+      ]
+    },
+    {
+      "state": "SUCCESS",
+      "visitedExpressions": [
+        {
+          "sourcePosition": {
+            "line": 1055,
+            "column": 29,
+            "currentOffset": 59852,
+            "endOffset": 59856
+          },
+          "value": false
+        }
+      ]
+    },
+    {
+      "state": "SUCCESS",
+      "visitedExpressions": [
+        {
+          "sourcePosition": {
+            "line": 234,
+            "column": 34,
+            "currentOffset": 13574,
+            "endOffset": 13580
+          },
+          "value": false
+        },
+        {
+          "sourcePosition": {
+            "line": 1055,
+            "column": 29,
+            "currentOffset": 59852,
+            "endOffset": 59856
+          },
+          "value": false
+        }
+      ]
+    },
+    {
+      "state": "SUCCESS",
+      "functionCalls": [
+        {
+          "function": "getAfter",
+          "args": [
+            "/databases/%28default%29/documents/assistantConversations/1349d6a7-1530-4d64-b7d6-fc0a0cda4286"
+          ]
+        },
+        {
+          "function": "exists",
+          "args": [
+            "/databases/%28default%29/documents/assistantConversations/1349d6a7-1530-4d64-b7d6-fc0a0cda4286/messages/00000000"
+          ]
+        }
+      ],
+      "visitedExpressions": [
+        {
+          "sourcePosition": {
+            "line": 234,
+            "column": 34,
+            "currentOffset": 13574,
+            "endOffset": 13580
+          },
+          "value": false
+        },
+        {
+          "sourcePosition": {
+            "line": 1055,
+            "column": 29,
+            "currentOffset": 59852,
+            "endOffset": 59856
+          },
+          "value": false
+        }
+      ]
+    },
+    {
+      "state": "SUCCESS",
+      "functionCalls": [
+        {
+          "function": "getAfter",
+          "args": [
+            "/databases/%28default%29/documents/assistantConversations/1349d6a7-1530-4d64-b7d6-fc0a0cda4286"
+          ]
+        },
+        {
+          "function": "exists",
+          "args": [
+            "/databases/%28default%29/documents/assistantConversations/1349d6a7-1530-4d64-b7d6-fc0a0cda4286/messages/00000000"
+          ]
+        }
+      ],
+      "visitedExpressions": [
+        {
+          "sourcePosition": {
+            "line": 234,
+            "column": 34,
+            "currentOffset": 13574,
+            "endOffset": 13580
+          },
+          "value": false
+        },
+        {
+          "sourcePosition": {
+            "line": 1055,
+            "column": 29,
+            "currentOffset": 59852,
+            "endOffset": 59856
+          },
+          "value": false
+        }
+      ]
+    },
+    {
+      "state": "SUCCESS",
+      "functionCalls": [
+        {
+          "function": "getAfter",
+          "args": [
+            "/databases/%28default%29/documents/assistantConversations/1349d6a7-1530-4d64-b7d6-fc0a0cda4286"
+          ]
+        },
+        {
+          "function": "exists",
+          "args": [
+            "/databases/%28default%29/documents/assistantConversations/1349d6a7-1530-4d64-b7d6-fc0a0cda4286/messages/00000000"
+          ]
+        }
+      ],
+      "visitedExpressions": [
+        {
+          "sourcePosition": {
+            "line": 234,
+            "column": 34,
+            "currentOffset": 13574,
+            "endOffset": 13580
+          },
+          "value": false
+        },
+        {
+          "sourcePosition": {
+            "line": 1055,
+            "column": 29,
+            "currentOffset": 59852,
+            "endOffset": 59856
+          },
+          "value": false
+        }
+      ]
+    },
+    {
+      "state": "SUCCESS",
+      "functionCalls": [
+        {
+          "function": "get",
+          "args": [
+            "/databases/%28default%29/documents/projectDrafts/1349d6a7-1530-4d64-b7d6-fc0a0cda4286"
+          ]
+        }
+      ],
+      "visitedExpressions": [
+        {
+          "sourcePosition": {
+            "line": 221,
+            "column": 32,
+            "currentOffset": 12608,
+            "endOffset": 12614
+          },
+          "value": false
+        },
+        {
+          "sourcePosition": {
+            "line": 1055,
+            "column": 29,
+            "currentOffset": 59852,
+            "endOffset": 59856
+          },
+          "value": false
+        }
+      ]
+    }
+  ]
+}

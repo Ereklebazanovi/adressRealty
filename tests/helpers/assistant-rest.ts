@@ -28,7 +28,11 @@ export function mockAssistantRest(projectId = "cut-test") {
     if (path === ":beginTransaction" || body?.transaction) return new Response("REST transactions require Google OAuth", { status: 403 });
     if (path.endsWith(":runQuery")) {
       const prefix = `${path.slice(1, -9)}${path.slice(1, -9) ? "/" : ""}${body.structuredQuery.from[0].collectionId}/`;
-      return Response.json([...docs.entries()].filter(([p]) => p.startsWith(prefix) && !p.slice(prefix.length).includes("/")).map(([, document]) => ({ document })));
+      const query = body.structuredQuery, field = query.where?.fieldFilter;
+      const selected = [...docs.entries()].filter(([p, doc]) => p.startsWith(prefix) && !p.slice(prefix.length).includes("/")
+        && (!field || decodeFields(doc.fields)[field.field.fieldPath] === decodeFields({ value: field.value }).value))
+        .sort((a, b) => a[1].name.localeCompare(b[1].name)).filter(([, doc]) => !query.startAt || doc.name > query.startAt.values[0].referenceValue).slice(0, query.limit ?? Infinity);
+      return Response.json(selected.map(([, document]) => ({ document })));
     }
     if (path === ":commit") {
       writes.push(body.writes);
