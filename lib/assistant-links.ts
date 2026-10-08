@@ -4,6 +4,9 @@ export const LINK_BYTES = 160 * 1024 * 1024;
 export const LINK_FILES = 60;
 export const ORIGINAL_BYTES = 80 * 1024 * 1024;
 export const WORKBOOK_BYTES = 8 * 1024 * 1024;
+// Exact developer hosts only. Both pasted-link detection and server redirects
+// consume this list; adding a developer host is one explicit reviewed line.
+export const DEVELOPER_FILE_HOSTS: readonly string[] = ["showfiles.net"];
 export const LINK_COPY = {
   setup: "ბმულებიდან ფაილების დამატება ჯერ არ არის გამართული.",
   private: "ბმული ვერ გაიხსნა. Google Drive-ში გაზიარება შეცვალეთ: „ბმულის მქონე ნებისმიერი პირი“.",
@@ -16,9 +19,10 @@ export const LINK_COPY = {
   changed: "ფაილი შეიცვალა ან ჩამოტვირთვა ვერ დასრულდა. ბმული თავიდან გახსენით.",
   folders: "ამ საქაღალდეში ძალიან ბევრი ფაილია. საჭირო ქვესაქაღალდის ბმული დაამატეთ.",
   auth: "ოფისის ანგარიშით შედით.",
+  developer: "ბმული ვერ გაიხსნა. ფაილი პირდაპირ დაამატეთ.",
 };
 export type GoogleLink = { id: string; kind: "folder" | "file" | "sheet"; resourceKey?: string };
-export type LinkFile = { id: string; name: string; mime: string; size: number | null; modified: number; folder: string; disabled?: string; selected: boolean; ticket: string };
+export type LinkFile = { id: string; name: string; mime: string; size: number | null; modified: number; folder: string; disabled?: string; selected: boolean; ticket: string; links?: string[] };
 export type LinkListing = { name: string; files: LinkFile[]; folders: { id: string; name: string; deeper: boolean }[] };
 const ID = /^[A-Za-z0-9_-]{10,200}$/;
 export function parseGoogleLink(value: string): GoogleLink | null {
@@ -45,6 +49,24 @@ export function googleLinksIn(text: string) {
 }
 export function withoutGoogleLinks(text: string) {
   for (const link of googleLinksIn(text)) text = text.split(link).join("");
+  return text.trim();
+}
+export function parseDeveloperLink(value: string): URL | null {
+  try {
+    const url = new URL(value); url.hash = "";
+    return url.protocol === "https:" && !url.username && !url.password && (!url.port || url.port === "443")
+      && DEVELOPER_FILE_HOSTS.includes(url.hostname) && /\.(pdf|png|jpe?g|webp)$/i.test(url.pathname) ? url : null;
+  } catch { return null; }
+}
+export function attachmentLinksIn(text: string) {
+  return [...new Set((text.match(/https:\/\/[^\s<>"“”]+/g) ?? []).map(s => s.replace(/[),.;!?]+$/, "")))].filter(s => parseGoogleLink(s) || parseDeveloperLink(s));
+}
+/** Preserve the broker's apartment/filename mapping, including selected Google
+ * folder files. Only completed or explicitly deselected inputs are replaced. */
+export function replaceAttachmentLinks(text: string, names: Map<string, string[]>) {
+  for (const url of attachmentLinksIn(text).sort((a, b) => b.length - a.length)) {
+    if (names.has(url)) text = text.split(url).join(names.get(url)!.join(", ") || "(ფაილი არ არის არჩეული)");
+  }
   return text.trim();
 }
 export function fileBudget(file: Pick<LinkFile, "size" | "name" | "mime">) { return file.size ?? fileCap(file); }

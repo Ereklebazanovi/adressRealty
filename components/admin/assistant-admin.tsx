@@ -21,7 +21,7 @@ import { putFile } from "./image-upload";
 import { pictureNotice } from "@/lib/assistant-questions";
 import { transcriptChunks, type OfficeConversation } from "@/lib/assistant-transcript";
 import { AssistantLinks } from "./assistant-links";
-import { googleLinksIn, withoutGoogleLinks } from "@/lib/assistant-links";
+import { attachmentLinksIn, replaceAttachmentLinks } from "@/lib/assistant-links";
 
 /** Conversation setup happens through messages. Files prepare freely before
  * the first send; then the controller stages them with the proposal's access.
@@ -42,6 +42,7 @@ export function AssistantAdmin() {
   const [drawer, setDrawer] = useState(false), [preview, setPreview] = useState(false), [deleting, setDeleting] = useState<ConversationRow | null>(null);
   const [linkUrl, setLinkUrl] = useState(""), [linkBusy, setLinkBusy] = useState(false), [linkDone, setLinkDone] = useState(false);
   const consumedLinks = useRef(new Set<string>());
+  const linkNames = useRef(new Map<string, string[]>());
   const [blockers, setBlockers] = useState<string[] | null>(null), [raise, setRaise] = useState(false);
   const input = useRef<HTMLInputElement>(null), composer = useRef<HTMLTextAreaElement>(null), abort = useRef<AbortController | null>(null), bottom = useRef<HTMLDivElement>(null);
   const linkToken = useCallback(async () => { if (!user) throw new Error("ოფისის ანგარიშით შედით."); return user.getIdToken(); }, [user]);
@@ -74,7 +75,7 @@ export function AssistantAdmin() {
   }, [api, user]);
   const open = useCallback(async (id: string) => {
     if (!user) return;
-    setBusy(true); setNotice(""); setDrawer(false); setPreview(false); setAttachments([]); setCeilingReached(false); setText(""); setLinkUrl(""); setLinkDone(false); consumedLinks.current.clear();
+    setBusy(true); setNotice(""); setDrawer(false); setPreview(false); setAttachments([]); setCeilingReached(false); setText(""); setLinkUrl(""); setLinkDone(false); consumedLinks.current.clear(); linkNames.current.clear();
     try {
       const result = await api(undefined, id);
       if (result.readOnly) { current.current = null; setConversation(null); setShared(result.office); sessionStorage.setItem(activeKey, id); return; }
@@ -116,7 +117,7 @@ export function AssistantAdmin() {
   }, [busy, linkBusy]);
   useEffect(() => { bottom.current?.scrollIntoView({ block: "nearest", behavior: "instant" }); }, [conversation?.transcript.length, submitted, notice, progress]);
   useEffect(() => () => abort.current?.abort(), []);
-  function newChat() { setShared(null); setLinkDone(false); setLinkUrl(""); consumedLinks.current.clear(); current.current = null; setConversation(null); setText(""); setAttachments([]); setNotice(""); setCeilingReached(false); setDrawer(false); setPreview(false); sessionStorage.removeItem(activeKey); composer.current?.focus(); }
+  function newChat() { setShared(null); setLinkDone(false); setLinkUrl(""); consumedLinks.current.clear(); linkNames.current.clear(); current.current = null; setConversation(null); setText(""); setAttachments([]); setNotice(""); setCeilingReached(false); setDrawer(false); setPreview(false); sessionStorage.removeItem(activeKey); composer.current?.focus(); }
   async function addFiles(files: File[], sourceLink?: string) {
     if (shared || busy || current.current?.ledger.closed) return false;
     let success = true;
@@ -133,9 +134,9 @@ export function AssistantAdmin() {
   }
   async function send(composed?: string) {
     if (shared || busy || linkBusy || !user || current.current?.ledger.closed || current.current?.ledger.pending || current.current?.cuts?.some(c => c.status === "pending") || (!(composed ?? text).trim() && !attachments.some(a => a.parts.some(p => p.enabled)))) return;
-    const unresolved = googleLinksIn(composed ?? text).find(url => !consumedLinks.current.has(url));
-    if (unresolved) { setLinkUrl(unresolved); return; }
-    const question = withoutGoogleLinks(composed ?? text), files = composed ? [] : attachments;
+    const unresolved = attachmentLinksIn(composed ?? text).find(url => !consumedLinks.current.has(url));
+    if (unresolved) { setLinkUrl(attachmentLinksIn(composed ?? text).filter(url => !consumedLinks.current.has(url)).join("\n")); return; }
+    const question = replaceAttachmentLinks(composed ?? text, linkNames.current), files = composed ? [] : attachments;
     if (!question && !files.some(a => a.parts.some(p => p.enabled))) return;
     setText(""); setLinkDone(false); setBusy(true); setNotice(""); setCeilingReached(false); setSubmitted(question || "ფაილები პროექტისთვის"); setProgress("ფიქრობს...");
     const controller = new AbortController(); abort.current = controller; setWork([]); setReading(true);
@@ -357,11 +358,11 @@ export function AssistantAdmin() {
         </div></div>
         {!shared && <div className="mx-auto w-full max-w-[808px] shrink-0 px-4 pt-2 pb-4 sm:px-6 sm:pb-6">
           <div className="rounded-2xl border border-rule bg-surface p-3 shadow-sm">
-            {linkUrl && user && <AssistantLinks key={user.uid + linkUrl} url={linkUrl} token={linkToken} onAttach={file => addFiles([file], linkUrl)} onBusy={setLinkBusy} onClose={() => setLinkUrl("")} onConsumed={url => { consumedLinks.current.add(url); }} onDone={() => { setText(old => old.split(linkUrl).join("").trim()); setLinkUrl(""); setLinkDone(true); composer.current?.focus(); }}/>}
+            {linkUrl && user && <AssistantLinks key={user.uid + linkUrl} url={linkUrl} token={linkToken} onAttach={(file, sourceLink) => addFiles([file], sourceLink)} onBusy={setLinkBusy} onClose={() => setLinkUrl("")} onConsumed={(url, name) => { consumedLinks.current.add(url); const previous = linkNames.current.get(url) ?? []; linkNames.current.set(url, name ? [...new Set([...previous, name])] : previous); }} onDone={() => { setText(old => replaceAttachmentLinks(old, linkNames.current)); setLinkUrl(""); setLinkDone(true); composer.current?.focus(); }}/>}
             {linkDone && !linkUrl && !!attachments.length && <p role="status" className="mb-2 px-1 text-xs leading-relaxed text-petrol/80">ფაილები დაემატა. დაწერეთ, რა გნებავთ (მაგალითად „ახალი პროექტი“), და გააგზავნეთ.</p>}
-            {!linkUrl && googleLinksIn(text).length > 0 && <button type="button" disabled={busy || closed || pending} onClick={() => setLinkUrl(googleLinksIn(text)[0])} className="mb-3 rounded-lg border border-rule px-3 py-2 text-xs text-petrol/80">ბმულის ფაილები</button>}
+            {!linkUrl && attachmentLinksIn(text).length > 0 && <button type="button" disabled={busy || closed || pending} onClick={() => setLinkUrl(attachmentLinksIn(text).join("\n"))} className="mb-3 rounded-lg border border-rule px-3 py-2 text-xs text-petrol/80">ბმულების ფაილები</button>}
             {!!attachments.length && <div className="mb-3 flex flex-wrap gap-2">{attachments.map(a => <div key={packageFileKey(a.file)} className="flex max-w-full items-start rounded-xl border border-rule bg-surface-2 text-xs"><details className="min-w-0"><summary className="max-w-56 cursor-pointer list-none truncate px-3 py-2">{a.file.name}</summary><div className="max-h-40 max-w-64 space-y-2 overflow-auto border-t border-rule p-3">{a.parts.map(({ part, enabled }, index) => <label key={part.id} className="flex items-start gap-2 text-petrol/80"><input type="checkbox" checked={enabled} disabled={busy} onChange={e => setAttachments(old => old.map(item => item === a ? { ...item, parts: item.parts.map((p, i) => i === index ? { ...p, enabled: e.target.checked } : p) } : item))}/><span className="break-words">{part.kind === "text" ? part.name : `გვერდი ${part.page}`}</span></label>)}</div></details><button type="button" aria-label={`${a.file.name}: მოცილება`} disabled={busy} onClick={() => setAttachments(old => old.filter(item => item !== a))} className="p-2 text-petrol/70"><X className="size-3.5"/></button></div>)}</div>}
-            <textarea ref={composer} aria-label="შეტყობინება" value={text} onChange={e => setText(e.target.value)} onPaste={e => { const url = googleLinksIn(e.clipboardData.getData("text/plain"))[0]; if (url && !busy && !closed && !pending) setLinkUrl(url); }} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} disabled={busy || linkBusy || closed || pending} placeholder="დაწერეთ..." rows={2} className="max-h-40 w-full resize-none bg-transparent px-2 py-1 text-sm leading-relaxed outline-none disabled:opacity-50"/>
+            <textarea ref={composer} aria-label="შეტყობინება" value={text} onChange={e => setText(e.target.value)} onPaste={e => { const urls = attachmentLinksIn(e.clipboardData.getData("text/plain")); if (urls.length && !busy && !closed && !pending) setLinkUrl(urls.join("\n")); }} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} disabled={busy || linkBusy || closed || pending} placeholder="დაწერეთ..." rows={2} className="max-h-40 w-full resize-none bg-transparent px-2 py-1 text-sm leading-relaxed outline-none disabled:opacity-50"/>
             <div className="mt-1 flex items-center gap-3"><input ref={input} type="file" multiple accept=".pdf,.xlsx,.xls,.csv,.png,.jpg,.jpeg,.webp,.mp4,.mov,.webm" className="hidden" onChange={e => void addFiles(Array.from(e.target.files ?? []))}/><button type="button" aria-label="ფაილების დამატება" onClick={() => input.current?.click()} disabled={busy || linkBusy || closed || pending} className="rounded-lg p-2 text-petrol/70 hover:bg-surface-2 disabled:opacity-50"><Paperclip className="size-5"/></button><span title={conversation?.ledger.reserved ? `დაზუსტებამდე დაკავებულია ${money(conversation.ledger.reserved)}` : `საუბრის ზღვარი ${money(conversation?.ledger.ceiling ?? 4_000_000)}`} className="text-xs tabular-nums text-petrol/70">{(conversation?.ledger.reserved ?? 0) > 0 ? `≤ ${money(conversation!.ledger.spent + conversation!.ledger.reserved)}` : money(conversation?.ledger.spent ?? 0)}</span><button type="button" aria-label={reading ? "შეჩერება" : "გაგზავნა"} onClick={() => reading ? abort.current?.abort() : void send()} disabled={reading ? false : busy || linkBusy || closed || pending || (!text.trim() && !attachments.some(a => a.parts.some(p => p.enabled)))} className="ml-auto flex size-9 items-center justify-center rounded-xl bg-brand-600 text-on-brand disabled:opacity-40">{reading ? <Square className="size-4"/> : <ArrowUp className="size-5"/>}</button></div>
           </div>
         </div>}

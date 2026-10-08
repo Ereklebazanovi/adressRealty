@@ -66,3 +66,55 @@ Chrome QA: freeAnswers 2; modelCalls 0; liveWrites 0
 ```
 
 Full logs: `artifacts/qa/founder-part-2-{build,lint,test}-final.txt`. Screenshots: `founder-part-2-{questions,pictures-can-wait}-{390,1440}.png`; assertions: `founder-part-2-browser.json`. Production compiled UI, isolated mock identity/proposal/media only. No live project, board or draft writes, no paid model calls. Existing rules and tool/system schemas are unchanged, so no new rules deployment or real schema count is required for this part. All gates pass; nothing remains open. No push.
+
+## Part 3: developer originals and one combined picker
+
+Completed after Part 2 commit `8664c73`. One shared `DEVELOPER_FILE_HOSTS` list starts with exactly `showfiles.net`; client detection and server initial/redirect validation both consume it. Direct HTTPS JPEG/PNG/WebP/PDF originals join the existing Google adapter, HMAC owner/expiry tickets and bounded binary stream. No Google key or resource-key header reaches a developer host. DNS pinning remains omitted; resolution refuses private/reserved targets at every developer hop. IPv6 is normalized before conservative special-purpose/transition refusal ([IANA registry](https://www.iana.org/assignments/iana-ipv6-special-registry/)). MIME, signature, declared/observed sizes and changed ETag/last-modified checks remain enforced. The 80 MiB original and 160 MiB/60-file selection caps remain; oversized files are disabled plainly. No new service or secret is introduced; the existing server-only key signs selections and a missing key retains plain setup copy.
+
+Several pasted links now issue one listing request and one picker. Eligible direct originals start checked, including explicitly pasted PDFs. Successful downloads become ordinary browser attachments through the existing preparation path. Each consumed URL becomes its actual attached filename while the surrounding apartment reference remains intact. Google links use the same small replacement: a folder URL becomes its selected filenames; an explicitly deselected input is named as unselected rather than passed as a fetch instruction. Google folder contract/archive/video heuristics remain unchanged. Partial transfers retain completed originals and require an explicit retry.
+
+Files: `lib/assistant-links.ts`, `lib/assistant/google-{links,link-route}.ts`, `app/api/admin/assistant/links/route.ts`, `components/admin/assistant-{admin,links}.tsx`, AGENTS, `tests/assistant-developer-links.test.ts`, and the real/compiled QA scripts. Existing Google tests still pass. Additional mocks cover PDF and unknown-length originals, exact host/protocol/credential/port restrictions, private and zero-padded reserved IPv6, redirects, signature/MIME/version refusals, ticket ownership/expiry, budgets and numbering.
+
+Actual real public checks through the production adapter (no model, upload or database action):
+
+```text
+№406 1VHuay3U.jpg: HTTP 200; image/jpeg; 501155 bytes; 1920x1540; SHA-256 334a55695f8ae1c51871e4a7c0069fd3ee79543c3010e0995b52459c5100ab20
+№801 1V6wysKv.jpg: HTTP 200; image/jpeg; 363629 bytes; 1920x1478; SHA-256 561cac4dea706d6d66ecdf718001a93e348b320c6920c441b2242b2fb11002a4
+№802 1VHFQg38.jpg: HTTP 200; image/jpeg; 465118 bytes; 1920x1920; SHA-256 962360a81ac81c2cb70eab47a803584d920cfedd0cebb34e13d5789f59351c18
+№807 1VHaQcKE.jpg: HTTP 200; image/jpeg; 372666 bytes; 1920x1488; SHA-256 8b55359424a766bb6233dea2190a324f150b779da3e65334012664a615536c12
+№808 1VMFPjKo.jpg: HTTP 200; image/jpeg; 376355 bytes; 1920x1488; SHA-256 f8c5b38e08ae05791b6b5dfbd5ad5beaf8d4ce373eeae783c9eaf020c93f51ec
+№809 1VMFay3R.jpg: HTTP 200; image/jpeg; 521508 bytes; 1920x1703; SHA-256 c5adb23b2db6354ff2e38d4a41aaf69f076a3de91ecca3154b9333953d39e29a
+№810 1VMFQxKr.jpg: HTTP 200; image/jpeg; 280507 bytes; 960x1920; SHA-256 3fba0dad4f606f58822d6fcb7a76608dea11aa924fca34d70d320b9324d291c7
+№812 1VD6ysKN.jpg: HTTP 200; image/jpeg; 359219 bytes; 1373x1920; SHA-256 da130865d18162a6ea9e1e65c0c142d55b80e14bd8cc95bf89ba538937b23fa1
+№813 1VlaPjKk.jpg: HTTP 200; image/jpeg; 277066 bytes; 924x1920; SHA-256 36bf758233ff9bfc6c069bc507e1f45bbd8d795cffcf4c4caac360409a99906d
+№815 1VMFwQKd.jpg: HTTP 200; image/jpeg; 369922 bytes; 1920x1478; SHA-256 2c18e92850c783a8d3486fb6a45ec9e63c4b4ddbd47bad584616f2ecd670c3b9
+Real public originals accepted: 10; total 3887145 bytes.
+One combined listing: 10 files, all preselected.
+Owner-bound signed selection; HTTPS/manual redirect/DNS refusal/MIME/signature/size/stream checks applied.
+Paid model calls: 0; live project/board/draft writes: 0; uploads: 0.
+```
+
+The actual compiled Chrome picker was also exercised with these ten real originals, after the same flow passed with strict mocks. Both runs: one list request, ten preselected files, ten prepared browser attachments, exact mapping:
+
+```text
+№406: 1VHuay3U.jpg
+№801: 1V6wysKv.jpg
+№802: 1VHFQg38.jpg
+№807: 1VHaQcKE.jpg
+№808: 1VMFPjKo.jpg
+№809: 1VMFay3R.jpg
+№810: 1VMFQxKr.jpg
+№812: 1VD6ysKN.jpg
+№813: 1VlaPjKk.jpg
+№815: 1VMFwQKd.jpg
+npm run build: exit 0
+[static-projects] 127 assets checked; no repo project names or slugs found.
+npm run lint: exit 0, no errors or warnings
+npm test: exit 0
+ℹ tests 488
+ℹ suites 99
+ℹ pass 488
+ℹ fail 0
+```
+
+Real evidence: `artifacts/qa/founder-part-3-real.{txt,json}`, supplied URLs in `founder-part-3-links.json`; compiled assertions `founder-part-3-{browser,real-browser}.json`. Screenshots at both widths: `founder-part-3-{picker,attachments}-{390,1440}.png` (mocks), `founder-part-3-real-browser-{picker,attachments}-{390,1440}.png` (actual originals). No horizontal overflow or browser errors. Final gate logs: `founder-part-3-{build,lint,test}-verified.txt`. Tool/system schemas and Firestore rules are unchanged for this part, so no additional schema count or rules deployment is required. No paid model calls, no live project/board/draft writes, no push; nothing remains open.

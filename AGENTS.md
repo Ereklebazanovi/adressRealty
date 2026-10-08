@@ -294,7 +294,9 @@ get made most often.
   `assistantConversations` message chunks (the user, 2026-10-08). Every office
   account can read them, their starter and spending; only the owner continues.
   Old conversations remain owner-only. IndexedDB keeps the owner's history
-  and originals; prepared evidence paths also remain owner-only.
+  and originals; prepared evidence paths also remain owner-only. The preview
+  records owner answers freely; the next reading sees those words. Unanswered
+  picture choices preserve existing media while factual edits are confirmed.
   Prepared reading-service files are deleted on publish/apply/delete, and the
   broker's own files older than 24 hours are cleaned up on the next visit.
   Owner manifests live in `assistantFiles/{uid}/parts/{partId}`, separate from

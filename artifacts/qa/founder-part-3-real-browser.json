@@ -1,0 +1,21 @@
+{
+  "realOriginals": true,
+  "screens": [
+    "founder-part-3-real-browser-picker-1440.png",
+    "founder-part-3-real-browser-picker-390.png",
+    "founder-part-3-real-browser-attachments-1440.png",
+    "founder-part-3-real-browser-attachments-390.png"
+  ],
+  "listRequests": 1,
+  "downloads": 10,
+  "preselected": 10,
+  "mapped": "№406: 1VHuay3U.jpg\n№801: 1V6wysKv.jpg\n№802: 1VHFQg38.jpg\n№807: 1VHaQcKE.jpg\n№808: 1VMFPjKo.jpg\n№809: 1VMFay3R.jpg\n№810: 1VMFQxKr.jpg\n№812: 1VD6ysKN.jpg\n№813: 1VlaPjKk.jpg\n№815: 1VMFwQKd.jpg",
+  "paidCalls": 0,
+  "liveWrites": 0,
+  "assertions": [
+    "all ten links in one picker",
+    "exact apartment to original filename mapping retained",
+    "ten ordinary prepared browser attachments",
+    "390/1440 no overflow"
+  ]
+}
