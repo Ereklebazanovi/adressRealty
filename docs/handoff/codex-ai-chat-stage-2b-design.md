@@ -1,0 +1,29 @@
+# Stage 2b design: links become attachments
+
+2026-10-08. For Claude's review; stop before implementation. Read AGENTS.md, the complete links brief and stage 2e report, and the dropped-file path.
+
+## Office flow
+
+Pasting a Drive folder/file or Sheets link, alone or with text, opens a compact composer picker: names, types, sizes, root files and one level of expandable subfolders. Preselect supported price lists, presentations, brochures, sheets and images; contracts start unchecked, videos unchecked/disabled with “ვიდეოები ცალკე ემატება.” Unsupported formats are disabled. Filename classification is a selection hint, never project evidence. Show selected count/bytes before download; unknown export sizes are labelled unknown and budgeted at their cap. Provide per-file/overall progress and Cancel; retain successes if another file fails. Retry requires an office action. Downloading never sends the message.
+
+Create ordinary browser File objects with safe original names, MIME and stable Drive modifiedTime. Reuse AssistantAdmin.addFiles -> prepareDroppedFile -> preparePackage. Preserve duplicate identity, PDF text/rendering, workbook sheets and white-ground images. Originals enter existing IndexedDB persistence on send; staging, counting, spending, local cuts, stage 2e checks and publication stay unchanged. Remove consumed Google links from model-bound text, retaining local provenance and surrounding office text. The model gets attachments, never URL-fetch instructions. Other links, including flat.show, retain today's file/screenshot response.
+
+## Listing
+
+Recommend Drive API v3 files.list parent queries plus files.get metadata: [Google documents API-key listing of public folders](https://developers.google.com/workspace/drive/api/guides/search-files#list_files_in_a_public_folder). Use a dedicated Drive-only restricted key in a server-only Sensitive Vercel variable; preserve shared-link resource keys. Paginate, bound listing to 500 entries, show deeper folders as unavailable and exclude shortcuts. No silent truncation or Google sign-in.
+
+API failure modes: missing/misconfigured key, quota, restricted download or revoked sharing. Keyless embeddedfolderview worked on 2026-10-07 but is undocumented HTML vulnerable to parsing, metadata and consent-page changes; do not silently fall back. Distinguish temporary/configuration failures from private/missing links. For private/missing: “ბმული ვერ გაიხსნა. Google Drive-ში გაზიარება შეცვალეთ: „ბმულის მქონე ნებისმიერი პირი“.”
+
+## Transit, safety and limits
+
+Owner-authenticated Node listing/download handlers check the current broker ID token on every request and same-origin mutations. Accept Google IDs/resource keys, never arbitrary upstream URLs. A short-lived signed selection ticket binds owner, files, versions and caps. Construct HTTPS URLs server-side; exact host allowlist: www.googleapis.com, drive.google.com, docs.google.com, drive.usercontent.google.com. Validate every manual redirect, reject credentials/nonstandard ports and private/reserved IPv4/IPv6, and pin validated DNS addresses against rebinding. Never forward office credentials. Check MIME/extensions/signatures; reject HTML/login/confirmation pages, deceptive lengths and changed versions. Bound concurrency/timeouts and propagate cancellation.
+
+Vercel's buffered request/response cap is [4.5 MB](https://vercel.com/docs/functions/limitations); [streamed responses are exempt](https://vercel.com/kb/guide/how-to-bypass-vercel-body-size-limit-serverless-functions). Choose bounded binary streaming with backpressure and byte counting, reassembled into a File in the browser. No whole-file server buffer, base64 or temporary disk; discard incomplete files. This handles the 19 MB presentation without Range dependence: [Google supports blob ranges, but not Workspace-export ranges](https://developers.google.com/workspace/drive/api/guides/manage-downloads). Export public Sheets as .xlsx through this same stream into the workbook reader; Google's 10 MB export ceiling is further bounded by our 8 MiB workbook limit.
+
+Keep existing **80 MiB/original**, **8 MiB/workbook** and **100 PDF pages**. Propose **160 MiB/60 selected files per link**, enforced before/during transfer. The 90 MB brochure exceeds today's original cap: list disabled with “ფაილი 80 მბ-ზე დიდია. უფრო მცირე ასლი ან მხოლოდ საჭირო გვერდები დაამატეთ.” Supporting it needs a separate browser-memory/cap decision. Videos remain out of scope.
+
+## Privacy, cost and proof after review
+
+Files pass through our server only in transit. Use no-store fetches/responses, no new storage, Firestore writes, upload path or model tool; never log content, filenames, full links, tickets or keys. Use only [unbilled Drive quotas](https://developers.google.com/workspace/drive/api/guides/limits), refusing over-quota requests; no new paid service. At illustrative [Vercel regional transfer rates](https://vercel.com/docs/manage-cdn-usage) ($0.15/GB delivery + $0.06/GB origin), 19 MB is about **$0.004**, 80 MiB **$0.018**; compute/requests/retries are additional and included allowances affect billing.
+
+After approval: mocked security/limits/export/cancellation tests; paste free check-tool-schemas.mjs output; exact-payload Rules compile/:test for changed writes and real Cloudinary checks for touched uploads, if any. Through the real server step, list Cinema City folder 1iQ9vocuEqvjWKJ00GYaYFXXE6eDAd5M-, download price list/presentation in a browser, and compare byte hashes/normalized prepared parts against Desktop\Cinema City\ drops. Prove public Sheets export and private/missing refusal; prove >4.5 MB streaming on Vercel before claiming hosted support. Capture picker/progress/refusal at 390/1440 px; build, lint, test clean. Fix mock/service gaps together. No paid model calls; commit, do not push. None of these implementation checks is claimed by this design-only commit.
