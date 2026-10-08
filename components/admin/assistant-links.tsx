@@ -6,8 +6,8 @@ import { downloadLinkFile } from "@/lib/assistant-link-client";
 
 /** The office chooses before any transfer. Completed Files go through the
  * drop handler; failures/cancellation retain only fully prepared successes. */
-export function AssistantLinks({ url, token, onAttach, onBusy, onClose, onConsumed }: {
-  url:string; token():Promise<string>; onAttach(file:File):Promise<boolean>; onBusy(busy:boolean):void; onClose():void; onConsumed(url:string):void;
+export function AssistantLinks({ url, token, onAttach, onBusy, onClose, onConsumed, onDone }: {
+  url:string; token():Promise<string>; onAttach(file:File):Promise<boolean>; onBusy(busy:boolean):void; onClose():void; onConsumed(url:string):void; onDone():void;
 }) {
   const [listing,setListing]=useState<LinkListing|null>(null),[chosen,setChosen]=useState<string[]>([]),[error,setError]=useState(""),[loading,setLoading]=useState(true),[downloading,setDownloading]=useState(false);
   const [states,setStates]=useState<Record<string,string>>({}),[amount,setAmount]=useState({file:"",bytes:0,total:0});
@@ -45,6 +45,9 @@ export function AssistantLinks({ url, token, onAttach, onBusy, onClose, onConsum
         setStates(old=>({...old,[file.id]:"მზადდება"}));if(!await onAttach(original))throw new Error(LINK_COPY.changed);
         setCompleted(old=>[...old,file.id]);transferred+=original.size;setStates(old=>({...old,[file.id]:"დამატებულია"}));onConsumed(url);
       }
+      // The first live test (2026-10-08) left a finished picker open at "0 files";
+      // a complete download closes it and the composer says what comes next.
+      onDone();
     }catch(e){setError(controller.signal.aborted?"ჩამოტვირთვა შეწყდა. დამატებული ფაილები შენარჩუნებულია.":plainLinkError(e));}
     finally{setDownloading(false);onBusy(false);}
   }

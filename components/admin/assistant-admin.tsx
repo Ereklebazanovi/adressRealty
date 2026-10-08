@@ -36,7 +36,7 @@ export function AssistantAdmin() {
   const [work, setWork] = useState<AssistantWork[]>([]);
   const [notice, setNotice] = useState(""), [submitted, setSubmitted] = useState(""), [ceilingReached, setCeilingReached] = useState(false);
   const [drawer, setDrawer] = useState(false), [preview, setPreview] = useState(false), [deleting, setDeleting] = useState<ConversationRow | null>(null);
-  const [linkUrl, setLinkUrl] = useState(""), [linkBusy, setLinkBusy] = useState(false);
+  const [linkUrl, setLinkUrl] = useState(""), [linkBusy, setLinkBusy] = useState(false), [linkDone, setLinkDone] = useState(false);
   const consumedLinks = useRef(new Set<string>());
   const [blockers, setBlockers] = useState<string[] | null>(null), [raise, setRaise] = useState(false);
   const input = useRef<HTMLInputElement>(null), composer = useRef<HTMLTextAreaElement>(null), abort = useRef<AbortController | null>(null), bottom = useRef<HTMLDivElement>(null);
@@ -54,7 +54,7 @@ export function AssistantAdmin() {
   }, []);
   const open = useCallback(async (id: string) => {
     if (!user) return;
-    setBusy(true); setNotice(""); setDrawer(false); setPreview(false); setAttachments([]); setCeilingReached(false); setText(""); setLinkUrl(""); consumedLinks.current.clear();
+    setBusy(true); setNotice(""); setDrawer(false); setPreview(false); setAttachments([]); setCeilingReached(false); setText(""); setLinkUrl(""); setLinkDone(false); consumedLinks.current.clear();
     try {
       const result = await api(undefined, id), local = await readConversation(id, user.uid);
       const value: AssistantConversation = local ? { ...local, ...result, interrupted: local.interrupted || !!result.ledger.pending } : { version: 1, id, ownerUid: user.uid, ...result, messages: [], originals: [], receipts: [], transcript: [], interrupted: false };
@@ -85,7 +85,7 @@ export function AssistantAdmin() {
   }, [busy, linkBusy]);
   useEffect(() => { bottom.current?.scrollIntoView({ block: "nearest", behavior: "instant" }); }, [conversation?.transcript.length, submitted, notice, progress]);
   useEffect(() => () => abort.current?.abort(), []);
-  function newChat() { setLinkUrl(""); consumedLinks.current.clear(); current.current = null; setConversation(null); setText(""); setAttachments([]); setNotice(""); setCeilingReached(false); setDrawer(false); setPreview(false); sessionStorage.removeItem(activeKey); composer.current?.focus(); }
+  function newChat() { setLinkDone(false); setLinkUrl(""); consumedLinks.current.clear(); current.current = null; setConversation(null); setText(""); setAttachments([]); setNotice(""); setCeilingReached(false); setDrawer(false); setPreview(false); sessionStorage.removeItem(activeKey); composer.current?.focus(); }
   async function addFiles(files: File[], sourceLink?: string) {
     if (busy || current.current?.ledger.closed) return false;
     let success = true;
@@ -106,7 +106,7 @@ export function AssistantAdmin() {
     if (unresolved) { setLinkUrl(unresolved); return; }
     const question = withoutGoogleLinks(composed ?? text), files = composed ? [] : attachments;
     if (!question && !files.some(a => a.parts.some(p => p.enabled))) return;
-    setText(""); setBusy(true); setNotice(""); setCeilingReached(false); setSubmitted(question || "ფაილები პროექტისთვის"); setProgress("ფიქრობს...");
+    setText(""); setLinkDone(false); setBusy(true); setNotice(""); setCeilingReached(false); setSubmitted(question || "ფაილები პროექტისთვის"); setProgress("ფიქრობს...");
     const controller = new AbortController(); abort.current = controller; setWork([]); setReading(true);
     let value = current.current, continuation = false, more = true, firstCheckpoint = false;
     try {
@@ -311,7 +311,8 @@ export function AssistantAdmin() {
         </div></div>
         <div className="mx-auto w-full max-w-[808px] shrink-0 px-4 pt-2 pb-4 sm:px-6 sm:pb-6">
           <div className="rounded-2xl border border-rule bg-surface p-3 shadow-sm">
-            {linkUrl && user && <AssistantLinks key={user.uid + linkUrl} url={linkUrl} token={linkToken} onAttach={file => addFiles([file], linkUrl)} onBusy={setLinkBusy} onClose={() => setLinkUrl("")} onConsumed={url => { consumedLinks.current.add(url); }}/>}
+            {linkUrl && user && <AssistantLinks key={user.uid + linkUrl} url={linkUrl} token={linkToken} onAttach={file => addFiles([file], linkUrl)} onBusy={setLinkBusy} onClose={() => setLinkUrl("")} onConsumed={url => { consumedLinks.current.add(url); }} onDone={() => { setText(old => old.split(linkUrl).join("").trim()); setLinkUrl(""); setLinkDone(true); composer.current?.focus(); }}/>}
+            {linkDone && !linkUrl && !!attachments.length && <p role="status" className="mb-2 px-1 text-xs leading-relaxed text-petrol/80">ფაილები დაემატა. დაწერეთ, რა გნებავთ (მაგალითად „ახალი პროექტი“), და გააგზავნეთ.</p>}
             {!linkUrl && googleLinksIn(text).length > 0 && <button type="button" disabled={busy || closed || pending} onClick={() => setLinkUrl(googleLinksIn(text)[0])} className="mb-3 rounded-lg border border-rule px-3 py-2 text-xs text-petrol/80">ბმულის ფაილები</button>}
             {!!attachments.length && <div className="mb-3 flex flex-wrap gap-2">{attachments.map(a => <div key={packageFileKey(a.file)} className="flex max-w-full items-start rounded-xl border border-rule bg-surface-2 text-xs"><details className="min-w-0"><summary className="max-w-56 cursor-pointer list-none truncate px-3 py-2">{a.file.name}</summary><div className="max-h-40 max-w-64 space-y-2 overflow-auto border-t border-rule p-3">{a.parts.map(({ part, enabled }, index) => <label key={part.id} className="flex items-start gap-2 text-petrol/80"><input type="checkbox" checked={enabled} disabled={busy} onChange={e => setAttachments(old => old.map(item => item === a ? { ...item, parts: item.parts.map((p, i) => i === index ? { ...p, enabled: e.target.checked } : p) } : item))}/><span className="break-words">{part.kind === "text" ? part.name : `გვერდი ${part.page}`}</span></label>)}</div></details><button type="button" aria-label={`${a.file.name}: მოცილება`} disabled={busy} onClick={() => setAttachments(old => old.filter(item => item !== a))} className="p-2 text-petrol/70"><X className="size-3.5"/></button></div>)}</div>}
             <textarea ref={composer} aria-label="შეტყობინება" value={text} onChange={e => setText(e.target.value)} onPaste={e => { const url = googleLinksIn(e.clipboardData.getData("text/plain"))[0]; if (url && !busy && !closed && !pending) setLinkUrl(url); }} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} disabled={busy || linkBusy || closed || pending} placeholder="დაწერეთ..." rows={2} className="max-h-40 w-full resize-none bg-transparent px-2 py-1 text-sm leading-relaxed outline-none disabled:opacity-50"/>
