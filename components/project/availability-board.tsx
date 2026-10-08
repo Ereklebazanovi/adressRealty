@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import Image from "next/image";
+import { ApartmentDrawing } from "./apartment-drawing";
 import { ArrowUpRight } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { useLocale } from "@/components/site/locale-context";
@@ -232,7 +232,7 @@ export function AvailabilityBoard({ availability, project }: { availability: Ava
       <div ref={detail} className="scroll-mt-28 lg:col-span-4">
         <div className="rounded-2xl border border-rule bg-surface p-6 lg:sticky lg:top-28">
           {selected ? (
-            <UnitDetail unit={selected} project={project} />
+            <UnitDetail key={keyOf(selected)} unit={selected} project={project} />
           ) : (
             <p className="text-[0.9rem] leading-relaxed text-petrol/80">{t(dict.availability.hint)}</p>
           )}
@@ -321,26 +321,13 @@ function UnitDetail({ unit, project }: { unit: AvailabilityUnit; project: Projec
        * captioned too: it is the right size, not necessarily this plan.
        */}
       {(drawing || plan?.planImage) && (
-        <figure className="mt-5">
-          <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-rule bg-white">
-            <Image
-              key={drawing?.image ?? plan?.planImage}
-              src={drawing?.image ?? plan!.planImage}
-              unoptimized={(drawing?.image ?? plan!.planImage).startsWith("/api/vip-media/")}
-              alt={`${project.name} - ${title}`}
-              fill
-              sizes="(min-width: 1024px) 360px, 90vw"
-              className="object-contain p-3"
-            />
-          </div>
-          {!drawing ? (
-            <figcaption className="mt-1.5 text-[0.72rem] text-petrol/70">{t(dict.availability.exampleLayout)}</figcaption>
-          ) : (
-            !match?.exact && (
-              <figcaption className="mt-1.5 text-[0.72rem] text-petrol/70">{t(dict.availability.similarLayout)}</figcaption>
-            )
-          )}
-        </figure>
+        <ApartmentDrawing
+          src={drawing?.image ?? plan!.planImage}
+          title={title}
+          projectName={project.name}
+          details={[unit.block && `${t(dict.availability.block)} ${unit.block}`, `${unit.areaSqm} m²`, layout].filter(Boolean).join(" · ")}
+          caption={!drawing ? t(dict.availability.exampleLayout) : !match?.exact ? t(dict.availability.similarLayout) : undefined}
+        />
       )}
 
       <a

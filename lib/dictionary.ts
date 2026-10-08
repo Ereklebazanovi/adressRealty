@@ -1296,6 +1296,16 @@ export const dict = {
       "შეეხეთ ნახაზს - გაიხსნება სრულ ეკრანზე",
       "Нажмите на чертёж, чтобы открыть во весь экран",
     ),
+    planEnlarge: t("Böyüt", "Büyüt", "Zoom in", "გადიდება", "Увеличить"),
+    planFit: t("Tam plan", "Tüm plan", "Fit drawing", "სრული ნახაზი", "Весь чертёж"),
+    /** Over an opened drawing, until it is zoomed: the gesture is not obvious on a desktop. */
+    planPinch: t(
+      "Böyütmək üçün toxunun və ya iki barmaqla açın",
+      "Büyütmek için dokunun veya iki parmakla açın",
+      "Tap or pinch to zoom",
+      "გასადიდებლად შეეხეთ ან თითებით გაშალეთ",
+      "Нажмите или разведите пальцы, чтобы увеличить",
+    ),
     /** Stands in for the drawing on an apartment that has none yet. */
     planNoImage: t(
       "Bu mənzil üçün cizgini sorğu ilə göndəririk",
