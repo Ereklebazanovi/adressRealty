@@ -105,9 +105,21 @@ function checkedMetadata(input: unknown): Metadata {
   if (!m || m.resourceKey && !/^[\w-]{10,200}$/.test(m.resourceKey) || !/^[\w-]{10,200}$/.test(m.id) || typeof m.name !== "string" || !m.name.trim() || typeof m.mimeType !== "string" || !Number.isFinite(Date.parse(m.modifiedTime)) || (m.size !== undefined && !/^\d+$/.test(m.size))) throw new LinkError(LINK_COPY.temporary);
   return { ...m, name: m.name.replace(/[\u0000-\u001f\u007f/\\]/g,"_").slice(0,180) };
 }
-function asFile(source: Source, folder: string, uid: string, key: string, now: number): LinkFile {
+/** Drive names often lack an extension (NEXT's current Tbilisi Downtown price
+ * list, 2026-10-08, was "Commercial Proposal, TB Downtown"). Google's MIME type
+ * names the format; the download is still checked against the file signature. */
+const EXTENSIONS: Record<string, string> = { "application/pdf": ".pdf", "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", [XLSX]: ".xlsx", "application/vnd.ms-excel": ".xls", "text/csv": ".csv" };
+function fileName(m: Metadata) {
+  if (m.mimeType === SHEET) return m.name.replace(/\.xlsx$/i,"") + ".xlsx";
+  const extension = EXTENSIONS[m.mimeType.toLowerCase()];
+  return extension && !/\.(pdf|xlsx|xls|csv|png|jpe?g|webp)$/i.test(m.name) ? m.name + extension : m.name;
+}
+/** A developer's "OLD price" folder sits beside the current list (Tbilisi
+ * Downtown, 2026-10-08). Its files stay listed but start unchecked, like contracts. */
+const OUTDATED = /\b(old|archive|previous)\b|ძველ|არქივ|стар|архив|eski|köhnə/i;
+function asFile(source: Source, folder: string, uid: string, key: string, now: number, outdated = false): LinkFile {
   const m = source.meta, sheet = m.mimeType === SHEET;
-  const name = sheet ? m.name.replace(/\.xlsx$/i,"") + ".xlsx" : m.name;
+  const name = fileName(m);
   const size = sheet ? null : m.size === undefined ? null : Number(m.size);
   let disabled: string | undefined;
   if (m.mimeType.startsWith("video/") || /\.(mp4|mov|webm|mkv|avi)$/i.test(name)) disabled = LINK_COPY.video;
@@ -115,7 +127,7 @@ function asFile(source: Source, folder: string, uid: string, key: string, now: n
   else if (!sheet && size === null) disabled = LINK_COPY.changed;
   else if (size !== null && size > fileCap({ name,mime:m.mimeType })) disabled = fileCap({name,mime:m.mimeType}) < 80*1024*1024 ? LINK_COPY.workbook : LINK_COPY.large;
   else if (m.capabilities?.canDownload === false) disabled = LINK_COPY.private;
-  return { id:m.id,name,mime:m.mimeType,size,modified:Date.parse(m.modifiedTime),folder,disabled,selected:!disabled && !/contract|agreement|ხელშეკრულ|договор|sözleşme|müqavilə/i.test(name),ticket: disabled ? "" : seal({uid,expires:now+600_000,kind:"file",sources:[source]},key) };
+  return { id:m.id,name,mime:m.mimeType,size,modified:Date.parse(m.modifiedTime),folder,disabled,selected:!disabled && !outdated && !/contract|agreement|ხელშეკრულ|договор|sözleşme|müqavilə/i.test(name),ticket: disabled ? "" : seal({uid,expires:now+600_000,kind:"file",sources:[source]},key) };
 }
 export async function listGoogleLink(value: string, uid: string, key: string, signal: AbortSignal, io = ioDefault, now = Date.now()): Promise<LinkListing> {
   configured(key); const link = parseGoogleLink(value); if (!link) throw new LinkError(LINK_COPY.private);
@@ -135,7 +147,7 @@ export async function listGoogleLink(value: string, uid: string, key: string, si
         if (m.mimeType === FOLDER) {
           folders.push({id:m.id,name:depth ? parent.name + " / " + m.name : m.name,deeper:depth>0});
           if (!depth) await children(m,m.id,1,childKeys);
-        } else files.push(asFile({meta:m,resourceKeys:childKeys},folder,uid,key,now));
+        } else files.push(asFile({meta:m,resourceKeys:childKeys},folder,uid,key,now,depth > 0 && OUTDATED.test(parent.name)));
       }
       if (data.nextPageToken === page) throw new LinkError(LINK_COPY.folders);
       page = data.nextPageToken ?? "";

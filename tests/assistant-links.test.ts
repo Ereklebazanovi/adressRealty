@@ -72,6 +72,19 @@ describe("Google listing and owner-sealed selections",()=>{
     const listing=await listGoogleLink("https://drive.google.com/drive/folders/"+folderId,uid,key,AbortSignal.timeout(10000),f.io);
     assert.ok(listing.files.find(f=>f.name==="Brochure.pdf")?.disabled===LINK_COPY.large);assert.equal(listing.files.find(f=>f.name==="film.mp4")?.selected,false);assert.equal(listing.files.find(f=>f.name==="Contract.pdf")?.selected,false);assert.ok(listing.files.find(f=>f.name==="Shortcut")?.disabled);
   });
+  it("names an extensionless Drive PDF by its type and downloads it under that name",async()=>{
+    const f=fixture({root:meta({name:"Commercial Proposal, TB Downtown"})}),{listing,selection}=await selected(f);
+    assert.equal(listing.files[0].name,"Commercial Proposal, TB Downtown.pdf");assert.equal(listing.files[0].disabled,undefined);
+    const r=await downloadGoogleFile(selection.ticket,fileId,uid,key,AbortSignal.timeout(10000),f.io);const original=await downloadLinkFile(r,listing.files[0],AbortSignal.timeout(10000),()=>{});assert.equal(original.name,"Commercial Proposal, TB Downtown.pdf");
+    const unknown=fixture({root:meta({name:"Notes",mimeType:"application/msword"})}),l=await listGoogleLink("https://drive.google.com/file/d/"+fileId,uid,key,AbortSignal.timeout(10000),unknown.io);assert.equal(l.files[0].disabled,LINK_COPY.unsupported);
+  });
+  it("lists an OLD folder's files unchecked, without catching words like Golden",async()=>{
+    // Answers by parent: the shared fixture pages one listing, not a folder tree.
+    const folder=(id:string,name:string)=>meta({id,name,mimeType:"application/vnd.google-apps.folder",size:undefined}),tree:Record<string,object[]>={[folderId]:[meta({id:"current_price_123",name:"Commercial Proposal"}),folder("old_price_folder_123","OLD price"),folder("golden_folder_1234","Golden Tower")],old_price_folder_123:[meta({id:"old_price_list_123",name:"Price List - ENG.pdf"})],golden_folder_1234:[meta({id:"golden_list_1234",name:"Golden.pdf"})]};
+    const f={io:{resolve:async()=>[{address:"142.250.1.1"}],fetch:async(input:RequestInfo|URL)=>{const u=new URL(String(input));return u.pathname.endsWith("/files")?Response.json({files:tree[u.searchParams.get("q")!.split("'")[1]]}):Response.json(folder(folderId,"Pricelist"));}} as GoogleIO};
+    const listing=await listGoogleLink("https://drive.google.com/drive/folders/"+folderId,uid,key,AbortSignal.timeout(10000),f.io),by=(name:string)=>listing.files.find(f=>f.name===name);
+    assert.equal(by("Commercial Proposal.pdf")?.selected,true);assert.equal(by("Price List - ENG.pdf")?.selected,false);assert.equal(by("Price List - ENG.pdf")?.disabled,undefined);assert.equal(by("Golden.pdf")?.selected,true);
+  });
   it("refuses incomplete oversized listings",async()=>{
     const f=fixture({root:meta({id:folderId,mimeType:"application/vnd.google-apps.folder"}),children:Array.from({length:501},(_,i)=>meta({id:"public_file_"+i}))});await assert.rejects(listGoogleLink("https://drive.google.com/drive/folders/"+folderId,uid,key,AbortSignal.timeout(10000),f.io));
   });
