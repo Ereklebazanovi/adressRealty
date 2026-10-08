@@ -177,4 +177,66 @@ npm run lint: no errors or warnings
 npm test: 493 tests, 99 suites, 493 pass, 0 fail
 ```
 
-Logs: `artifacts/qa/founder-part-4-{build,lint,test}-verified.txt`. The old test expecting “not available or grey” to mean sold was updated to the founders’ superseding decision; no test was weakened to permit incorrect statuses. No paid calls, live project/board/draft writes or push. Part 4 is complete; the separately requested whole-assistant free QA follows after its commit.
+Logs: `artifacts/qa/founder-part-4-{build,lint,test}-verified.txt`. The old test expecting “not available or grey” to mean sold was updated to the founders’ superseding decision; no test was weakened to permit incorrect statuses. No paid calls, live project/board/draft writes or push. Part 4 is complete; the separately requested whole-assistant free QA is recorded below.
+
+
+## Final free assistant QA after Part 4
+
+Part 4 was committed separately as `ac90404` before this pass, with the reviewed `5350cda` fix already pulled. The remaining status-count omission found in the comparison audit was the new-project guide's first-upload summary: it showed only available/reserved stock. It now shows all four counts, verified by restoring a browser-local four-apartment draft on the actual guide at 390/1440 px. No live document was changed.
+
+Added a regression at the actual `ProjectDraftStore.applyEdit` transaction boundary, with strict mocked Firestore: a free factual answer plus an unanswered picture question permits confirmation, applies the handover and an unavailable apartment, preserves published cover/gallery/apartment drawings/type pictures/motion, and leaves spending unchanged. This pins the reviewed plan-picture fix rather than only testing the preview.
+
+| Requested scenario | Final check and boundary |
+| --- | --- |
+| New project from Drive folder | Actual public Cinema City folder listed through the production adapter; real price-list PDF downloaded and prepared by the compiled browser. Its filename replaces the folder URL in the counted/mirrored office message. Proposal tools, staging, model replies and publication are mocked. The proposal deliberately uses the repository's 129-apartment fixture, **not real extracted Cinema City figures**. Missing handover blocks publication, a free answer reaches the next counted turn, stale confirmation is refused, then the mocked publication succeeds. |
+| Existing project edit | Actual turn/tool dispatch opens the fixture project, merges one changed apartment and shows the before/after review. An open picture question permits the mocked confirm. The actual-writer regression above proves published media survives the transaction. |
+| Free answers and open picture question | Preview answer saves without another model invocation; next counted request includes it. Factual questions still block; picture questions show the plain preservation line and allow facts/apartments to be confirmed. Notice deduplication, answer ownership/version locks and no spending changes pass in the full suite. |
+| Ten showfiles URLs in one message | Strict mocks passed first; then all ten real JPEGs passed through the production HTTPS/DNS/redirect/ticket/MIME/signature/size adapter and ordinary browser preparation. One picker, all ten checked, exact apartment-to-filename mapping, no model/staging/upload/write request. |
+| Second office account | Distinct mocked `qa-viewer` opens the exact visible transcript mirrored by `qa-broker` in the new-project flow, including free answer and price-list filename. No composer, confirm, delete or paid action. Owner continues locally; legacy conversations stay owner-only with the device line. Prepared SDK evidence is excluded even during an interrupted turn. Identity and Firestore are mocked; real rules compile/simulations and live-source equality are recorded in Parts 1/4. |
+| Unavailable public stock | Actual board, filters, four counts, no strike/public price, available-only minimum of $120,000 / 60 m² despite cheaper/smaller unreleased rows; wholly unreleased stock gives zero headline and neutral plan/selection copy. Editor, workbook review, assistant preview and guide counts passed. Compatibility and public/VIP selection paths pass in the suite. |
+
+Additional free mocked coverage: interrupted/reloaded conversations do not resume inference; deletion removes local history/files while retaining spending; increasing the ceiling requires confirmation and makes no model call; VIP uploads use authenticated delivery; unused images do not enter the proposal. All unexpected external browser requests are refused. Public-file relays are the only real browser-test network exception; no paid SDK implementation is injected.
+
+Actual final real-service outputs:
+
+~~~text
+Drive: CINEMA CITY BY NEXT
+Google requests: 16; listed files: 96
+Brochure. Cinema City by NEXT.pdf: 89708766 bytes; disabled (80 MiB original cap)
+Selected/downloaded/prepared: Cinema City Price List.pdf
+Final assistant UI QA passed: real Drive attachment; mocked model/writers; new/edit/free answer/open picture confirm/delete/ceiling/VIP paths; guide's four status counts; zero paid calls or live writes.
+
+showfiles realOriginals: true
+listRequests: 1; downloads: 10; preselected: 10
+№406: 1VHuay3U.jpg
+№801: 1V6wysKv.jpg
+№802: 1VHFQg38.jpg
+№807: 1VHaQcKE.jpg
+№808: 1VMFPjKo.jpg
+№809: 1VMFay3R.jpg
+№810: 1VMFQxKr.jpg
+№812: 1VD6ysKN.jpg
+№813: 1VlaPjKk.jpg
+№815: 1VMFwQKd.jpg
+paidCalls: 0; liveWrites: 0
+~~~
+
+Final gates, all exit 0:
+
+~~~text
+npm run build: passed
+[static-projects] 127 assets checked; no repo project names or slugs found.
+npm run lint: no errors or warnings
+npm test: 494 tests, 99 suites, 494 pass, 0 fail, 0 skipped
+actual applyEdit picture-preservation regression: passed
+whole assistant / second-account / mock links / real links / status browser checks: passed
+paid inference calls: 0; live project/board/draft writes: 0; real uploads: 0
+~~~
+
+Tool/system schemas are unchanged since Part 4's real free acceptance (14 tools, 9,090 input tokens), so no additional schema count is needed. Rules/indexes are unchanged; Part 4's real deployed-source comparison remains valid. The temporary status route is removed and absent from the final build. No push or deployment.
+
+Files: `components/admin/project-editor.tsx`, `tests/assistant-questions.test.ts`, `scripts/qa-assistant-{final,office-final,developer-links-final}.mjs`, and the configurable evidence prefix in `scripts/qa-unavailable.mjs`. Reproducible evidence under `artifacts/qa/`: `founder-final-browser-result.json`, `founder-final-office-{fixture,browser}.json`, `founder-final-showfiles-{browser,real-browser}.json`, `founder-final-status-browser.json`, console outputs and `founder-final-{build,lint,test}-verified.txt`.
+
+54 screenshots cover 390/1440 px, with no horizontal overflow or browser errors. Core requested flows were visually inspected: `founder-final-{drive-picker,new-preview,edit-preview,open-picture-question,guide-counts}-{390,1440}.png`; shared history `founder-final-office-{list,read-only,legacy,owner}-{390,1440}.png`; links `founder-final-showfiles-{picker,attachments}-{390,1440}.png` and `founder-final-showfiles-real-browser-{picker,attachments}-{390,1440}.png`; status `founder-final-status-{board,filter,plans,selection,editor,import,assistant}-{390,1440}.png`. Extra assistant screenshots cover empty/files/working/type pictures/blockers/delete/ceiling.
+
+**What requires a paid call and was not run:** real interpretation/completeness of the Drive PDF or showfiles drawings, the model's choice of proposal tools/questions/statuses, and actual picture-cut/check verdict quality. Count-token acceptance validates the request/schema shape, not those judgments. Paid usage/cache settlement and real reading-service staging/upload responses were exercised with mocks only. Live publication/apply was intentionally not performed under the no-live-writes instruction. A real second-account login was not exercised; distinct mock identities and real Rules API simulations cover that authorization boundary. No remaining failure in the checked free flows; paid reading quality remains unverified.

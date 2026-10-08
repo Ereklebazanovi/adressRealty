@@ -1,0 +1,1 @@
+Final assistant UI QA passed: real Drive attachment; mocked model/writers; new/edit/free answer/open picture confirm/delete/ceiling/VIP paths; guide's four status counts; zero paid calls or live writes.

@@ -1,0 +1,12 @@
+✔ picture questions preserve old media and permit factual edits; other questions still block in Georgian (276.8113ms)
+✔ free answer writes only the owned draft with a version lock, and reaches the next counted request before any inference (49.9756ms)
+✔ failed picture-check notice appears once per office turn across retries and reloads (0.3269ms)
+✔ actual applyEdit preserves every published picture with an open picture question while applying facts and unavailable stock (156.9911ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2398.3648

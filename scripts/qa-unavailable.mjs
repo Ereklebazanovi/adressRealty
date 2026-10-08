@@ -8,6 +8,7 @@ import { decodeFields } from '../lib/firebase/projects-read.ts';
 /** Actual UI components on an ephemeral local route, never a shipped QA
  * mode. Run with a separate next dev on port 3211. Every browser service is
  * mocked, saves are refused, and the route is removed even after failure. */
+const prefix=process.env.ASSISTANT_STATUS_QA_PREFIX??'founder-part-4';assert.match(prefix,/^[a-z0-9-]+$/);
 const base='http://localhost:3211',dir='app/[locale]/founder-status-qa',path=dir+'/page.tsx',out='artifacts/qa';
 const fixture=JSON.parse(await readFile('tests/fixtures/project-drafts/tbilisi-acres.json','utf8'));
 const project=parseProjectDoc('unavailable-qa',decodeFields(fixture.projects.fields));
@@ -65,7 +66,7 @@ try {
  await page.addStyleTag({content:'nextjs-portal{display:none}'});
  for(const width of [1440,390]){
   await page.setViewportSize({width,height:width===390?844:1000});
-  async function shot(name){const filename='founder-part-4-'+name+'-'+width+'.png';await page.screenshot({path:out+'/'+filename,fullPage:true});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));screens.push(filename);}
+  async function shot(name){const filename=prefix+'-'+name+'-'+width+'.png';await page.screenshot({path:out+'/'+filename,fullPage:true});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));screens.push(filename);}
   await page.getByRole('button',{name:'board',exact:true}).click();
   const board=page.getByRole('region',{name:'QA board'});await board.getByText('From: $120000; area: 60 m²',{exact:true}).waitFor();
   assert.equal(await board.getByRole('button',{name:/ბინა \d+,/}).count(),4);
@@ -86,5 +87,5 @@ try {
   await page.getByRole('button',{name:'assistant',exact:true}).click();const review=page.getByLabel('პროექტის შემოწმება');await review.getByText('მიუწვდომელი',{exact:true}).first().waitFor();await shot('assistant');
  }
  assert.deepEqual(errors,[]);const result={screens,assertions:['four separate labels/counts','unavailable dashed without strike or public price','all-status legend filters and only available','from price/area ignores cheaper unreleased stock','all unreleased headline is zero','plans and selection never say sold','editor fourth choice','Excel review and assistant counts'],modelCalls:0,liveWrites:0};
- console.log(JSON.stringify(result,null,2));await writeFile(out+'/founder-part-4-browser.json',JSON.stringify(result,null,2)+'\n');
+ console.log(JSON.stringify(result,null,2));await writeFile(out+'/'+prefix+'-browser.json',JSON.stringify(result,null,2)+'\n');
 } catch(error){if(page)console.log(JSON.stringify({body:await page.locator("body").innerText(),errors},null,2));throw error;} finally {if(browser)await browser.close();await unlink(path);await rmdir(dir);}

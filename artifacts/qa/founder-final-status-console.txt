@@ -1,0 +1,30 @@
+{
+  "screens": [
+    "founder-final-status-board-1440.png",
+    "founder-final-status-filter-1440.png",
+    "founder-final-status-plans-1440.png",
+    "founder-final-status-selection-1440.png",
+    "founder-final-status-editor-1440.png",
+    "founder-final-status-import-1440.png",
+    "founder-final-status-assistant-1440.png",
+    "founder-final-status-board-390.png",
+    "founder-final-status-filter-390.png",
+    "founder-final-status-plans-390.png",
+    "founder-final-status-selection-390.png",
+    "founder-final-status-editor-390.png",
+    "founder-final-status-import-390.png",
+    "founder-final-status-assistant-390.png"
+  ],
+  "assertions": [
+    "four separate labels/counts",
+    "unavailable dashed without strike or public price",
+    "all-status legend filters and only available",
+    "from price/area ignores cheaper unreleased stock",
+    "all unreleased headline is zero",
+    "plans and selection never say sold",
+    "editor fourth choice",
+    "Excel review and assistant counts"
+  ],
+  "modelCalls": 0,
+  "liveWrites": 0
+}

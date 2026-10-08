@@ -736,7 +736,7 @@ export function ProjectEditor({ slug, renderBoardImport }: { slug: string | null
             const link=document.createElement("a");link.href=url;link.download="availability-template.xlsx";
             document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
           }}>Excel-ის შაბლონის ჩამოტვირთვა</Button>
-          {boardUnits.length>0 && <p className="text-sm text-petrol">მიღებულია {boardUnits.length} ბინა ({boardCounts.available} თავისუფალი, {boardCounts.reserved} დაჯავშნილი). შეგიძლიათ შემდეგ ნაბიჯზე გადასვლა.</p>}
+          {boardUnits.length>0 && <p className="text-sm text-petrol">მიღებულია {boardUnits.length} ბინა ({boardCounts.available} თავისუფალი, {boardCounts.reserved} დაჯავშნილი, {boardCounts.sold} გაყიდული, {boardCounts.unavailable} მიუწვდომელი). შეგიძლიათ შემდეგ ნაბიჯზე გადასვლა.</p>}
           <AvailabilityImport current={boardUnits} keepAbsentBlocks onBusyChange={setImportBusy} disabled={busy} applyLabel="მონახაზში გამოყენება და გაგრძელება" onApply={async (units,fileName)=> {
             const merged=mergeDraftImportedBoard(boardUnits,units);
             const generated=projectFromImportedBoard(parsed,merged);

@@ -1,0 +1,39 @@
+{
+  "row": {
+    "id": "shared-chat",
+    "ownerUid": "qa-broker",
+    "ownerName": "QA owner",
+    "name": "Cinema City",
+    "updateTime": "2026-10-08T19:43:56.838Z",
+    "spent": 337600,
+    "reserved": 0,
+    "closed": true,
+    "published": true,
+    "hasTranscript": true
+  },
+  "transcript": [
+    {
+      "role": "user",
+      "text": "Cinema City-ის ახალი პროექტის შეთავაზება მოამზადეთ. Cinema City Price List.pdf",
+      "files": [
+        "Cinema City Price List.pdf"
+      ]
+    },
+    {
+      "role": "assistant",
+      "text": "ფაილების მონაცემებით პროექტის შეთავაზება მზადაა.\nჩაბარების კვარტალი დასაზუსტებელია. 2030 წლის მეოთხე კვარტალია?\n\nფაილები წაკითხვის სერვისში ინახება მხოლოდ მაშინ, როცა საუბარი ღიაა."
+    },
+    {
+      "role": "user",
+      "text": "კითხვაზე პასუხი (უფასო): ჩაბარების კვარტალი დასაზუსტებელია. 2030 წლის მეოთხე კვარტალია?\nდიახ, 2030 წლის მეოთხე კვარტალია."
+    },
+    {
+      "role": "user",
+      "text": "ჩაბარების თარიღი ჩემი უფასო პასუხით განაახლეთ."
+    },
+    {
+      "role": "assistant",
+      "text": "პროექტის შეთავაზება შეგიძლიათ გადაამოწმოთ და დაადასტუროთ."
+    }
+  ]
+}
