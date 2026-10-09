@@ -27,7 +27,8 @@ yes**. Reply only in Georgian, briefly, one action at a time.
   installed Next 16.3.8 documentation. Actual post-write production refresh
   still needs the approved Downtown run below.
 
-Local gates passed: `npm run build`, `npm run lint`, `npm test` (exit 0).
+Local gates passed: `npm run build`, `npm run lint`, `npm test` (494 tests,
+99 suites, all passed, exit 0).
 The first sandboxed build could not fetch existing Google fonts; the network-
 enabled rerun passed. No font or palette change. Static scan: 127 assets,
 no repository project names/slugs in client output.
@@ -57,9 +58,35 @@ deployment, SDK upload or model call was needed. The pre-existing modified
 
 ## Deployment
 
-Code deployment and production checks are next. Add the commit/deployment
-and real read-only results here once completed. `qa-assistant-close-live.mjs`
-uses GETs only, including the expected Georgian 401 assistant refusal.
+Implementation commit `fce3ce6` was pushed to `origin/main`, including the two
+previous unpushed handoff commits. Production deployment
+`dpl_9Gk39pXMtdxaVznzkxt8EM8SkLrH` reached Ready and owns the live domain:
+`https://adressrealty-l9evtjl0v-erekle-bazanovis-projects.vercel.app`.
+
+Real GET smoke passed on `https://adressrealty.com`: `/admin/assistant`,
+`/admin/login`, and `/ka/projects/cinema-city` returned 200;
+`/api/admin/assistant` returned 401 with `ოფისის ანგარიშით შედით.`
+Evidence: `artifacts/qa/assistant-close-live/smoke.json`.
+
+The same isolated browser QA passed against the **actual production bundle**,
+including the sticky footer and guide, new/edit success links, reload, free
+answers and the other existing checks. Thirty screenshots at 390/1440 and
+the result are in `artifacts/qa/assistant-close-production/`; core screens
+were visually inspected. Production identity/model/uploads/writers were
+intercepted, not exercised live. The first production QA attempt stopped
+because Playwright refuses to continue HTTPS as HTTP; the test now fulfils
+link requests from its isolated local relay. The rerun passed. This changes
+the test harness only, not application networking.
+
+Production logs for the preceding 30 minutes: 23 entries, no error/fatal
+entry; the one assistant entry was the expected unauthenticated request.
+Saved in `artifacts/qa/assistant-close-production-logs.jsonl`. No real paid
+turn or real confirmed edit happened during these checks.
+
+The final handoff and relay fix are a follow-up commit; application code is
+unchanged from the tested implementation. Parts 1 and 2 are deployed and
+verified. The next user action is to open the existing Downtown conversation
+and send a screenshot, **without sending a paid message yet**.
 
 ## Remaining steps with the user
 

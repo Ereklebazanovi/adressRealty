@@ -77,7 +77,9 @@ const mockPhoto = '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="4
 await context.route("**/*", async route => {
   const request = route.request(), url = new URL(request.url());
   const json = value => route.fulfill({ contentType: "application/json", body: JSON.stringify(value) });
-  if(url.origin===base&&url.pathname==="/api/admin/assistant/links")return route.continue({url:"http://127.0.0.1:3212"+url.pathname});
+  // Fulfil from the isolated relay: Playwright cannot continue an HTTPS
+  // production request as HTTP. No production link/upload/write route runs.
+  if(url.origin===base&&url.pathname==="/api/admin/assistant/links")return route.fulfill({response:await context.request.fetch("http://127.0.0.1:3212"+url.pathname,{method:request.method(),headers:request.headers(),data:request.postDataBuffer()})});
   if (url.origin === base && url.pathname === "/api/admin/assistant") {
     const body = request.method() === "POST" ? request.postDataJSON() : null;
     remember(); calls.push(body?.action ?? "get");
