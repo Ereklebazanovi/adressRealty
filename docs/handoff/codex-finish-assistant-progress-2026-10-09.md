@@ -232,10 +232,33 @@ Evidence: `artifacts/qa/assistant-expiry-{build,lint,test,browser}.txt`,
 `artifacts/qa/assistant-expiry-local/`. Inspected the 1440 warning/confirm
 screen and 390 review. Added a separate 390 chat screenshot/assertion for
 the production QA below so expiry is also visible outside the phone preview.
-Deployment and production checks pending at the time of this note.
+Implementation commit `010c403` is pushed. Production deployment
+`dpl_Hwjm779tPmcwQq2YAtCktmJwNTCZ` reached **Ready**, with the live aliases:
+https://adressrealty-gus1k6bqj-erekle-bazanovis-projects.vercel.app
+
+Actual production compiled browser QA passed with **34 screenshots**,
+including the separate visible 390/1440 expiry notice, disabled sends/new
+attachments, and successful confirmation of the preserved proposal. Inspected
+both chat screenshots. Identity/model/uploads/writers remained strict fixtures;
+paid calls and live writes are zero. GET smoke passed: assistant/login/Cinema
+City pages 200, unauthenticated assistant API 401 with Georgian sign-in copy.
+Production logs for the preceding 30 minutes: **39 entries, zero error/fatal**.
+
+Evidence: `artifacts/qa/assistant-expiry-production/`,
+`assistant-expiry-production-browser.txt`, `assistant-expiry-live.txt`,
+`assistant-expiry-deploy-ready.txt`, `assistant-expiry-production-logs.jsonl`.
+The local QA server was stopped. Rules/indexes/prompt/tool schemas are unchanged.
 
 No paid inference, file upload or live project/draft/board write occurred.
 The next real quality test still requires original evidence, explicit paid
 approval, and separately approved publication. Existing Emin/Cinema City
 edit is evidence for the edit path; a founder's completed add-project path
 and post-write live refresh are still outstanding.
+
+Latest direction: keep Downtown as the acceptance example for adding a new
+project. The prepared 85-row local comparison is an oracle, not replacement
+evidence proving the model can read original PDFs. The next paid plan must say
+which original evidence/path is exercised, what is excluded, how spending is
+bounded across continuations, and whether live proposal writes are authorized.
+The user has so far authorized only the free text count. Do not infer paid or
+write permission from their question about the development direction.
