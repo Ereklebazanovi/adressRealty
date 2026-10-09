@@ -17,7 +17,8 @@ export function hasProposal(draft: ProjectDraft) {
   const empty = createProjectDraft({ id: draft.id, ownerUid: draft.ownerUid, slug: draft.slug, now: draft.createdAt, visibility: draft.project.visibility });
   return draft.kind === "edit" || !!draft.units.length || !equalValue(draft.project, empty.project);
 }
-export const FILE_RETENTION_REPLY = "ფაილები წაკითხვის სერვისში ინახება მხოლოდ მაშინ, როცა საუბარი ღიაა.";
+export const FILE_RETENTION_REPLY = "ფაილების წაკითხვის ასლები მაქსიმუმ 24 საათით ინახება. საუბარი და პროექტის შეთავაზება შენარჩუნებულია.";
+export const EXPIRED_READING_REPLY = "ამ საუბრის ფაილების წაკითხვის ვადა გავიდა (24 საათი). შეთავაზება შენარჩუნებულია და შეგიძლიათ გადაამოწმოთ. ახალი წაკითხვისთვის გახსენით ახალი საუბარი და დაამატეთ ფაილები.";
 function factsOf(p: ProjectDoc) {
   const fields: { field: string; label: string; value: string }[] = [
     { field: "name", label: "პროექტი", value: p.name }, { field: "developer", label: "დეველოპერი", value: p.developer },

@@ -3,7 +3,9 @@
 Read `AGENTS.md`, `codex-finish-assistant.md`, and the complete
 `claude-session-2026-10-08.md` first. The latest user authorizes finishing and
 deployment, but **no paid model call or live data write without an explicit
-yes**. Reply only in Georgian, briefly, one action at a time.
+yes**. Reply only in Georgian, one user action at a time. The user explicitly
+asked for a thorough explanation of progress, purpose and their next action;
+the brief's earlier instruction to keep every answer short no longer applies.
 
 ## Parts 1 and 2: implementation and free verification
 
@@ -88,7 +90,7 @@ unchanged from the tested implementation. Parts 1 and 2 are deployed and
 verified. The next user action is to open the existing Downtown conversation
 and send a screenshot, **without sending a paid message yet**.
 
-## Remaining steps with the user
+## Remaining steps with the user (superseded by the budget audit below)
 
 1. Ask Erekle to open the existing Downtown conversation in `/admin/assistant`
    and send a screenshot. Do not send any message or publish on their behalf.
@@ -109,3 +111,131 @@ and send a screenshot, **without sending a paid message yet**.
 The whole brief is **not complete** until the real run and live verification
 finish. No paid call or live project/board/draft write has been performed in
 this session.
+
+## Latest user steering: only $2 API credit remains
+
+The user supplied the Downtown screen and reported **$2 remaining on the
+Anthropic account**. This is their reported balance, not a balance queried
+from billing. It is different from the conversation's historical spending
+and its internal ceiling. They asked whether the result is good and how to
+continue. They have not approved any paid inference or live write.
+
+Owner-authenticated read-only audit on 2026-10-09 found:
+- draft `57380a6c-0e88-4ad7-8268-4e74898908ed`, new `tbilisi-downtown`;
+- 64 apartments, eight unanswered office questions, 15 publication blockers;
+- missing C403 and E201-E210/E301-E310 (21 apartments);
+- spent $2.873221, reserved $0, ceiling **$6**, nine calls, no pending call;
+- last cache record 2026-10-08T15:07:51.975Z, therefore cold;
+- **no remaining staged sources**, after fully paginating the owner's source
+  collection. The stored draft remains; original files/history are browser
+  IndexedDB data, not verified by this server audit.
+
+Do not tell the user to blindly send the ready answer into the old chat:
+`runTurn` rejects absent/expired history file references before inference.
+The 24-hour prepared-file policy is an existing decision; do not bypass it
+or rewrite signed history. A fresh text/table-based run needs preparation
+and a separate paid approval, or the founders can fund the intended full
+PDF/picture workflow. An offline table preparation alone does not establish
+that founders can complete the assistant independently.
+
+Free local audit parsed every table row from the already extracted 86-page
+price PDF: **85 unique apartments**, A 17 / B 22 / C 16 / E 30, accepted by
+the ordinary proposed-board validator. Existing 64 rows match the source
+for price, area, floor and status. No claims were made about their plan names
+or drawings. Proposed E floors and the four contradictory plan types are
+kept separately from printed values. **C403 needs an office decision:** the
+handoff proposes 85.4, while printed total 66.9 also equals printed suite
+55.2 + balcony 11.7. Do not present 85.4 as an arithmetic fact proved by that
+row or silently write it.
+
+Local evidence: `artifacts/qa/downtown-current/{summary.json,draft-read.json,
+expected-85.json,local-price-audit.json}` and the two local audit scripts.
+All audit calls were GETs. No upload, inference or live data write occurred.
+
+Prepared `artifacts/qa/downtown-text-count.mjs` for a **free count only** of
+a proposed fresh first request containing the full extracted price text and
+eight handoff answers, unchanged production prompt/tools, 16,000 output
+tokens, no image cuts. This is not the old conversation's next request and
+not a whole-turn price: tool continuations would cost extra. Conservative
+fresh-input pricing includes 1-hour cache writes at $8/M with the 15% buffer.
+Before panel use, a browser-supported spreadsheet must be prepared; the
+panel does not accept arbitrary `.txt` attachments.
+
+The sandboxed count could not connect. The network-enabled attempt was
+**rejected by automatic approval review** because it would send the full
+developer price text and prepared answers to Anthropic without separately
+approved content transfer. No count request reached the service, and no
+price is available. Do not work around the rejection. Asked the user through
+an asynchronous question for **only this free counting/content-transfer
+approval**, distinct from paid inference and live-write permission. The user
+subsequently answered **yes, only free counting**; see the result below.
+Count_tokens is free according to Anthropic's official docs:
+https://platform.claude.com/docs/en/build-with-claude/token-counting
+
+Application code and production deployment are unchanged by this audit.
+Next: prepare the data for review without writes, then ask for explicit paid
+approval only for a concrete bounded test. Do not promise the remaining $2
+covers full Downtown reconstruction plus drawing extraction.
+
+### Approved free counting result
+
+On 2026-10-09T19:26:36.174Z, reran the exact prepared script after the user's
+explicit content-transfer/free-count approval. The real count_tokens call
+succeeded with the full 86-page extracted text, 85 apartments, eight ready
+answers, unchanged production prompt and all 14 tools:
+- input: **27,475 tokens**, fresh (no assumed cache);
+- output allowance: unchanged **16,000 tokens**;
+- conservative input allowance at $8/M for 1-hour cache writes, including
+  the 15% count buffer: **$0.252776**;
+- full output allowance at $20/M: **$0.32**;
+- **first inference allowance: $0.572776**, round up to **$0.58** for the
+  user. This is not actual spending or a whole-turn/project quote;
+- paid inference calls **0**, count charge **$0**, uploads **0**, live
+  writes **0**. No subsequent model continuation was started.
+
+Receipt: `artifacts/qa/downtown-current/text-count.json`. Authorization is
+still only for free counting, not paid inference, uploads, staging, proposal
+changes or publication. This input scenario remains a fresh text-only plan;
+the real original-PDF/picture workflow and old chat continuation have not
+been priced or tested by this count.
+
+## Closing fix discovered through the Downtown audit: file expiry upfront
+
+The user asked whether Downtown work is how we discover missing assistant
+behavior. Clarified that it is a representative real add-project workflow,
+not a requirement to polish that particular public project or proof of every
+input type. Manual preparation of a table is not proof of real PDF reading.
+
+Free code audit found the server already refuses missing/24-hour-old
+file-backed history before token counting or claiming spending, but the
+client invited another send/new attachments and its retention line omitted
+the 24-hour limit. Fixed that office friction, without changing retention,
+signed history, stored data, the prompt/tools or model:
+- `readingFilesExpired` checks only the PDF/photo file ids actually embedded
+  in history; inline text and unrelated old sources remain usable;
+- a visible Georgian composer notice explains the expiry, preserved proposal
+  and next step; new sends/attachments are disabled;
+- send/attachment handlers recheck at the action boundary, including when
+  an idle tab crosses the deadline, before sharing/staging/uploads;
+- existing proposal review, free answers and confirm remain independent;
+- the first reading's retention message states the maximum 24 hours.
+
+Build, lint and tests passed: **497 tests, 99 suites, zero failures/skips**.
+New tests verify missing/expired PDF/photo references and the exact deadline
+stop before counting/claiming/inference, preserve draft/spending, and do not
+block inline evidence. Actual local compiled browser QA passed with strict
+identity/model/upload/writer fixtures, including expired-history warning,
+disabled composer/attachments and successful confirmation of that stored
+edit. Only the existing public Drive adapter reads real files.
+
+Evidence: `artifacts/qa/assistant-expiry-{build,lint,test,browser}.txt`,
+`artifacts/qa/assistant-expiry-local/`. Inspected the 1440 warning/confirm
+screen and 390 review. Added a separate 390 chat screenshot/assertion for
+the production QA below so expiry is also visible outside the phone preview.
+Deployment and production checks pending at the time of this note.
+
+No paid inference, file upload or live project/draft/board write occurred.
+The next real quality test still requires original evidence, explicit paid
+approval, and separately approved publication. Existing Emin/Cinema City
+edit is evidence for the edit path; a founder's completed add-project path
+and post-write live refresh are still outstanding.

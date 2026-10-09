@@ -182,6 +182,11 @@ async function shots(state, projectView = false) {
     const composer = await page.getByLabel("შეტყობინება", { exact: true }).boundingBox();
     assert.ok(button && composer && button.y + button.height < composer.y, "Phone ceiling action stays above composer");
   }
+  if (state === "expired-chat") {
+    const warning = await page.getByText("ამ საუბრის ფაილების წაკითხვის ვადა გავიდა (24 საათი).", { exact: false }).boundingBox();
+    assert.ok(warning && warning.y >= 0 && warning.y + warning.height <= page.viewportSize().height, "File expiry is visible before a phone send");
+    assert.equal(await page.getByRole("button", { name: "გაგზავნა", exact: true }).isDisabled(), true);
+  }
   await page.screenshot({ path: `${output}/founder-final-${state}-390.png` }); screenshots.push(`founder-final-${state}-390.png`);
   if (projectView) await page.getByRole("dialog", { name: "პროექტი", exact: true }).getByRole("button", { name: "დახურვა" }).click();
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -284,6 +289,25 @@ try {
   const first = units.find(u => u.status === "available");
   replies.push(result([tool("start_edit", { slug: "tbilisi-acres" }, "open"), tool("set_units", { mode: "merge", units: [{ ...first, status: "sold" }] }, "sale")], "tool_use"), textReply("ბინა " + first.number + " გაყიდულად მონიშნულია შეთავაზებაში. გადაამოწმეთ ცვლილება."));
   await send("Acres-ში ბინა " + first.number + " გაყიდულია."); await page.getByText("გაყიდულად მონიშნულია შეთავაზებაში", { exact: false }).waitFor(); await shots("edit-preview", true);
+  // Cleanup leaves the proposal usable, but a file-backed history must not
+  // invite another paid send or new uploads. Inject only the local history;
+  // the mocked server snapshot deliberately has no matching source manifest.
+  await page.evaluate(id => new Promise((resolve,reject) => {
+    const open=indexedDB.open("adress-assistant",1);open.onerror=()=>reject(open.error);
+    open.onsuccess=()=>{const tx=open.result.transaction("conversations","readwrite"),table=tx.objectStore("conversations"),get=table.get(id);
+      get.onsuccess=()=>{const value=get.result;value.messages.push({role:"user",content:[{type:"document",source:{type:"file",file_id:"file_expired_qa"}}]});table.put(value);};
+      tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);};
+  }),stored.draft.id);
+  const beforeExpiredTurns=apiTurns,beforeExpiredStages=stageRequests,beforeExpiredModel=modelCalls;
+  await page.reload();
+  await page.getByText("ამ საუბრის ფაილების წაკითხვის ვადა გავიდა (24 საათი).",{exact:false}).waitFor();
+  assert.equal(await page.getByLabel("შეტყობინება",{exact:true}).isDisabled(),true);
+  assert.equal(await page.getByRole("button",{name:"გაგზავნა",exact:true}).isDisabled(),true);
+  assert.equal(await page.getByRole("button",{name:"ფაილების დამატება",exact:true}).isDisabled(),true);
+  assert.equal(await page.getByRole("button",{name:"ცვლილებების დადასტურება",exact:true}).isDisabled(),false);
+  assert.equal(apiTurns,beforeExpiredTurns);assert.equal(stageRequests,beforeExpiredStages);assert.equal(modelCalls,beforeExpiredModel);
+  await shots("expired-files",true);
+  await shots("expired-chat");
   // An open picture question can coexist with a facts/apartment confirmation.
   stored.draft.questions.push({id:'drawing-area-labels',question:'ძველი ნახაზები შევცვალოთ?',answer:null});remember();
   await page.reload();await page.getByText('ძველი ნახაზები შევცვალოთ?',{exact:true}).waitFor();
@@ -323,7 +347,7 @@ try {
   await shots('guide-counts');assert.equal(projectWrites,2);
   assert.deepEqual(errors, []);
   assert.ok(googleRequests>0&&driveListing);assert.ok(counts.some(request=>JSON.stringify(request).includes("Cinema City Price List.pdf")));
-  await writeFile(output + "/founder-final-browser-result.json", JSON.stringify({ realFreeDrive:true, drive:{googleRequests,name:driveListing.name,listedFiles:driveListing.files.length,brochureBytes:driveListing.files.find(f=>f.name==="Brochure. Cinema City by NEXT.pdf").size,brochureDisabled:true,selected:driveNames}, mockedModelAndWriters:true, screenshots, apiTurns, mockedModelCalls:modelCalls, paidCalls:0, liveWrites:0, freeQuestionAnswers:true, nextTurnSawFreeAnswer:true, openPictureQuestionConfirmed:true, mirroredBeforeReading:mirrors.size>0, stageRequests, mockedPublicationTransactions: projectWrites, workingList: true, questionsDeduplicated: true, typePicturesFromExistingUploadPath: true, parkingAndMarketSuggestion: true, staleNewConfirmationRefused: true, vipUploadProtected: true, unusedImageNotReferenced: true, deletedHistoryRemoved: true, deletedSpendingRetained: true, reloadDidNotResume: true, ceilingIncreaseRequiresConfirmation: true, guideFourStatusCounts: true, phoneOverflow: false, errors }, null, 2));
+  await writeFile(output + "/founder-final-browser-result.json", JSON.stringify({ realFreeDrive:true, drive:{googleRequests,name:driveListing.name,listedFiles:driveListing.files.length,brochureBytes:driveListing.files.find(f=>f.name==="Brochure. Cinema City by NEXT.pdf").size,brochureDisabled:true,selected:driveNames}, mockedModelAndWriters:true, screenshots, apiTurns, mockedModelCalls:modelCalls, paidCalls:0, liveWrites:0, freeQuestionAnswers:true, nextTurnSawFreeAnswer:true, expiredFilesBlockedBeforeSend:true, expiredProposalStillConfirmed:true, openPictureQuestionConfirmed:true, mirroredBeforeReading:mirrors.size>0, stageRequests, mockedPublicationTransactions: projectWrites, workingList: true, questionsDeduplicated: true, typePicturesFromExistingUploadPath: true, parkingAndMarketSuggestion: true, staleNewConfirmationRefused: true, vipUploadProtected: true, unusedImageNotReferenced: true, deletedHistoryRemoved: true, deletedSpendingRetained: true, reloadDidNotResume: true, ceilingIncreaseRequiresConfirmation: true, guideFourStatusCounts: true, phoneOverflow: false, errors }, null, 2));
   process.stdout.write("Final assistant UI QA passed: real Drive attachment; mocked model/writers; new/edit/free answer/open picture confirm/delete/ceiling/VIP paths; guide's four status counts; zero paid calls or live writes.\n");
 } catch (error) {
   await page.screenshot({ path: output + "/founder-final-browser-failure.png" });

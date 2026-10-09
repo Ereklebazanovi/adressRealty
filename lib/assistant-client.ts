@@ -4,6 +4,16 @@ import { preparePackage, selectedParts, tableParts, packageFileKey } from "./ai-
 /** Local history is intentionally separate from the old package reader. An
  * interrupted session opens as reviewable work, never as a queued paid read.
  * No credential is persisted; the current broker supplies a fresh ID token. */
+export function readingFilesExpired(messages: AssistantConversation["messages"], sources: AssistantConversation["sources"], now = Date.now()) {
+  // Only file references need a live reading copy. Workbook/PDF text already
+  // embedded in history survives cleanup; unrelated old files do not block it.
+  // Mirror runTurn's gate before staging new attachments or sharing a send.
+  return messages.some(message => typeof message.content !== "string" && message.content.some(block => {
+    if ((block.type !== "document" && block.type !== "image") || block.source.type !== "file") return false;
+    const fileId = block.source.file_id, source = sources.find(source => source.fileId === fileId);
+    return !source || source.createdAt <= now - 86_400_000;
+  }));
+}
 let opening: Promise<IDBDatabase> | undefined;
 const writes = new Map<string, Promise<void>>();
 function database() {

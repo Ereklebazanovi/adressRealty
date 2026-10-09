@@ -6,7 +6,7 @@ import { usageMicroUsd } from "../lib/ai-import";
 import { createProjectDraft, draftSummary, startEdit, setProjectFacts, setDraftVisibility, draftToPublishable } from "../lib/project-draft";
 import { dispatchDraftTool, PROJECT_DRAFT_TOOLS, type DraftToolCall } from "../lib/project-draft-tools";
 import { parseProjectDoc } from "../lib/projects";
-import { initialLedger, reservation, cachePrefixHash, settledLedger, sealLedger, verifyLedger } from "../lib/assistant/budget";
+import { initialLedger, reservation, cachePrefixHash, historyHash, settledLedger, sealLedger, verifyLedger } from "../lib/assistant/budget";
 import { FILE_PART_TOKEN_ESTIMATE, THINKING_BINDING_BETA, THINKING_BLOCK_TOKEN_ESTIMATE, requestFor, sdkModel, type AssistantModel } from "../lib/assistant/model";
 import { ASSISTANT_SYSTEM, officeReply } from "../lib/assistant/prompt";
 import { cleanupFiles, parseSource, sourceBlocks, stageSource, type FileStore, type FileService } from "../lib/assistant/files";
@@ -14,7 +14,7 @@ import { runTurn, type TurnInput, type TurnStore } from "../lib/assistant/turn";
 import { reviewedDraft } from "../lib/assistant/confirm";
 import type { AssistantEvent, AssistantLedger, PreparedSource, StagedSource } from "../lib/assistant/types";
 import { reviewOf, officeError, hasProposal } from "../lib/assistant-review";
-import { unsupportedFile, readEvents, prepareDroppedFile } from "../lib/assistant-client";
+import { unsupportedFile, readEvents, prepareDroppedFile, readingFilesExpired } from "../lib/assistant-client";
 import { PDFDocument } from "pdf-lib";
 
 // The entire paid boundary is replaced, including count/stream/file operations.
@@ -178,6 +178,39 @@ test("forged history, stale draft version and foreign source IDs stop before cou
   for (const change of [{ history: [{ role: "user", content: "forged" }] as MessageParam[] }, { updateTime: "stale" }, { sourceIds: ["a".repeat(64)] }]) {
     const h = turnHarness([]); await assert.rejects(h.run(change)); assert.equal(h.counts, 0); assert.equal(h.paid, 0);
   }
+});
+
+test("expired or removed history files stop before counting, claiming or inference and preserve the proposal", async () => {
+  const files = fileHarness(), staged = await stageSource(files.store, files.service, "conversation", source(), "public", now - 86_400_000);
+  const history: MessageParam[] = [{ role: "user", content: sourceBlocks([staged]) }];
+  for (const sources of [[], [staged]]) {
+    const h = turnHarness([]), before = structuredClone(h.stored);
+    h.ledger = { ...h.ledger, historyHash: historyHash(history), spent: 2_873_221 };
+    const spending = structuredClone(h.ledger);
+    h.store.ownSources = async () => sources;
+    assert.equal(readingFilesExpired(history, sources, now), true);
+    await assert.rejects(h.run({ history }), /წაკითხვის ასლი აღარ მოქმედებს/);
+    assert.equal(h.counts, 0); assert.equal(h.paid, 0);
+    assert.deepEqual(h.ledger, spending); assert.deepEqual(h.stored, before);
+  }
+});
+
+test("history file expiry has the same 24-hour boundary for PDFs and photos", async () => {
+  const h = fileHarness(), staged = await stageSource(h.store, h.service, "conversation", source(), "public", now);
+  for (const type of ["document", "image"] as const) {
+    const history: MessageParam[] = [{ role: "user", content: [{ type, source: { type: "file", file_id: staged.fileId! } }] }];
+    assert.equal(readingFilesExpired(history, [staged], now + 86_400_000 - 1), false);
+    assert.equal(readingFilesExpired(history, [staged], now + 86_400_000), true);
+    assert.equal(readingFilesExpired(history, [], now), true);
+  }
+});
+
+test("inline text and unrelated expired files do not prevent later office messages", async () => {
+  const h = fileHarness(), staged = await stageSource(h.store, h.service, "conversation", source(), "public", now - 86_400_000);
+  const history: MessageParam[] = [{ role: "user", content: [{ type: "text", text: "Full price table already embedded in history" }] }, { role: "assistant", content: "Office question" }];
+  assert.equal(readingFilesExpired(history, [], now), false);
+  assert.equal(readingFilesExpired(history, [staged], now), false);
+  assert.equal(readingFilesExpired([{ role: "user", content: "plain text" }], [], now), false);
 });
 test("Georgian replies hide technical/save claims; office questions require Georgian and answers require actual office text", async () => {
   assert.equal(officeReply(officeText), officeText);
