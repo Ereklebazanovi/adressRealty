@@ -15,13 +15,14 @@ import { AssistantReview } from "./assistant-review";
 import { AssistantDialog } from "./assistant-dialog";
 import { AssistantConversations, type ConversationRow } from "./assistant-conversations";
 import { AssistantWorking, type AssistantWork } from "./assistant-working";
-import { replyWithQuestions } from "@/lib/assistant-copy";
+import { confirmationLink, confirmationReply, replyWithQuestions } from "@/lib/assistant-copy";
 import { renderPictureCut } from "@/lib/assistant-cut-render";
 import { putFile } from "./image-upload";
 import { pictureNotice } from "@/lib/assistant-questions";
 import { transcriptChunks, type OfficeConversation } from "@/lib/assistant-transcript";
 import { AssistantLinks } from "./assistant-links";
 import { attachmentLinksIn, replaceAttachmentLinks } from "@/lib/assistant-links";
+import { AssistantHelp } from "./assistant-help";
 
 /** Conversation setup happens through messages. Files prepare freely before
  * the first send; then the controller stages them with the proposal's access.
@@ -40,6 +41,7 @@ export function AssistantAdmin() {
   const [work, setWork] = useState<AssistantWork[]>([]);
   const [notice, setNotice] = useState(""), [submitted, setSubmitted] = useState(""), [ceilingReached, setCeilingReached] = useState(false);
   const [drawer, setDrawer] = useState(false), [preview, setPreview] = useState(false), [deleting, setDeleting] = useState<ConversationRow | null>(null);
+  const [help, setHelp] = useState(false);
   const [linkUrl, setLinkUrl] = useState(""), [linkBusy, setLinkBusy] = useState(false), [linkDone, setLinkDone] = useState(false);
   const consumedLinks = useRef(new Set<string>());
   const linkNames = useRef(new Map<string, string[]>());
@@ -297,7 +299,13 @@ export function AssistantAdmin() {
       } else result = await api({ action: "confirm_edit", id: value.id, updateTime: value.stored.updateTime });
       await persist({ ...current.current!, ledger: { ...current.current!.ledger, closed: true, published: true }, sources: current.current!.sources.filter(s => !result.removed.includes(s.id)) });
       const refreshed = await refreshSite(user);
-      setNotice(result.failed.length ? "პროექტი დადასტურებულია. ზოგი წაკითხვის ასლის წაშლა შემდეგ გახსნაზე დასრულდება." : refreshed === "delayed" ? "პროექტი დადასტურებულია. საიტზე განახლება ცოტა მოგვიანებით გამოჩნდება." : "პროექტი საიტზე განახლდა.");
+      const reply = confirmationReply(value.stored.draft.slug, value.stored.draft.project.visibility, refreshed);
+      // Publication already succeeded. A sharing failure must not look like
+      // a failed save or invite the office to publish the same project twice.
+      try { await persist({ ...current.current!, transcript: [...current.current!.transcript, { role: "assistant", text: reply }] }); }
+      catch { setNotice("პროექტი დადასტურებულია. საუბრის გაზიარება ვერ დასრულდა; გვერდი განაახლეთ."); }
+      if (result.failed.length) setNotice("პროექტი დადასტურებულია. ზოგი წაკითხვის ასლის წაშლა შემდეგ გახსნაზე დასრულდება.");
+      setPreview(false);
     } catch (error) { setNotice(officeError(error, "დადასტურება ვერ დასრულდა. თავიდან გადაამოწმეთ.")); } finally { setBusy(false); }
   }
   async function remove() {
@@ -341,13 +349,13 @@ export function AssistantAdmin() {
   return <div className="flex h-full min-h-0 text-petrol">
     <aside className="hidden w-48 shrink-0 border-r border-rule bg-surface-2 xl:w-52 lg:block">{list}</aside>
     <div className="flex min-w-0 flex-1 flex-col bg-ivory">
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-rule px-4 lg:px-6"><button type="button" aria-label="საუბრების მენიუ" onClick={() => setDrawer(true)} className="rounded-lg p-2 text-petrol/70 lg:hidden"><Menu className="size-5"/></button><h1 className="min-w-0 flex-1 truncate text-sm font-medium">{shared?.row.name || conversation?.stored.draft.project.name || "ასისტენტი"}</h1>{proposal && <button type="button" onClick={() => setPreview(true)} className="rounded-full border border-rule bg-surface px-3 py-1.5 text-xs font-medium lg:hidden">პროექტი</button>}</header>
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-rule px-4 lg:px-6"><button type="button" aria-label="საუბრების მენიუ" onClick={() => setDrawer(true)} className="rounded-lg p-2 text-petrol/70 lg:hidden"><Menu className="size-5"/></button><h1 className="min-w-0 flex-1 truncate text-sm font-medium">{shared?.row.name || conversation?.stored.draft.project.name || "ასისტენტი"}</h1><button type="button" onClick={() => setHelp(true)} className="shrink-0 rounded-full border border-rule bg-surface px-3 py-1.5 text-xs font-medium">როგორ მუშაობს</button>{proposal && <button type="button" onClick={() => setPreview(true)} className="rounded-full border border-rule bg-surface px-3 py-1.5 text-xs font-medium lg:hidden">პროექტი</button>}</header>
       <section aria-label="ჩატი" className="flex min-h-0 flex-1 flex-col" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (linkBusy) return; void addFiles(Array.from(e.dataTransfer.files)); }}>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-7 sm:px-8"><div className="mx-auto max-w-[760px] space-y-7">
           {!shared && !conversation?.transcript.length && !submitted && !notice && <div className="mx-auto mt-[min(17dvh,160px)] max-w-lg text-center"><Sparkles className="mx-auto mb-5 size-8 text-brand-600" strokeWidth={1.4}/><h2 className="font-display text-3xl font-normal">რით დაგეხმაროთ?</h2><p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-petrol/70">მომწერეთ პროექტის შესახებ ან დაამატეთ დეველოპერის ფაილები.</p><div className="mt-7 flex flex-wrap justify-center gap-2">{suggestions.map(s => <button type="button" key={s} disabled={busy || closed} onClick={() => { setText(s); composer.current?.focus(); }} className="rounded-full border border-rule bg-surface px-3 py-2 text-xs text-petrol/80 hover:border-brand-600/40 disabled:opacity-50">{s}</button>)}</div></div>}
           {shared && <p className="text-sm leading-relaxed text-petrol/70">ეს საუბარი მხოლოდ წასაკითხადაა. გაგრძელება შეუძლია მის დამწყებს იმ მოწყობილობაზე, სადაც ფაილები დაამატა.</p>}
           {shared && !shared.row.hasTranscript && <p className="text-sm leading-relaxed text-petrol/70">ამ ძველი საუბრის შეტყობინებები დარჩა მოწყობილობაზე, სადაც დაიწერა.</p>}
-          {(shared?.transcript ?? conversation?.transcript)?.map((m, i) => <div key={i} className={m.role === "user" ? "ml-auto max-w-[90%] rounded-2xl border border-rule bg-surface px-5 py-4 text-sm leading-relaxed" : "max-w-full text-sm leading-7"}><p className="whitespace-pre-wrap break-words">{m.text}</p>{!!m.files?.length && <p className="mt-2 break-words text-xs text-petrol/70">{m.files.join(" · ")}</p>}</div>)}
+          {(shared?.transcript ?? conversation?.transcript)?.map((m, i) => { const link = m.role === "assistant" ? confirmationLink(m.text) : null; return <div key={i} className={m.role === "user" ? "ml-auto max-w-[90%] rounded-2xl border border-rule bg-surface px-5 py-4 text-sm leading-relaxed" : "max-w-full text-sm leading-7"}><p className="whitespace-pre-wrap break-words">{link?.text ?? m.text}</p>{link && <a href={link.href} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block font-medium text-brand-700 underline underline-offset-4">{link.label}</a>}{!!m.files?.length && <p className="mt-2 break-words text-xs text-petrol/70">{m.files.join(" · ")}</p>}</div>; })}
           {submitted && <p className="ml-auto max-w-[90%] rounded-2xl border border-rule bg-surface px-5 py-4 text-sm leading-relaxed">{submitted}</p>}
           {reading ? <AssistantWorking steps={work} message={progress}/> : busy && <p role="status" className="flex items-center gap-3 text-sm text-petrol/70"><span className="size-2 animate-pulse rounded-full bg-brand-600 motion-reduce:animate-none"/>{progress || "მზადდება..."}</p>}
           {notice && <div role="status" className="space-y-3 text-sm leading-relaxed text-petrol/80"><p>{notice}</p>{ceilingReached && <button type="button" disabled={busy || closed || (conversation?.ledger.ceiling ?? 0) >= 100_000_000} onClick={() => setRaise(true)} className="rounded-xl border border-rule bg-surface px-4 py-2 font-medium text-brand-700 disabled:opacity-50">ზღვრის გაზრდა $2-ით</button>}</div>}
@@ -368,7 +376,8 @@ export function AssistantAdmin() {
         </div>}
       </section>
     </div>
-    {proposal && <aside className="hidden w-[340px] shrink-0 overflow-hidden border-l border-rule motion-safe:animate-[preview-in_220ms_ease-out] lg:block xl:w-[520px]">{review}</aside>}
+    {proposal && <aside className="hidden h-full min-h-0 w-[340px] shrink-0 overflow-hidden border-l border-rule motion-safe:animate-[preview-in_220ms_ease-out] lg:block xl:w-[520px]">{review}</aside>}
+    <AssistantDialog open={help} title="როგორ მუშაობს" onClose={() => setHelp(false)} large><AssistantHelp/></AssistantDialog>
     <AssistantDialog open={drawer} title="საუბრები" onClose={() => setDrawer(false)}><div className="h-[65dvh]">{list}</div></AssistantDialog>
     <AssistantDialog open={preview && proposal} title="პროექტი" onClose={() => setPreview(false)} sheet><div className="h-[calc(90dvh-65px)]">{preview ? review : null}</div></AssistantDialog>
     <AssistantDialog open={!!deleting} title="საუბრის წაშლა" onClose={() => { if (!busy) setDeleting(null); }}><p className="text-sm leading-relaxed text-petrol/80">საუბარი და შეთავაზება წაიშლება. საიტზე არაფერი შეიცვლება.</p><div className="mt-6 flex justify-end gap-2"><button type="button" disabled={busy} onClick={() => setDeleting(null)} className="rounded-xl border border-rule px-4 py-2 text-sm">გაუქმება</button><button type="button" disabled={busy} onClick={() => void remove()} className="rounded-xl bg-danger px-4 py-2 text-sm font-medium text-on-brand disabled:opacity-50">წაშლა</button></div></AssistantDialog>

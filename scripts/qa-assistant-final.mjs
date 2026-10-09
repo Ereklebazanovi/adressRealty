@@ -18,7 +18,7 @@ import { handleGoogleLink } from "../lib/assistant/google-link-route.ts";
  * here; the Node model has no SDK/network dependency. Start on port 3210:
  * node --import ./tests/loader/register.mjs scripts/qa-assistant-final.mjs
  */
-const base = "http://127.0.0.1:3210", output = "artifacts/qa", uid = "qa-broker";
+const base = process.env.ASSISTANT_QA_BASE ?? "http://127.0.0.1:3210", output = process.env.ASSISTANT_QA_OUTPUT ?? "artifacts/qa", uid = "qa-broker";
 await mkdir(output, { recursive: true });
 const env = await readFile(".env.local", "utf8");
 const publicKey = env.match(/^NEXT_PUBLIC_FIREBASE_API_KEY\s*=\s*["']?([^\r\n"']+)/m)?.[1];
@@ -44,7 +44,7 @@ const { decodeFields } = await import("../lib/firebase/projects-read.ts");
 const project = parseProjectDoc("tbilisi-acres", decodeFields(fixture.projects.fields));
 const units = decodeFields(fixture.availability.fields).units;
 const snapshot = { project, units, fileName: "mock.csv", projectUpdateTime: fixture.projects.updateTime, boardUpdateTime: fixture.availability.updateTime };
-let stored, ledger, sources = [], version = 0, apiTurns = 0, projectWrites = 0, stageRequests = 0, staleConfirm = false, sequence = 0, exhaustNext = false, hold = null, release = null, holdAt = 2, modelCalls = 0;
+let stored, ledger, sources = [], version = 0, apiTurns = 0, projectWrites = 0, refreshRequests = 0, stageRequests = 0, staleConfirm = false, sequence = 0, exhaustNext = false, hold = null, release = null, holdAt = 2, modelCalls = 0;
 const sessions = new Map(), screenshots = [];
 const remember = () => { if (stored) sessions.set(stored.draft.id, { stored, ledger, sources }); };
 const select = id => { const saved = sessions.get(id); assert.ok(saved?.stored); ({ stored, ledger, sources } = saved); };
@@ -119,7 +119,7 @@ await context.route("**/*", async route => {
     throw new Error(`Unexpected mock action ${body.action}`);
   }
   if (url.origin === base && url.pathname === "/api/admin/drafts") return json({ results: [{ projects: [{ slug: "tbilisi-acres", name: "Tbilisi Acres" }] }] });
-  if (url.origin === base && url.pathname === "/api/revalidate") return json({ ok: true });
+  if (url.origin === base && url.pathname === "/api/revalidate") { assert.ok(projectWrites > refreshRequests, "Refresh follows a successful publication"); refreshRequests++; return json({ ok: true }); }
   if (url.origin === base && url.pathname === "/api/cloudinary/sign") {
     const access = request.postDataJSON().vip ? "authenticated" : "upload"; uploadAccess.push(access);
     return json({ ok: true, ticket: { cloudName: "test", apiKey: "mock", timestamp: 123, signature: "mock", folder: "mock", deliveryType: access } });
@@ -145,10 +145,24 @@ await context.route("**/*", async route => {
   if (url.hostname === "api.cloudinary.com") return json({ secure_url: `https://res.cloudinary.com/test/image/${uploadAccess.at(-1)}/v1/mock.jpg`, width: 1, height: 1 });
   throw new Error(`Non-local network blocked: ${url.hostname}`);
 });
-const page = await context.newPage(); page.setDefaultTimeout(10_000); page.on("pageerror", e => errors.push(e.message));
+const page = await context.newPage(); page.setDefaultTimeout(10_000); page.setDefaultNavigationTimeout(60_000); page.on("pageerror", e => errors.push(e.message));
 
 async function shots(state, projectView = false) {
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const confirmVisible = async () => {
+    const button = page.getByRole("button", { name: stored.draft.kind === "new" ? "საიტზე განთავსება" : "ცვლილებების დადასტურება", exact: true });
+    const box = await button.boundingBox();
+    assert.ok(box && box.y >= 0 && box.y + box.height <= page.viewportSize().height, "Confirm stays inside the viewport");
+    assert.equal(await button.evaluate(el => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }), true, "Confirm is not covered");
+  };
+  if (projectView && !ledger.published) {
+    for (const viewport of [{ width: 1440, height: 768 }, { width: 1280, height: 720 }, { width: 1024, height: 768 }]) {
+      await page.setViewportSize(viewport); await confirmVisible();
+      const scroller = page.locator('section[aria-label="პროექტის შემოწმება"] > div').first();
+      for (const end of [true, false]) { await scroller.evaluate((el, end) => { el.scrollTop = end ? el.scrollHeight : 0; }, end); await confirmVisible(); }
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  }
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, state);
   if (state === "drive-picker") await page.locator('[data-link-picker] .overflow-y-auto').evaluate(el=>{el.scrollTop=0;});
   const focusPlans = async scope => scope.locator('section[aria-label="პროექტის შემოწმება"] > div').first().evaluate(el => { const details = el.querySelector('details[open]'); if (details) el.scrollTop += details.getBoundingClientRect().top - el.getBoundingClientRect().top - 16; });
@@ -157,6 +171,7 @@ async function shots(state, projectView = false) {
   await page.setViewportSize({ width: 390, height: 844 });
   if (state === "drive-picker") await page.locator('[data-link-picker] .overflow-y-auto').evaluate(el=>{el.scrollTop=0;});
   if (projectView) await page.getByRole("button", { name: "პროექტი", exact: true }).click();
+  if (projectView && !ledger.published) await confirmVisible();
   if (state === "type-pictures") await page.getByRole("dialog", { name: "პროექტი", exact: true }).getByText(`გეგმარებები · ${stored.draft.project.plans.length}`, {exact:true}).click();
   if (state === "type-pictures") await focusPlans(page.getByRole("dialog", { name: "პროექტი", exact: true }));
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, state);
@@ -191,6 +206,16 @@ try {
   assert.equal(await page.getByLabel("ბმულის ბოლო ნაწილი", { exact: true }).count(), 0);
   assert.equal(await page.getByRole("button", { name: "საუბრის დახურვა" }).count(), 0);
   await shots("empty");
+  const beforeHelp = { apiTurns, modelCalls, projectWrites };
+  await page.getByRole("button", { name: "როგორ მუშაობს", exact: true }).click();
+  const help = page.getByRole("dialog", { name: "როგორ მუშაობს", exact: true });
+  await help.waitFor();
+  assert.equal(await help.locator("ol").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), true, "Guide fits one laptop screen");
+  assert.ok((await help.innerText()).includes("უახლესი ფასების სია"));
+  assert.ok((await help.innerText()).includes("მიუწვდომელი:"));
+  await shots("help");
+  await help.getByRole("button", { name: "დახურვა", exact: true }).click();
+  assert.deepEqual({ apiTurns, modelCalls, projectWrites }, beforeHelp, "Help never starts reading or writes");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "საუბრების მენიუ", exact: true }).click();
   await page.getByRole("dialog", { name: "საუბრები", exact: true }).getByRole("button", { name: "ახალი საუბარი", exact: true }).click();
@@ -243,6 +268,13 @@ try {
   assert.ok(counts.some(request=>JSON.stringify(request).includes(answer)),'The next counted turn includes the free answer');
   const before = structuredClone(stored); staleConfirm = true; await page.getByRole("button", { name: "საიტზე განთავსება", exact: true }).click(); await page.getByText("პროექტის შეთავაზება შეიცვალა.", { exact: false }).waitFor(); assert.equal(projectWrites, 0); stored = before; remember();
   await page.getByRole("button", { name: "საიტზე განთავსება", exact: true }).click(); await page.getByText("პროექტი საიტზე განახლდა.", { exact: true }).waitFor(); assert.equal(projectWrites, 1);
+  assert.equal(refreshRequests, 1);
+  const projectLink = page.getByRole("region", { name: "ჩატი" }).getByRole("link", { name: "პროექტის ნახვა საიტზე", exact: true });
+  assert.equal(await projectLink.getAttribute("href"), "/ka/projects/cinema-city-review");
+  await shots("published");
+  await page.reload(); await page.getByText("პროექტი საიტზე განახლდა.", { exact: true }).waitFor();
+  assert.equal(await projectLink.getAttribute("href"), "/ka/projects/cinema-city-review");
+  assert.equal(refreshRequests, 1, "Reload does not repeat publication or refresh");
   assert.ok(await list().getByText("განთავსდა", { exact: true }).count());
   const mirrored=[...mirrors.get(stored.draft.id).values()].sort((a,b)=>a.index-b.index);assert.ok(mirrored.some(c=>c.files.includes("Cinema City Price List.pdf")));
   await writeFile(output+"/founder-final-office-fixture.json",JSON.stringify({row:{id:"shared-chat",ownerUid:uid,ownerName:"QA owner",name:stored.draft.project.name,updateTime:stored.updateTime,spent:ledger.spent,reserved:ledger.reserved,closed:ledger.closed,published:ledger.published,hasTranscript:true},transcript:mirrored.map(c=>({role:c.role,text:c.text,...(c.files?{files:c.files.split("\n")}:{} )}))},null,2));
@@ -256,6 +288,9 @@ try {
   await page.getByText(/სურათების საკითხი შეგიძლიათ მოგვიანებით/).waitFor();await shots('open-picture-question',true);
   await deleteMenu("Tbilisi Acres"); await shots("delete"); await page.getByRole("button", { name: "გაუქმება", exact: true }).click(); assert.equal(projectWrites, 1);
   await page.getByRole("button", { name: "ცვლილებების დადასტურება", exact: true }).click(); await page.getByText("პროექტი საიტზე განახლდა.", { exact: true }).waitFor(); assert.equal(projectWrites, 2); assert.deepEqual(stored.draft.project.motion, project.motion);
+  assert.equal(refreshRequests, 2);
+  assert.equal(await projectLink.getAttribute("href"), "/ka/projects/tbilisi-acres");
+  await shots("confirmed-edit");
   const deletedId = stored.draft.id, deletedSpend = ledger.spent;
   await deleteMenu("Tbilisi Acres"); await page.getByRole("dialog", { name: "საუბრის წაშლა" }).getByRole("button", { name: "წაშლა", exact: true }).click(); await page.getByRole("heading", { name: "რით დაგეხმაროთ?" }).waitFor();
   assert.equal(projectWrites, 2); assert.equal(sessions.get(deletedId).ledger.spent, deletedSpend);

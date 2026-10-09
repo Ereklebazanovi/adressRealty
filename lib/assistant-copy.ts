@@ -15,3 +15,19 @@ export function replyWithQuestions(reply: string, questions: readonly string[]) 
   for (const question of questions) if (!officeTextKey(text).includes(officeTextKey(question))) text += `${text ? "\n\n" : ""}${question}`;
   return uniqueOfficeReply(text);
 }
+
+/** Keep the confirmation in the ordinary text transcript so colleagues and
+ * reloads see the outcome too. VIP has no ordinary public project route. */
+export function confirmedProjectHref(slug: string, visibility: "public" | "vip") {
+  return visibility === "vip" ? `/admin/projects/${slug}` : `/ka/projects/${slug}`;
+}
+export function confirmationReply(slug: string, visibility: "public" | "vip", refreshed: "refreshed" | "delayed") {
+  const message = refreshed === "delayed"
+    ? "პროექტი დადასტურებულია. საიტზე განახლება ცოტა მოგვიანებით გამოჩნდება."
+    : "პროექტი საიტზე განახლდა.";
+  return `${message}\n${confirmedProjectHref(slug, visibility)}`;
+}
+export function confirmationLink(text: string) {
+  const match = text.match(/\n(\/(?:ka\/projects|admin\/projects)\/[a-z0-9-]{1,80})$/);
+  return match ? { text: text.slice(0, match.index), href: match[1], label: match[1].startsWith("/admin/") ? "VIP პროექტის გახსნა ოფისისთვის" : "პროექტის ნახვა საიტზე" } : null;
+}

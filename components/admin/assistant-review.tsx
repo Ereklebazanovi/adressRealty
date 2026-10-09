@@ -15,10 +15,13 @@ import type { PictureCut } from "@/lib/assistant-cuts";
 import { pictureQuestion } from "@/lib/assistant-questions";
 import { AssistantQuestion } from "./assistant-question";
 import { AssistantPictures } from "./assistant-pictures";
+import { confirmedProjectHref } from "@/lib/assistant-copy";
 
 /** A proposal reads like the public card, without links or lead capture.
  * Details stay folded; missing facts appear only after the office tries the
- * final action. Protected photos use the same broker preview as the editor. */
+ * final action. The footer cannot shrink into the long preview: founders
+ * need the confirmation visible before they scroll. Protected photos use
+ * the same broker preview as the editor. */
 function PreviewPhoto({ source, alt, contain = false, large = false }: { source: string; alt: string; contain?: boolean; large?: boolean }) {
   const { user } = useAuth(), [protectedPhoto, setProtectedPhoto] = useState<{ source: string; url: string } | null>(null);
   const protectedSource = source.includes("/image/authenticated/");
@@ -48,7 +51,7 @@ export function AssistantReview({ draft, cuts = [], busy, closed, published, onC
   const review = reviewOf(draft), [link, setLink] = useState(draft.slug), p = review.p;
   const fromPrice = review.summary.fromPriceUsd;
   const provenance = (url: string) => { const cut = cuts.find(c => c.url === url); return cut ? <p className="mt-2 break-words text-xs text-petrol/70">{cut.name} · გვერდი {cut.page} · {cut.input.purpose === "drawing" ? "ბინის ნახაზი" : cut.input.purpose === "plan" ? "გეგმარების სურათი" : "პროექტის ფოტო"}</p> : null; };
-  return <section aria-label="პროექტის შემოწმება" className="flex h-full min-h-0 flex-col bg-surface">
+  return <section aria-label="პროექტის შემოწმება" className="flex h-full min-h-0 flex-col overflow-hidden bg-surface">
     <div className="min-h-0 flex-1 overflow-y-auto p-5">
       <p className="mb-4 text-xs font-medium text-petrol/70">{draft.kind === "edit" ? "იყო → იქნება" : "პროექტის შეთავაზება"}</p>
       {draft.kind === "edit" && <div className="my-5 space-y-3 text-sm leading-relaxed">{[...review.projectChanges, ...review.apartmentChanges].map((c, i) => <p key={i}>{c}</p>)}{!review.projectChanges.length && !review.apartmentChanges.length && <p className="text-petrol/70">ცვლილება ჯერ არ არის</p>}</div>}
@@ -71,6 +74,6 @@ export function AssistantReview({ draft, cuts = [], busy, closed, published, onC
         {draft.kind === "new" && !closed && <Detail title="ბმული და წვდომა"><form onSubmit={e => { e.preventDefault(); onConfigure({ slug: link }); }}><label className="block text-xs text-petrol/70">ბმულის ბოლო ნაწილი<input aria-label="ბმულის ბოლო ნაწილი" value={link} onChange={e => setLink(e.target.value)} disabled={busy} className="mt-2 w-full rounded-lg border border-rule bg-surface px-3 py-2 text-sm"/></label><button type="submit" disabled={busy || link === draft.slug} className="mt-2 text-xs font-medium text-brand-700 disabled:opacity-50">ბმულის შეცვლა</button></form><label className="flex cursor-pointer items-center justify-between gap-3 pt-2">მხოლოდ VIP<input aria-label="მხოლოდ VIP" type="checkbox" checked={p.visibility === "vip"} disabled={busy} onChange={e => onConfigure({ visibility: e.target.checked ? "vip" : "public" })} className="size-4 accent-brand-600"/></label></Detail>}
       </div>
     </div>
-    <div className="border-t border-rule bg-surface p-5">{!published && !review.canConfirm && <p className="mb-3 text-xs leading-relaxed text-petrol/80">დადასტურებამდე დასასრულებელია: {review.blockers.slice(0, 3).join(" · ")}{review.blockers.length > 3 ? ` · კიდევ ${review.blockers.length - 3} საკითხი` : ""}</p>}{published ? <p className="flex items-center justify-center gap-2 text-sm font-medium text-petrol/80"><Check className="size-4"/> განთავსდა</p> : <button type="button" onClick={onConfirm} disabled={busy || closed} className="w-full rounded-xl bg-brand-600 px-4 py-3 text-sm font-semibold text-on-brand disabled:opacity-50">{draft.kind === "new" ? "საიტზე განთავსება" : "ცვლილებების დადასტურება"}</button>}</div>
+    <div className="sticky bottom-0 z-10 shrink-0 border-t border-rule bg-surface p-5">{!published && !review.canConfirm && <p className="mb-3 line-clamp-3 text-xs leading-relaxed text-petrol/80">დადასტურებამდე დასასრულებელია: {review.blockers.slice(0, 3).join(" · ")}{review.blockers.length > 3 ? ` · კიდევ ${review.blockers.length - 3} საკითხი` : ""}</p>}{published ? <div className="space-y-2 text-center"><p className="flex items-center justify-center gap-2 text-sm font-medium text-petrol/80"><Check className="size-4"/> განთავსდა</p><a href={confirmedProjectHref(draft.slug, p.visibility)} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-brand-700 underline underline-offset-4">{p.visibility === "vip" ? "VIP პროექტის გახსნა ოფისისთვის" : "პროექტის ნახვა საიტზე"}</a></div> : <><p className="mb-3 text-xs leading-relaxed text-petrol/70">საიტზე ცვლილება მხოლოდ დადასტურების შემდეგ გამოჩნდება.</p><button type="button" onClick={onConfirm} disabled={busy || closed} className="w-full rounded-xl bg-brand-600 px-4 py-3 text-sm font-semibold text-on-brand disabled:opacity-50">{draft.kind === "new" ? "საიტზე განთავსება" : "ცვლილებების დადასტურება"}</button></>}</div>
   </section>;
 }
