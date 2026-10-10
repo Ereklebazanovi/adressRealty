@@ -270,3 +270,122 @@ Downtown apartments with confirmed contradictions and required project facts,
 independent founder add acceptance, authorized publication, read-only live
 verification and actual post-write refresh. Existing Cinema City founder edit
 success remains evidence for editing, not proof of this new-project workflow.
+
+## User-requested pause and exact resume checkpoint
+
+The user answered the C403 clarification: **they do not know its correct
+area**. They are shutting down the laptop and explicitly ask to pause, save
+the exact stopping point, and resume when they write "continue" in Georgian.
+Do not keep working in the background. C403 remains unresolved; neither 66.9
+nor 85.4 is an office-confirmed correction. Do not ask the same question again
+as though the user had never answered.
+
+Latest pushed checkpoint before the pause: `884066e`, notes only; application
+code is `556ae17` plus budget correction `f9a2bce`. Final production deployment
+`dpl_9G5gtPZuLHNg4WAtXZJr4B78pRdm` reached Ready and owns adressrealty.com:
+https://adressrealty-pxsr1cov2-erekle-bazanovis-projects.vercel.app
+Final GET smoke passed (three pages 200, assistant API 401); the returned
+100 recent log entries had zero error/fatal/5xx. Receipts:
+`artifacts/qa/assistant-final-notes-deploy-ready.txt`,
+`artifacts/qa/assistant-final-notes-production/`,
+`artifacts/qa/assistant-final-notes-production-logs.jsonl`.
+
+Resume from here, not from a new investigation:
+
+1. Read this checkpoint, the original brief and Oct 9 progress notes. Preserve
+   all deployed fixes and already completed 500-test/production verification.
+2. The approved eight-page experiment is finished: three calls, $0.405618,
+   no unknown/reserved charge, no live writes. Do not rerun `--paid-approved`
+   or spend the unused portion of $1.50. Its three-call authorization is used.
+   Paid receipts and offline replay are already saved under
+   `artifacts/qa/downtown-current/bounded-{paid,replay}/`.
+3. Original Downtown remains a new-project proposal with 64/85 apartments,
+   missing C403 and E201-E210/E301-E310; eight questions and 15 blockers.
+   Prepared evidence has expired; local original PDF and test PDF survive
+   on disk. Restaging/uploading is not authorized by this pause/resume message.
+4. Continue independent **free local preparation** for the missing apartments
+   and required publication facts using the existing 85-row source audit.
+   Keep C403 explicitly unresolved pending developer evidence; do not turn
+   the handoff's area hypothesis into a fact. Guide the user one step at a
+   time in Georgian. Ask for a new specific approval only when a concrete
+   next paid request or live write is ready for review.
+5. Still outstanding: founder completes the real new-project add, correct
+   85-row result, authorized publication and verified immediate public refresh.
+   Billing handover text is prepared above; no billing change or message sent.
+
+"Continue" resumes development, not permission for a paid model call, a live
+data write, publication, billing change or automatic retry. This pause note
+is saved locally; no additional production deployment is needed to pause.
+
+## Resumed: assistant reliability is the user's priority
+
+The user resumed, then explicitly clarified that adding Downtown is not the
+priority. They do not know whether its PDF is current or what C403's correct
+area is. Use Downtown as a test fixture, and test/fix the assistant so Emin
+and Gubi can add and edit projects independently. Do not keep asking Erekle
+to supply publication facts. This supersedes the original brief's requirement
+to finish/publish Downtown as the immediate next task; it does not authorize
+paid calls, live data writes, uploads or publication.
+
+Read-only owner audit at 2026-10-10T12:20:50.035Z reconfirmed 64/85 apartments,
+21 missing, eight unanswered questions, 15 blockers and the unchanged ledger
+($2.873221 spent, $6 ceiling, nine calls, no pending/reserved cost). There are
+40 proposed drawings and 40 unconfirmed labels; no numbered drawing is
+office-confirmed. Evidence: `artifacts/qa/downtown-current/resume-owner-read/`.
+The earlier eight-page experiment remains completed: three paid calls,
+$0.405618 total. Its unused allowance must not be spent or rerun.
+
+Public NEXT pages were read as evidence, never imported. The official FAQ
+distinguishes September 2027 white-frame handover from March 2028 turnkey
+handover. The public catalogue also differs from the saved PDF. These are
+useful contradictory-source test cases, not authority to replace office data.
+Neither C403 area nor PDF freshness was resolved. Local preparation and
+public GET evidence are under `artifacts/qa/downtown-current/public-check/`.
+
+### A reproduced confirmation failure, fixed without model/rules changes
+
+Found a real client failure: after publishProject successfully committed,
+an error saving/sharing local history or completing the conversation skipped
+refreshSite and surfaced a generic confirmation failure. This could invite
+another publication attempt. A later GET with the still-open server ledger
+also overwrote the browser's already-acknowledged publication marker.
+
+The screen now immediately locks an acknowledged write, records a success
+message/link before follow-up work, handles local/share/completion failures
+separately, and still requests the site refresh. The final refresh result
+replaces the provisional message instead of duplicating it. Reopening keeps
+an owner-local acknowledged publication closed even if the completion ledger
+is stale. No success is claimed before the publication transaction or edit
+confirmation actually returns successfully. Unknown commit responses and
+persistent loss of every local copy are not newly proven by this change.
+
+Added strict browser fault modes to `scripts/qa-assistant-final.mjs`:
+`ASSISTANT_QA_CONFIRM_FAULT=complete|share|local`. Each injects one failure
+after the mocked writer commits, and verifies success/link, one refresh,
+closed state after reload and no repeat transaction. Use
+`ASSISTANT_QA_LOCAL_INPUT=1` for an entirely local CSV fixture; the default
+still performs the original real public Drive read. All identity, model,
+staging and writer routes remain intercepted, including on a production
+bundle. These modes never make a paid call or live data write.
+
+Before the fix, the completion-failure case failed waiting for the success
+message. After the fix, complete/share/local cases all passed at 390 and 1440,
+with no UI errors or phone overflow. Each exercised the existing new/edit,
+free answers, expired evidence, open picture question, deletion, ceiling and
+VIP checks as well. Receipts: `artifacts/qa/assistant-confirm-before-local/`
+and `assistant-confirm-{complete,share,local}/`. Visually inspected the
+laptop acknowledgement and its visible project links.
+
+Gates: build, lint, all 500 tests in 99 suites passed, zero failed/skipped;
+static scan checked 127 assets. Evidence:
+`artifacts/qa/assistant-confirm-{build,lint,tests}.txt`.
+Prompt, tool schemas, rules, indexes and paid budgets are unchanged.
+
+The first browser run's real public Drive read failed to open this time;
+it is not recorded as a successful live integration check. Its UI showed a
+plain Georgian failure and offered direct file attachment. Previous successful
+real Drive checks remain separate historical evidence. The confirmation fault
+tests above use local files and prove the recovery behavior, not live Drive
+availability or model reading quality.
+
+Deployment verification for this fix will be recorded below after Ready.

@@ -19,12 +19,18 @@ import { handleGoogleLink } from "../lib/assistant/google-link-route.ts";
  * node --import ./tests/loader/register.mjs scripts/qa-assistant-final.mjs
  */
 const base = process.env.ASSISTANT_QA_BASE ?? "http://127.0.0.1:3210", output = process.env.ASSISTANT_QA_OUTPUT ?? "artifacts/qa", uid = "qa-broker";
+// Faults happen after the mocked publication transaction succeeds. The UI
+// must still refresh and retain its acknowledgement across a stale GET.
+const confirmationFault = process.env.ASSISTANT_QA_CONFIRM_FAULT ?? "";
+const localInput = process.env.ASSISTANT_QA_LOCAL_INPUT === "1";
+assert.ok(["", "complete", "share", "local"].includes(confirmationFault));
+let confirmationFaultInjected = false;
 await mkdir(output, { recursive: true });
 const env = await readFile(".env.local", "utf8");
 const publicKey = env.match(/^NEXT_PUBLIC_FIREBASE_API_KEY\s*=\s*["']?([^\r\n"']+)/m)?.[1];
 assert.ok(publicKey, "Public Firebase config required by the existing auth gate");
 const driveKey=env.match(/^GOOGLE_DRIVE_API_KEY\s*=\s*(.*)$/m)?.[1].trim().replace(/^["']|["']$/g,"");
-assert.ok(driveKey,"GOOGLE_DRIVE_API_KEY is required for the real free Drive check");
+if (!localInput) assert.ok(driveKey,"GOOGLE_DRIVE_API_KEY is required for the real free Drive check");
 const folder="1iQ9vocuEqvjWKJ00GYaYFXXE6eDAd5M-",driveURL="https://drive.google.com/drive/folders/"+folder;
 let googleRequests=0,driveListing;
 // Only the fixed public-file adapter may contact real Google. Identity and
@@ -85,7 +91,10 @@ await context.route("**/*", async route => {
     remember(); calls.push(body?.action ?? "get");
     if (!body) { if (url.searchParams.has("id")) { select(url.searchParams.get("id")); return json({ stored, ledger, sources, office:{row:{id:stored.draft.id,ownerUid:uid,ownerName:"QA",hasTranscript:true,spent:ledger.spent,reserved:ledger.reserved},transcript:[]} }); } return json({ conversations: [...sessions.values()].filter(r => r.stored).map(r => ({ id: r.stored.draft.id, name: r.stored.draft.project.name, updateTime: r.stored.updateTime, published: r.ledger.published === true, closed: r.ledger.closed, ownerUid:uid,ownerName:"QA owner",spent:r.ledger.spent,reserved:r.ledger.reserved,hasTranscript:true })), defaultCeiling: 4 }); }
     if (body.action === "cleanup") return json({ removed: [], failed: [] });
-    if (body.action === "share") {const saved=mirrors.get(body.id)??new Map();for(const chunk of body.chunks)saved.set(chunk.index,chunk);for(const index of saved.keys())if(index>=body.count)saved.delete(index);mirrors.set(body.id,saved);return json({shared:true});}
+    if (body.action === "share") {
+      if (confirmationFault === "share" && projectWrites === 1 && !confirmationFaultInjected) { confirmationFaultInjected = true; return route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "საუბრის გაზიარება ვერ დასრულდა." }) }); }
+      const saved=mirrors.get(body.id)??new Map();for(const chunk of body.chunks)saved.set(chunk.index,chunk);for(const index of saved.keys())if(index>=body.count)saved.delete(index);mirrors.set(body.id,saved);return json({shared:true});
+    }
     if (body.action === "create") {
       const id = `qa-conversation-${++sequence}`;
       const draft = createProjectDraft({ id, ownerUid: uid, slug: `conversation-${id}`, now: timestamp() });
@@ -114,6 +123,7 @@ await context.route("**/*", async route => {
       return json(checked);
     }
     if (["complete", "confirm_edit"].includes(body.action)) {
+      if (confirmationFault === "complete" && body.action === "complete" && !confirmationFaultInjected) { confirmationFaultInjected = true; return route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "საუბრის დასრულება ვერ მოხერხდა." }) }); }
       if (body.action === "confirm_edit") { assert.equal(body.updateTime, stored.updateTime); projectWrites++; }
       ledger.closed = true; ledger.published = true; const removed = sources.map(s => s.id); sources = []; return json({ closed: true, applied: true, removed, failed: [] });
     }
@@ -230,16 +240,22 @@ try {
   const file = { name: "Mock prices.csv", mimeType: "text/csv", buffer: Buffer.from("number,area,price\n07,55,110000\n08,60,120000\n") };
   await page.locator('input[type="file"]').setInputFiles(file); await page.getByLabel("Mock prices.csv: მოცილება").waitFor();
   await page.getByLabel("Mock prices.csv: მოცილება").click(); assert.equal(await page.getByText("Mock prices.csv", { exact: true }).count(), 0); assert.equal(sessions.size, 0); assert.equal(stageRequests, 0);
+  const driveNames = localInput ? ["Local confirmation prices.csv"] : ["Cinema City Price List.pdf"];
+  if (localInput) {
+    await page.locator('input[type="file"]').setInputFiles({ ...file, name: driveNames[0] });
+    await page.getByLabel(driveNames[0] + ": მოცილება", { exact: true }).waitFor();
+  } else {
   await page.getByLabel("შეტყობინება",{exact:true}).evaluate((el,url)=>{el.focus();const data=new DataTransfer();data.setData("text/plain",url);el.dispatchEvent(new ClipboardEvent("paste",{clipboardData:data,bubbles:true}));},driveURL);
   await page.getByRole("heading",{name:"CINEMA CITY BY NEXT",exact:true}).waitFor({timeout:60000});
   const picker=page.locator("[data-link-picker]");await picker.getByText("Brochure",{exact:true}).click();await picker.getByText("Price List Cinema City",{exact:true}).click();assert.ok(await picker.getByRole("checkbox",{name:"Brochure. Cinema City by NEXT.pdf",exact:true}).isDisabled());
   for(const box of await picker.getByRole("checkbox").all())if(await box.isChecked()&&!await box.isDisabled())await box.uncheck();
-  const driveNames=["Cinema City Price List.pdf"];for(const name of driveNames)await picker.getByRole("checkbox",{name,exact:true}).check();
+  for(const name of driveNames)await picker.getByRole("checkbox",{name,exact:true}).check();
   await shots("drive-picker");await picker.getByRole("button",{name:"არჩეული ფაილების დამატება",exact:true}).click();
   for(const name of driveNames)await page.getByLabel(name+": მოცილება",{exact:true}).waitFor({timeout:120000});
   // Completing the selected downloads closes the picker automatically.
   await picker.waitFor({state:"detached"});
-  await page.getByLabel("შეტყობინება",{exact:true}).fill("Cinema City-ის ახალი პროექტის შეთავაზება მოამზადეთ. "+driveURL);await shots("files");
+  }
+  await page.getByLabel("შეტყობინება",{exact:true}).fill("Cinema City-ის ახალი პროექტის შეთავაზება მოამზადეთ. "+(localInput ? "" : driveURL));await shots("files");
   const p = { ...project, slug: "cinema-city", name: "Cinema City", motion: null };
   replies.push(result([
     tool("set_project_facts", { slug: p.slug, name: p.name, developer: p.developer, location: p.location, district: p.district, status: p.status, floors: p.floors, amenities: p.amenities, mapQuery: p.mapQuery, parking: { spaces: 100, areaSqm: 18, priceUsd: 22000 } }, "facts"),
@@ -274,16 +290,29 @@ try {
   await send('ჩაბარების თარიღი ჩემი უფასო პასუხით განაახლეთ.'); await page.getByText("პროექტის შეთავაზება შეგიძლიათ გადაამოწმოთ", { exact: false }).waitFor();
   assert.ok(counts.some(request=>JSON.stringify(request).includes(answer)),'The next counted turn includes the free answer');
   const before = structuredClone(stored); staleConfirm = true; await page.getByRole("button", { name: "საიტზე განთავსება", exact: true }).click(); await page.getByText("პროექტის შეთავაზება შეიცვალა.", { exact: false }).waitFor(); assert.equal(projectWrites, 0); stored = before; remember();
+  if (confirmationFault === "local") await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function(value, ...args) {
+      if (this.name === "conversations" && value.ledger?.published && !window.__confirmationWriteFailed) {
+        window.__confirmationWriteFailed = true; throw new DOMException("Injected local write refusal", "QuotaExceededError");
+      }
+      return put.call(this, value, ...args);
+    };
+  });
   await page.getByRole("button", { name: "საიტზე განთავსება", exact: true }).click(); await page.getByText("პროექტი საიტზე განახლდა.", { exact: true }).waitFor(); assert.equal(projectWrites, 1);
   assert.equal(refreshRequests, 1);
   const projectLink = page.getByRole("region", { name: "ჩატი" }).getByRole("link", { name: "პროექტის ნახვა საიტზე", exact: true });
   assert.equal(await projectLink.getAttribute("href"), "/ka/projects/cinema-city-review");
   await shots("published");
+  if (confirmationFault === "local") confirmationFaultInjected = await page.evaluate(() => window.__confirmationWriteFailed === true);
   await page.reload(); await page.getByText("პროექტი საიტზე განახლდა.", { exact: true }).waitFor();
   assert.equal(await projectLink.getAttribute("href"), "/ka/projects/cinema-city-review");
   assert.equal(refreshRequests, 1, "Reload does not repeat publication or refresh");
+  assert.equal(projectWrites, 1, "Reload does not repeat the successful transaction");
+  assert.equal(await page.getByLabel("შეტყობინება", { exact: true }).isDisabled(), true, "Confirmed publication remains closed after a stale snapshot");
+  if (confirmationFault) assert.equal(confirmationFaultInjected, true);
   assert.ok(await list().getByText("განთავსდა", { exact: true }).count());
-  const mirrored=[...mirrors.get(stored.draft.id).values()].sort((a,b)=>a.index-b.index);assert.ok(mirrored.some(c=>c.files.includes("Cinema City Price List.pdf")));
+  const mirrored=[...mirrors.get(stored.draft.id).values()].sort((a,b)=>a.index-b.index);assert.ok(mirrored.some(c=>c.files.includes(driveNames[0])));
   await writeFile(output+"/founder-final-office-fixture.json",JSON.stringify({row:{id:"shared-chat",ownerUid:uid,ownerName:"QA owner",name:stored.draft.project.name,updateTime:stored.updateTime,spent:ledger.spent,reserved:ledger.reserved,closed:ledger.closed,published:ledger.published,hasTranscript:true},transcript:mirrored.map(c=>({role:c.role,text:c.text,...(c.files?{files:c.files.split("\n")}:{} )}))},null,2));
   await newChat();
   const first = units.find(u => u.status === "available");
@@ -346,9 +375,11 @@ try {
   await page.getByText('მიღებულია 4 ბინა (1 თავისუფალი, 1 დაჯავშნილი, 1 გაყიდული, 1 მიუწვდომელი). შეგიძლიათ შემდეგ ნაბიჯზე გადასვლა.',{exact:true}).waitFor();
   await shots('guide-counts');assert.equal(projectWrites,2);
   assert.deepEqual(errors, []);
-  assert.ok(googleRequests>0&&driveListing);assert.ok(counts.some(request=>JSON.stringify(request).includes("Cinema City Price List.pdf")));
-  await writeFile(output + "/founder-final-browser-result.json", JSON.stringify({ realFreeDrive:true, drive:{googleRequests,name:driveListing.name,listedFiles:driveListing.files.length,brochureBytes:driveListing.files.find(f=>f.name==="Brochure. Cinema City by NEXT.pdf").size,brochureDisabled:true,selected:driveNames}, mockedModelAndWriters:true, screenshots, apiTurns, mockedModelCalls:modelCalls, paidCalls:0, liveWrites:0, freeQuestionAnswers:true, nextTurnSawFreeAnswer:true, expiredFilesBlockedBeforeSend:true, expiredProposalStillConfirmed:true, openPictureQuestionConfirmed:true, mirroredBeforeReading:mirrors.size>0, stageRequests, mockedPublicationTransactions: projectWrites, workingList: true, questionsDeduplicated: true, typePicturesFromExistingUploadPath: true, parkingAndMarketSuggestion: true, staleNewConfirmationRefused: true, vipUploadProtected: true, unusedImageNotReferenced: true, deletedHistoryRemoved: true, deletedSpendingRetained: true, reloadDidNotResume: true, ceilingIncreaseRequiresConfirmation: true, guideFourStatusCounts: true, phoneOverflow: false, errors }, null, 2));
-  process.stdout.write("Final assistant UI QA passed: real Drive attachment; mocked model/writers; new/edit/free answer/open picture confirm/delete/ceiling/VIP paths; guide's four status counts; zero paid calls or live writes.\n");
+  if (!localInput) assert.ok(googleRequests>0&&driveListing);
+  assert.ok(counts.some(request=>JSON.stringify(request).includes(driveNames[0])));
+  const driveEvidence = localInput ? null : {googleRequests,name:driveListing.name,listedFiles:driveListing.files.length,brochureBytes:driveListing.files.find(f=>f.name==="Brochure. Cinema City by NEXT.pdf").size,brochureDisabled:true,selected:driveNames};
+  await writeFile(output + "/founder-final-browser-result.json", JSON.stringify({ realFreeDrive:!localInput, localInput, drive:driveEvidence, confirmationFault, confirmationFaultInjected, confirmedAfterReload:true, mockedModelAndWriters:true, screenshots, apiTurns, mockedModelCalls:modelCalls, paidCalls:0, liveWrites:0, freeQuestionAnswers:true, nextTurnSawFreeAnswer:true, expiredFilesBlockedBeforeSend:true, expiredProposalStillConfirmed:true, openPictureQuestionConfirmed:true, mirroredBeforeReading:mirrors.size>0, stageRequests, mockedPublicationTransactions: projectWrites, workingList: true, questionsDeduplicated: true, typePicturesFromExistingUploadPath: true, parkingAndMarketSuggestion: true, staleNewConfirmationRefused: true, vipUploadProtected: true, unusedImageNotReferenced: true, deletedHistoryRemoved: true, deletedSpendingRetained: true, reloadDidNotResume: true, ceilingIncreaseRequiresConfirmation: true, guideFourStatusCounts: true, phoneOverflow: false, errors }, null, 2));
+  process.stdout.write(`Final assistant UI QA passed: ${localInput ? "local CSV" : "real Drive attachment"}; confirmation fault=${confirmationFault || "none"}; mocked model/writers; new/edit/free answer/open picture confirm/delete/ceiling/VIP paths; zero paid calls or live writes.\n`);
 } catch (error) {
   await page.screenshot({ path: output + "/founder-final-browser-failure.png" });
   await writeFile(output + "/founder-final-browser-failure.json", JSON.stringify({ url: page.url(), text: await page.locator("body").innerText(), errors, calls, failure: error.message }, null, 2)); throw error;

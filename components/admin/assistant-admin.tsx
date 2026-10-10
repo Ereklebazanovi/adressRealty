@@ -61,10 +61,13 @@ export function AssistantAdmin() {
     }
     return result;
   }, [user]);
-  const persist = useCallback(async (value: AssistantConversation) => {
-    await saveConversation(value); current.current = value; setConversation(value);
-    sessionStorage.setItem(`adress-assistant-active:${value.ownerUid}`, value.id);
+  const showConversation = useCallback((value: AssistantConversation) => {
+    current.current = value; setConversation(value);
     setRows(old => [{ id: value.id, name: value.stored.draft.project.name, updateTime: value.stored.updateTime, published: value.ledger.published === true, closed: value.ledger.closed, ownerUid: value.ownerUid, ownerName: user?.displayName || user?.email || "ოფისის თანამშრომელი", spent: value.ledger.spent, reserved: value.ledger.reserved, hasTranscript: value.officeShared === true }, ...old.filter(row => row.id !== value.id)]);
+  }, [user]);
+  const persist = useCallback(async (value: AssistantConversation) => {
+    await saveConversation(value); showConversation(value);
+    sessionStorage.setItem(`adress-assistant-active:${value.ownerUid}`, value.id);
     if (!value.officeShared) return;
     const pendingText = value.pendingResponse?.content.filter(block => block.type === "text").map(block => block.text).join("\n") ?? "";
     const chunks = transcriptChunks([...value.transcript, ...(pendingText ? [{ role: "assistant" as const, text: pendingText }] : [])]);
@@ -74,7 +77,7 @@ export function AssistantAdmin() {
     // is already durable; an explicit next action can safely retry sharing.
     for (let start = 0; start < Math.max(1, changed.length); start += 40) await api({ action: "share", id: value.id, count: chunks.length, chunks: changed.slice(start, start + 40) });
     mirrored.current.set(value.id, keys);
-  }, [api, user]);
+  }, [api, showConversation]);
   const open = useCallback(async (id: string) => {
     if (!user) return;
     setBusy(true); setNotice(""); setDrawer(false); setPreview(false); setAttachments([]); setCeilingReached(false); setText(""); setLinkUrl(""); setLinkDone(false); consumedLinks.current.clear(); linkNames.current.clear();
@@ -84,6 +87,9 @@ export function AssistantAdmin() {
       setShared(null);
       const local = await readConversation(id, user.uid);
       const value: AssistantConversation = local ? { ...local, ...result, officeShared: result.office?.row.hasTranscript === true, interrupted: local.interrupted || !!result.ledger.pending } : { version: 1, id, ownerUid: user.uid, ...result, officeShared: result.office?.row.hasTranscript === true, messages: [], originals: [], receipts: [], transcript: result.office?.transcript ?? [], interrupted: false };
+      // A successful browser transaction can outlive a failed completion
+      // request. A stale ledger must not reopen that acknowledged publication.
+      if (local?.ledger.published) value.ledger = { ...value.ledger, closed: true, published: true };
       if (local) await persist(value); else { current.current = value; setConversation(value); }
       if (local?.messages.length && result.cuts?.length) await persist({ ...value, ...await api({ action: "cut_sync", id, history: local.messages }) });
       if (!local && result.ledger.calls) setNotice("ამ მოწყობილობაზე პროექტის შეთავაზება ჩანს. საუბარი და ფაილები წინა მოწყობილობაზეა; გასაგრძელებლად ახალი საუბარი გახსენით.");
@@ -296,19 +302,31 @@ export function AssistantAdmin() {
     setBusy(true); setNotice("");
     try {
       const value = current.current, checked = await api({ action: "prepare_confirm", id: value.id, updateTime: value.stored.updateTime });
-      let result;
+      let result = { removed: [] as string[], failed: [] as string[] };
       if (checked.stored.draft.kind === "new") {
         await publishProject(checked.prepared.project, checked.prepared.units, checked.stored.draft.fileName, user.uid, checked.stored.draft);
-        await persist({ ...value, ledger: { ...value.ledger, closed: true, published: true } }); result = await api({ action: "complete", id: value.id });
       } else result = await api({ action: "confirm_edit", id: value.id, updateTime: value.stored.updateTime });
-      await persist({ ...current.current!, ledger: { ...current.current!.ledger, closed: true, published: true }, sources: current.current!.sources.filter(s => !result.removed.includes(s.id)) });
+      // The write has succeeded. Local storage, sharing and file cleanup are
+      // separate follow-up work: none may skip refresh or invite publication
+      // again. Keep a durable acknowledgement before completing the ledger.
+      const replyIndex = value.transcript.length;
+      const acknowledged = { ...value, ledger: { ...value.ledger, closed: true, published: true }, interrupted: false,
+        transcript: [...value.transcript, { role: "assistant" as const, text: confirmationReply(value.stored.draft.slug, value.stored.draft.project.visibility, "delayed") }] };
+      showConversation(acknowledged);
+      let conversationFailed = false, completionFailed = false;
+      try { await persist(acknowledged); } catch { conversationFailed = true; }
+      if (checked.stored.draft.kind === "new") {
+        try { result = await api({ action: "complete", id: value.id }); } catch { completionFailed = true; }
+      }
       const refreshed = await refreshSite(user);
       const reply = confirmationReply(value.stored.draft.slug, value.stored.draft.project.visibility, refreshed);
-      // Publication already succeeded. A sharing failure must not look like
-      // a failed save or invite the office to publish the same project twice.
-      try { await persist({ ...current.current!, transcript: [...current.current!.transcript, { role: "assistant", text: reply }] }); }
-      catch { setNotice("პროექტი დადასტურებულია. საუბრის გაზიარება ვერ დასრულდა; გვერდი განაახლეთ."); }
-      if (result.failed.length) setNotice("პროექტი დადასტურებულია. ზოგი წაკითხვის ასლის წაშლა შემდეგ გახსნაზე დასრულდება.");
+      const completed = { ...current.current!, sources: current.current!.sources.filter(s => !result.removed.includes(s.id)),
+        transcript: current.current!.transcript.map((message, index) => index === replyIndex ? { role: "assistant" as const, text: reply } : message) };
+      showConversation(completed);
+      try { await persist(completed); conversationFailed = false; } catch { conversationFailed = true; }
+      if (completionFailed) setNotice("პროექტი დადასტურებულია. საუბრის დასრულება ვერ მოხერხდა; პროექტის ბმულზე შედეგი გადაამოწმეთ.");
+      else if (conversationFailed) setNotice("პროექტი დადასტურებულია. საუბრის შენარჩუნება ან გაზიარება ვერ დასრულდა; პროექტის ბმულზე შედეგი გადაამოწმეთ.");
+      else if (result.failed.length) setNotice("პროექტი დადასტურებულია. ზოგი წაკითხვის ასლის წაშლა შემდეგ გახსნაზე დასრულდება.");
       setPreview(false);
     } catch (error) { setNotice(officeError(error, "დადასტურება ვერ დასრულდა. თავიდან გადაამოწმეთ.")); } finally { setBusy(false); }
   }
