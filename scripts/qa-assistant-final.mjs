@@ -23,6 +23,7 @@ const base = process.env.ASSISTANT_QA_BASE ?? "http://127.0.0.1:3210", output = 
 // must still refresh and retain its acknowledgement across a stale GET.
 const confirmationFault = process.env.ASSISTANT_QA_CONFIRM_FAULT ?? "";
 const localInput = process.env.ASSISTANT_QA_LOCAL_INPUT === "1";
+const phoneConfirmation = process.env.ASSISTANT_QA_CONFIRM_PHONE === "1";
 assert.ok(["", "complete", "share", "local"].includes(confirmationFault));
 let confirmationFaultInjected = false;
 await mkdir(output, { recursive: true });
@@ -299,10 +300,20 @@ try {
       return put.call(this, value, ...args);
     };
   });
+  if (phoneConfirmation) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "პროექტი", exact: true }).click();
+  }
   await page.getByRole("button", { name: "საიტზე განთავსება", exact: true }).click(); await page.getByText("პროექტი საიტზე განახლდა.", { exact: true }).waitFor(); assert.equal(projectWrites, 1);
   assert.equal(refreshRequests, 1);
   const projectLink = page.getByRole("region", { name: "ჩატი" }).getByRole("link", { name: "პროექტის ნახვა საიტზე", exact: true });
   assert.equal(await projectLink.getAttribute("href"), "/ka/projects/cinema-city-review");
+  if (phoneConfirmation) {
+    const box = await projectLink.boundingBox();
+    const composer = await page.getByLabel("შეტყობინება", { exact: true }).boundingBox();
+    assert.ok(box && composer && box.y >= 0 && box.y + box.height <= composer.y, "Phone confirmation link is visible above the composer");
+    await page.screenshot({ path: output + "/founder-final-phone-confirmation.png" });
+  }
   await shots("published");
   if (confirmationFault === "local") confirmationFaultInjected = await page.evaluate(() => window.__confirmationWriteFailed === true);
   await page.reload(); await page.getByText("პროექტი საიტზე განახლდა.", { exact: true }).waitFor();
@@ -378,7 +389,7 @@ try {
   if (!localInput) assert.ok(googleRequests>0&&driveListing);
   assert.ok(counts.some(request=>JSON.stringify(request).includes(driveNames[0])));
   const driveEvidence = localInput ? null : {googleRequests,name:driveListing.name,listedFiles:driveListing.files.length,brochureBytes:driveListing.files.find(f=>f.name==="Brochure. Cinema City by NEXT.pdf").size,brochureDisabled:true,selected:driveNames};
-  await writeFile(output + "/founder-final-browser-result.json", JSON.stringify({ realFreeDrive:!localInput, localInput, drive:driveEvidence, confirmationFault, confirmationFaultInjected, confirmedAfterReload:true, mockedModelAndWriters:true, screenshots, apiTurns, mockedModelCalls:modelCalls, paidCalls:0, liveWrites:0, freeQuestionAnswers:true, nextTurnSawFreeAnswer:true, expiredFilesBlockedBeforeSend:true, expiredProposalStillConfirmed:true, openPictureQuestionConfirmed:true, mirroredBeforeReading:mirrors.size>0, stageRequests, mockedPublicationTransactions: projectWrites, workingList: true, questionsDeduplicated: true, typePicturesFromExistingUploadPath: true, parkingAndMarketSuggestion: true, staleNewConfirmationRefused: true, vipUploadProtected: true, unusedImageNotReferenced: true, deletedHistoryRemoved: true, deletedSpendingRetained: true, reloadDidNotResume: true, ceilingIncreaseRequiresConfirmation: true, guideFourStatusCounts: true, phoneOverflow: false, errors }, null, 2));
+  await writeFile(output + "/founder-final-browser-result.json", JSON.stringify({ realFreeDrive:!localInput, localInput, drive:driveEvidence, phoneConfirmation, confirmationFault, confirmationFaultInjected, confirmedAfterReload:true, mockedModelAndWriters:true, screenshots, apiTurns, mockedModelCalls:modelCalls, paidCalls:0, liveWrites:0, freeQuestionAnswers:true, nextTurnSawFreeAnswer:true, expiredFilesBlockedBeforeSend:true, expiredProposalStillConfirmed:true, openPictureQuestionConfirmed:true, mirroredBeforeReading:mirrors.size>0, stageRequests, mockedPublicationTransactions: projectWrites, workingList: true, questionsDeduplicated: true, typePicturesFromExistingUploadPath: true, parkingAndMarketSuggestion: true, staleNewConfirmationRefused: true, vipUploadProtected: true, unusedImageNotReferenced: true, deletedHistoryRemoved: true, deletedSpendingRetained: true, reloadDidNotResume: true, ceilingIncreaseRequiresConfirmation: true, guideFourStatusCounts: true, phoneOverflow: false, errors }, null, 2));
   process.stdout.write(`Final assistant UI QA passed: ${localInput ? "local CSV" : "real Drive attachment"}; confirmation fault=${confirmationFault || "none"}; mocked model/writers; new/edit/free answer/open picture confirm/delete/ceiling/VIP paths; zero paid calls or live writes.\n`);
 } catch (error) {
   await page.screenshot({ path: output + "/founder-final-browser-failure.png" });

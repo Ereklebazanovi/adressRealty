@@ -381,11 +381,47 @@ static scan checked 127 assets. Evidence:
 `artifacts/qa/assistant-confirm-{build,lint,tests}.txt`.
 Prompt, tool schemas, rules, indexes and paid budgets are unchanged.
 
-The first browser run's real public Drive read failed to open this time;
-it is not recorded as a successful live integration check. Its UI showed a
-plain Georgian failure and offered direct file attachment. Previous successful
-real Drive checks remain separate historical evidence. The confirmation fault
-tests above use local files and prove the recovery behavior, not live Drive
-availability or model reading quality.
+The first browser run's public Drive read failed because this workspace's
+network sandbox returned EACCES for www.googleapis.com. It was not an app/API
+failure. A separate authorized read outside that restriction, using the exact
+Google adapter, returned 98 files and 14 successful GETs. No key was printed.
+Evidence: `artifacts/qa/assistant-drive-probe.json`. The screen's refused read
+also showed a plain Georgian failure and offered direct file attachment.
 
-Deployment verification for this fix will be recorded below after Ready.
+### Production verification completed
+
+Application commit `73aa530` is on origin/main. Production deployment
+`dpl_7xQ3bAF27pJJ2qMQtxEQhwPDCTD6` reached Ready and owns adressrealty.com:
+https://adressrealty-c1u8o945o-erekle-bazanovis-projects.vercel.app
+
+The actual production bundle passed the complete browser QA with the real
+Drive listing/download (16 real GETs; 98 listed files; oversized brochure
+excluded) and the injected completion failure. Added
+`ASSISTANT_QA_CONFIRM_PHONE=1` to perform the final confirmation itself from
+the 390-pixel phone preview, rather than only resizing screenshots. Its
+success link was visibly above the composer, with the follow-up failure
+stated separately. Visually inspected that phone result. Reload kept the
+acknowledged project closed with no repeat transaction/reading/refresh.
+Identity, model, staging and writers remain strict fixtures: zero paid calls
+and zero live writes. This proves the production screen and real public Drive
+transport, not a new real publication or paid Files API turn.
+
+GET smoke: assistant/login/Cinema City 200; unauthenticated assistant API
+401 with the Georgian sign-in line. The returned 100 recent production log
+entries had zero error/fatal or HTTP 5xx. Targeted lint on the final QA script
+also passed. Evidence: `artifacts/qa/assistant-confirm-production/`,
+`assistant-confirm-deploy-ready.txt`,
+`assistant-confirm-production-logs.jsonl`,
+`assistant-confirm-production-log-summary.json` and `assistant-confirm-qa-lint.txt`.
+
+The final pushed notes/QA-only revision triggers another ordinary deployment;
+its Ready/smoke receipts go under `assistant-confirm-final-*`. Application code
+is unchanged after the production verification above. Do not rerun paid tests
+or write office data merely because the user says "continue".
+
+Next work is acceptance of the assistant's real service paths with the office,
+not completion/publication of Downtown. Any new paid reading, private-draft or
+spending-ledger write, original-file staging/upload, or live confirmation
+requires a specific fresh yes under the user's existing condition. Existing
+Cinema City solo edit success and the eight-page local reading experiment are
+separate evidence, not proof that every new project will work perfectly.
