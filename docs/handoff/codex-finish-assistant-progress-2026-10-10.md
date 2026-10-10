@@ -108,9 +108,9 @@ in the new test and the smoke helper's duplicate surcharge; both were fixed
 and the complete gates rerun successfully.
 
 Evidence: `artifacts/qa/assistant-budget-{build,lint,test}.txt`.
-Prompt, model, schemas, rules, indexes and retention policy are unchanged.
-Deployment/production verification follows this code commit; append the actual
-result before handing off. Do not claim a charged turn or live publication.
+System prompt string, model, schemas, rules, indexes and retention policy are
+unchanged. Deployment verification and the subsequently approved local paid
+experiment are recorded below. No live publication happened.
 
 ## Next user decision
 
@@ -126,3 +126,86 @@ card on the existing Anthropic account or use their own API account and keep
 a monthly limit. Do not change billing or send them a message on the user's
 behalf. After a real founder run, verify the published result and refresh with
 read-only owner access; live corrections need a separate explicit yes.
+
+## Budget correction deployed and verified
+
+Commit `f9a2bce` is pushed. Production deployment
+`dpl_G1NwEKSB3hFTyHf1FmTBUttjguDj` reached Ready and owns the live aliases:
+https://adressrealty-pkvg8ofv0-erekle-bazanovis-projects.vercel.app
+
+The actual production bundle passed the strict isolated browser QA with 34
+screenshots, no UI errors or phone overflow. Model/identity/staging/writers
+were mocked, public Drive listing/downloads real. Inspected the 390 ceiling
+screen and 1440 new-project preview. GET smoke: assistant/login/Cinema City
+200; unauthenticated assistant API 401 with Georgian sign-in refusal. The
+most recent 100 production log entries had zero error/fatal or HTTP 5xx.
+That is the returned log window, not a claim about all historical logs.
+Evidence: `artifacts/qa/assistant-budget-production/`,
+`assistant-budget-deploy-ready.txt`, `assistant-budget-production-logs.jsonl`.
+
+## Explicitly approved local paid reading: completed within the cap
+
+The user answered **yes, only this test, up to $1.50 total** to the question
+covering transfer of the eight original PDF pages/eight prepared answers,
+exact free counts before inference, at most three paid calls, local results
+only, no live data writes. Ran `--paid-approved` once; it cannot be rerun
+over its existing checkpoint.
+
+Three exact free counts and **three paid calls** completed. First actual PDF
+input count was 25,248 tokens, with a full first-call allowance $0.887648.
+Returned usage across all calls billed **$0.405618**, with **$0 unknown or
+reserved**, below $1.50. Receipts equal the local ledger. No call exceeded
+its preflight allowance. No fourth call or automatic retry was made. No
+Firebase/Cloudinary/Files API upload/write or public refresh was attempted.
+The transport was inline PDF evidence, not deployed Files API staging.
+
+The local proposal contains only A101, with source-matching price, area and
+floor. **Do not call this eight completed apartments.** All seven remaining
+apartments are explicitly named in unanswered questions: C403 area,
+C405/C501/C502/B502 type, and E201/E301 floor. The model detected all three
+targeted contradiction groups, including C403's conflicting drawing/table
+figures; it did not accept 85.4 as established truth. Additional questions
+cover floor-count meaning, developer name and missing translations. The
+input deliberately marked the eight handoff answers as prepared for office
+review rather than confirmed, so questioning those facts is not a refusal
+to honor an actual confirmed office answer.
+
+The run stopped at its three-call limit with a partial proposal; all results
+were retained. It did not establish full 85-unit reconstruction, picture
+quality, production staging/counters, independent founder use, publication,
+or post-write refresh. Original live Downtown proposal was not modified.
+
+Evidence: `artifacts/qa/downtown-current/bounded-paid/{checkpoint,events,
+comparison,audit}.json`; the audit asserts cap, usage, source matches and
+explicit question coverage for every missing sample apartment.
+
+## Real failure found: valid office question rejected as formatting
+
+One C403 `ask_office` was refused despite being plain Georgian with no
+technical words. Its question ended with a question mark followed by
+"Please name the developer source." `uniqueOfficeReply` inserts a newline
+there. `runTurn` compared that formatted text to the original string and
+mistook the harmless change for invalid office copy. The third already
+approved call rephrased the question. No extra call beyond the approved
+three was used to repair it.
+
+Separated validation from formatting through `officeQuestion`: non-Georgian
+or forbidden technical/publication wording remains refused; valid questions
+are normalized and sent to the same strict dispatcher. Em dashes are mended
+to a plain hyphen for visible copy. Unknown keys and all tool schemas retain
+their existing validation. The `ASSISTANT_SYSTEM` string is unchanged; only
+the local reply/question helper in its module changed.
+
+Regression test covers a question with a follow-up sentence and an em dash,
+recorded in one call without a paid repair. Existing bad-copy/inferred-answer
+refusal tests remain. Full gates passed: build, lint, **500 tests in 99 suites,
+zero failures/skips**, static scan 127 assets. The saved billed responses are
+also replayed offline through the corrected runner, with network forbidden;
+this does not spend again. Evidence: `assistant-question-{build,lint,test}.txt`
+and `artifacts/qa/downtown-current/bounded-replay/`.
+
+The question correction's production deployment must reach Ready and receive
+the same GET/log verification before handoff. Append the result. No further
+paid inference is authorized: this specific three-call experiment is complete.
+The next user action is an office/developer confirmation of C403's correct
+total area. The full founder add workflow and later billing handover remain.

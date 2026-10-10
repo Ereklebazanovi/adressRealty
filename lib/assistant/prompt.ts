@@ -32,9 +32,13 @@ Give a short factual Georgian reply, then each plain question the office must an
 // a second paid call; its completed validated proposals remain reviewable.
 // An em dash alone is mended, not hidden: hiding the whole reply for one
 // punctuation mark also hid the questions the office had to answer.
-export function officeReply(reply: string) {
-  const text = reply.replace(/ *— */g, " - ");
+export function officeQuestion(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const text = value.replace(/ *— */g, " - ");
   const bad = /\b(?:draft|tools?|tokens?|firestore|cache|deploy|saved|published)\b|დრაფტ|ტოკენ|ფაირსტორ|ქეშ|დეპლო|შენახულია|გამოქვეყნებულია|გამოვაქვეყნე|შევინახე/iu;
-  if (!/[\u10a0-\u10ff]/u.test(text) || bad.test(text)) return "მიღებული მონაცემები შეგიძლიათ შეამოწმოთ. დასაზუსტებელ საკითხებზე აქ მომწერეთ.";
+  if (!/[\u10a0-\u10ff]/u.test(text) || bad.test(text)) return null;
   return uniqueOfficeReply(text);
+}
+export function officeReply(reply: string) {
+  return officeQuestion(reply) ?? "მიღებული მონაცემები შეგიძლიათ შეამოწმოთ. დასაზუსტებელ საკითხებზე აქ მომწერეთ.";
 }

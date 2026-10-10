@@ -103,6 +103,20 @@ test("a cold cache write that cannot fit the conversation ceiling stops before c
   await assert.rejects(h.run(), ConversationCeilingError);
   assert.equal(h.paid, 0); assert.equal(h.ledger.calls, 0); assert.equal(h.ledger.reserved, 0);
 });
+test("a plain Georgian question with a follow-up sentence or em dash is recorded without a paid repair", async () => {
+  for (const question of ["C403-ის სწორი ფართობი რომელია? გთხოვთ, წყარო მიუთითოთ.", "C403-ის ფართობი — 66.9 თუ 85.4?"]) {
+    const h = turnHarness([message([tool("ask_office", { id: "c403-area", question })], "tool_use")]);
+    await h.run();
+    assert.equal(h.paid, 1); assert.equal(h.stored.draft.questions.length, 1);
+    assert.equal(h.stored.draft.questions[0].question, officeReply(question));
+    assert.equal(h.stored.draft.questions[0].answer, null);
+    const checkpoint = h.events.find(event => event.type === "checkpoint") as Extract<AssistantEvent, { type: "checkpoint" }>;
+    const content = checkpoint.messages.at(-1)!.content;
+    const result = (Array.isArray(content) ? content : []).find(block => block.type === "tool_result");
+    assert.ok(result && result.type === "tool_result");
+    assert.equal(JSON.parse(result.content as string).ok, true);
+  }
+});
 test("ceiling, 25-call limit and active claim stop before model inference", async () => {
   for (const change of [{ spent: 3_999_999 }, { calls: 25 }, { pending: "previous" }, { closed: true }]) {
     const h = turnHarness([]); h.ledger = { ...h.ledger, ...change }; await assert.rejects(h.run()); assert.equal(h.paid, 0);

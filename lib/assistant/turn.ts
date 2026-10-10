@@ -7,7 +7,7 @@ import { asBlocks, requestFor, type AssistantModel } from "./model";
 import { hash, historyHash, reservation, settledLedger } from "./budget";
 import { CUTS_PER_CONVERSATION, CUTS_PER_TURN, parseCutInput, projectPictureUrls, type CutState, type PictureCut } from "../assistant-cuts";
 import { sourceBlocks } from "./files";
-import { officeReply } from "./prompt";
+import { officeQuestion, officeReply } from "./prompt";
 import { usageMicroUsd } from "../ai-import";
 
 /** One call, including its completed tools, per HTTP request. The browser
@@ -123,8 +123,16 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
             continue;
           }
           const question = call.input as { question?: unknown };
-          if (call.name === "ask_office" && (typeof question?.question !== "string" || officeReply(question.question) !== question.question.trim())) {
-            toolResults.push({ type: "tool_result", tool_use_id: call.id, is_error: true, content: "Ask the office a short plain Georgian question without technical terms." }); continue;
+          let toolInput = call.input;
+          if (call.name === "ask_office") {
+            // Formatting a valid question must not become a paid repair:
+            // Downtown's "Which area? Please name the source." was refused
+            // merely because reply normalization inserted a newline.
+            const plain = officeQuestion(question?.question);
+            if (plain === null) {
+              toolResults.push({ type: "tool_result", tool_use_id: call.id, is_error: true, content: "Ask the office a short plain Georgian question without technical terms." }); continue;
+            }
+            toolInput = { ...(call.input as Record<string, unknown>), question: plain };
           }
           const answer = call.input as { answer?: unknown };
           const latestOfficeText = officeTurn ? asBlocks(officeTurn.content).at(-1) : undefined;
@@ -138,7 +146,7 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
           if (urls.some(url => url.includes("/projects/assistant/") && !registered.has(url))) {
             toolResults.push({ type: "tool_result", tool_use_id: call.id, is_error: true, content: "Use only exact registered picture-cut originals belonging to this proposal. No arbitrary paths, transformations or foreign assets." }); continue;
           }
-          const applied = await store.drafts.apply(p.id, stored.updateTime, [{ name: call.name as DraftToolCall["name"], input: call.input }]);
+          const applied = await store.drafts.apply(p.id, stored.updateTime, [{ name: call.name as DraftToolCall["name"], input: toolInput }]);
           if (applied.draft && applied.updateTime) stored = { draft: applied.draft, updateTime: applied.updateTime };
           toolResults.push({ type: "tool_result", tool_use_id: call.id, content: JSON.stringify(applied.results[0]) });
           const outcome = applied.results[0];
