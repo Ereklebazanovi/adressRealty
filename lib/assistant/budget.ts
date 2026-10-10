@@ -47,7 +47,11 @@ export function reservation(ledger: AssistantLedger, messages: MessageParam[], i
   checkLedger(ledger);
   const cached = ledger.cacheAt > now - 55 * 60_000 && ledger.cacheAt <= now
     && ledger.cacheHash === cachePrefixHash(messages.slice(0, ledger.cacheMessages)) ? Math.min(inputTokens, ledger.cacheTokens) : 0;
-  const inputCost = Math.ceil(cached * 0.2 + Math.ceil((inputTokens - cached) * 1.15) * 4);
+  // requestFor marks the evidence/system for a 1-hour cache write ($8/M),
+  // not just ordinary input ($4/M). A cold or extended prefix may be written
+  // in full, so reserve its higher price before claiming the conversation's
+  // headroom. Settlement still charges only the returned usage.
+  const inputCost = Math.ceil(cached * 0.2 + Math.ceil((inputTokens - cached) * 1.15) * 8);
   const allowance = tableRows > 150 ? 32_768 : 16_000;
   const remaining = ledger.ceiling - ledger.spent - ledger.reserved - inputCost;
   const maxOutput = Math.min(allowance, Math.floor(remaining / 20));

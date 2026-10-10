@@ -6,7 +6,7 @@ import { usageMicroUsd } from "../lib/ai-import";
 import { createProjectDraft, draftSummary, startEdit, setProjectFacts, setDraftVisibility, draftToPublishable } from "../lib/project-draft";
 import { dispatchDraftTool, PROJECT_DRAFT_TOOLS, type DraftToolCall } from "../lib/project-draft-tools";
 import { parseProjectDoc } from "../lib/projects";
-import { initialLedger, reservation, cachePrefixHash, historyHash, settledLedger, sealLedger, verifyLedger } from "../lib/assistant/budget";
+import { initialLedger, reservation, cachePrefixHash, historyHash, settledLedger, sealLedger, verifyLedger, ConversationCeilingError } from "../lib/assistant/budget";
 import { FILE_PART_TOKEN_ESTIMATE, THINKING_BINDING_BETA, THINKING_BLOCK_TOKEN_ESTIMATE, requestFor, sdkModel, type AssistantModel } from "../lib/assistant/model";
 import { ASSISTANT_SYSTEM, officeReply } from "../lib/assistant/prompt";
 import { cleanupFiles, parseSource, sourceBlocks, stageSource, type FileStore, type FileService } from "../lib/assistant/files";
@@ -74,7 +74,7 @@ test("recent reported prefix reserves read price, stale/nonmatching prefixes res
   const history: MessageParam[] = [{ role: "user", content: "evidence" }], next: MessageParam[] = [...history, { role: "assistant", content: "reply" }, { role: "user", content: "next" }];
   const ledger = { ...initialLedger(), cacheAt: now - 54 * 60_000, cacheHash: cachePrefixHash(history), cacheMessages: 1, cacheTokens: 100_000, spent: 3_400_000 };
   const quote = reservation(ledger, next, 100_100, 150, now);
-  assert.equal(quote.cached, 100_000); assert.equal(quote.maxOutput, 16_000); assert.equal(quote.reserve, 340_460);
+  assert.equal(quote.cached, 100_000); assert.equal(quote.maxOutput, 16_000); assert.equal(quote.reserve, 340_920);
   assert.equal(reservation({ ...ledger, cacheAt: now - 55 * 60_000, spent: 0 }, next, 100_100, 150, now).cached, 0);
   assert.equal(reservation({ ...ledger, spent: 0 }, [{ role: "user", content: "changed evidence" }], 100_100, 150, now).cached, 0);
 });
@@ -82,8 +82,26 @@ test("default ceiling is $4, output is 16000 through 150 rows and 32768 only abo
   const ledger = initialLedger(); assert.equal(ledger.ceiling, 4_000_000);
   assert.equal(reservation(ledger, [], 100, 150, now).maxOutput, 16_000);
   assert.equal(reservation(ledger, [], 100, 151, now).maxOutput, 32_768);
-  assert.equal(reservation({ ...ledger, spent: 3_940_000 }, [], 100, 0, now).maxOutput, 2977);
+  assert.equal(reservation({ ...ledger, spent: 3_940_000 }, [], 100, 0, now).maxOutput, 2954);
   assert.throws(() => reservation({ ...ledger, spent: 3_990_000 }, [], 100, 0, now));
+});
+test("a cold prefix reserves the full 1-hour cache-write bill, including maximum output and unknown usage", () => {
+  const ledger = initialLedger(), quote = reservation(ledger, [], 100_000, 151, now);
+  const fullUsage = { ...usage(), input_tokens: 0, output_tokens: quote.maxOutput, cache_creation_input_tokens: 100_000, cache_read_input_tokens: 0,
+    cache_creation: { ephemeral_1h_input_tokens: 100_000, ephemeral_5m_input_tokens: 0 } };
+  assert.ok(quote.reserve >= usageMicroUsd(fullUsage));
+  const claimed = { ...ledger, reserved: quote.reserve, pending: "cold-call" };
+  const known = settledLedger(claimed, quote.reserve, fullUsage, [], [], now);
+  assert.equal(known.reserved, 0); assert.ok(known.spent <= quote.reserve); assert.ok(known.spent <= known.ceiling);
+  const unknown = settledLedger(claimed, quote.reserve, null, [], [], now);
+  assert.ok(unknown.reserved >= usageMicroUsd(fullUsage)); assert.equal(unknown.pending, "");
+});
+test("a cold cache write that cannot fit the conversation ceiling stops before claiming or inference", async () => {
+  const h = turnHarness([]);
+  h.ledger = { ...h.ledger, spent: 3_200_000 };
+  h.model.count = async () => 100_000;
+  await assert.rejects(h.run(), ConversationCeilingError);
+  assert.equal(h.paid, 0); assert.equal(h.ledger.calls, 0); assert.equal(h.ledger.reserved, 0);
 });
 test("ceiling, 25-call limit and active claim stop before model inference", async () => {
   for (const change of [{ spent: 3_999_999 }, { calls: 25 }, { pending: "previous" }, { closed: true }]) {

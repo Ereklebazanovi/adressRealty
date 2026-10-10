@@ -15,6 +15,9 @@
 # Browser QA screenshots and disposable Chrome profiles stay local.
 /artifacts/
 /.cache/
+# Local developer-source test PDFs and their intermediate renders.
+/output/pdf/
+/tmp/pdfs/
 
 # next.js
 /.next/

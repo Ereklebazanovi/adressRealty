@@ -310,7 +310,7 @@ get made most often.
   one-use `claims`. Spending shares the old reader's 30 calls/hour counter.
   The configurable default ceiling is $4 per conversation. A prefix reported
   cached by the previous call less than 55 minutes ago reserves at cache-read
-  price; otherwise full input price. Output allowance is 16,000 tokens,
+  price; otherwise the 1-hour cache-write price. Output allowance is 16,000 tokens,
   32,768 only when the turn carries a table above 150 rows. Price 1-hour cache
   writes separately at $8/M. Never retry/resume a paid call automatically.
   The conversation screen has no setup form or close action (the user's

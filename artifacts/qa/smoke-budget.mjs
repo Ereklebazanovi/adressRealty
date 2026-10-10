@@ -12,7 +12,8 @@ export function smokeQuote(phase, ledger, request, rawMessages, tokens, now) {
   }
   assert.deepEqual(request, requestFor(rawMessages), "The smoke must preserve the exact production request");
   const q = reservation(ledger, rawMessages, tokens, 15, now);
-  return { ...q, upperBound: q.reserve + Math.ceil((tokens - q.cached) * 1.15) * 4 };
+  // Production already reserves the full 1-hour cache-write premium.
+  return { ...q, upperBound: q.reserve };
 }
 
 // A fresh office-approved attempt does not reset the already billed smoke.

@@ -1,0 +1,128 @@
+# Assistant closing work, 2026-10-10
+
+Continue after `codex-finish-assistant-progress-2026-10-09.md`. Read the full
+`AGENTS.md`, original finish brief and Claude session before editing. Replies
+remain Georgian. The user's latest instruction is to continue where we stopped.
+They authorize deployment, but still require a separate explicit yes for any
+paid model inference or live data write. Their reported API balance is $2;
+it has not been queried from billing. Free-count permission is not paid consent.
+
+## Approved original-PDF metadata counting
+
+The exact browser PDF adapter prepared the local, original 20,262,516-byte
+86-page commercial proposal. All 86 pages require visual PDF evidence; none
+became text-only. The adapter's output-allowance row hint totals 4,050. This is
+a heuristic, not the apartment count: the independent source audit still has
+85 apartments.
+
+Automatic review initially refused sending the additional 86 page labels/types
+under the earlier text-only permission. No request ran. The user then explicitly
+approved **only free counting of those metadata and the same eight answers**.
+The approved count succeeded at 2026-10-10T10:07:00.070Z:
+
+- metadata/system/tools: 19,756 tokens;
+- production file estimate: 86 x 6,000, totaling 535,756 input tokens;
+- conservative fresh input at $8/M with 15% buffer: $4.928960;
+- full 32,768 output allowance: $0.655360;
+- **first-inference allowance $5.584320**, not an actual bill or whole-turn quote.
+
+The endpoint cannot count Files API sources. The script sends placeholders
+and metadata, then adds the existing conservative 6,000-token estimate per
+visual page locally. **No PDF bytes were sent or staged.** The PDF token count
+is not exact. Actual inference, pictures and continuations have not been run.
+
+The approved eight-page subset of the same metadata was counted at
+2026-10-10T10:11:35.749Z: 10,836 endpoint tokens plus 48,000 estimated PDF tokens;
+300 heuristic rows; 32,768 output tokens; first-inference allowance
+**$1.196656**, rounded up to $1.20. No whole-turn price is inferred from it.
+Counting charges, paid calls, uploads and live writes are all zero.
+
+Receipts: `artifacts/qa/downtown-current/{original,sample}-preflight.json`.
+Script: `artifacts/qa/downtown-original-preflight.mjs` (default local-only;
+`--count` free metadata count; `--sample` selects the eight original pages).
+
+## Reviewable small test and spending guard
+
+`output/pdf/downtown-assistant-test.pdf` copies original pages
+2, 31, 33, 44, 51, 52, 67, 77: A101, C403, C405, B502, C501, C502, E201, E301.
+The original contradictions remain intact. Reopened all eight pages, compared
+their full extracted text and SHA-256 hashes of rendered PNGs against the
+original, then visually inspected every page through the contact sheet and
+the important full-size pages. All texts and rendered pixels are unchanged.
+The sample is 4,231,281 bytes. No model was involved in preparing it.
+
+The local `artifacts/qa/downtown-bounded-read.mjs` uses the production prompt,
+all 14 tools, `runTurn`, and strict draft dispatcher with an in-memory/local
+store. Default mode forbids network and uses mock model responses. A future
+real test requires an explicit user yes and `--paid-approved`:
+
+- only these eight original PDF pages and the prepared office answers;
+- sends those pages inline, allowing free counting of the actual PDF bytes
+  immediately before every inference; this transport differs from deployed
+  Files API staging and must be reported;
+- **$1.50 total experiment allowance**, at most three calls including tool
+  continuations, full fresh-input 1-hour-write rate plus 15% buffer and the
+  complete output allowance checked before each inference;
+- persists a possible charge before a call and its usage before continuation;
+- unknown usage keeps the full allowance reserved and stops; no error retry;
+- refuses to overwrite/rerun an existing paid checkpoint;
+- no Firebase/Cloudinary/Files API writers, publication or photo cutting.
+
+Dry, cap-refusal and unknown-usage simulations passed without network or
+charge. The normal mock created eight validated local rows and retained the
+C403 question. A simulation exhausted headroom after one call and refused the
+next before inference. An interrupted simulation kept its allowance and made
+no second attempt. These prove the guard, **not real reading quality**.
+Evidence: `artifacts/qa/downtown-current/bounded-{dry,cap,unknown}/`.
+
+C403's 85.4 remains an unconfirmed handoff proposal; printed 66.9 equals
+55.2 + 11.7. Do not silently treat the handoff correction as established truth.
+The comparison records printed values, model proposals and the earlier
+proposed corrections separately. No model has yet read this sample in this
+session. Full 85-unit reconstruction, picture cutting, founder publication
+and real post-write refresh remain outstanding.
+
+## Closing correction: reserve the 1-hour cache-write price
+
+The audit found `reservation` priced fresh/extended chat input at $4/M although
+`requestFor` requests 1-hour cache writes and final usage charges them at $8/M.
+This could admit a call that did not fit the conversation's actual headroom,
+and understate unknown spending after interruption. It now reserves $8/M for
+the fresh portion, with the existing 15% buffer. A reported matching prefix
+younger than 55 minutes still reserves the existing $0.20/M read price. Actual
+charges continue to come exclusively from returned usage. No historical
+ledger was changed. Standalone picture checks have no cache-write directive
+and keep their existing $4/M reservation.
+
+Updated the smoke helper to remove its old separate $4/M surcharge because
+production now includes that premium itself. Updated the corresponding
+existing numeric expectations and added two regression tests: complete 1-hour
+write/max-output and unknown-usage coverage, and an unaffordable cold write
+refused before claiming or inference. Updated `AGENTS.md` to describe the
+current reservation. Local generated PDFs/renders are ignored by Git.
+
+Build, lint and the full suite passed: **499 tests, 99 suites, zero failures or
+skips**. Static scan checked 127 assets with no repository project names/slugs
+in client output. The first build/test attempt exposed a nullable-usage type
+in the new test and the smoke helper's duplicate surcharge; both were fixed
+and the complete gates rerun successfully.
+
+Evidence: `artifacts/qa/assistant-budget-{build,lint,test}.txt`.
+Prompt, model, schemas, rules, indexes and retention policy are unchanged.
+Deployment/production verification follows this code commit; append the actual
+result before handing off. Do not claim a charged turn or live publication.
+
+## Next user decision
+
+Ask one concrete question: permission to send **only these eight PDF pages**
+for the exact free count and then a bounded paid local reading experiment,
+total allowance $1.50, no live proposal/project/board writes. Prior approvals
+do not cover PDF content transfer, paid inference or publication. Do not run
+the paid mode until a new explicit yes arrives. This is a reading-quality
+experiment, not a substitute for a founder completing the real add workflow.
+
+The billing handover remains instructions only: the founders can use their
+card on the existing Anthropic account or use their own API account and keep
+a monthly limit. Do not change billing or send them a message on the user's
+behalf. After a real founder run, verify the published result and refresh with
+read-only owner access; live corrections need a separate explicit yes.
