@@ -29,7 +29,8 @@ The approved count succeeded at 2026-10-10T10:07:00.070Z:
 The endpoint cannot count Files API sources. The script sends placeholders
 and metadata, then adds the existing conservative 6,000-token estimate per
 visual page locally. **No PDF bytes were sent or staged.** The PDF token count
-is not exact. Actual inference, pictures and continuations have not been run.
+is not exact. At this metadata-only stage, no inference, pictures or
+continuations had run. The later approved paid sample is recorded below.
 
 The approved eight-page subset of the same metadata was counted at
 2026-10-10T10:11:35.749Z: 10,836 endpoint tokens plus 48,000 estimated PDF tokens;
@@ -53,8 +54,8 @@ The sample is 4,231,281 bytes. No model was involved in preparing it.
 
 The local `artifacts/qa/downtown-bounded-read.mjs` uses the production prompt,
 all 14 tools, `runTurn`, and strict draft dispatcher with an in-memory/local
-store. Default mode forbids network and uses mock model responses. A future
-real test requires an explicit user yes and `--paid-approved`:
+store. Default mode forbids network and uses mock model responses. The real
+test required an explicit user yes and `--paid-approved`:
 
 - only these eight original PDF pages and the prepared office answers;
 - sends those pages inline, allowing free counting of the actual PDF bytes
@@ -78,8 +79,8 @@ Evidence: `artifacts/qa/downtown-current/bounded-{dry,cap,unknown}/`.
 C403's 85.4 remains an unconfirmed handoff proposal; printed 66.9 equals
 55.2 + 11.7. Do not silently treat the handoff correction as established truth.
 The comparison records printed values, model proposals and the earlier
-proposed corrections separately. No model has yet read this sample in this
-session. Full 85-unit reconstruction, picture cutting, founder publication
+proposed corrections separately. Before the paid approval, no model had read
+this sample. Full 85-unit reconstruction, picture cutting, founder publication
 and real post-write refresh remain outstanding.
 
 ## Closing correction: reserve the 1-hour cache-write price
@@ -112,9 +113,9 @@ System prompt string, model, schemas, rules, indexes and retention policy are
 unchanged. Deployment verification and the subsequently approved local paid
 experiment are recorded below. No live publication happened.
 
-## Next user decision
+## Approval gate before the paid test
 
-Ask one concrete question: permission to send **only these eight PDF pages**
+The explicit question required permission to send **only these eight PDF pages**
 for the exact free count and then a bounded paid local reading experiment,
 total allowance $1.50, no live proposal/project/board writes. Prior approvals
 do not cover PDF content transfer, paid inference or publication. Do not run
@@ -204,8 +205,68 @@ also replayed offline through the corrected runner, with network forbidden;
 this does not spend again. Evidence: `assistant-question-{build,lint,test}.txt`
 and `artifacts/qa/downtown-current/bounded-replay/`.
 
-The question correction's production deployment must reach Ready and receive
-the same GET/log verification before handoff. Append the result. No further
-paid inference is authorized: this specific three-call experiment is complete.
+The question correction's production deployment and checks are recorded below.
+No further paid inference is authorized: this specific three-call experiment
+is complete.
 The next user action is an office/developer confirmation of C403's correct
-total area. The full founder add workflow and later billing handover remain.
+total area. The full founder add workflow remains outstanding.
+
+## Question correction deployed and final read-only state
+
+Commit `556ae17` is pushed. Deployment `dpl_29uiNTCQwMxNqgnfR4zctkkKnhuf`
+reached Ready and owns adressrealty.com and the other production aliases:
+https://adressrealty-910rvtydg-erekle-bazanovis-projects.vercel.app
+
+The actual production bundle again passed strict isolated browser QA: 34
+screenshots, no UI errors or phone overflow, zero paid calls and live writes.
+Identity, model, staging and writers were fixtures; public Drive reads were
+real. Visually inspected the laptop new-project preview and phone preview
+with expired evidence, both keeping the confirmation footer visible.
+Public GETs: assistant/login/Cinema City 200; assistant API 401 with the
+Georgian sign-in line. The returned 100 recent production log entries had
+zero error/fatal or HTTP 5xx. Evidence:
+`artifacts/qa/assistant-question-production/`,
+`assistant-question-deploy-ready.txt`, `assistant-question-production-logs.jsonl`.
+
+Owner-authenticated GET audit at 2026-10-10T10:52:36.048Z found the original
+Downtown proposal still at 64 apartments, 21 missing, eight questions and 15
+publication blockers. Its original ledger remains $2.873221, ceiling $6,
+nine calls, no pending/reserved spending. No prepared reading-service source
+remains. The local sample's $0.405618 is separate from that office ledger.
+No live proposal, project, board or ledger was written. Read evidence:
+`artifacts/qa/downtown-current/final-owner-read/`.
+
+An asynchronous user question asks whether the developer has confirmed
+C403's total area or whether it is still unknown. It is a data clarification,
+not permission to publish or make another paid call. The original finish
+brief's target of 85.4 must remain unconfirmed until the office supplies a
+reliable correction; the visible price calculation alone does not prove it.
+
+## Billing handover instructions prepared, no account changes
+
+Official billing instructions checked on 2026-10-10:
+https://support.claude.com/en/articles/8977456-how-do-i-pay-for-my-claude-api-usage
+https://platform.claude.com/docs/en/api/rate-limits#setting-your-own-spend-limit
+
+The founders can sign in to the existing API Console organization using an
+Admin/Billing role, open Settings > Billing, replace the payment method with
+their card, buy prepaid credits and set a monthly spend limit there (for
+example $30-50, their choice). A monthly limit is not a recurring subscription.
+Using a new organization instead requires a separately authorized API-key
+configuration change before this site's traffic uses it. No billing change,
+credit purchase, API-key change or external message was made. Send-ready
+Georgian wording for Erekle to use:
+
+> ასისტენტის გამოყენების ხარჯი თქვენს ანგარიშზე გადავიტანოთ. არსებული
+> adressrealty@gmail.com-ის ანგარიშში გახსენით Claude Console, შემდეგ
+> Settings > Billing. დაამატეთ თქვენი ბარათი, შეავსეთ API-ის ბალანსი და
+> დააყენეთ თვიური ხარჯის ზღვარი, მაგალითად $30 ან $50. იხდით გამოყენების
+> მიხედვით; ეს თანხა ფიქსირებული ყოველთვიური გადასახადი არ არის.
+
+Complete: confirm visibility/success link, in-panel founder help, expired-file
+notice, conservative chat reservations, valid-question formatting, bounded
+reading-quality test, deployment checks and handoff notes. Remaining: all 85
+Downtown apartments with confirmed contradictions and required project facts,
+independent founder add acceptance, authorized publication, read-only live
+verification and actual post-write refresh. Existing Cinema City founder edit
+success remains evidence for editing, not proof of this new-project workflow.
