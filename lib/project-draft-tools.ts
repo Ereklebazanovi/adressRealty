@@ -1,5 +1,5 @@
 import {
-  addLayoutImages, addPhotos, askOffice, boardIssues, getDraft, getProject, listProjects,
+  addLayoutImages, addPhotos, askOffice, boardIssues, draftSummary, getDraft, getProject, listProjects,
   resolveQuestion, setPlanNames, setProjectFacts, setTexts, setUnits, startEdit, toolResult,
   type ProjectDraft, type ProjectSnapshot, type ToolOutcome,
 } from "./project-draft";
@@ -115,7 +115,14 @@ export async function dispatchDraftTool(draft: ProjectDraft, call: DraftToolCall
     case "get_draft": return getDraft(draft, input);
     case "set_project_facts": return setProjectFacts(draft, input as Parameters<typeof setProjectFacts>[1]);
     case "set_texts": return setTexts(draft, input as Parameters<typeof setTexts>[1]);
-    case "set_units": return setUnits(draft, input as Parameters<typeof setUnits>[1]);
+    case "set_units": {
+      const outcome = setUnits(draft, input as Parameters<typeof setUnits>[1]);
+      // The model's Downtown reply miscounted A/C despite an exact 85-row
+      // board. Give it the validated whole-board counts after each mutation,
+      // including retained rows, without paying for another summary read.
+      if (outcome.result.ok) outcome.result.summary = draftSummary(outcome.draft);
+      return outcome;
+    }
     case "set_plan_names": return setPlanNames(draft, input as Parameters<typeof setPlanNames>[1]);
     case "add_photos": return addPhotos(draft, input as Parameters<typeof addPhotos>[1]);
     case "add_layout_images": return addLayoutImages(draft, input as Parameters<typeof addLayoutImages>[1]);

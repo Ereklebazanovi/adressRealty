@@ -49,6 +49,9 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
   if (p.continuation && (p.history.at(-1)?.role !== "user" || !asBlocks(p.history.at(-1)!.content).some(b => b.type === "tool_result"))) throw new Error("გასაგრძელებელი წაკითხვა ვერ მოიძებნა.");
   const sources = await store.ownSources(p.id), selected = p.sourceIds.map(id => sources.find(s => s.id === id));
   if (selected.some(s => !s)) throw new Error("ფაილი ამ საუბარს არ ეკუთვნის.");
+  const officeNames = () => [stored.draft.project.name, stored.draft.project.developer, stored.draft.slug,
+    ...stored.draft.sourceFiles, ...sources.map(source => source.name), ...stored.draft.project.plans.map(plan => plan.boardPlan ?? "")]
+    .flatMap(name => [name, name.match(/^.*?\.(?:pdf|xlsx|xls|csv|docx|txt|png|jpe?g|webp)/i)?.[0] ?? "", ...name.split(" · ").map(part => part.trim())]);
   const messages = structuredClone(p.history);
   const answers = stored.draft.questions.filter(q => q.answer !== null).map(q => ({ question: q.question, answer: q.answer }));
   const officeText = (p.text.trim() || "წაიკითხეთ არჩეული ფაილები და მოამზადეთ პროექტის შეთავაზება.") + (answers.length ? "\n\nRecorded office answers in the current proposal (not automatic fact changes):\n" + JSON.stringify(answers) : "");
@@ -128,7 +131,7 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
             // Formatting a valid question must not become a paid repair:
             // Downtown's "Which area? Please name the source." was refused
             // merely because reply normalization inserted a newline.
-            const plain = officeQuestion(question?.question);
+            const plain = officeQuestion(question?.question, officeNames());
             if (plain === null) {
               toolResults.push({ type: "tool_result", tool_use_id: call.id, is_error: true, content: "Ask the office a short plain Georgian question without technical terms." }); continue;
             }
@@ -170,7 +173,7 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
     } else version = await store.putLedger(p.id, ledger, version.updateTime);
     settled = true;
     const text = result.content.filter(b => b.type === "text").map(b => b.text).join("\n");
-    const reply = conflict ? "პროექტი შეიცვალა ან შეთავაზება ვერ განახლდა. წაკითხვა შეჩერებულია; განაახლეთ და გადაამოწმეთ მიღებული მონაცემები." : truncated ? "პასუხი სრულად ვერ დასრულდა. მიღებული მონაცემები შენარჩუნებულია; შეამოწმეთ შეთავაზება და გასაგრძელებლად თავად მოგვწერეთ." : text ? officeReply(text) : "";
+    const reply = conflict ? "პროექტი შეიცვალა ან შეთავაზება ვერ განახლდა. წაკითხვა შეჩერებულია; განაახლეთ და გადაამოწმეთ მიღებული მონაცემები." : truncated ? "პასუხი სრულად ვერ დასრულდა. მიღებული მონაცემები შენარჩუნებულია; შეამოწმეთ შეთავაზება და გასაგრძელებლად თავად მოგვწერეთ." : text ? officeReply(text, officeNames()) : "";
     await emit({ type: "checkpoint", messages: checkpointMessages, stored, ledger: version.value, usage,
       cost: Math.ceil(usageMicroUsd({ ...usage, cache_creation_input_tokens: usage.cache_creation_input_tokens ?? 0, cache_read_input_tokens: usage.cache_read_input_tokens ?? 0 })),
       continue: !conflict && !truncated && !hasCutCalls && result.stop_reason === "tool_use", reply: hasCutCalls && !reply ? cuts.length ? "არჩეული სურათები მზადდება. შეთავაზებაში შეამოწმეთ." : "სურათის მონაკვეთი ვერ დადასტურდა. მონაცემები გადაამოწმეთ; უკეთესი სურათი ჩატში სთხოვეთ." : reply, ...(checkpointCuts ? { cuts: checkpointCuts } : {}) });

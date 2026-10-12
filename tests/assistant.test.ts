@@ -8,7 +8,7 @@ import { dispatchDraftTool, PROJECT_DRAFT_TOOLS, type DraftToolCall } from "../l
 import { parseProjectDoc } from "../lib/projects";
 import { initialLedger, reservation, cachePrefixHash, historyHash, settledLedger, sealLedger, verifyLedger, ConversationCeilingError } from "../lib/assistant/budget";
 import { FILE_PART_TOKEN_ESTIMATE, THINKING_BINDING_BETA, THINKING_BLOCK_TOKEN_ESTIMATE, requestFor, sdkModel, type AssistantModel } from "../lib/assistant/model";
-import { ASSISTANT_SYSTEM, officeReply } from "../lib/assistant/prompt";
+import { ASSISTANT_SYSTEM, officeQuestion, officeReply } from "../lib/assistant/prompt";
 import { cleanupFiles, parseSource, sourceBlocks, stageSource, type FileStore, type FileService } from "../lib/assistant/files";
 import { runTurn, type TurnInput, type TurnStore } from "../lib/assistant/turn";
 import { reviewedDraft } from "../lib/assistant/confirm";
@@ -254,6 +254,16 @@ test("Georgian replies hide technical/save claims; office questions require Geor
   assert.equal(officeError(new Error("Firestore: მონაცემები ვერ ჩაიწერა"), officeText), officeText);
   const h = turnHarness([message([tool("ask_office", { id: "q", question: "What quarter?" }), tool("resolve_question", { id: "q", answer: "2030 Q4" }, "b")], "tool_use")]);
   await h.run(); assert.equal(h.stored.draft.questions.length, 0);
+});
+
+test("Georgian headings do not admit Latin transliteration; known source names and plan labels remain readable", () => {
+  const romanized = "Shetavazebashi bolo 85 binaa da tqveni mititebit monacemebi ar shemicvlia.\n\n| ბლოკი | ბინები |\n| A | 17 |";
+  assert.equal(officeQuestion(romanized), null);
+  assert.equal(officeReply(romanized), "მიღებული მონაცემები შეგიძლიათ შეამოწმოთ. დასაზუსტებელ საკითხებზე აქ მომწერეთ.");
+  const filename = "Commercial Proposal Phase Two Downtown Price List October.pdf", name = "The Premium Residential Development by NEXT";
+  const reply = `${filename}: ${name}. შეთავაზება მზადაა.\n\n| ბლოკი | ბინები |\n| A | 17 |`;
+  assert.equal(officeReply(reply, [filename, name]), reply);
+  assert.equal(officeQuestion(`${filename}: 1 bedroom, 2 bedroom, 3 bedroom. რომელი გეგმარება დავტოვოთ?`, [filename, "1 bedroom", "2 bedroom", "3 bedroom"]), `${filename}: 1 bedroom, 2 bedroom, 3 bedroom. რომელი გეგმარება დავტოვოთ?`);
 });
 test("1000-apartment summaries omit units by default; filters and 50-row pages work for drafts and published projects", async () => {
   const draft = startEdit(empty(), snapshot).draft; draft.units = Array.from({ length: 1000 }, (_, i) => ({ ...snapshot.units[0], block: i < 500 ? "A" : "B", number: String(i), status: i % 2 ? "sold" : "available" }));

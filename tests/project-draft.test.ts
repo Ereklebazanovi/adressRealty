@@ -165,6 +165,27 @@ test("dispatcher groups malformed statuses and structural row errors instead of 
   assert.match(outcome.result.refused[0], /Count: 129/);
 });
 
+test("apartment mutations return validated whole-board counts, including retained rows and every status", async () => {
+  const base = acres.units.find(u => u.status === "available")!;
+  const rows = [
+    ...Array.from({ length: 17 }, (_, i) => ({ ...base, block: "A", number: `A${i + 1}` })),
+    ...Array.from({ length: 16 }, (_, i) => ({ ...base, block: "C", number: `C${i + 1}` })),
+    ...(["reserved", "sold", "unavailable"] as const).map((status, i) => ({ ...base, block: "B", number: `B${i + 1}`, status })),
+  ];
+  const created = await dispatchDraftTool(empty(), { name: "set_units", input: { mode: "replace", units: rows } });
+  assert.equal(created.result.ok, true);
+  assert.deepEqual(created.result.summary!.counts, { total: 36, available: 33, reserved: 1, sold: 1, unavailable: 1 });
+  assert.deepEqual(created.result.summary!.blocks.map(b => [b.block, b.total]), [["A", 17], ["C", 16], ["B", 3]]);
+  assert.equal("units" in created.result.summary!, false, "No whole-board row echo is needed to give exact counts");
+  const merged = await dispatchDraftTool(created.draft, { name: "set_units", input: { mode: "merge", units: [{ ...rows[32], status: "sold" }] } });
+  assert.deepEqual(merged.result.summary!.counts, { total: 36, available: 32, reserved: 1, sold: 2, unavailable: 1 });
+  assert.equal(merged.result.summary!.blocks.find(b => b.block === "C")!.available, 15);
+  assert.equal(merged.result.summary!.blocks.find(b => b.block === "A")!.total, 17);
+  const refused = await dispatchDraftTool(merged.draft, { name: "set_units", input: { mode: "merge", units: [{ ...base, priceUsd: -1 }] } });
+  assert.equal(refused.result.ok, false); assert.equal(refused.result.summary, undefined);
+  assert.equal(refused.draft, merged.draft);
+});
+
 test("all board validation categories are refused through the existing validator", () => {
   const valid = acres.units.find(u => u.priceUsd !== null)!;
   for (const patch of [{ priceUsd: -1 }, { priceUsd: 0 }, { areaSqm: -2 }, { floor: 201 }, { floor: 1.5 }, { number: "" }, { block: "x".repeat(21) }, { plan: "x".repeat(61) }, { status: "unknown" }, { views: ["unknown"] }]) {
