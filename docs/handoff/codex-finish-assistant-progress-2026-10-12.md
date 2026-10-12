@@ -201,12 +201,40 @@ before invoking production reservation on history, and stores the quote from
 before ledger claim. These fixes are in ignored experiment scripts only;
 the production reservation already receives raw history correctly.
 
-## Remaining closing work
+## Production verification completed
 
-Do not spend the unused budget merely to repeat successful tests. Commit and
-push the five application/test files plus these notes; verify production Ready,
-fresh public smoke, compiled production UI with fixture writers and logs.
-No Firestore deployment is needed. Record final deployment receipts here.
+Application commit `10282d4059b5e9a2f748145ed3cf49ab15994799` was pushed to main.
+Deployment `dpl_BxVv7nJpvE5MdNhzKac1s6dfX7jE` is Ready and owns
+adressrealty.com:
+https://adressrealty-47x6jyq08-erekle-bazanovis-projects.vercel.app
+Receipt: `artifacts/qa/assistant-counts-language-ready-cli.txt`.
+
+Fresh public GETs: assistant/login/Cinema City 200, unauthenticated assistant
+API 401 with the Georgian sign-in line. The compiled production screen also
+passed the same 1440/390 px fixture test, including the phone confirmation and
+post-write complete failure, retained acknowledgement after reload, free
+answers, source expiry, ceiling, delete and VIP safeguards. Model/auth/staging
+and writers remain intercepted; no paid call or live write reached production.
+Receipts: `artifacts/qa/assistant-counts-language-production/smoke.json`,
+`founder-final-browser-result.json` and screenshots in the same directory.
+
+The bounded latest 100 production log records contain zero error/fatal entries
+and zero HTTP 5xx:
+`artifacts/qa/assistant-counts-language-production-log-summary.json`.
+Public 200/401 checks and intercepted browser flows do not prove a new real
+authenticated streamed assistant turn or real publication. The local paid SDK
+tests prove real service acceptance/read quality and old-thinking continuation.
+
+Only this final documentation checkpoint is changed after the application
+deployment. Its push may create an identical-code production deployment; the
+final Ready/smoke/log receipts and Git state are saved in
+`artifacts/qa/assistant-counts-language-final-checkpoint.json`. Read that before
+repeating deployments or checks. Firestore rules/indexes were unchanged and
+were not deployed. No further paid check is planned.
+
+## Remaining acceptance
+
+Do not spend the unused budget merely to repeat successful tests.
 The genuine final founder acceptance is a person completing their own real
 add/edit and verifying it on the site; that is not proved by local paid reading
 or intercepted browser writers. It requires a separate explicit live-write yes.
