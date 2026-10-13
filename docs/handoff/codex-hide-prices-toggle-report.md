@@ -84,8 +84,24 @@ The live ruleset exactly equals the file:
 `a880cbc1-dfe3-4101-b298-7bfa5f38b45c`, SHA-256
 `5d1a726097cc56bd0c8fb6c8406cce12a1caa01ac5394f73e34db33e34c13d96`.
 Receipt: `artifacts/qa/price-live-rules-equals-file.json`.
-Dedicated application commit and production deployment are next. No live
-project or board has been written.
+Application commit `ed1d988` was pushed to main. Vercel deployment
+`dpl_FdibJWofLwbhYLPBT5wMBQXFRC6B` is Ready and owns `adressrealty.com`:
+https://adressrealty-4wa7rv2lb-erekle-bazanovis-projects.vercel.app
+
+Production smoke: 23 pages returned 200 (catalogue, Boulevard detail, links and
+VIP in all five languages, plus the three unauthenticated office shells).
+Boulevard HTML and serialized price fields contain no numeric amount. The
+Georgian detail/apartment and catalogue passed real Chrome checks at 390 and
+1440 px without errors or overflow. The live English OG image returns 200 and
+says Price on request. Temporary fixture and synthetic selection/VIP URLs all
+return 404. No live editor save or personal-link visit was needed.
+
+Build logs passed TypeScript and the 127-asset static-project scan. The runtime
+log stream was read during smoke: no application entries or errors appeared in
+that window. Receipts: `artifacts/qa/price-vercel-ready.txt`,
+`price-vercel-build.txt`, `price-production-runtime.txt` and
+`price-visibility-production/smoke.json` with HTML/PNG captures beside it.
+No live project or board has been written.
 
 ## Boulevard restoration awaiting explicit approval
 
