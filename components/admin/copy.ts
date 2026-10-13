@@ -700,6 +700,9 @@ export const ui = {
   fieldHandoverYear: "წელი",
   fieldHandoverQuarter: "კვარტალი",
   fieldPricePerSqm: "კვ.მ ფასი (USD)",
+  fieldPricesHidden: "ფასების დამალვა საიტზე",
+  fieldPricesHiddenHint: "ფასები შენახული რჩება და გადამრთველის გამორთვის შემდეგ ისევ გამოჩნდება საიტზე.",
+  pricesHiddenNote: "საიტზე ფასები დამალულია. ოფისისთვის შენახული თანხები აქ კვლავ ჩანს.",
   fieldPricePerSqmHint:
     "შენობის საბაზრო მაჩვენებელი. არ გამოითვლება ფასი/ფართობიდან.",
   fieldRoi: "ROI",

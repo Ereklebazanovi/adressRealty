@@ -111,7 +111,7 @@ export function projectSummary(snapshot: ProjectSnapshot) {
     ...newProjectProblems(project, snapshot.units, !snapshot.units.length, String(project.handover?.year ?? "")).map(p => fieldProblem[p.field] ?? `Review ${p.field}.`),
   ];
   return {
-    slug: project.slug, name: project.name, visibility: project.visibility, status: project.status,
+    slug: project.slug, name: project.name, visibility: project.visibility, status: project.status, pricesHidden: project.pricesHidden,
     facts: { name: project.name, developer: project.developer, location: project.location, district: project.district,
       status: project.status, handover: project.handover, floors: project.floors, amenities: project.amenities,
       mapQuery: project.mapQuery, pricePerSqmUsd: project.pricePerSqmUsd, parking: project.parking },

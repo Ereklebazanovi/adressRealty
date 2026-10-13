@@ -731,6 +731,9 @@ service cloud.firestore {
                    && request.resource.data.location is map
                    && request.resource.data.status in ['construction', 'completed']
                    && request.resource.data.plans is list
+                   // Optional for older documents; the switch never erases prices.
+                   && (!request.resource.data.keys().hasAny(['pricesHidden'])
+                       || request.resource.data.pricesHidden is bool)
                    // Raised from 12. A tower has three or four layouts; a
                    // villa scheme sold by house type has as many as it has
                    // houses, and the cap is only here to stop a runaway

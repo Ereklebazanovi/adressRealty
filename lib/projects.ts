@@ -56,6 +56,8 @@ export type ProjectDoc = {
   floors: number;
   image: string;
   pricePerSqmUsd: number;
+  /** Hide every visitor-facing price without erasing the office's figures. */
+  pricesHidden: boolean;
   /**
    * What the location map searches for: coordinates, a street address or a
    * Plus Code, as typed into Google Maps. Empty means "use the district",
@@ -398,6 +400,7 @@ export function parseProjectDoc(id: string, data: unknown): ProjectDoc {
     floors: int(raw.floors, 0, 0, 300),
     image: str(raw.image, LIMITS.url),
     pricePerSqmUsd: int(raw.pricePerSqmUsd, 0, 0),
+    pricesHidden: raw.pricesHidden === true,
     mapQuery: str(raw.mapQuery, LIMITS.mapQuery),
     roi: str(raw.roi, LIMITS.roi),
     amenities: subsetOf(raw.amenities, ALL_AMENITIES),
@@ -533,6 +536,7 @@ export function toProject(doc: ProjectDoc): Project {
     // so a zero here is only ever seen by the editor's own preview.
     priceUsd,
     pricePerSqmUsd: doc.pricePerSqmUsd,
+    pricesHidden: doc.pricesHidden,
     mapQuery: doc.mapQuery,
     minAreaSqm,
     roi: doc.roi,
@@ -641,6 +645,7 @@ export function blankProjectDoc(): ProjectDoc {
     floors: 0,
     image: "",
     pricePerSqmUsd: 0,
+    pricesHidden: false,
     mapQuery: "",
     roi: "",
     amenities: [],
@@ -675,6 +680,7 @@ export function docFromProject(project: Project, order: number): ProjectDoc {
     floors: project.floors,
     image: project.image,
     pricePerSqmUsd: project.pricePerSqmUsd,
+    pricesHidden: project.pricesHidden === true,
     mapQuery: project.mapQuery ?? "",
     roi: project.roi,
     amenities: project.amenities,

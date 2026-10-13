@@ -307,11 +307,11 @@ function Glance({ items }: { items: ResolvedItem[] }) {
                     {entry.state === "available" ? (
                       <>
                         <span className="font-semibold">
-                          ${formatAmount(entry.plan.priceFromUsd)}
+                          {entry.plan.priceFromUsd > 0 ? `$${formatAmount(entry.plan.priceFromUsd)}` : t(dict.card.priceOnRequest)}
                         </span>
                         <span>{areaSqm > 0 ? `${areaSqm} m²` : ""}</span>
                         <span className="text-petrol/80">
-                          ${formatAmount(pricePerSqmOf(entry.plan))} / m²
+                          {entry.plan.priceFromUsd > 0 ? `$${formatAmount(pricePerSqmOf(entry.plan))} / m²` : t(dict.card.priceOnRequest)}
                         </span>
                       </>
                     ) : (
@@ -400,7 +400,7 @@ function SelectionCard({
   // the lari: this page is one message to one person, so it can be written
   // in theirs. `READER_CURRENCY` says why only two languages switch.
   const local =
-    live && forSale
+    live && forSale && live.plan.priceFromUsd > 0
       ? estimate(live.plan.priceFromUsd, READER_CURRENCY[locale])
       : null;
 
@@ -501,7 +501,7 @@ function SelectionCard({
         {live && forSale && (
           <Figure label={t(dict.card.startingPrice)}>
             <span className="font-display text-[1.3rem] leading-none text-petrol">
-              ${formatAmount(live.plan.priceFromUsd)}
+              {live.plan.priceFromUsd > 0 ? `$${formatAmount(live.plan.priceFromUsd)}` : t(dict.card.priceOnRequest)}
             </span>
             {local && (
               <span className="mt-1 block text-[0.75rem] text-petrol/70">
@@ -516,7 +516,7 @@ function SelectionCard({
         )}
         {live && forSale && (
           <Figure label={t(dict.selection.perSqm)}>
-            ${formatAmount(pricePerSqmOf(live.plan))}
+            {live.plan.priceFromUsd > 0 ? `$${formatAmount(pricePerSqmOf(live.plan))}` : t(dict.card.priceOnRequest)}
           </Figure>
         )}
         {live && (

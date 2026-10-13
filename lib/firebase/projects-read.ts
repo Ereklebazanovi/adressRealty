@@ -7,6 +7,7 @@ import type { Project } from "../data";
 import { readPrivilegedProjects } from "./projects-privileged";
 import { readAvailability } from "./availability-read";
 import { projectWithBoard } from "../project-board";
+import { visitorProject } from "../project-prices";
 
 /**
  * Reading the showcase for the public, static site.
@@ -189,7 +190,7 @@ export async function readProjects(
 ): Promise<Project[]> {
   if (includeVip) {
     try {
-      return await readPrivilegedProjects();
+      return (await readPrivilegedProjects()).map(visitorProject);
     } catch {
       /*
        * No server credential, or IAM refused it: VIP is unreachable, and the
@@ -201,7 +202,7 @@ export async function readProjects(
       console.error("[projects] privileged read unavailable; serving the public portfolio only");
     }
   }
-  if (!isFirebaseConfigured) return repoFallback(false);
+  if (!isFirebaseConfigured) return repoFallback(false).map(visitorProject);
 
   const { projectId, apiKey } = firebaseConfig();
   const url =
@@ -301,7 +302,7 @@ export async function readProjects(
   return Promise.all(publishable
     .sort((a, b) => rankOf(a) - rankOf(b) || a.slug.localeCompare(b.slug))
     .map(async (doc) => {
-      try { return toProject(projectWithBoard(doc, await readAvailability(doc.slug, { fresh, strict: true }))); }
+      try { return visitorProject(toProject(projectWithBoard(doc, await readAvailability(doc.slug, { fresh, strict: true })))); }
       catch { return null; }
     })).then(projects => projects.filter((project): project is Project => project !== null));
 }

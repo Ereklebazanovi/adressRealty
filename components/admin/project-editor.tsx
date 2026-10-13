@@ -83,6 +83,7 @@ import { useAuth } from "./auth-provider";
 import { publicPhotosAreOpen, vipPhotosAreProtected } from "@/lib/cloudinary";
 import { MotionField } from "./motion-field";
 import { ParkingField } from "./parking-field";
+import { PricesHiddenField } from "./prices-hidden-field";
 import { LayoutImagesEditor } from "./layout-images-editor";
 import { readBoardOnce, type StoredBoard } from "@/lib/firebase/availability-admin";
 import { projectWithBoard } from "@/lib/project-board";
@@ -818,6 +819,8 @@ export function ProjectEditor({ slug, renderBoardImport }: { slug: string | null
         </div>
       )}
 
+      {doc.pricesHidden && <Callout tone="info">{ui.pricesHiddenNote}</Callout>}
+
       {/*
        * The strip that makes six panels navigable.
        *
@@ -1062,6 +1065,9 @@ export function ProjectEditor({ slug, renderBoardImport }: { slug: string | null
               disabled={busy || importBusy}
             />
           </div>
+
+          <PricesHiddenField checked={doc.pricesHidden} disabled={busy || importBusy}
+            onChange={pricesHidden => patch({ pricesHidden })} />
 
           <div className="grid gap-3 sm:grid-cols-2">
             <Field

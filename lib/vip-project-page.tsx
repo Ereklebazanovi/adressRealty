@@ -13,6 +13,7 @@ import { readSelection } from "./firebase/selections-read";
 import { readVipAccess } from "./firebase/vip-access-read";
 import { isLocale } from "./i18n";
 import { protectVipProject, type VipLinkKind } from "./vip-media";
+import { visitorAvailability, visitorProject } from "./project-prices";
 
 /**
  * The link check and the project, once per request: the metadata and the page
@@ -28,7 +29,7 @@ const authorizedProject = cache(async (kind: VipLinkKind, token: string, slug: s
   }
   try {
     const project = await readPrivilegedProject(slug);
-    return project?.visibility === "vip" ? project : null;
+    return project?.visibility === "vip" ? visitorProject(project) : null;
   } catch {
     // No server credential, or IAM refused it. A 404, like a link that does
     // not open this project: an error page would be the same dead end with
@@ -67,7 +68,7 @@ export async function vipProjectPage(kind: VipLinkKind, locale: string, token: s
   await connection();
   const project = await authorizedProject(kind, token, slug);
   if (!project) notFound();
-  const availability = await boardOf(slug);
+  const availability = visitorAvailability(await boardOf(slug), project);
   const backHref = kind === "vip" ? `/${locale}/vip/${token}` : `/${locale}/s/${token}`;
   return (
     <>

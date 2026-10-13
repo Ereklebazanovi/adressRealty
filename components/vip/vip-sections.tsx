@@ -244,7 +244,7 @@ function TeaserCard({ teaser }: { teaser: VipTeaser }) {
           <div className="min-w-0">
             <dt className="text-[0.72rem] leading-snug text-petrol/70">{t(dict.vip.priceRange)}</dt>
             <dd className="mt-1 text-[0.95rem] leading-snug text-petrol tabular-nums">
-              {t(BUDGET_LABEL[teaser.priceBand])}
+              {t(teaser.priceBand ? BUDGET_LABEL[teaser.priceBand] : dict.card.priceOnRequest)}
             </dd>
           </div>
           <div className="min-w-0">

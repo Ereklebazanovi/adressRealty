@@ -104,6 +104,13 @@ function captureErrors() {
 const slugs = (projects: { slug: string }[]) => projects.map((p) => p.slug).sort();
 
 describe("readProjects, the anonymous read", () => {
+  it("removes hidden prices at the public reader, while retaining the project", async () => {
+    answer([doc("hidden", { pricesHidden: { booleanValue: true }, pricePerSqmUsd: n(1450), parking: map({ spaces: n(207), priceUsd: n(22000) }) })]);
+    const [project] = await read.readProjects({ fresh: true });
+    assert.equal(project.pricesHidden, true);
+    assert.equal(project.priceUsd, 0); assert.equal(project.pricePerSqmUsd, 0);
+    assert.equal(project.plans[0].priceFromUsd, 0); assert.equal(project.parking?.priceUsd, 0);
+  });
   it("asks Firestore for public projects only", async () => {
     const calls = answer([doc("open")]);
     await read.readProjects();

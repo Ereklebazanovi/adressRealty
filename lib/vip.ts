@@ -46,7 +46,7 @@ export type VipTeaser = {
   district: string;
   status: ProjectStatus;
   handover: Handover;
-  priceBand: LeadBudget;
+  priceBand: LeadBudget | null;
 };
 
 /**
@@ -87,7 +87,7 @@ export function vipTeasersOf(
       handover: project.handover
         ? { year: project.handover.year, quarter: project.handover.quarter }
         : null,
-      priceBand: priceBandOf(project.priceUsd),
+      priceBand: project.pricesHidden || project.priceUsd <= 0 ? null : priceBandOf(project.priceUsd),
     }));
 }
 

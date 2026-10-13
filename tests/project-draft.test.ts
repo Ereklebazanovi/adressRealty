@@ -61,7 +61,7 @@ test("Acres: all 129 apartments and every tool-settable project field reconstruc
   assert.equal(published.units.length, 129);
   assert.deepEqual(published.units, acres.units);
   const comparable = (p: Record<string, unknown>) => Object.fromEntries(Object.entries(p).filter(([key]) => !["updatedAt", "updatedBy", "order", "motion"].includes(key)));
-  assert.deepEqual(comparable(published.project), comparable(projectFields));
+  assert.deepEqual(comparable(published.project), comparable({ ...projectFields, pricesHidden: false }));
   // Explicit acceptance gap approved by the user: motion needs repo files
   // and a deployment. No draft tool sets it during new-project reconstruction.
   assert.equal(published.project.motion, null);
@@ -373,6 +373,27 @@ test("applyEdit uses one atomic broker-token commit without a REST transaction a
   assert.equal(commits, 1); assert.equal(refreshed, 1);
 });
 
+test("assistant confirmation preserves the hidden-price switch and real office prices", async () => {
+  const draft = openEdit(); draft.project.pricesHidden = true; draft.base!.project.pricesHidden = true;
+  const published = structuredClone(raw.projects); published.fields.pricesHidden = { booleanValue: true };
+  let commits = 0;
+  await mockFetch((url, init) => {
+    if (url.endsWith(":commit")) {
+      commits++;
+      const body = JSON.parse(init.body as string);
+      const project = decodeFields(body.writes[0].update.fields);
+      assert.equal(project.pricesHidden, true);
+      assert.equal(project.pricePerSqmUsd, acres.project.pricePerSqmUsd);
+      assert.deepEqual(decodeFields(body.writes[1].update.fields).units, acres.units);
+      return jsonResponse({});
+    }
+    return jsonResponse(url.includes("/availability/") ? raw.availability : published);
+  }, async () => {
+    await new ProjectDraftStore({ uid: "broker-one", token: "token" }, async () => {}).applyEdit(draft);
+  });
+  assert.equal(commits, 1);
+});
+
 test("edit confirmation refuses owner mismatch, deleted apartments and motion mutation", async () => {
   const store = new ProjectDraftStore({ uid: "broker-one", token: "broker-token" });
   await assert.rejects(store.applyEdit({ ...openEdit(), ownerUid: "someone-else" }), /another broker/);
@@ -380,6 +401,8 @@ test("edit confirmation refuses owner mismatch, deleted apartments and motion mu
   await assert.rejects(store.applyEdit(missing), /არსებული ბინები არ წაიშლება/);
   const motion = openEdit(); motion.project.motion = null;
   await assert.rejects(store.applyEdit(motion), /Motion is a developer step/);
+  const prices = openEdit(); prices.project.pricesHidden = true;
+  await assert.rejects(store.applyEdit(prices), /must preserve it unchanged/);
 });
 
 test("boardless edit checks the missing board and never creates one", async () => {
@@ -441,6 +464,25 @@ test("draft storage creates server timestamps, filters lists by owner and protec
   assert.equal(commits, 3);
   await mockFetch(() => jsonResponse(ownDoc({ ...draft, ownerUid: "other" })), async () => {
     await assert.rejects(new ProjectDraftStore({ uid: "broker-one", token: "token" }).getOwn(draft.id), (e: unknown) => e instanceof DraftStoreError && e.status === 403);
+  });
+});
+
+test("stored proposals from before the price switch still open without silently accepting malformed flags", async () => {
+  const draft = openEdit();
+  const stored = ownDoc(draft);
+  const fields = decodeFields(stored.fields);
+  delete (fields.project as Record<string, unknown>).pricesHidden;
+  delete ((fields.base as Record<string, unknown>).project as Record<string, unknown>).pricesHidden;
+  stored.fields = encodeFields(fields);
+  await mockFetch(() => jsonResponse(stored), async () => {
+    const loaded = await new ProjectDraftStore({ uid: "broker-one", token: "token" }).getOwn(draft.id);
+    assert.equal(loaded.draft.project.pricesHidden, false);
+    assert.equal(loaded.draft.base!.project.pricesHidden, false);
+  });
+  (fields.project as Record<string, unknown>).pricesHidden = "true";
+  stored.fields = encodeFields(fields);
+  await mockFetch(() => jsonResponse(stored), async () => {
+    await assert.rejects(new ProjectDraftStore({ uid: "broker-one", token: "token" }).getOwn(draft.id), /Stored draft needs review/);
   });
 });
 

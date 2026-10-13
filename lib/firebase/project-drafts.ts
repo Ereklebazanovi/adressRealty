@@ -47,7 +47,11 @@ export function assertDraftSize(draft: ProjectDraft) {
 
 /** Refuse lossy stored drafts rather than silently erase malformed apartments. */
 function parseDraft(id: string, value: Record<string, unknown>): ProjectDraft {
-  const d = value as unknown as ProjectDraft;
+  const d = structuredClone(value) as unknown as ProjectDraft;
+  // Old private proposals predate this optional stored field. Normalize only
+  // its absence, keeping the refusal of every other malformed value intact.
+  if (d.project && d.project.pricesHidden === undefined) d.project.pricesHidden = false;
+  if (d.base?.project && d.base.project.pricesHidden === undefined) d.base.project.pricesHidden = false;
   if (d.version !== 1 || d.id !== id || typeof d.ownerUid !== "string" || !validSlug(d.slug) || !["new", "edit"].includes(d.kind)
     || !validTime(d.createdAt) || !validTime(d.updatedAt) || (d.marketRateSet !== undefined && typeof d.marketRateSet !== "boolean") || !d.project || d.project.slug !== d.slug
     || !equalValue(parseProjectDoc(d.slug, d.project), d.project) || !Array.isArray(d.units) || (d.units.length > 0 && !validateProposedBoard(d.units))
@@ -223,6 +227,7 @@ export class ProjectDraftStore implements DraftToolContext {
     const diff = draftDiff(draft);
     if (diff.problems.length) throw new DraftStoreError(diff.problems.some(p => p.startsWith("Existing apartments cannot be deleted")) ? "არსებული ბინები არ წაიშლება. დატოვეთ სიაში ან მდგომარეობა შეცვალეთ." : "დადასტურებამდე შეთავაზების დარჩენილი კითხვები და მონაცემები გადაამოწმეთ.");
     if (!equalValue(draft.project.motion, draft.base.project.motion)) throw new DraftStoreError("Motion is a developer step; an edit must preserve it unchanged.");
+    if (draft.project.pricesHidden !== draft.base.project.pricesHidden) throw new DraftStoreError("Price visibility is an office switch; an assistant edit must preserve it unchanged.");
     // No REST transaction: a Firebase ID token may not open one, and
     // :beginTransaction answers PERMISSION_DENIED (the first live edit,
     // 2026-10-07; the mocks had allowed it). One :commit is atomic on its own,

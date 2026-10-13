@@ -9,6 +9,7 @@ import { dict, fill } from "@/lib/dictionary";
 import { useFilters } from "./filter-context";
 import { useLocale } from "./locale-context";
 import { ProjectCard } from "./project-card";
+import { matchesPriceBand } from "@/lib/project-prices";
 
 /**
  * The showcase grid.
@@ -33,8 +34,7 @@ export function ProjectGrid({ projects }: { projects: Project[] }) {
         (filters.location === "all" ||
           locationKey(project.location) === filters.location) &&
         (filters.status === "all" || project.status === filters.status) &&
-        project.priceUsd >= band.min &&
-        project.priceUsd < band.max,
+        matchesPriceBand(project, band),
     );
   }, [filters, projects]);
 

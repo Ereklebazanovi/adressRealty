@@ -12,6 +12,7 @@ import { isLocale, localeMeta, localeUrl, pick } from "@/lib/i18n";
 import { resolveItems } from "@/lib/selections";
 import { shareMetadata, site } from "@/lib/site";
 import { protectVipProject } from "@/lib/vip-media";
+import { visitorPriceText, visitorSelectionItems } from "@/lib/project-prices";
 
 /**
  * A personal selection: `/[locale]/s/{id}`.
@@ -122,7 +123,7 @@ export default async function SelectionPage({
    */
   const projects = (await readProjects({ fresh: true, includeVip: true }))
     .map((project) => protectVipProject(project, "s", id));
-  const items = resolveItems(selection, projects);
+  const items = visitorSelectionItems(resolveItems(selection, projects), locale);
 
   // Formatted here, on one clock, so the server and the browser cannot
   // disagree about the date and trip a hydration mismatch.
@@ -149,7 +150,7 @@ export default async function SelectionPage({
         <SelectionView
           id={id}
           recipientName={selection.recipientName}
-          intro={selection.intro}
+          intro={projects.some(project => project.pricesHidden && selection.items.some(item => item.projectSlug === project.slug)) ? visitorPriceText(selection.intro, locale) : selection.intro}
           prepared={prepared}
           updated={updated}
           items={items}

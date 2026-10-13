@@ -8,6 +8,7 @@ import { readAvailability } from "@/lib/firebase/availability-read";
 import { readProjectBySlug, readProjects } from "@/lib/firebase/projects-read";
 import { hreflangAlternates, isLocale, localeUrl, pick } from "@/lib/i18n";
 import { shareMetadata, site } from "@/lib/site";
+import { visitorAvailability } from "@/lib/project-prices";
 
 /**
  * The parent [locale] segment already enumerates the languages, so this only
@@ -108,7 +109,7 @@ export default async function ProjectPage({
   if (!project) notFound();
   // The apartment board, when the office has uploaded one; `null` leaves
   // the page as it was before boards existed.
-  const availability = await readAvailability(project.slug);
+  const availability = visitorAvailability(await readAvailability(project.slug), project);
 
   return (
     <>

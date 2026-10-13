@@ -9,6 +9,7 @@ import {
 } from "./i18n";
 import { site } from "./site";
 import { formatAmount } from "./utils";
+import { visitorPlan, visitorPriceText, visitorProject } from "./project-prices";
 
 /**
  * The direct offer: one project, one client, written by one broker.
@@ -195,6 +196,8 @@ export function offerRows(
   locale: Locale,
   plan: UnitPlan | null,
 ): OfferRow[] {
+  project = visitorProject(project);
+  plan = plan ? visitorPlan(plan, project) : null;
   const rows: OfferRow[] = [];
   const say = (value: Localized) => pick(value, locale);
 
@@ -203,7 +206,7 @@ export function offerRows(
   if (plan) {
     rows.push({ label: say(offerCopy.apartment), value: say(plan.name) });
     rows.push({ label: say(offerCopy.area), value: `${plan.areaSqm} ${unit}` });
-    rows.push({ label: say(offerCopy.priceFrom), value: usd(plan.priceFromUsd) });
+    rows.push({ label: say(offerCopy.priceFrom), value: plan.priceFromUsd > 0 ? usd(plan.priceFromUsd) : say(dict.card.priceOnRequest) });
   } else {
     rows.push({ label: say(offerCopy.priceFrom), value: project.priceUsd > 0 ? usd(project.priceUsd) : say(dict.card.priceOnRequest) });
     rows.push({ label: say(offerCopy.area), value: `${project.minAreaSqm} ${unit}` });
@@ -211,7 +214,7 @@ export function offerRows(
 
   rows.push({
     label: say(offerCopy.pricePerSqm),
-    value: usd(project.pricePerSqmUsd),
+    value: project.pricePerSqmUsd > 0 ? usd(project.pricePerSqmUsd) : say(dict.card.priceOnRequest),
   });
 
   if (project.roi) {
@@ -275,6 +278,8 @@ export function composeOffer({
   recipientName = null,
   unsubscribeUrl = null,
 }: OfferInput): ComposedEmail {
+  project = visitorProject(project);
+  if (project.pricesHidden && note) note = visitorPriceText(note, locale);
   const say = (value: Localized) => pick(value, locale);
   const rows = offerRows(project, locale, plan);
   const url = localeUrl(site.url, locale, `projects/${project.slug}`);

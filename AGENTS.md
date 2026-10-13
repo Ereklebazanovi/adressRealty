@@ -136,6 +136,12 @@ get made most often.
   plan ids, pictures and translations survive. No available price means price
   on request, never a fallback to a sold price. Without a board the manual
   plans work as before. See `lib/project-board.ts`.
+- **Price visibility is an office switch** (the user, 2026-10-13).
+  `ProjectDoc.pricesHidden` defaults to false and never clears stored figures.
+  Public readers remove project, plan, apartment and parking prices before
+  client serialization; unknown prices remain in every budget filter.
+  The panel retains the figures with a visible note, and assistant edits
+  preserve the switch unchanged. See `lib/project-prices.ts`.
 - **An apartment shows its own drawing when there is one** (the founders,
   2026-09-30: one 52 m² render for every one-bedroom from 41 to 84 m² was
   wrong). `ProjectDoc.layoutImages` holds drawings tied to an area, a block

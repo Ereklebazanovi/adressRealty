@@ -185,6 +185,8 @@ export type Project = {
   /** Starting price for the smallest unit, in USD. See `UnitPlan`. */
   priceUsd: number;
   pricePerSqmUsd: number;
+  /** Office-controlled display policy; stored figures remain intact. */
+  pricesHidden?: boolean;
   minAreaSqm: number;
   /** Kept as a display string so it always reads as an estimate. */
   roi: string;

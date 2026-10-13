@@ -16,6 +16,7 @@ import { pictureQuestion } from "@/lib/assistant-questions";
 import { AssistantQuestion } from "./assistant-question";
 import { AssistantPictures } from "./assistant-pictures";
 import { confirmedProjectHref } from "@/lib/assistant-copy";
+import { ui } from "./copy";
 
 /** A proposal reads like the public card, without links or lead capture.
  * Details stay folded; missing facts appear only after the office tries the
@@ -54,6 +55,7 @@ export function AssistantReview({ draft, cuts = [], busy, closed, published, onC
   return <section aria-label="პროექტის შემოწმება" className="flex h-full min-h-0 flex-col overflow-hidden bg-surface">
     <div className="min-h-0 flex-1 overflow-y-auto p-5">
       <p className="mb-4 text-xs font-medium text-petrol/70">{draft.kind === "edit" ? "იყო → იქნება" : "პროექტის შეთავაზება"}</p>
+      {p.pricesHidden && <p className="mb-4 rounded-lg border border-rule bg-surface-2 p-3 text-sm leading-relaxed text-petrol/80">{ui.pricesHiddenNote}</p>}
       {draft.kind === "edit" && <div className="my-5 space-y-3 text-sm leading-relaxed">{[...review.projectChanges, ...review.apartmentChanges].map((c, i) => <p key={i}>{c}</p>)}{!review.projectChanges.length && !review.apartmentChanges.length && <p className="text-petrol/70">ცვლილება ჯერ არ არის</p>}</div>}
       {!!draft.questions.filter(q => q.answer === null).length && <div className="mb-5 space-y-3"><p className="text-sm font-medium">ასისტენტის კითხვები</p><p className="text-xs leading-relaxed text-petrol/70">პასუხის შენახვა უფასოა. ასისტენტი მას შემდეგი წაკითხვისას ნახავს; პროექტის მონაცემები ავტომატურად არ იცვლება.</p>{draft.questions.filter(q => q.answer === null).map(q => <AssistantQuestion key={q.id} question={q} disabled={busy || closed} onAnswer={onAnswer}/>)}</div>}
       {draft.questions.some(q => q.answer === null && pictureQuestion(q)) && <p className="mb-5 text-sm leading-relaxed text-petrol/70">სურათების საკითხი შეგიძლიათ მოგვიანებით გადაწყვიტოთ. მონაცემების დადასტურებისას არსებული სურათები დარჩება.</p>}

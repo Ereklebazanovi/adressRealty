@@ -2,6 +2,7 @@ import type { Project, UnitPlan } from "./data";
 import { localeUrl, pick, type Locale, type Localized } from "./i18n";
 import { offerCopy, offerRows } from "./offer-email";
 import { site } from "./site";
+import { visitorPriceText, visitorProject } from "./project-prices";
 
 /**
  * The same offer, as a chat message.
@@ -82,6 +83,8 @@ export function composeWhatsappOffer({
   note = null,
   recipientName = null,
 }: WhatsappOfferInput): string {
+  project = visitorProject(project);
+  if (project.pricesHidden && note) note = visitorPriceText(note, locale);
   const say = (value: Localized) => pick(value, locale);
   const url = localeUrl(site.url, locale, `projects/${project.slug}`);
 
