@@ -85,7 +85,8 @@ The live ruleset exactly equals the file:
 `5d1a726097cc56bd0c8fb6c8406cce12a1caa01ac5394f73e34db33e34c13d96`.
 Receipt: `artifacts/qa/price-live-rules-equals-file.json`.
 Application commit `ed1d988` was pushed to main. Vercel deployment
-`dpl_FdibJWofLwbhYLPBT5wMBQXFRC6B` is Ready and owns `adressrealty.com`:
+`dpl_FdibJWofLwbhYLPBT5wMBQXFRC6B` reached Ready and served `adressrealty.com`
+during the initial verification:
 https://adressrealty-4wa7rv2lb-erekle-bazanovis-projects.vercel.app
 
 Production smoke: 23 pages returned 200 (catalogue, Boulevard detail, links and
@@ -101,21 +102,54 @@ log stream was read during smoke: no application entries or errors appeared in
 that window. Receipts: `artifacts/qa/price-vercel-ready.txt`,
 `price-vercel-build.txt`, `price-production-runtime.txt` and
 `price-visibility-production/smoke.json` with HTML/PNG captures beside it.
-No live project or board has been written.
+No live project or board was written before Erekle approved restoration.
 
-## Boulevard restoration awaiting explicit approval
+## Approved Boulevard restoration completed
 
-Read-only preparation verified the original backup contains 317 exact apartment
-prices, a $1,528/m² project rate and $22,000 parking. A fresh read-only backup
-and a proposed atomic two-document commit are in
-`artifacts/qa/price-restore/`. It restores price fields and sets
-`pricesHidden: true` together, with both current `updateTime` preconditions.
-Apartment identities, floor/area/layout are checked against the original;
-current statuses and other project content are retained. The proposal passed
-the site's project/board parsers and visitor projections.
+Erekle explicitly approved restoration in the follow-up conversation. One
+atomic commit restored all 317 apartment prices, the $1,528/m² project rate
+and $22,000 parking, and set `pricesHidden: true` together. Both current
+`updateTime` preconditions were checked immediately before the commit. The
+owner Firebase CLI OAuth login was used; the read-only service account and
+its permissions were untouched. No write was retried.
 
-Do not submit it without Erekle's explicit yes. Prepare another fresh backup
-immediately before writing. A changed version or apartment shape must stop the
-operation without retries. After approval, verify exact prices through the
-parser, refresh the site and audit live HTML again. Until then, Boulevard keeps
-the earlier cleared live figures. Paid model calls: zero. Live data writes: zero.
+Commit time: 2026-10-13 21:41:01 Tbilisi (17:41:01 UTC). Immediate fresh backup:
+`artifacts/qa/price-restore/immediate-before-approved-restore-2026-10-13T17-41-00-952Z.json`.
+Original backup SHA-256:
+`8e98b81cdb256b2620d86b1ec9c2be2dabfb5caea8bfc2821dfaef56bce67751`.
+
+Post-commit reads matched all 317 exact prices by block and apartment number
+through the site's parsers. Every other project/board field was compared with
+the proposed snapshot (apart from the deliberate server `updatedAt` stamps).
+Apartment identities, floor/area/layout, statuses and other content were
+preserved. The visitor projection has zero project/plan/parking prices and
+null prices for every apartment; the office data retains the real figures.
+
+Vercel's CDN and Data caches were purged with `vercel cache purge --yes`.
+The first ISR response briefly retained the earlier cleared-price page;
+safe GET polling verified regeneration before accepting any page as fresh.
+All checked project copies then carried `pricesHidden: true`.
+
+Production verification after restoration:
+
+- 20 home/catalogue/detail/links pages across all five languages returned 200.
+  Boulevard's RSC project/plan/parking figures were zero. Detail markup and
+  apartment-board data contained no numeric project amount or conversion.
+- High-budget catalogue requests retained Boulevard in every language.
+- Real Chrome at 390 and 1440 px passed hydrated detail, apartment popup,
+  catalogue-card and WhatsApp enquiry checks, with no browser errors/overflow.
+- All five live project OG PNGs returned 200; inspected images say the existing
+  on-request wording and contain no numeric price.
+- No existing non-revoked Boulevard selection was found in the office list,
+  so no personal link or test selection was created. Shared selection helpers,
+  email/WhatsApp composers and VIP bands were additionally checked offline in
+  all five languages against the actual restored snapshot: no price, no send.
+- Production deployment `dpl_GV4Evqe4aMxeoozEuhHUhbCMzvuv` was Ready throughout
+  the restoration check; application code did not change.
+
+Receipts: `artifacts/qa/price-restore/approved-restoration-receipt.json`,
+`approved-commit-result.json`, `after-approved-restore.json`,
+`message-helper-verification.json`, `cache-purge.txt`, and
+`production/verification.json` with HTML and screenshots beside it.
+Paid model calls: zero. Authorized live writes: two documents in one atomic
+commit. Additional live writes: zero. Messages sent: zero.
