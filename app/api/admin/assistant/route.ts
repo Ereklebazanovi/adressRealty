@@ -4,6 +4,7 @@ import { OfficeConversationStore } from "@/lib/assistant/office-store";
 import { sdkModel } from "@/lib/assistant/model";
 import { sdkFiles, stageSource, cleanupFiles } from "@/lib/assistant/files";
 import { parseTurn, runTurn } from "@/lib/assistant/turn";
+import { providerFailure } from "@/lib/assistant/provider-errors";
 import { reviewedDraft } from "@/lib/assistant/confirm";
 import { ConversationCeilingError } from "@/lib/assistant/budget";
 import { DraftStoreError } from "@/lib/firebase/project-drafts";
@@ -154,7 +155,7 @@ export async function POST(request: Request) {
           const message = error instanceof Error ? error.message : "";
           const forOffice = /[Ⴀ-ჿ]/u.test(message);
           if (!forOffice) console.error("assistant turn failed before inference:", (error as { status?: number })?.status ?? "", message.slice(0, 300));
-          send({ type: "error", message: forOffice ? message : "წაკითხვა ვერ დასრულდა. პროექტი და ხარჯი განაახლეთ; ავტომატურად აღარ გამეორდება." });
+          send({ type: "error", message: forOffice ? message : providerFailure(error) });
         }).finally(() => {
           clearInterval(heartbeat); if (connected) { controller.close(); connected = false; }
         });
