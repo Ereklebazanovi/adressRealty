@@ -1,0 +1,908 @@
+{
+  "project": {
+    "id": 20,
+    "title": "Highline",
+    "slug": "alliance-highline"
+  },
+  "blocks": [
+    {
+      "id": 29,
+      "project_id": 20,
+      "title": "C"
+    }
+  ],
+  "types": [
+    {
+      "id": 1004,
+      "title": "Highline C Tower 14th Floor - Apartment 11",
+      "area": 33.85
+    },
+    {
+      "id": 1003,
+      "title": "Highline C Tower 14th Floor - Apartment 10",
+      "area": 41.7
+    },
+    {
+      "id": 1001,
+      "title": "Highline C Tower 14th Floor - Apartment 08",
+      "area": 50
+    },
+    {
+      "id": 1000,
+      "title": "Highline C Tower 14th Floor - Apartment 07",
+      "area": 50.9
+    },
+    {
+      "id": 999,
+      "title": "Highline C Tower 14th Floor - Apartment 06",
+      "area": 33.7
+    },
+    {
+      "id": 998,
+      "title": "Highline C Tower 14th Floor - Apartment 05",
+      "area": 46.7
+    },
+    {
+      "id": 997,
+      "title": "Highline C Tower 14th Floor - Apartment 04",
+      "area": 41.15
+    },
+    {
+      "id": 949,
+      "title": "Highline C Tower 13th Floor - Apartment 07",
+      "area": 58.65
+    },
+    {
+      "id": 948,
+      "title": "Highline C Tower 13th Floor - Apartment 06",
+      "area": 48.95
+    },
+    {
+      "id": 947,
+      "title": "Highline C Tower 13th Floor - Apartment 05",
+      "area": 78.25
+    },
+    {
+      "id": 946,
+      "title": "Highline C Tower 13th Floor - Apartment 04",
+      "area": 52.35
+    },
+    {
+      "id": 945,
+      "title": "Highline C Tower 13th Floor - Apartment 03",
+      "area": 43.65
+    },
+    {
+      "id": 944,
+      "title": "Highline C Tower 13th Floor - Apartment 02",
+      "area": 41.3
+    },
+    {
+      "id": 914,
+      "title": "Highline C Tower 11th Floor - Apartment 09",
+      "area": 38.7
+    },
+    {
+      "id": 913,
+      "title": "Highline C Tower 11th Floor - Apartment 08",
+      "area": 39.8
+    },
+    {
+      "id": 912,
+      "title": "Highline C Tower 11th Floor - Apartment 07",
+      "area": 39.9
+    },
+    {
+      "id": 911,
+      "title": "Highline C Tower 11th Floor - Apartment 06",
+      "area": 41.55
+    },
+    {
+      "id": 910,
+      "title": "Highline C Tower 11th Floor - Apartment 05",
+      "area": 44.95
+    },
+    {
+      "id": 909,
+      "title": "Highline C Tower 11th Floor - Apartment 04",
+      "area": 42.45
+    },
+    {
+      "id": 908,
+      "title": "Highline C Tower 11th Floor - Apartment 03",
+      "area": 32.05
+    },
+    {
+      "id": 907,
+      "title": "Highline C Tower 11th Floor - Apartment 02",
+      "area": 42.5
+    },
+    {
+      "id": 905,
+      "title": "Highline C Tower 10th Floor - Apartment 09",
+      "area": 38.35
+    },
+    {
+      "id": 904,
+      "title": "Highline C Tower 10th Floor - Apartment 08",
+      "area": 34.5
+    },
+    {
+      "id": 902,
+      "title": "Highline C Tower 10th Floor - Apartment 06",
+      "area": 36.9
+    },
+    {
+      "id": 901,
+      "title": "Highline C Tower 10th Floor - Apartment 05",
+      "area": 41.45
+    },
+    {
+      "id": 900,
+      "title": "Highline C Tower 10th Floor - Apartment 04",
+      "area": 42.35
+    },
+    {
+      "id": 899,
+      "title": "Highline C Tower 10th Floor - Apartment 03",
+      "area": 38.45
+    },
+    {
+      "id": 898,
+      "title": "Highline C Tower 10th Floor - Apartment 02",
+      "area": 38.6
+    },
+    {
+      "id": 897,
+      "title": "Highline C Tower 10th Floor - Apartment 01",
+      "area": 37.05
+    },
+    {
+      "id": 896,
+      "title": "Highline C Tower 9th Floor - Apartment 09",
+      "area": 36.8
+    },
+    {
+      "id": 895,
+      "title": "Highline C Tower 9th Floor - Apartment 08",
+      "area": 33.65
+    },
+    {
+      "id": 894,
+      "title": "Highline C Tower 9th Floor - Apartment 07",
+      "area": 32.6
+    },
+    {
+      "id": 893,
+      "title": "Highline C Tower 9th Floor - Apartment 06",
+      "area": 34.6
+    },
+    {
+      "id": 892,
+      "title": "Highline C Tower 9th Floor - Apartment 05",
+      "area": 37.85
+    },
+    {
+      "id": 891,
+      "title": "Highline C Tower 9th Floor - Apartment 04",
+      "area": 39.15
+    },
+    {
+      "id": 889,
+      "title": "Highline C Tower 9th Floor - Apartment 02",
+      "area": 39.75
+    },
+    {
+      "id": 524,
+      "title": "ჰაილაინი C Block/ 5th and 7th Floor - 08",
+      "area": 36.3
+    },
+    {
+      "id": 520,
+      "title": "ჰაილაინი C Block/ 5th and 7th Floor - 04",
+      "area": 39.75
+    },
+    {
+      "id": 519,
+      "title": "ჰაილაინი C Block/ 5th and 7th Floor - 03",
+      "area": 36.25
+    },
+    {
+      "id": 516,
+      "title": "ჰაილაინი C Block/ 5th and 7th Floor - 01",
+      "area": 39.35
+    },
+    {
+      "id": 512,
+      "title": "ჰაილაინი C Block/ 3d Floor - 06",
+      "area": 36.4
+    },
+    {
+      "id": 510,
+      "title": "ჰაილაინი C Block/ 3d Floor - 04",
+      "area": 39.75
+    },
+    {
+      "id": 509,
+      "title": "ჰაილაინი C Block/ 3d Floor - 03",
+      "area": 36.2
+    },
+    {
+      "id": 506,
+      "title": "ჰაილაინი C Block/ 4th and 6th Floor - 09",
+      "area": 34.95
+    },
+    {
+      "id": 505,
+      "title": "ჰაილაინი C Block/ 4th and 6th Floor - 08",
+      "area": 37.45
+    },
+    {
+      "id": 503,
+      "title": "ჰაილაინი C Block/ 4th and 6th Floor - 06",
+      "area": 36.6
+    },
+    {
+      "id": 501,
+      "title": "ჰაილაინი C Block/ 4th and 6th Floor - 04",
+      "area": 40.45
+    },
+    {
+      "id": 500,
+      "title": "ჰაილაინი C Block/ 4th and 6th Floor - 03",
+      "area": 38.9
+    }
+  ],
+  "flats": [
+    {
+      "id": 1425,
+      "title": 304,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 510,
+      "floor": 3,
+      "area": 39.75,
+      "price": 268312,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1503,
+      "title": 301,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 516,
+      "floor": 3,
+      "area": 39.35,
+      "price": 265612,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1504,
+      "title": 303,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 509,
+      "floor": 3,
+      "area": 36.2,
+      "price": 244350,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1506,
+      "title": 306,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 512,
+      "floor": 3,
+      "area": 36.4,
+      "price": 245700,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1507,
+      "title": 309,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 505,
+      "floor": 3,
+      "area": 37.45,
+      "price": 252788,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1510,
+      "title": 403,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 500,
+      "floor": 4,
+      "area": 38.9,
+      "price": 262575,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1512,
+      "title": 406,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 503,
+      "floor": 4,
+      "area": 36.6,
+      "price": 247050,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1513,
+      "title": 408,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 505,
+      "floor": 4,
+      "area": 37.45,
+      "price": 252788,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1514,
+      "title": 409,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 506,
+      "floor": 4,
+      "area": 34.95,
+      "price": 235912,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1517,
+      "title": 504,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 520,
+      "floor": 5,
+      "area": 39.75,
+      "price": 268312,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1520,
+      "title": 508,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 524,
+      "floor": 5,
+      "area": 36.3,
+      "price": 245025,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1524,
+      "title": 604,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 501,
+      "floor": 6,
+      "area": 40.45,
+      "price": 273038,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1638,
+      "title": 503,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 519,
+      "floor": 5,
+      "area": 36.25,
+      "price": 244688,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1639,
+      "title": 603,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 500,
+      "floor": 6,
+      "area": 38.9,
+      "price": 262575,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1889,
+      "title": 902,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 889,
+      "floor": 9,
+      "area": 39.75,
+      "price": 268312,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1890,
+      "title": 904,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 891,
+      "floor": 9,
+      "area": 39.15,
+      "price": 264262,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1891,
+      "title": 905,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 892,
+      "floor": 9,
+      "area": 37.85,
+      "price": 255488,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1892,
+      "title": 906,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 893,
+      "floor": 9,
+      "area": 34.6,
+      "price": 233550,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1893,
+      "title": 907,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 894,
+      "floor": 9,
+      "area": 32.6,
+      "price": 220050,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1894,
+      "title": 908,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 895,
+      "floor": 9,
+      "area": 33.65,
+      "price": 227138,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1895,
+      "title": 909,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 896,
+      "floor": 9,
+      "area": 36.8,
+      "price": 248400,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1896,
+      "title": 1001,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 897,
+      "floor": 10,
+      "area": 37.05,
+      "price": 250088,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1897,
+      "title": 1002,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 898,
+      "floor": 10,
+      "area": 38.6,
+      "price": 260550,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1898,
+      "title": 1003,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 899,
+      "floor": 10,
+      "area": 38.45,
+      "price": 259538,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1899,
+      "title": 1004,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 900,
+      "floor": 10,
+      "area": 42.35,
+      "price": 285862,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1900,
+      "title": 1005,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 901,
+      "floor": 10,
+      "area": 41.45,
+      "price": 279788,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1901,
+      "title": 1006,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 902,
+      "floor": 10,
+      "area": 36.9,
+      "price": 249075,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1902,
+      "title": 1008,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 904,
+      "floor": 10,
+      "area": 34.5,
+      "price": 232875,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1903,
+      "title": 1009,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 905,
+      "floor": 10,
+      "area": 38.35,
+      "price": 258862,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1904,
+      "title": 1102,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 907,
+      "floor": 11,
+      "area": 42.5,
+      "price": 286875,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1905,
+      "title": 1103,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 908,
+      "floor": 11,
+      "area": 32.05,
+      "price": 216338,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1906,
+      "title": 1104,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 909,
+      "floor": 11,
+      "area": 42.45,
+      "price": 286538,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1907,
+      "title": 1105,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 910,
+      "floor": 11,
+      "area": 44.95,
+      "price": 303412,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1908,
+      "title": 1106,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 911,
+      "floor": 11,
+      "area": 41.55,
+      "price": 280462,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1909,
+      "title": 1107,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 912,
+      "floor": 11,
+      "area": 39.9,
+      "price": 269325,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1910,
+      "title": 1108,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 913,
+      "floor": 11,
+      "area": 39.8,
+      "price": 268650,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1911,
+      "title": 1109,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 914,
+      "floor": 11,
+      "area": 38.7,
+      "price": 261225,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1956,
+      "title": 1302,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 944,
+      "floor": 13,
+      "area": 41.3,
+      "price": 278775,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1957,
+      "title": 1303,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 945,
+      "floor": 13,
+      "area": 43.65,
+      "price": 294638,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1958,
+      "title": 1304,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 946,
+      "floor": 13,
+      "area": 52.35,
+      "price": 353362,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1959,
+      "title": 1305,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 947,
+      "floor": 13,
+      "area": 78.25,
+      "price": 528188,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1960,
+      "title": 1306,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 948,
+      "floor": 13,
+      "area": 48.95,
+      "price": 330412,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1961,
+      "title": 1307,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 949,
+      "floor": 13,
+      "area": 58.65,
+      "price": 395888,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1966,
+      "title": 1404,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 997,
+      "floor": 14,
+      "area": 41.15,
+      "price": 277762,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1967,
+      "title": 1405,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 998,
+      "floor": 14,
+      "area": 46.7,
+      "price": 315225,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1968,
+      "title": 1406,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 999,
+      "floor": 14,
+      "area": 33.7,
+      "price": 227475,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1969,
+      "title": 1407,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 1000,
+      "floor": 14,
+      "area": 50.9,
+      "price": 343575,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1970,
+      "title": 1408,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 1001,
+      "floor": 14,
+      "area": 50,
+      "price": 337500,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1972,
+      "title": 1410,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 1003,
+      "floor": 14,
+      "area": 41.7,
+      "price": 281475,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    },
+    {
+      "id": 1973,
+      "title": 1411,
+      "project_id": 20,
+      "block_id": 29,
+      "type_id": 1004,
+      "floor": 14,
+      "area": 33.85,
+      "price": 228488,
+      "discount_price": 0,
+      "price_m2": 6750,
+      "status": "active"
+    }
+  ]
+}

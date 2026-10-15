@@ -350,8 +350,24 @@ get made most often.
   owner-signed selection and regeneration hash checks. A JavaScript catalogue
   without apartment-like visible content asks plainly for a price file or a
   board screenshot with its colour legend. Structured publisher/API adapters
-  retain their fixed hosts. All explicit module statuses survive;
-  NOT AVAILABLE is unavailable even when the internal status says SOLD. Parking
+  retain their fixed hosts.
+  Alliance and OKTO project/catalogue links also produce apartment CSV plus
+  source text (Erekle, 2026-10-16), in isolated readers. Alliance's anonymous
+  POST read APIs require no key/cookie; its price fields are already USD,
+  despite the public GEL display. Keep discounts separate. Its `active`
+  status means available; unknown/ambiguous labels refuse the whole read.
+  Read all pages, preserve block/number identities and never infer a sale
+  from an omitted apartment. OKTO's HTML catalogue spans A and B, but its card
+  template can print A and project 17 for both. Match each card's stable
+  apartment id to its floor polygon and the explicit block/floor links;
+  preserve the displayed label as evidence. Polygon `data-status` defines
+  0 available, 1 sold, 2 reserved, independently of colour/check icons.
+  Reconcile available counts per block/floor across every page. Missing
+  prices stay unknown. Both keep public-DNS/HTTPS/cap checks and the existing
+  owner-signed, hash-checked attachment boundary; a changed/unreadable source
+  asks for a price file or board screenshot with its colour legend.
+  All explicit Flatshow module statuses survive; NOT AVAILABLE is unavailable
+  even when the internal status says SOLD. Parking
   is excluded from apartment rows and counted across all statuses; its area
   preserves hundredths (Oriental: 13.75 m²). Optional showfiles drawings start
   unchecked and still need the existing printed-label and office confirmation.

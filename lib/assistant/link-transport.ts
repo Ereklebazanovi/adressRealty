@@ -32,7 +32,8 @@ export function privateAddress(address: string): boolean {
   return isIP(address) !== 6 || !/^[23][\da-f]{3}:/.test(address) || address.startsWith("2001:db8:")
     || address.startsWith("2001:") && second < 0x200 || address.startsWith("2002:") || address.startsWith("3fff:");
 }
-export async function publicFetch(url: URL, hosts: readonly string[] | ((host: string) => boolean), signal: AbortSignal, io: GoogleIO, method = "GET") {
+type PublicRead = { method: "POST"; body: string; headers: { "content-type": string; lang?: string } };
+export async function publicFetch(url: URL, hosts: readonly string[] | ((host: string) => boolean), signal: AbortSignal, io: GoogleIO, method: string | PublicRead = "GET") {
   for (let hop = 0; hop <= 4; hop++) {
     signal.throwIfAborted();
     if (url.protocol !== "https:" || url.username || url.password || url.port && url.port !== "443" || !(typeof hosts === "function" ? hosts(url.hostname) : hosts.includes(url.hostname))) throw new LinkError(LINK_COPY.page);
@@ -44,10 +45,13 @@ export async function publicFetch(url: URL, hosts: readonly string[] | ((host: s
       io.resolve(url.hostname.replace(/^\[|\]$/g, "")).then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
     });
     if (!addresses.length || addresses.some(a => privateAddress(a.address))) throw new LinkError(LINK_COPY.page);
-    const response = await io.fetch(url.href, { method, headers: { "accept-encoding": "identity" }, credentials: "omit", redirect: "manual", cache: "no-store", signal });
+    const read = typeof method === "string" ? { method } : method;
+    const response = await io.fetch(url.href, { ...read, headers: { ...("headers" in read ? read.headers : {}), "accept-encoding": "identity" }, credentials: "omit", redirect: "manual", cache: "no-store", signal });
     if ([301,302,303,307,308].includes(response.status)) {
       const location = response.headers.get("location"); await response.body?.cancel();
-      if (!location || hop === 4) throw new LinkError(LINK_COPY.page);
+      // A publisher's fixed POST read must not replay a body to a different
+      // path after a redirect. GET readers retain their checked redirect path.
+      if (!location || hop === 4 || typeof method !== "string") throw new LinkError(LINK_COPY.page);
       url = new URL(location, url); continue;
     }
     if (!response.ok) { await response.body?.cancel(); throw new LinkError(LINK_COPY.page); }

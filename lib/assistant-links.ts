@@ -77,6 +77,24 @@ export function parseProjectPageLink(value: string): URL | null {
     return null;
   } catch { return null; }
 }
+/** Structured catalogue scope comes from the project route alone. Publisher
+ * filter/page query strings are not server/API URLs and never become request
+ * bodies. Both adapters read the complete published project and say so. */
+export function parseCatalogueLink(value: string): { kind: "alliance" | "okto"; id: string } | null {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password || url.port && url.port !== "443") return null;
+    if (["alliance.ge", "www.alliance.ge"].includes(url.hostname)) {
+      const match = url.pathname.match(/^\/(?:ge\/|en\/|ru\/)?projects\/([a-z0-9-]{1,100})(?:\/apartments)?\/?$/);
+      if (match) return { kind: "alliance", id: match[1] };
+    }
+    if (["oktogroup.ge", "www.oktogroup.ge"].includes(url.hostname)) {
+      const match = url.pathname.match(/^\/(?:en\/|ka\/|ru\/)?project\/([1-9]\d{0,5})(?:\/plan)?\/?$/);
+      if (match) return { kind: "okto", id: match[1] };
+    }
+    return null;
+  } catch { return null; }
+}
 /** Only HTML candidates use the generic reader. Google, original files and
  * known structured publishers keep their existing adapters; video links stay
  * in the office message so the assistant can direct them to Erekle. DNS and
@@ -91,7 +109,7 @@ export function parsePublicPageLink(value: string): URL | null {
   } catch { return null; }
 }
 export function attachmentLinksIn(text: string) {
-  return [...new Set((text.match(/https:\/\/[^\s<>"“”]+/g) ?? []).map(s => s.replace(/[),.;!?]+$/, "")))].filter(s => parseGoogleLink(s) || parseDeveloperLink(s) || parseProjectPageLink(s) || parsePublicPageLink(s));
+  return [...new Set((text.match(/https:\/\/[^\s<>"“”]+/g) ?? []).map(s => s.replace(/[),.;!?]+$/, "")))].filter(s => parseGoogleLink(s) || parseDeveloperLink(s) || parseCatalogueLink(s) || parseProjectPageLink(s) || parsePublicPageLink(s));
 }
 /** Preserve the broker's apartment/filename mapping, including selected Google
  * folder files. Only completed or explicitly deselected inputs are replaced. */

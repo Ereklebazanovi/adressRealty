@@ -1,11 +1,13 @@
 import "server-only";
 import { createHmac, createHash, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
-import { LINK_COPY, fileCap, parseGoogleLink, parseDeveloperLink, parseProjectPageLink, parsePublicPageLink, DEVELOPER_FILE_HOSTS, selectionProblem, type GoogleLink, type LinkFile, type LinkListing } from "../assistant-links";
+import { LINK_COPY, fileCap, parseGoogleLink, parseDeveloperLink, parseCatalogueLink, parseProjectPageLink, parsePublicPageLink, DEVELOPER_FILE_HOSTS, selectionProblem, type GoogleLink, type LinkFile, type LinkListing } from "../assistant-links";
 import { LinkError, privateAddress, ioDefault, type GoogleIO } from "./link-transport";
 import { readProjectPage } from "./project-pages";
 import { readDeveloperPage } from "./developer-pages";
 import { publicSheetExport } from "./google-sheet-export";
+import { readAlliancePage } from "./alliance-pages";
+import { readOktoPage } from "./okto-pages";
 export { LinkError, privateAddress, type GoogleIO } from "./link-transport";
 
 /** Google/original/structured publishers retain fixed hosts. Generic public
@@ -201,13 +203,15 @@ async function listProjectPage(value: string, uid: string, key: string, signal: 
   return { name: page.name, files, folders: page.drawings.length ? [{ id: folder, name: "ბინების ნახაზები (ნომრები დასადასტურებელია)", deeper: false }] : [] };
 }
 function readPage(value: string, signal: AbortSignal, io: GoogleIO) {
+  const catalogue = parseCatalogueLink(value);
+  if (catalogue) return catalogue.kind === "alliance" ? readAlliancePage(value, signal, io) : readOktoPage(value, signal, io);
   return parseProjectPageLink(value) ? readProjectPage(value, signal, io) : readDeveloperPage(value, signal, io);
 }
 export async function listAttachmentLinks(values: string[], uid: string, key: string, signal: AbortSignal, io = ioDefault): Promise<LinkListing> {
   if (!values.length || values.length > 60 || values.some(v => typeof v !== "string" || v.length >= 2000)) throw new LinkError(LINK_COPY.total);
   const files = new Map<string, LinkFile>(), folders: LinkListing["folders"] = []; let name = "ბმულების ფაილები";
   for (const value of [...new Set(values)]) {
-    const listing = await (parseGoogleLink(value) ? listGoogleLink(value, uid, key, signal, io) : parseDeveloperLink(value) ? listDeveloperLink(value, uid, key, signal, io) : parseProjectPageLink(value) || parsePublicPageLink(value) ? listProjectPage(value, uid, key, signal, io) : listDeveloperLink(value, uid, key, signal, io));
+    const listing = await (parseGoogleLink(value) ? listGoogleLink(value, uid, key, signal, io) : parseDeveloperLink(value) ? listDeveloperLink(value, uid, key, signal, io) : parseCatalogueLink(value) || parseProjectPageLink(value) || parsePublicPageLink(value) ? listProjectPage(value, uid, key, signal, io) : listDeveloperLink(value, uid, key, signal, io));
     if (values.length === 1) name = listing.name;
     for (const file of listing.files) {
       const previous = files.get(file.id);
