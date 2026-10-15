@@ -1,4 +1,4 @@
-ordinary tool schemas accepted: 14; real input tokens 9090
+ordinary tool schemas accepted: 14; real input tokens 9686
 standalone picture-check accepted by real count_tokens: one user message; review_picture_cuts only; adaptive thinking; low effort; no cache controls/history/earlier thinking
 source page parts: 3, deduplicated: price list pages 1 + 2; presentation page 15; same owner-page Files API shape
 real JPEGs: 35 distinct (30 local PDF drawing crops + 5 existing clean type photos); max long edge 768 px; total 1569653 bytes
