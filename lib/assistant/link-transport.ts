@@ -3,8 +3,10 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { LINK_COPY } from "../assistant-links";
 
-/** Shared refusal checks keep public page reads as narrow as original-file
- * downloads. DNS is checked on every hop, never pinned (office decision). */
+/** Public developer HTML is no longer host-allowlisted (Erekle, 2026-10-15).
+ * A caller chooses the host policy, but cannot bypass HTTPS, public DNS on
+ * every hop, or credential-free manual redirects. No cookies are retained or
+ * forwarded. DNS is refusal-only, never pinned (office decision, 2026-10-08). */
 export class LinkError extends Error { status: number; constructor(message: string, status = 400) { super(message); this.status = status; } }
 export type GoogleIO = { fetch: typeof fetch; resolve: (host: string) => Promise<{ address: string }[]> };
 export const ioDefault: GoogleIO = { fetch: (...args) => fetch(...args), resolve: host => lookup(host, { all: true }) };
@@ -23,19 +25,26 @@ export function privateAddress(address: string): boolean {
   }
   if (isIP(address) === 4) {
     const [a,b] = address.split(".").map(Number);
-    return a === 0 || a === 10 || a === 127 || a >= 224 || a === 169 && b === 254 || a === 172 && b >= 16 && b <= 31 || a === 192 && (b === 168 || b === 0 || b === 2) || a === 100 && b >= 64 && b <= 127 || a === 198 && (b === 18 || b === 19 || b === 51) || a === 203 && b === 0;
+    return a === 0 || a === 10 || a === 127 || a >= 224 || a === 169 && b === 254 || a === 172 && b >= 16 && b <= 31 || a === 192 && (b === 168 || b === 0 || b === 2 || b === 88) || a === 100 && b >= 64 && b <= 127 || a === 198 && (b === 18 || b === 19 || b === 51) || a === 203 && b === 0;
   }
   // Normalize before checking special-purpose and transition IPv6 ranges.
   const second = parseInt(address.split(":")[1] || "0", 16);
   return isIP(address) !== 6 || !/^[23][\da-f]{3}:/.test(address) || address.startsWith("2001:db8:")
     || address.startsWith("2001:") && second < 0x200 || address.startsWith("2002:") || address.startsWith("3fff:");
 }
-export async function publicFetch(url: URL, hosts: readonly string[], signal: AbortSignal, io: GoogleIO, method = "GET") {
+export async function publicFetch(url: URL, hosts: readonly string[] | ((host: string) => boolean), signal: AbortSignal, io: GoogleIO, method = "GET") {
   for (let hop = 0; hop <= 4; hop++) {
-    if (url.protocol !== "https:" || url.username || url.password || url.port && url.port !== "443" || !hosts.includes(url.hostname)) throw new LinkError(LINK_COPY.page);
-    const addresses = await io.resolve(url.hostname);
+    signal.throwIfAborted();
+    if (url.protocol !== "https:" || url.username || url.password || url.port && url.port !== "443" || !(typeof hosts === "function" ? hosts(url.hostname) : hosts.includes(url.hostname))) throw new LinkError(LINK_COPY.page);
+    // lookup itself has no AbortSignal. Race it so an unresponsive resolver
+    // cannot leave the office waiting past the page's deadline.
+    const addresses = await new Promise<{ address: string }[]>((resolve, reject) => {
+      const abort = () => reject(signal.reason);
+      signal.addEventListener("abort", abort, { once: true });
+      io.resolve(url.hostname.replace(/^\[|\]$/g, "")).then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
+    });
     if (!addresses.length || addresses.some(a => privateAddress(a.address))) throw new LinkError(LINK_COPY.page);
-    const response = await io.fetch(url.href, { method, headers: { "accept-encoding": "identity" }, redirect: "manual", cache: "no-store", signal });
+    const response = await io.fetch(url.href, { method, headers: { "accept-encoding": "identity" }, credentials: "omit", redirect: "manual", cache: "no-store", signal });
     if ([301,302,303,307,308].includes(response.status)) {
       const location = response.headers.get("location"); await response.body?.cancel();
       if (!location || hop === 4) throw new LinkError(LINK_COPY.page);

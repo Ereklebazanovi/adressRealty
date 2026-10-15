@@ -84,7 +84,7 @@ export function flatshowTable(input: unknown, name: string, source: string): Pro
 /** Parse inert HTML rather than using tag-removal regexes: a '<' inside a
  * script used to swallow later visible text. NEXT's shared Tilda alias blocks
  * (type 121) are global menus/popups/promotions, not this project's content. */
-export function visiblePageText(html: string) {
+export function visiblePageText(html: string, allowEmpty = false) {
   const stack: (DefaultTreeAdapterTypes.Node | string)[] = [parse(html)], out: string[] = [];
   const skipped = new Set(["head", "script", "style", "nav", "header", "footer", "noscript", "svg", "template", "form", "button", "iframe", "select"]);
   let nodes = 0;
@@ -97,14 +97,14 @@ export function visiblePageText(html: string) {
       const attrs = Object.fromEntries(node.attrs.map(a => [a.name, a.value]));
       if (skipped.has(node.tagName) || "hidden" in attrs || attrs["aria-hidden"] === "true" || attrs["data-record-type"] === "121"
         || /display\s*:\s*none|visibility\s*:\s*hidden/i.test(attrs.style ?? "")
-        || /navigation|t-menu|tooltip-menu|t450__menu|t-popup/i.test((attrs.role ?? "") + " " + (attrs.class ?? ""))) continue;
+        || /navigation|banner|contentinfo|t-menu|tooltip-menu|t450__menu|t-popup|(?:^|[\s_-])(?:menu|navbar|footer)(?:$|[\s_-])/i.test((attrs.role ?? "") + " " + (attrs.class ?? ""))) continue;
       if (/^(br|div|p|li|section|article|h[1-6]|tr)$/.test(node.tagName)) { out.push("\n"); stack.push("\n"); }
     }
     if ("childNodes" in node) for (let i = node.childNodes.length - 1; i >= 0; i--) stack.push(node.childNodes[i]);
   }
   const lines = out.join("").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").split("\n").map(s => s.replace(/\s+/g, " ").trim()).filter(Boolean);
   const text = lines.filter((line, i) => i === 0 || line !== lines[i - 1]).join("\n");
-  if (!text || Buffer.byteLength(text) > PAGE_TEXT_BYTES - 3000) throw fail();
+  if (!allowEmpty && !text || Buffer.byteLength(text) > PAGE_TEXT_BYTES - 3000) throw fail();
   return text;
 }
 async function htmlAt(url: URL, hosts: readonly string[], signal: AbortSignal, io: GoogleIO) {

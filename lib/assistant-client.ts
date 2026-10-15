@@ -1,6 +1,6 @@
 import type { AssistantConversation, AssistantEvent, PreparedSource } from "./assistant/types";
 import { preparePackage, selectedParts, tableParts, packageFileKey } from "./ai-import-prepare";
-import { PAGE_TEXT_BYTES } from "./assistant-links";
+import { LINK_COPY, PAGE_TEXT_BYTES } from "./assistant-links";
 
 /** Local history is intentionally separate from the old package reader. An
  * interrupted session opens as reviewable work, never as a queued paid read.
@@ -56,7 +56,7 @@ export async function deleteConversation(id: string, ownerUid: string) {
 export async function prepareDroppedFile(file: File, progress: (message: string) => void): Promise<{ part: PreparedSource; enabled: boolean }[]> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(packageFileKey(file)));
   const identity = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
-  // Allowlisted page adapters return inert text, not HTML or another paid
+  // Public page adapters return inert text, not HTML or another paid
   // format. Keep it on the same ordinary source/staging path as workbook text.
   if (/\.txt$/i.test(file.name)) {
     if (file.size > PAGE_TEXT_BYTES) throw new Error("გვერდის ტექსტი მეტისმეტად დიდია. საჭირო ნაწილი ცალკე დაამატეთ.");
@@ -81,7 +81,7 @@ export async function prepareDroppedFile(file: File, progress: (message: string)
   });
 }
 export function unsupportedFile(file: Pick<File, "name" | "type">) {
-  if (/\.(mp4|mov|webm|mkv|avi)$/i.test(file.name) || file.type.startsWith("video/")) return "ვიდეო მიღებულია. ვიდეოები ცალკე ემატება; პროექტის სხვა ფაილები შეგიძლიათ აქ დაამატოთ.";
+  if (/\.(mp4|mov|webm|mkv|avi)$/i.test(file.name) || file.type.startsWith("video/")) return LINK_COPY.video;
   if (!/\.(pdf|xlsx|xls|csv|txt|png|jpe?g|webp)$/i.test(file.name)) return `${file.name}: აირჩიეთ PDF, Excel, CSV, ტექსტი ან სურათი.`;
   return null;
 }

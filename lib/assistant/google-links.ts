@@ -1,14 +1,17 @@
 import "server-only";
 import { createHmac, createHash, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
-import { LINK_COPY, fileCap, parseGoogleLink, parseDeveloperLink, parseProjectPageLink, DEVELOPER_FILE_HOSTS, selectionProblem, type GoogleLink, type LinkFile, type LinkListing } from "../assistant-links";
+import { LINK_COPY, fileCap, parseGoogleLink, parseDeveloperLink, parseProjectPageLink, parsePublicPageLink, DEVELOPER_FILE_HOSTS, selectionProblem, type GoogleLink, type LinkFile, type LinkListing } from "../assistant-links";
 import { LinkError, privateAddress, ioDefault, type GoogleIO } from "./link-transport";
 import { readProjectPage } from "./project-pages";
+import { readDeveloperPage } from "./developer-pages";
+import { publicSheetExport } from "./google-sheet-export";
 export { LinkError, privateAddress, type GoogleIO } from "./link-transport";
 
-/** Fixed Google/developer hosts, manually checked redirects and transient streams keep this
- * adapter out of storage/model paths. DNS pinning was explicitly rejected;
- * redirect resolution only refuses private addresses, it does not replace fetch. */
+/** Google/original/structured publishers retain fixed hosts. Generic public
+ * HTML and the size-refused Sheet export have separate public-DNS transports.
+ * Signed selections and transient streams keep every adapter out of storage
+ * and model paths. DNS pinning was explicitly rejected by the office. */
 const HOSTS = new Set(["www.googleapis.com", "drive.google.com", "docs.google.com", "drive.usercontent.google.com"]);
 const SHEET = "application/vnd.google-apps.spreadsheet", FOLDER = "application/vnd.google-apps.folder";
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -181,7 +184,7 @@ export async function listDeveloperLink(value: string, uid: string, key: string,
 }
 async function listProjectPage(value: string, uid: string, key: string, signal: AbortSignal, io: GoogleIO, now = Date.now()): Promise<LinkListing> {
   configured(key);
-  const page = await readProjectPage(value, signal, io);
+  const page = await readPage(value, signal, io);
   const files = page.files.map(file => asFile({ resourceKeys: "", page: { url: value, name: file.name }, meta: {
     id: "page-" + createHash("sha256").update(value + ":" + file.name).digest("hex"), name: file.name, mimeType: file.mime,
     size: String(Buffer.byteLength(file.text)), modifiedTime: new Date(now).toISOString(), version: createHash("sha256").update(file.text).digest("hex"),
@@ -197,11 +200,14 @@ async function listProjectPage(value: string, uid: string, key: string, signal: 
   }
   return { name: page.name, files, folders: page.drawings.length ? [{ id: folder, name: "ბინების ნახაზები (ნომრები დასადასტურებელია)", deeper: false }] : [] };
 }
+function readPage(value: string, signal: AbortSignal, io: GoogleIO) {
+  return parseProjectPageLink(value) ? readProjectPage(value, signal, io) : readDeveloperPage(value, signal, io);
+}
 export async function listAttachmentLinks(values: string[], uid: string, key: string, signal: AbortSignal, io = ioDefault): Promise<LinkListing> {
   if (!values.length || values.length > 60 || values.some(v => typeof v !== "string" || v.length >= 2000)) throw new LinkError(LINK_COPY.total);
   const files = new Map<string, LinkFile>(), folders: LinkListing["folders"] = []; let name = "ბმულების ფაილები";
   for (const value of [...new Set(values)]) {
-    const listing = await (parseGoogleLink(value) ? listGoogleLink(value, uid, key, signal, io) : parseProjectPageLink(value) ? listProjectPage(value, uid, key, signal, io) : listDeveloperLink(value, uid, key, signal, io));
+    const listing = await (parseGoogleLink(value) ? listGoogleLink(value, uid, key, signal, io) : parseDeveloperLink(value) ? listDeveloperLink(value, uid, key, signal, io) : parseProjectPageLink(value) || parsePublicPageLink(value) ? listProjectPage(value, uid, key, signal, io) : listDeveloperLink(value, uid, key, signal, io));
     if (values.length === 1) name = listing.name;
     for (const file of listing.files) {
       const previous = files.get(file.id);
@@ -241,7 +247,7 @@ export async function downloadGoogleFile(token: unknown, id: unknown, uid: strin
   const ticket = unseal(token,uid,key,"selection",now), source = ticket.sources.find(s=>s.meta.id===id);
   if (!source) throw new LinkError(LINK_COPY.changed,403);
   if (source.page) {
-    const page = await readProjectPage(source.page.url, signal, io), file = page.files.find(file => file.name === source.page!.name);
+    const page = await readPage(source.page.url, signal, io), file = page.files.find(file => file.name === source.page!.name);
     if (!file || createHash("sha256").update(file.text).digest("hex") !== source.meta.version) throw new LinkError(LINK_COPY.changed);
     return new Response(file.text, { headers: { "content-type": file.mime, "cache-control": "no-store", "x-content-type-options": "nosniff" } });
   }
@@ -260,35 +266,45 @@ export async function downloadGoogleFile(token: unknown, id: unknown, uid: strin
   const file = asFile(source,"",uid,key,now); if (file.disabled) throw new LinkError(file.disabled);
   const sheet = source.meta.mimeType === SHEET, url = apiURL(file.id);
   if (sheet) { url.pathname += "/export"; url.searchParams.set("mimeType",XLSX); } else { url.searchParams.set("alt","media"); url.searchParams.set("supportsAllDrives","true"); }
-  const response = await googleFetch(url,key,source.resourceKeys,signal,io);
-  return streamLinkOriginal(response, file, signal, sheet);
+  try {
+    const response = await googleFetch(url,key,source.resourceKeys,signal,io);
+    return await streamLinkOriginal(response, file, signal, sheet);
+  } catch (error) {
+    if (!sheet || !(error instanceof LinkError) || error.message !== LINK_COPY.exportLarge) throw error;
+    // Exactly one free fallback, only for Google's size refusal. It cannot
+    // turn permission/quota/version failures into a new download attempt.
+    try {
+      const response = await publicSheetExport(file.id, source.resourceKeys, signal, io);
+      return await streamLinkOriginal(response, file, signal, true, LINK_COPY.exportLarge);
+    } catch { throw new LinkError(LINK_COPY.exportLarge); }
+  }
 }
-async function streamLinkOriginal(response: Response, file: LinkFile, signal: AbortSignal, sheet = false) {
+async function streamLinkOriginal(response: Response, file: LinkFile, signal: AbortSignal, sheet = false, failureCopy: string = LINK_COPY.changed) {
   const cap = fileCap(file);
   const length = response.headers.get("content-length"), known = length === null ? null : Number(length);
-  if (known !== null && (!/^\d+$/.test(length!) || !Number.isSafeInteger(known) || known > cap || file.size !== null && known !== file.size) || !mimeOK(response.headers.get("content-type")??"",file.name)) { await response.body?.cancel(); throw new LinkError(LINK_COPY.changed); }
-  const reader = response.body?.getReader(); if (!reader) throw new LinkError(LINK_COPY.changed);
+  if (known !== null && (!/^\d+$/.test(length!) || !Number.isSafeInteger(known) || known > cap || file.size !== null && known !== file.size) || !mimeOK(response.headers.get("content-type")??"",file.name)) { await response.body?.cancel(); throw new LinkError(failureCopy); }
+  const reader = response.body?.getReader(); if (!reader) throw new LinkError(failureCopy);
   // Inspect at most 512 bytes. Retain upstream chunks without copying an entire
   // original; backpressure/cancellation continue after the checked prefix.
   let buffered: Uint8Array[] = [], total = 0, head = new Uint8Array(512), headBytes = 0;
   try {
     while(headBytes < 512) {
       const {value,done}=await reader.read();if(done)break;total+=value.length;
-      if(total>cap)throw new LinkError(LINK_COPY.changed);
+      if(total>cap)throw new LinkError(failureCopy);
       buffered.push(value);const take=Math.min(value.length,512-headBytes);head.set(value.subarray(0,take),headBytes);headBytes+=take;
     }
-    if (!headBytes || !signatureOK(head.subarray(0,headBytes),file.name)) throw new LinkError(LINK_COPY.changed);
+    if (!headBytes || !signatureOK(head.subarray(0,headBytes),file.name)) throw new LinkError(failureCopy);
     head=new Uint8Array(0);
   } catch(error) { await reader.cancel().catch(()=>{}); throw error; }
   const body = new ReadableStream<Uint8Array>({
     async pull(controller) {
       try {
-        if(signal.aborted)throw new LinkError(LINK_COPY.changed);
+        if(signal.aborted)throw new LinkError(failureCopy);
         if(buffered.length){controller.enqueue(buffered.shift()!);return;}
         const {value,done}=await reader.read();
-        if(done){if(known!==null&&total!==known||file.size!==null&&total!==file.size)throw new LinkError(LINK_COPY.changed);controller.close();return;}
-        total+=value.length;if(total>cap)throw new LinkError(LINK_COPY.changed);controller.enqueue(value);
-      } catch(error) { buffered=[];await reader.cancel().catch(()=>{});controller.error(error); }
+        if(done){if(known!==null&&total!==known||file.size!==null&&total!==file.size)throw new LinkError(failureCopy);controller.close();return;}
+        total+=value.length;if(total>cap)throw new LinkError(failureCopy);controller.enqueue(value);
+      } catch { buffered=[];await reader.cancel().catch(()=>{});controller.error(new LinkError(failureCopy)); }
     },
     async cancel() { buffered=[];await reader.cancel().catch(()=>{}); },
   });

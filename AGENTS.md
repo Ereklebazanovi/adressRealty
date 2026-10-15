@@ -329,15 +329,28 @@ get made most often.
   and preserves the spending ledger. The ceiling has no input on this screen:
   a ceiling refusal offers a confirmed $2 increase, never an automatic retry.
   Links become ordinary browser attachments through the stage 2b Google adapter;
-  videos are acknowledged and added separately. GOOGLE_DRIVE_API_KEY is server-only,
+  videos receive one plain line: Erekle adds them; send him the link, without
+  follow-up questions. GOOGLE_DRIVE_API_KEY is server-only,
   restricted to Drive; without it the office sees a plain not-set-up line, with no
   keyless fallback. Fixed Google HTTPS hosts, manual redirect/private-IP refusal
   and signed owner selections apply; DNS pinning is omitted (the user, 2026-10-08).
   Originals stay capped at 80 MiB, links at 160 MiB / 60 files.
+  A Sheet refused specifically for Drive's export-size limit gets one free
+  public docs.google.com XLSX export attempt. Only the generated
+  doc-<shard>-<shard>-sheets.googleusercontent.com redirect hosts are added;
+  every hop checks public DNS, sends no credentials/cookies/key, and retains
+  the 8 MiB workbook cap and PK signature check. Other failures do not fall back.
   Flatshow project links and NEXT apartment embeds become ordinary apartment
   CSV and source/parking text attachments; NEXT description pages become inert
-  text attachments (2026-10-15). Fixed publisher/API hosts use the same redirect,
-  private-IP and signed-owner boundary. All explicit module statuses survive;
+  text attachments (2026-10-15). Public developer HTML is now accepted from any
+  HTTPS host (Erekle, 2026-10-15, widening the previous NEXT-only decision).
+  Each redirect rechecks protocol, credentials, port and all resolved addresses;
+  private/reserved addresses are refused. No cookies, credentials or scripts
+  are used. Reads are capped at 4 MB/45 seconds, visible text at 180 KB, with
+  owner-signed selection and regeneration hash checks. A JavaScript catalogue
+  without apartment-like visible content asks plainly for a price file or a
+  board screenshot with its colour legend. Structured publisher/API adapters
+  retain their fixed hosts. All explicit module statuses survive;
   NOT AVAILABLE is unavailable even when the internal status says SOLD. Parking
   is excluded from apartment rows and counted across all statuses; its area
   preserves hundredths (Oriental: 13.75 m²). Optional showfiles drawings start

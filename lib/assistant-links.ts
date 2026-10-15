@@ -5,8 +5,8 @@ export const LINK_FILES = 60;
 export const ORIGINAL_BYTES = 80 * 1024 * 1024;
 export const WORKBOOK_BYTES = 8 * 1024 * 1024;
 export const PAGE_TEXT_BYTES = 180_000;
-// Exact developer hosts only. Both pasted-link detection and server redirects
-// consume this list; adding a developer host is one explicit reviewed line.
+// Original files and structured publisher adapters remain exact-host paths.
+// Generic public HTML has its own credential-free, public-address boundary.
 export const DEVELOPER_FILE_HOSTS: readonly string[] = ["showfiles.net"];
 export const DEVELOPER_PAGE_HOSTS: readonly string[] = ["next-property.com", "www.next-property.com"];
 export const LINK_COPY = {
@@ -17,12 +17,13 @@ export const LINK_COPY = {
   workbook: "ცხრილი 8 მბ-ზე დიდია. მხოლოდ საჭირო ფურცლები დატოვეთ.",
   total: "ერთ ბმულზე აირჩიეთ მაქსიმუმ 60 ფაილი და 160 მბ.",
   unsupported: "აირჩიეთ PDF, Excel, CSV ან სურათი.",
-  video: "ვიდეოები ცალკე ემატება.",
+  video: "ვიდეოს ერეკლე ცალკე დაამატებს. ბმული მას გაუგზავნეთ.",
   changed: "ფაილი შეიცვალა ან ჩამოტვირთვა ვერ დასრულდა. ბმული თავიდან გახსენით.",
   folders: "ამ საქაღალდეში ძალიან ბევრი ფაილია. საჭირო ქვესაქაღალდის ბმული დაამატეთ.",
   auth: "ოფისის ანგარიშით შედით.",
   developer: "ბმული ვერ გაიხსნა. ფაილი პირდაპირ დაამატეთ.",
   page: "გვერდის მონაცემები სრულად ვერ წავიკითხეთ. ბმული გადაამოწმეთ ან ფაილი პირდაპირ დაამატეთ.",
+  catalogue: "ამ კატალოგიდან ბინების მონაცემებს ჯერ ვერ ვკითხულობთ. დაამატეთ ფასების ფაილი ან ბინების ცხრილის სქრინშოტი ფერების განმარტებით.",
   // Shared but refused by Google itself (Emin, 2026-10-15: the Oriental price
   // sheet stopped at 0 KB and the screen blamed sharing that was fine).
   exportLarge: "Google-ის ეს ცხრილი ავტომატურად ვერ გარდაიქმნა (ზედმეტად დიდია). გახსენით, File → Download → Microsoft Excel, და ფაილი პირდაპირ მიამაგრეთ.",
@@ -76,8 +77,21 @@ export function parseProjectPageLink(value: string): URL | null {
     return null;
   } catch { return null; }
 }
+/** Only HTML candidates use the generic reader. Google, original files and
+ * known structured publishers keep their existing adapters; video links stay
+ * in the office message so the assistant can direct them to Erekle. DNS and
+ * the response MIME are checked on the server, never inferred by the client. */
+export function parsePublicPageLink(value: string): URL | null {
+  try {
+    const url = new URL(value); url.hash = "";
+    if (url.protocol !== "https:" || url.username || url.password || url.port && url.port !== "443") return null;
+    if (["drive.google.com", "docs.google.com", "www.googleapis.com", "showfiles.net", "flatshow.property", "pro-api.flat.show", "dev1.flat.show", "youtube.com", "www.youtube.com", "youtu.be", "vimeo.com", "www.vimeo.com", "player.vimeo.com"].includes(url.hostname)) return null;
+    if (/\.(pdf|xlsx?|csv|png|jpe?g|webp|gif|svg|zip|mp4|mov|webm|mkv|avi)$/i.test(url.pathname)) return null;
+    return url;
+  } catch { return null; }
+}
 export function attachmentLinksIn(text: string) {
-  return [...new Set((text.match(/https:\/\/[^\s<>"“”]+/g) ?? []).map(s => s.replace(/[),.;!?]+$/, "")))].filter(s => parseGoogleLink(s) || parseDeveloperLink(s) || parseProjectPageLink(s));
+  return [...new Set((text.match(/https:\/\/[^\s<>"“”]+/g) ?? []).map(s => s.replace(/[),.;!?]+$/, "")))].filter(s => parseGoogleLink(s) || parseDeveloperLink(s) || parseProjectPageLink(s) || parsePublicPageLink(s));
 }
 /** Preserve the broker's apartment/filename mapping, including selected Google
  * folder files. Only completed or explicitly deselected inputs are replaced. */
