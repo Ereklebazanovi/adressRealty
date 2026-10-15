@@ -37,14 +37,24 @@ export function AssistantLinks({ url, token, onAttach, onBusy, onClose, onConsum
     const controller=new AbortController();abort.current=controller;setDownloading(true);onBusy(true);setError("");let transferred=0;
     try{
       const response=await request({action:"select",tickets:approved.map(f=>f.ticket)},controller.signal),selection=await response.json();if(!response.ok)throw new Error(selection.error??LINK_COPY.changed);
+      // One refused file must not cost the others (Emin, 2026-10-15: a price
+      // sheet Google would not export stopped the photo after it). Each failure
+      // stays on its own row with its reason; only cancellation stops the run.
+      let failed=0;
       for(const file of selected){
-        setStates(old=>({...old,[file.id]:"იტვირთება"}));setAmount({file:file.id,bytes:0,total:transferred});
-        const response=await request({action:"download",ticket:selection.ticket,id:file.id},controller.signal);
-        const original=await downloadLinkFile(response,file,controller.signal,bytes=>setAmount({file:file.id,bytes,total:transferred+bytes}),LINK_BYTES-used-transferred);
-        if(controller.signal.aborted)throw new DOMException("Cancelled","AbortError");
-        setStates(old=>({...old,[file.id]:"მზადდება"}));if(!await onAttach(original,file.links?.[0]??attachmentLinksIn(url)[0]))throw new Error(LINK_COPY.changed);
-        setCompleted(old=>[...old,file.id]);transferred+=original.size;setStates(old=>({...old,[file.id]:"დამატებულია"}));for(const link of file.links??attachmentLinksIn(url))onConsumed(link,file.name);
+        try{
+          setStates(old=>({...old,[file.id]:"იტვირთება"}));setAmount({file:file.id,bytes:0,total:transferred});
+          const response=await request({action:"download",ticket:selection.ticket,id:file.id},controller.signal);
+          const original=await downloadLinkFile(response,file,controller.signal,bytes=>setAmount({file:file.id,bytes,total:transferred+bytes}),LINK_BYTES-used-transferred);
+          if(controller.signal.aborted)throw new DOMException("Cancelled","AbortError");
+          setStates(old=>({...old,[file.id]:"მზადდება"}));if(!await onAttach(original,file.links?.[0]??attachmentLinksIn(url)[0]))throw new Error(LINK_COPY.changed);
+          setCompleted(old=>[...old,file.id]);transferred+=original.size;setStates(old=>({...old,[file.id]:"დამატებულია"}));for(const link of file.links??attachmentLinksIn(url))onConsumed(link,file.name);
+        }catch(e){
+          if(controller.signal.aborted)throw e;
+          failed++;setChosen(old=>old.filter(id=>id!==file.id));setStates(old=>({...old,[file.id]:plainLinkError(e)}));
+        }
       }
+      if(failed){setError(failed===selected.length?"არჩეული ფაილები ვერ ჩამოიტვირთა. მიზეზი თითოეულ ფაილთან წერია.":`${failed} ფაილი ვერ ჩამოიტვირთა, მიზეზი ფაილთან წერია. დანარჩენი დაემატა.`);return;}
       // The first live test (2026-10-08) left a finished picker open at "0 files";
       // a complete download closes it and the composer says what comes next.
       for(const link of attachmentLinksIn(url))onConsumed(link,"");

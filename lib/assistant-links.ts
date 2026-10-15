@@ -20,6 +20,10 @@ export const LINK_COPY = {
   folders: "ამ საქაღალდეში ძალიან ბევრი ფაილია. საჭირო ქვესაქაღალდის ბმული დაამატეთ.",
   auth: "ოფისის ანგარიშით შედით.",
   developer: "ბმული ვერ გაიხსნა. ფაილი პირდაპირ დაამატეთ.",
+  // Shared but refused by Google itself (Emin, 2026-10-15: the Oriental price
+  // sheet stopped at 0 KB and the screen blamed sharing that was fine).
+  exportLarge: "Google-ის ეს ცხრილი ავტომატურად ვერ გარდაიქმნა (ზედმეტად დიდია). გახსენით, File → Download → Microsoft Excel, და ფაილი პირდაპირ მიამაგრეთ.",
+  noDownload: "ამ ფაილის მფლობელს გადმოწერა აკრძალული აქვს. ფაილი სხვაგვარად მოიპოვეთ და პირდაპირ მიამაგრეთ.",
 };
 export type GoogleLink = { id: string; kind: "folder" | "file" | "sheet"; resourceKey?: string };
 export type LinkFile = { id: string; name: string; mime: string; size: number | null; modified: number; folder: string; disabled?: string; selected: boolean; ticket: string; links?: string[] };

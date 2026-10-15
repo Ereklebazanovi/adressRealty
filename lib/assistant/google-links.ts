@@ -85,6 +85,8 @@ async function googleFetch(url: URL, key: string, resourceKeys: string, signal: 
       if(reader){let text="",bytes=0;const decoder=new TextDecoder();try{while(true){const {value,done}=await reader.read();if(done)break;bytes+=value.length;if(bytes>16_000)break;text+=decoder.decode(value,{stream:true});}reason=text;}catch{}finally{await reader.cancel().catch(()=>{});}}
       if(/keyInvalid|API_KEY_INVALID|API_KEY_SERVICE_BLOCKED|accessNotConfigured|SERVICE_DISABLED|API key not valid/i.test(reason))throw new LinkError(LINK_COPY.setup,503);
       if(/quotaExceeded|rateLimitExceeded|userRateLimitExceeded|RESOURCE_EXHAUSTED/i.test(reason)||response.status===429||response.status>=500)throw new LinkError(LINK_COPY.temporary,503);
+      if(/exportSizeLimitExceeded|too large to be exported/i.test(reason))throw new LinkError(LINK_COPY.exportLarge);
+      if(/cannotDownloadFile|fileNotDownloadable|cannotExportFile|downloadRestricted|cannotCopyFile/i.test(reason))throw new LinkError(LINK_COPY.noDownload);
       throw new LinkError([401,403,404].includes(response.status)?LINK_COPY.private:LINK_COPY.temporary);
     }
     return response;

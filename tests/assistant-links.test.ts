@@ -129,6 +129,14 @@ describe("Manual redirects and transit streams",()=>{
     const huge=fixture({root:meta({size:String(ORIGINAL_BYTES)}),body:new Uint8Array(ORIGINAL_BYTES+1),length:null});huge.io.fetch=async()=>new Response(new ReadableStream({start(c){const head=new Uint8Array(512);head.set(new TextEncoder().encode("%PDF-1.7"));c.enqueue(head);c.enqueue(new Uint8Array(ORIGINAL_BYTES));c.close();}}),{headers:{"content-type":"application/pdf"}});
     const r2=await downloadGoogleFile(s.selection.ticket,fileId,uid,key,AbortSignal.timeout(10000),{...f.io,fetch:async(input,init)=>String(input).includes("alt=media")?huge.io.fetch(input,init):f.io.fetch(input,init)});await assert.rejects(r2.arrayBuffer());
   });
+  it("names Google's own refusals instead of blaming sharing",async()=>{
+    // Emin, 2026-10-15: a shared price sheet Google would not export read "change sharing".
+    for(const [reason,copy] of [["exportSizeLimitExceeded",LINK_COPY.exportLarge],["cannotDownloadFile",LINK_COPY.noDownload],["notFound",LINK_COPY.private]] as const){
+      const f=fixture({root:meta({id:sheetId,name:"Prices",mimeType:"application/vnd.google-apps.spreadsheet",size:undefined})}),{selection}=await selected(f,"https://docs.google.com/spreadsheets/d/"+sheetId+"/edit");
+      const io:GoogleIO={...f.io,fetch:async(input,init)=>String(input).includes("/export")?Response.json({error:{errors:[{reason}],code:403}},{status:reason==="notFound"?404:403}):f.io.fetch(input,init)};
+      await assert.rejects(downloadGoogleFile(selection.ticket,sheetId,uid,key,AbortSignal.timeout(10000),io),{message:copy});
+    }
+  });
   it("exports Sheets as bounded xlsx and assembles a stable browser File",async()=>{
     const bytes=new Uint8Array([80,75,3,4,1,2,3,4]),f=fixture({root:meta({id:sheetId,name:"Prices",mimeType:"application/vnd.google-apps.spreadsheet",size:undefined}),body:bytes,type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),{listing,selection}=await selected(f,"https://docs.google.com/spreadsheets/d/"+sheetId+"/edit");
     const r=await downloadGoogleFile(selection.ticket,sheetId,uid,key,AbortSignal.timeout(10000),f.io);const original=await downloadLinkFile(r,listing.files[0],AbortSignal.timeout(10000),()=>{});assert.equal(original.name,"Prices.xlsx");assert.equal(original.lastModified,Date.parse(stamp));assert.deepEqual(new Uint8Array(await original.arrayBuffer()),bytes);assert.ok(f.requests.some(r=>r.url.includes("/export?mimeType=")));assert.ok(WORKBOOK_BYTES<ORIGINAL_BYTES);
