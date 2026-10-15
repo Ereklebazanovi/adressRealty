@@ -16,6 +16,13 @@ describe("parseParking", () => {
     });
   });
 
+  it("preserves Oriental's hundredths through parsing and the public project round trip", () => {
+    const parking = { spaces: 60, areaSqm: 13.75, priceUsd: 20000 };
+    const project = toProject(parseProjectDoc("oriental", { ...blankProjectDoc(), parking }));
+    assert.deepEqual(project.parking, parking);
+    assert.deepEqual(docFromProject(project, 0).parking, parking);
+  });
+
   it("drops a bad figure without losing the others", () => {
     assert.deepEqual(parseParking({ spaces: "207", areaSqm: -3, priceUsd: "a lot" }), {
       spaces: 207,

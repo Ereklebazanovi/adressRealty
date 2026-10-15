@@ -334,6 +334,17 @@ get made most often.
   keyless fallback. Fixed Google HTTPS hosts, manual redirect/private-IP refusal
   and signed owner selections apply; DNS pinning is omitted (the user, 2026-10-08).
   Originals stay capped at 80 MiB, links at 160 MiB / 60 files.
+  Flatshow project links and NEXT apartment embeds become ordinary apartment
+  CSV and source/parking text attachments; NEXT description pages become inert
+  text attachments (2026-10-15). Fixed publisher/API hosts use the same redirect,
+  private-IP and signed-owner boundary. All explicit module statuses survive;
+  NOT AVAILABLE is unavailable even when the internal status says SOLD. Parking
+  is excluded from apartment rows and counted across all statuses; its area
+  preserves hundredths (Oriental: 13.75 m²). Optional showfiles drawings start
+  unchecked and still need the existing printed-label and office confirmation.
+  Generated text is capped at 180 KB and hash-checked again before attachment.
+  The assistant asks at most three publication-blocking questions per reply;
+  inconsistent optional payment arithmetic becomes general prose plus one note.
   PDF pictures are cut locally from the original in this browser. Drawings
   gain 4% of the page on every side, clamped to the page. Photo and plan-picture
   cuts use the model's box exactly (2026-10-07: padding pulled Cinema City's

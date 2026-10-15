@@ -1,8 +1,10 @@
 import "server-only";
 import { createHmac, createHash, timingSafeEqual } from "node:crypto";
-import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
-import { LINK_COPY, fileCap, parseGoogleLink, parseDeveloperLink, DEVELOPER_FILE_HOSTS, selectionProblem, type GoogleLink, type LinkFile, type LinkListing } from "../assistant-links";
+import { LINK_COPY, fileCap, parseGoogleLink, parseDeveloperLink, parseProjectPageLink, DEVELOPER_FILE_HOSTS, selectionProblem, type GoogleLink, type LinkFile, type LinkListing } from "../assistant-links";
+import { LinkError, privateAddress, ioDefault, type GoogleIO } from "./link-transport";
+import { readProjectPage } from "./project-pages";
+export { LinkError, privateAddress, type GoogleIO } from "./link-transport";
 
 /** Fixed Google/developer hosts, manually checked redirects and transient streams keep this
  * adapter out of storage/model paths. DNS pinning was explicitly rejected;
@@ -11,36 +13,9 @@ const HOSTS = new Set(["www.googleapis.com", "drive.google.com", "docs.google.co
 const SHEET = "application/vnd.google-apps.spreadsheet", FOLDER = "application/vnd.google-apps.folder";
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const FIELDS = "id,name,mimeType,size,modifiedTime,resourceKey,version,capabilities(canDownload)";
-export class LinkError extends Error { status: number; constructor(message: string, status = 400) { super(message); this.status = status; } }
 type Metadata = { id: string; name: string; mimeType: string; size?: string; modifiedTime: string; resourceKey?: string; version?: string; capabilities?: { canDownload?: boolean } };
-type Source = { meta: Metadata; resourceKeys: string; url?: string };
+type Source = { meta: Metadata; resourceKeys: string; url?: string; page?: { url: string; name: string }; discovered?: boolean };
 type Ticket = { uid: string; expires: number; kind: "file" | "selection"; sources: Source[] };
-export type GoogleIO = { fetch: typeof fetch; resolve: (host: string) => Promise<{ address: string }[]> };
-const ioDefault: GoogleIO = { fetch: (...args) => fetch(...args), resolve: host => lookup(host, { all: true }) };
-export function privateAddress(address: string): boolean {
-  address = address.replace(/^\[|\]$/g, "").toLowerCase();
-  if (isIP(address) === 6) address = new URL(`http://[${address}]/`).hostname.slice(1, -1);
-  if (address.startsWith("::ffff:")) {
-    const mapped = address.slice(7);
-    if (isIP(mapped) === 4) return privateAddress(mapped);
-    const hex = mapped.split(":");
-    if (hex.length === 2 && hex.every(s => /^[\da-f]{1,4}$/.test(s))) {
-      const v = parseInt(hex[0],16) * 65536 + parseInt(hex[1],16);
-      return privateAddress([v>>>24, (v>>>16)&255, (v>>>8)&255, v&255].join("."));
-    }
-    return true;
-  }
-  if (isIP(address) === 4) {
-    const [a,b] = address.split(".").map(Number);
-    return a === 0 || a === 10 || a === 127 || a >= 224 || a === 169 && b === 254 || a === 172 && b >= 16 && b <= 31 || a === 192 && (b === 168 || b === 0 || b === 2) || a === 100 && b >= 64 && b <= 127 || a === 198 && (b === 18 || b === 19 || b === 51) || a === 203 && b === 0;
-  }
-  // Normalize before range checks so zero-padded documentation addresses cannot
-  // evade them. Publishers need ordinary global unicast, not IANA special-purpose
-  // or transition ranges: https://www.iana.org/assignments/iana-ipv6-special-registry/
-  const second = parseInt(address.split(":")[1] || "0", 16);
-  return isIP(address) !== 6 || !/^[23][\da-f]{3}:/.test(address) || address.startsWith("2001:db8:")
-    || address.startsWith("2001:") && second < 0x200 || address.startsWith("2002:") || address.startsWith("3fff:");
-}
 export function allowedGoogleURL(value: string) {
   const u = new URL(value);
   if (u.protocol !== "https:" || u.username || u.password || (u.port && u.port !== "443") || isIP(u.hostname.replace(/^\[|\]$/g,"")) || !HOSTS.has(u.hostname)) throw new LinkError(LINK_COPY.private);
@@ -129,11 +104,11 @@ function asFile(source: Source, folder: string, uid: string, key: string, now: n
   const size = sheet ? null : m.size === undefined ? null : Number(m.size);
   let disabled: string | undefined;
   if (m.mimeType.startsWith("video/") || /\.(mp4|mov|webm|mkv|avi)$/i.test(name)) disabled = LINK_COPY.video;
-  else if (!/\.(pdf|xlsx|xls|csv|png|jpe?g|webp)$/i.test(name) || m.mimeType.startsWith("application/vnd.google-apps.") && !sheet) disabled = LINK_COPY.unsupported;
+  else if (!/\.(pdf|xlsx|xls|csv|png|jpe?g|webp)$/i.test(name) && !(source.page && /\.txt$/i.test(name)) || m.mimeType.startsWith("application/vnd.google-apps.") && !sheet) disabled = LINK_COPY.unsupported;
   else if (!sheet && !source.url && size === null) disabled = LINK_COPY.changed;
   else if (size !== null && size > fileCap({ name,mime:m.mimeType })) disabled = fileCap({name,mime:m.mimeType}) < 80*1024*1024 ? LINK_COPY.workbook : LINK_COPY.large;
   else if (m.capabilities?.canDownload === false) disabled = LINK_COPY.private;
-  return { id:m.id,name,mime:m.mimeType,size,modified:Date.parse(m.modifiedTime),folder,disabled,selected:!disabled && (!!source.url || !outdated && !/contract|agreement|ხელშეკრულ|договор|sözleşme|müqavilə/i.test(name)),ticket: disabled ? "" : seal({uid,expires:now+600_000,kind:"file",sources:[source]},key) };
+  return { id:m.id,name,mime:m.mimeType,size,modified:Date.parse(m.modifiedTime),folder,disabled,selected:!disabled && !source.discovered && (!!source.url || !outdated && !/contract|agreement|ხელშეკრულ|договор|sözleşme|müqavilə/i.test(name)),ticket: disabled ? "" : seal({uid,expires:now+600_000,kind:"file",sources:[source]},key) };
 }
 export async function listGoogleLink(value: string, uid: string, key: string, signal: AbortSignal, io = ioDefault, now = Date.now()): Promise<LinkListing> {
   configured(key); const link = parseGoogleLink(value); if (!link) throw new LinkError(LINK_COPY.private);
@@ -204,11 +179,29 @@ export async function listDeveloperLink(value: string, uid: string, key: string,
   try { meta = developerMetadata(url, response, now); } finally { await response.body?.cancel(); }
   return { name: meta.name, files: [asFile({ meta, resourceKeys: "", url: url.href }, "", uid, key, now)], folders: [] };
 }
+async function listProjectPage(value: string, uid: string, key: string, signal: AbortSignal, io: GoogleIO, now = Date.now()): Promise<LinkListing> {
+  configured(key);
+  const page = await readProjectPage(value, signal, io);
+  const files = page.files.map(file => asFile({ resourceKeys: "", page: { url: value, name: file.name }, meta: {
+    id: "page-" + createHash("sha256").update(value + ":" + file.name).digest("hex"), name: file.name, mimeType: file.mime,
+    size: String(Buffer.byteLength(file.text)), modifiedTime: new Date(now).toISOString(), version: createHash("sha256").update(file.text).digest("hex"),
+  } }, "", uid, key, now));
+  // Optional originals never assert a printed apartment label. Listing them
+  // does not fetch hundreds of drawings before the office chooses a picture.
+  const folder = "drawings-" + files[0].id;
+  for (const drawing of page.drawings) {
+    const url = parseDeveloperLink(drawing); if (!url) continue;
+    const name = decodeURIComponent(url.pathname.split("/").at(-1)!);
+    files.push(asFile({ resourceKeys: "", url: url.href, discovered: true, meta: { id: "developer-" + createHash("sha256").update(url.href).digest("hex"), name,
+      mimeType: /\.png$/i.test(name) ? "image/png" : /\.webp$/i.test(name) ? "image/webp" : "image/jpeg", modifiedTime: new Date(now).toISOString() } }, folder, uid, key, now));
+  }
+  return { name: page.name, files, folders: page.drawings.length ? [{ id: folder, name: "ბინების ნახაზები (ნომრები დასადასტურებელია)", deeper: false }] : [] };
+}
 export async function listAttachmentLinks(values: string[], uid: string, key: string, signal: AbortSignal, io = ioDefault): Promise<LinkListing> {
   if (!values.length || values.length > 60 || values.some(v => typeof v !== "string" || v.length >= 2000)) throw new LinkError(LINK_COPY.total);
   const files = new Map<string, LinkFile>(), folders: LinkListing["folders"] = []; let name = "ბმულების ფაილები";
   for (const value of [...new Set(values)]) {
-    const listing = await (parseGoogleLink(value) ? listGoogleLink(value, uid, key, signal, io) : listDeveloperLink(value, uid, key, signal, io));
+    const listing = await (parseGoogleLink(value) ? listGoogleLink(value, uid, key, signal, io) : parseProjectPageLink(value) ? listProjectPage(value, uid, key, signal, io) : listDeveloperLink(value, uid, key, signal, io));
     if (values.length === 1) name = listing.name;
     for (const file of listing.files) {
       const previous = files.get(file.id);
@@ -247,12 +240,17 @@ function mimeOK(type: string, name: string) {
 export async function downloadGoogleFile(token: unknown, id: unknown, uid: string, key: string, signal: AbortSignal, io = ioDefault, now = Date.now()) {
   const ticket = unseal(token,uid,key,"selection",now), source = ticket.sources.find(s=>s.meta.id===id);
   if (!source) throw new LinkError(LINK_COPY.changed,403);
+  if (source.page) {
+    const page = await readProjectPage(source.page.url, signal, io), file = page.files.find(file => file.name === source.page!.name);
+    if (!file || createHash("sha256").update(file.text).digest("hex") !== source.meta.version) throw new LinkError(LINK_COPY.changed);
+    return new Response(file.text, { headers: { "content-type": file.mime, "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+  }
   if (source.url) {
     const url = parseDeveloperLink(source.url); if (!url) throw new LinkError(LINK_COPY.developer);
     const response = await developerFetch(url, signal, io);
     try {
       const current = developerMetadata(url, response, Date.parse(source.meta.modifiedTime));
-      if (current.size !== undefined && source.meta.size !== undefined && current.size !== source.meta.size || current.version !== source.meta.version || current.mimeType !== source.meta.mimeType || current.modifiedTime !== source.meta.modifiedTime) throw new LinkError(LINK_COPY.changed);
+      if (current.mimeType !== source.meta.mimeType || !source.discovered && (current.size !== undefined && source.meta.size !== undefined && current.size !== source.meta.size || current.version !== source.meta.version || current.modifiedTime !== source.meta.modifiedTime)) throw new LinkError(LINK_COPY.changed);
     } catch (error) { await response.body?.cancel(); throw error; }
     const file = asFile(source, "", uid, key, now); if (file.disabled) { await response.body?.cancel(); throw new LinkError(file.disabled); }
     return streamLinkOriginal(response, file, signal);

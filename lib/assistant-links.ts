@@ -4,9 +4,11 @@ export const LINK_BYTES = 160 * 1024 * 1024;
 export const LINK_FILES = 60;
 export const ORIGINAL_BYTES = 80 * 1024 * 1024;
 export const WORKBOOK_BYTES = 8 * 1024 * 1024;
+export const PAGE_TEXT_BYTES = 180_000;
 // Exact developer hosts only. Both pasted-link detection and server redirects
 // consume this list; adding a developer host is one explicit reviewed line.
 export const DEVELOPER_FILE_HOSTS: readonly string[] = ["showfiles.net"];
+export const DEVELOPER_PAGE_HOSTS: readonly string[] = ["next-property.com", "www.next-property.com"];
 export const LINK_COPY = {
   setup: "ბმულებიდან ფაილების დამატება ჯერ არ არის გამართული.",
   private: "ბმული ვერ გაიხსნა. Google Drive-ში გაზიარება შეცვალეთ: „ბმულის მქონე ნებისმიერი პირი“.",
@@ -20,6 +22,7 @@ export const LINK_COPY = {
   folders: "ამ საქაღალდეში ძალიან ბევრი ფაილია. საჭირო ქვესაქაღალდის ბმული დაამატეთ.",
   auth: "ოფისის ანგარიშით შედით.",
   developer: "ბმული ვერ გაიხსნა. ფაილი პირდაპირ დაამატეთ.",
+  page: "გვერდის მონაცემები სრულად ვერ წავიკითხეთ. ბმული გადაამოწმეთ ან ფაილი პირდაპირ დაამატეთ.",
   // Shared but refused by Google itself (Emin, 2026-10-15: the Oriental price
   // sheet stopped at 0 KB and the screen blamed sharing that was fine).
   exportLarge: "Google-ის ეს ცხრილი ავტომატურად ვერ გარდაიქმნა (ზედმეტად დიდია). გახსენით, File → Download → Microsoft Excel, და ფაილი პირდაპირ მიამაგრეთ.",
@@ -62,8 +65,19 @@ export function parseDeveloperLink(value: string): URL | null {
       && DEVELOPER_FILE_HOSTS.includes(url.hostname) && /\.(pdf|png|jpe?g|webp)$/i.test(url.pathname) ? url : null;
   } catch { return null; }
 }
+/** These are input pages, not a general-purpose browser. API addresses are
+ * constructed only on the server and never accepted as pasted attachments. */
+export function parseProjectPageLink(value: string): URL | null {
+  try {
+    const url = new URL(value); url.hash = "";
+    if (url.protocol !== "https:" || url.username || url.password || url.port && url.port !== "443" || url.search) return null;
+    if (url.hostname === "flatshow.property" && /^\/[A-Za-z0-9_ -]{1,100}\/?$/.test(decodeURIComponent(url.pathname))) return url;
+    if (DEVELOPER_PAGE_HOSTS.includes(url.hostname) && /^\/(?:[a-z]{2}\/)?[a-z0-9-]+(?:\/apartments)?\/?$/.test(url.pathname)) return url;
+    return null;
+  } catch { return null; }
+}
 export function attachmentLinksIn(text: string) {
-  return [...new Set((text.match(/https:\/\/[^\s<>"“”]+/g) ?? []).map(s => s.replace(/[),.;!?]+$/, "")))].filter(s => parseGoogleLink(s) || parseDeveloperLink(s));
+  return [...new Set((text.match(/https:\/\/[^\s<>"“”]+/g) ?? []).map(s => s.replace(/[),.;!?]+$/, "")))].filter(s => parseGoogleLink(s) || parseDeveloperLink(s) || parseProjectPageLink(s));
 }
 /** Preserve the broker's apartment/filename mapping, including selected Google
  * folder files. Only completed or explicitly deselected inputs are replaced. */
@@ -74,7 +88,7 @@ export function replaceAttachmentLinks(text: string, names: Map<string, string[]
   return text.trim();
 }
 export function fileBudget(file: Pick<LinkFile, "size" | "name" | "mime">) { return file.size ?? fileCap(file); }
-export function fileCap(file: Pick<LinkFile, "name" | "mime">) { return /\.(xlsx|xls|csv)$/i.test(file.name) || file.mime === "application/vnd.google-apps.spreadsheet" ? WORKBOOK_BYTES : ORIGINAL_BYTES; }
+export function fileCap(file: Pick<LinkFile, "name" | "mime">) { return /\.txt$/i.test(file.name) ? PAGE_TEXT_BYTES : /\.(xlsx|xls|csv)$/i.test(file.name) || file.mime === "application/vnd.google-apps.spreadsheet" ? WORKBOOK_BYTES : ORIGINAL_BYTES; }
 export function selectionProblem(files: Pick<LinkFile, "size" | "name" | "mime" | "disabled">[]) {
   if (!files.length || files.length > LINK_FILES || files.reduce((n, f) => n + fileBudget(f), 0) > LINK_BYTES) return LINK_COPY.total;
   if (files.some(f => f.disabled || fileBudget(f) > fileCap(f))) return LINK_COPY.changed;

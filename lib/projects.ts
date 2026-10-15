@@ -460,7 +460,9 @@ export function parseParking(value: unknown): Parking | null {
   const area = Number(raw.areaSqm);
   const parking: Parking = {
     spaces: int(raw.spaces, 0, 0, 10_000),
-    areaSqm: Number.isFinite(area) && area > 0 && area <= 1000 ? Math.round(area * 10) / 10 : 0,
+    // NEXT Oriental prices a 13.75 m² space. Preserve hundredths just like
+    // apartment areas; rounding to tenths made strict assistant tools refuse it.
+    areaSqm: Number.isFinite(area) && area > 0 && area <= 1000 ? Math.round(area * 100) / 100 : 0,
     priceUsd: int(raw.priceUsd, 0, 0, 10_000_000),
   };
   return parking.spaces || parking.areaSqm || parking.priceUsd ? parking : null;

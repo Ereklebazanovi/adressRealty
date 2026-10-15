@@ -26,7 +26,7 @@ test("parking and badges use the existing parsers and twelve strict tools", asyn
   const parked = await dispatchDraftTool(value,{name:"set_project_facts",input:{parking:{spaces:100,areaSqm:18.5,priceUsd:22000}}});
   assert.equal(parked.result.ok,true); value=parked.draft;
   assert.deepEqual(draftSummary(value).facts.parking,{spaces:100,areaSqm:18.5,priceUsd:22000});
-  for(const parking of [{spaces:-1,areaSqm:18,priceUsd:22}, {spaces:2,areaSqm:18.51,priceUsd:22}, {spaces:2,areaSqm:18,priceUsd:22,remaining:1}]) {
+  for(const parking of [{spaces:-1,areaSqm:18,priceUsd:22}, {spaces:2,areaSqm:18.511,priceUsd:22}, {spaces:2,areaSqm:18,priceUsd:22,remaining:1}]) {
     const rejected=await dispatchDraftTool(value,{name:"set_project_facts",input:{parking}}); assert.equal(rejected.result.ok,false); assert.deepEqual(rejected.draft,value);
   }
   const plan={boardPlan:"Studio",name:parseLocalized({ka:"სტუდიო",en:"Studio",ru:"Студия",tr:"Stüdyo",az:"Studiya"}),planImage:image,badges:[ALL_PLAN_BADGES[0]]};
@@ -91,5 +91,5 @@ test("assistant local PDF preparation actually stages text without losing page i
 test("frozen office policy covers the five defaults while preserving real contradictions", () => {
   assert.equal(OFFICE_RULES.length,6);
   for(const rule of OFFICE_RULES) assert.ok(ASSISTANT_SYSTEM.includes(rule));
-  assert.match(ASSISTANT_SYSTEM,/Use unavailable for not available/); assert.match(ASSISTANT_SYSTEM,/turnkey date/); assert.match(ASSISTANT_SYSTEM,/odd price or a missing floor/);
+  assert.match(ASSISTANT_SYSTEM,/Use unavailable for not available/); assert.match(ASSISTANT_SYSTEM,/turnkey date/); assert.match(ASSISTANT_SYSTEM,/ambiguous apartment total price or a missing floor/);
 });
