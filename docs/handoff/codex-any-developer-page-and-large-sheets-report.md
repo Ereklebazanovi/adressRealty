@@ -111,7 +111,25 @@ Gate logs: `artifacts/qa/public-links-{build,lint,test}.txt`.
 
 ## Release
 
-Implementation and this report are committed and pushed before the Git-driven
-production deployment. Deployment verification will be recorded below after
-Vercel reports Ready for that exact pushed commit. No working-tree deployment
-is used. Firestore rules/indexes need no publishing.
+Implementation commit **66339d70ab932da45bce898c3089d5078f73bcc6** was committed
+and pushed to `origin/main` before Vercel started its Git-driven production
+build. No working-tree deployment was used. Vercel reported **Ready** for that
+exact Git commit:
+
+- Deployment: `dpl_BowKZuFTNYyy7NBMjJEJtsZp3QmB`.
+- Immutable URL: https://adressrealty-m8s162onh-erekle-bazanovis-projects.vercel.app
+- Production alias: https://adressrealty.com
+- Readiness evidence: `artifacts/qa/public-links-vercel-inspect.txt` and
+  `public-links-vercel-release.json` (including the exact Git SHA).
+- Repeated the full four-response browser QA against the deployed production
+  panel at `2026-10-15T16:38:27Z`, still strictly mocking identity, source relay,
+  model and every writer. All cases passed, no browser errors or overflow.
+  Evidence: `artifacts/qa/public-links-production-browser.txt` and
+  `artifacts/qa/public-links/browser-proof.json` (base is the production alias).
+- Live HTTP checks at `2026-10-15T16:38:48Z`: `/en` and `/admin/assistant` 200;
+  unauthenticated `/api/admin/assistant/links` 401 before any publisher read.
+  Evidence: `artifacts/qa/public-links/production-http.json`.
+
+This closeout is committed and pushed as a documentation-only follow-up.
+Firestore rules/indexes need no publishing. The pre-existing unrelated change
+to `artifacts/qa/stage-2e-standalone-check.txt` was left untouched and uncommitted.
