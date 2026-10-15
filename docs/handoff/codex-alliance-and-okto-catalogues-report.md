@@ -153,8 +153,27 @@ Reproduce browser QA with a compiled server running and
 
 ## Release
 
-Release verification will be recorded after committing and pushing the
-implementation to `origin/main`, before its Git-driven Vercel deployment.
-No working-tree deployment will be used. Firestore rules/indexes need no
-publishing. The unrelated pre-existing change in
-`artifacts/qa/stage-2e-standalone-check.txt` remains untouched and uncommitted.
+Implementation commit **ca28fc670a9cb2a0a1265822c18cf9f1aff323ab** was committed
+and pushed to `origin/main` before Vercel's Git-driven production deployment.
+No working-tree deployment was used. Vercel reported **Ready** for that exact
+Git SHA:
+
+- Deployment: `dpl_65aqHBfziq2hDG4riKnfmfSi7ZLH`.
+- Immutable URL: https://adressrealty-c4haa4ubs-erekle-bazanovis-projects.vercel.app
+- Production alias: https://adressrealty.com
+- Readiness evidence: `artifacts/qa/alliance-okto-vercel-release.json` and
+  `alliance-okto-vercel-inspect.txt`.
+- Repeated the three-response browser QA against the deployed production panel
+  at **2026-10-15T22:18:45Z**, with identity, source relay, model and every
+  writer still mocked. Both catalogues and the recoverable source refusal
+  passed, with zero browser errors and no overflow at 1440/390 px.
+  Evidence: `artifacts/qa/alliance-okto-production-browser.txt` and
+  `artifacts/qa/alliance-okto/browser-proof.json` (production base).
+- HTTP checks at **2026-10-15T22:18:10Z**: `/en` and `/admin/assistant` returned
+  200; unauthenticated link-list requests for each publisher returned 401
+  before any source read. Evidence: `alliance-okto/production-http.json`.
+
+This release closeout is committed and pushed as a documentation-only
+follow-up. Firestore rules/indexes need no publishing. The unrelated
+pre-existing change in `artifacts/qa/stage-2e-standalone-check.txt` remains
+untouched and uncommitted. Paid calls, live office-data writes and uploads: 0.
