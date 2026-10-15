@@ -161,6 +161,23 @@ async function fetchSubset(spec: string, glyphs: string): Promise<ArrayBuffer> {
   return binary.arrayBuffer();
 }
 
+/**
+ * Three tries, then fail loudly as before. On 2026-10-15 one slow answer from
+ * fonts.gstatic.com failed two production builds in a row ("fetch failed" on
+ * a Boulevard card), and the rejected promise stayed cached, so every later
+ * card in the build failed with it. A transient blip now costs seconds.
+ */
+async function fetchSubsetWithRetry(spec: string, glyphs: string): Promise<ArrayBuffer> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fetchSubset(spec, glyphs);
+    } catch (error) {
+      if (attempt >= 3) throw error;
+      await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+    }
+  }
+}
+
 function load(spec: string, text: string) {
   const glyphs = glyphKey(text);
   const key = `${spec}|${glyphs}`;
@@ -168,8 +185,10 @@ function load(spec: string, text: string) {
   let pending = cache.get(key);
   if (!pending) {
     // The promise is cached rather than its result, so two cards rendering in
-    // parallel at build time share one request instead of racing.
-    pending = fetchSubset(spec, glyphs);
+    // parallel at build time share one request instead of racing. A failure
+    // is evicted, so the next card asks again instead of inheriting it.
+    pending = fetchSubsetWithRetry(spec, glyphs);
+    pending.catch(() => cache.delete(key));
     cache.set(key, pending);
   }
   return pending;
