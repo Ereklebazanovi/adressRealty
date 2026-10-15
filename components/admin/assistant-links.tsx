@@ -54,6 +54,8 @@ export function AssistantLinks({ url, token, onAttach, onBusy, onClose, onConsum
           failed++;setChosen(old=>old.filter(id=>id!==file.id));setStates(old=>({...old,[file.id]:plainLinkError(e)}));
         }
       }
+      // A refused link must not block sending what the office attaches by hand.
+      if(failed)for(const link of attachmentLinksIn(url))onConsumed(link,"");
       if(failed){setError(failed===selected.length?"არჩეული ფაილები ვერ ჩამოიტვირთა. მიზეზი თითოეულ ფაილთან წერია.":`${failed} ფაილი ვერ ჩამოიტვირთა, მიზეზი ფაილთან წერია. დანარჩენი დაემატა.`);return;}
       // The first live test (2026-10-08) left a finished picker open at "0 files";
       // a complete download closes it and the composer says what comes next.
