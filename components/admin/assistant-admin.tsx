@@ -119,7 +119,10 @@ export function AssistantAdmin() {
   useEffect(() => {
     if (!busy && !linkBusy) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
-    const navigate = (event: MouseEvent) => { if ((event.target as Element).closest("a[href]") && !window.confirm("წაკითხვა მიმდინარეობს. გვერდიდან გასვლა შეწყვეტს მას. გახვიდეთ?")) { event.preventDefault(); event.stopPropagation(); } };
+    // A link that opens in a new tab leaves this page running. The published
+    // project's link appeared while follow-up cleanup was still busy, and the
+    // leave warning on it read as "not published yet" (Erekle, 2026-10-16).
+    const navigate = (event: MouseEvent) => { const anchor = (event.target as Element).closest("a[href]"); if (anchor && anchor.getAttribute("target") !== "_blank" && !window.confirm("წაკითხვა მიმდინარეობს. გვერდიდან გასვლა შეწყვეტს მას. გახვიდეთ?")) { event.preventDefault(); event.stopPropagation(); } };
     window.addEventListener("beforeunload", warn); document.addEventListener("click", navigate, true);
     return () => { window.removeEventListener("beforeunload", warn); document.removeEventListener("click", navigate, true); };
   }, [busy, linkBusy]);
