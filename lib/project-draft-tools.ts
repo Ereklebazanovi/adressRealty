@@ -58,8 +58,8 @@ export const PROJECT_DRAFT_TOOLS = [
     input_schema: object({ photos: array(object({ src: text(600, 1), kind: { type: "string", enum: ALL_IMAGE_KINDS } }), 200), main: text(600, 1) }, ["photos"]) },
   { name: "add_layout_images", description: "Add area/block examples or propose apartment numbers with printed_label evidence. Tools cannot confirm numbers.",
     input_schema: object({ drawings: array(object({ image: text(600, 1), areaSqm: nullable({ type: "number" }), block: text(20), number: text(200), printed_label: text(600, 1) }, ["image", "areaSqm", "block", "number"]), 200, 1) }) },
-  { name: "ask_office", description: "Ask only about a fact that blocks publication, at most three short questions per reply. Unanswered questions block confirmation. Omit doubtful optional figures with a short explanation; describe inconsistent payment arithmetic in general prose instead of asking.", input_schema: object({ id: questionId, question: text(1000, 1) }) },
-  { name: "resolve_question", description: "Record the office answer. Does not automatically change facts or confirm drawing numbers.", input_schema: object({ id: questionId, answer: text(2000, 1) }) },
+  { name: "ask_office", description: "Ask only about a fact that blocks publication and is in no source, at most three short questions per reply. A question does not block confirmation itself; the missing fact does. Omit doubtful optional figures with a short explanation; describe inconsistent payment arithmetic in general prose instead of asking.", input_schema: object({ id: questionId, question: text(1000, 1) }) },
+  { name: "resolve_question", description: "Record the office's answer as an exact excerpt of their latest message. Recording changes no fact: in the same turn apply the answer with set_project_facts, set_texts or set_units. Never confirms drawing numbers.", input_schema: object({ id: questionId, answer: text(2000, 1) }) },
 ] as const;
 
 export type DraftToolName = typeof PROJECT_DRAFT_TOOLS[number]["name"];

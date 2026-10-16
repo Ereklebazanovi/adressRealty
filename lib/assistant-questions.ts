@@ -8,11 +8,6 @@ export function pictureQuestion(question: DraftQuestion) {
     || (/ნახაზ|სურათ|ფოტო|drawing|picture|photo|image/iu.test(question.question)
       && /შევცვალ|დავტოვ|დავამატ|შევინარჩუნ|განვაახლ|ჩავანაცვლ|replace|retain|keep|upload/iu.test(question.question));
 }
-export function questionChoices(question: DraftQuestion) {
-  if (question.id === "drawing-area-labels") return ["ძველი ნახაზები დარჩეს", "ნახაზები შევცვალოთ"];
-  const alternatives = question.question.replace(/[?？]+$/, "").split(/\s+(?:თუ|or|или)\s+/iu);
-  return alternatives.length === 2 && alternatives.every(a => a.length > 0 && a.length <= 60) ? alternatives : [];
-}
 export function confirmationProject(draft: ProjectDraft) {
   const base = draft.base?.project;
   if (!base || !draft.questions.some(q => q.answer === null && pictureQuestion(q))) return draft.project;

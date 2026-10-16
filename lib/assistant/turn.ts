@@ -26,6 +26,9 @@ export interface TurnStore {
     apply(id: string, updateTime: string, calls: DraftToolCall[]): Promise<{ draft: StoredDraft["draft"] | null; updateTime: string | null; results: unknown[] }>;
   };
 }
+/** Line breaks and repeated spaces are how an excerpt gets reflowed, not a
+ * different answer; compare words only. */
+const officeWords = (text: string) => text.replace(/\s+/gu, " ").trim();
 export function parseTurn(value: unknown): TurnInput {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("საუბრის მოთხოვნა არასწორია.");
   const p = value as TurnInput;
@@ -54,8 +57,13 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
     .flatMap(name => [name, name.match(/^.*?\.(?:pdf|xlsx|xls|csv|docx|txt|png|jpe?g|webp)/i)?.[0] ?? "", ...name.split(" · ").map(part => part.trim())]);
   const messages = structuredClone(p.history);
   const answers = stored.draft.questions.filter(q => q.answer !== null).map(q => ({ question: q.question, answer: q.answer }));
-  const officeText = (p.text.trim() || "წაიკითხეთ არჩეული ფაილები და მოამზადეთ პროექტის შეთავაზება.") + (answers.length ? "\n\nRecorded office answers in the current proposal (not automatic fact changes):\n" + JSON.stringify(answers) : "");
-  if (!p.continuation) messages.push({ role: "user", content: [...sourceBlocks(selected as StagedSource[]), { type: "text", text: officeText }] });
+  const officeText = p.text.trim() || "წაიკითხეთ არჩეული ფაილები და მოამზადეთ პროექტის შეთავაზება.";
+  // Recorded answers travel in their own block, before the office's words.
+  // Appended to them, they made resolve_question's verbatim check fail on
+  // every answer after the first (NEXT Oriental, 2026-10-16): the model had
+  // to copy this JSON too, never did, and the questions stayed open.
+  const recorded = answers.length ? [{ type: "text" as const, text: "Office answers already recorded in this proposal:\n" + JSON.stringify(answers) }] : [];
+  if (!p.continuation) messages.push({ role: "user", content: [...sourceBlocks(selected as StagedSource[]), ...recorded, { type: "text", text: officeText }] });
   // IDs keep PDFs/images small; selected workbook text still expands here.
   // Leave room for the complete response, review and the next request before
   // spending, rather than lose the paid checkpoint at the platform boundary.
@@ -139,8 +147,11 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
           }
           const answer = call.input as { answer?: unknown };
           const latestOfficeText = officeTurn ? asBlocks(officeTurn.content).at(-1) : undefined;
-          if (call.name === "resolve_question" && (latestOfficeText?.type !== "text" || typeof answer?.answer !== "string" || answer.answer.trim() !== latestOfficeText.text.trim())) {
-            toolResults.push({ type: "tool_result", tool_use_id: call.id, is_error: true, content: "Use the latest office message verbatim as answer. Never infer an office answer." }); continue;
+          // An exact excerpt, not the whole message: a founder answers three
+          // questions in one message, or inside a long instruction longer
+          // than the answer field, and each answer is a part of it.
+          if (call.name === "resolve_question" && (latestOfficeText?.type !== "text" || typeof answer?.answer !== "string" || !answer.answer.trim() || !officeWords(latestOfficeText.text).includes(officeWords(answer.answer)))) {
+            toolResults.push({ type: "tool_result", tool_use_id: call.id, is_error: true, content: "answer must be an exact excerpt of the latest office message. Never infer an office answer." }); continue;
           }
           const urls = call.name === "add_photos" || call.name === "add_layout_images" || call.name === "set_plan_names" ? JSON.stringify(call.input).match(/https:\/\/res\.cloudinary\.com\/[^"\s]+/g) ?? [] : [];
           // Completed cuts enter the proposal atomically. An unused prior cut

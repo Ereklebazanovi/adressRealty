@@ -2,7 +2,7 @@ import { chromium } from "@playwright/test";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import sharp from "sharp";
-import { createProjectDraft, draftToPublishable, setProjectFacts, setDraftVisibility, resolveQuestion } from "../lib/project-draft.ts";
+import { createProjectDraft, draftToPublishable, setProjectFacts, setDraftVisibility } from "../lib/project-draft.ts";
 import { dispatchDraftTool } from "../lib/project-draft-tools.ts";
 import { parseProjectDoc } from "../lib/projects.ts";
 import { projectFromImportedBoard, parseLocalProjectDraft } from "../lib/project-onboarding.ts";
@@ -104,7 +104,6 @@ await context.route("**/*", async route => {
       return json({ stored, ledger, officeShared:true });
     }
     select(body.id);
-    if (body.action === "answer_question") { assert.equal(body.updateTime,stored.updateTime);stored={draft:resolveQuestion(stored.draft,{id:body.questionId,answer:body.answer}).draft,updateTime:new Date(Date.now()+ ++version).toISOString()};return json({stored});}
     if (body.action === "configure") { assert.equal(body.updateTime, stored.updateTime); let outcome = setProjectFacts(stored.draft, body.input.slug ? { slug: body.input.slug } : {}); if (body.input.visibility) outcome = setDraftVisibility(outcome.draft, body.input.visibility); assert.equal(outcome.result.ok, true); stored = { draft: outcome.draft, updateTime: new Date(Date.now()+ ++version).toISOString() }; return json({ stored }); }
     if (body.action === "delete") { assert.equal(body.updateTime, stored.updateTime); const removed = sources.map(s => s.id); sources = []; ledger = { ...ledger, closed: true }; sessions.set(body.id, { stored: null, ledger, sources }); stored = null; return json({ deleted: true, removed, failed: [] }); }
     if (body.action === "stage") {

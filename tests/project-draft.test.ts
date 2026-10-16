@@ -100,7 +100,7 @@ test("read tools report board minima, per-block counts, missing content and offi
   assert.equal(full.result.summary!.blocks.length, new Set(acres.units.map(u => u.block)).size);
   const draft = askOffice(openEdit(), { id: "coverage", question: "Does this price list cover the full building or only two floors?" }).draft;
   const summary = getDraft(draft).result.summary!;
-  assert.ok(summary.problems.some(p => p.includes("only two floors")));
+  assert.ok(summary.problems.every(p => !p.includes("only two floors")));
   assert.deepEqual(summary.questions, draft.questions);
 });
 
@@ -261,9 +261,9 @@ test("drawing number evidence is required and only broker confirmation may unblo
   assert.deepEqual(draftToPublishable(area.draft).problems, []);
 });
 
-test("questions persist until explicitly answered; answers never change facts or confirm drawings", () => {
+test("questions persist until explicitly answered without blocking by themselves; answers never change facts or confirm drawings", () => {
   const draft = askOffice(openEdit(), { id: "red", question: "Are the red rows reserved or sold?" }).draft;
-  assert.ok(draftToPublishable(draft).problems.some(p => p.includes("red rows")));
+  assert.deepEqual(draftToPublishable(draft).problems, []);
   assert.equal(askOffice(draft, { id: "red", question: "Replace question" }).result.ok, false);
   assert.equal(resolveQuestion(draft, { id: "missing", answer: "sold" }).result.ok, false);
   assert.equal(resolveQuestion(draft, { id: "red", answer: " " }).result.ok, false);

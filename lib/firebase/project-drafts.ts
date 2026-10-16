@@ -6,7 +6,7 @@ import { bearerToken, verifyAdmin } from "./verify-admin";
 import { parseProjectDoc } from "../projects";
 import { validateProposedBoard } from "../availability-import";
 import { boardSaveFields, projectSaveFields } from "../project-save";
-import { createProjectDraft, draftDiff, draftToPublishable, equalValue, resolveQuestion, setDraftVisibility, setProjectFacts, type ProjectDraft, type ProjectSnapshot } from "../project-draft";
+import { createProjectDraft, draftDiff, draftToPublishable, equalValue, setDraftVisibility, setProjectFacts, type ProjectDraft, type ProjectSnapshot } from "../project-draft";
 import { dispatchDraftTool, DRAFT_MUTATION_TOOLS, type DraftToolCall, type DraftToolContext } from "../project-draft-tools";
 import { confirmationProject } from "../assistant-questions";
 
@@ -192,17 +192,6 @@ export class ProjectDraftStore implements DraftToolContext {
     let outcome = setProjectFacts(stored.draft, input.slug === undefined ? {} : { slug: input.slug });
     if (outcome.result.ok && input.visibility !== undefined) outcome = setDraftVisibility(outcome.draft, input.visibility);
     if (!outcome.result.ok) throw new DraftStoreError("ბმული ან ფოტოების წვდომა გადასამოწმებელია. მხოლოდ შესაბამისი წვდომის ფოტოები გამოიყენეთ.");
-    return this.writeDraft(outcome.draft, expected);
-  }
-
-  /** Free owner answer; the version lock prevents overwriting a newer question.
-   * This reducer records words only. Facts still need an explicit review. */
-  async answerQuestion(id: string, expected: string, questionId: unknown, answer: unknown) {
-    const stored = await this.getOwn(id);
-    if (stored.updateTime !== expected) throw new DraftStoreError("კითხვა ან შეთავაზება შეიცვალა. განაახლეთ და გადაამოწმეთ.", 409);
-    if (typeof questionId !== "string" || typeof answer !== "string" || answer.trim().length > 2000 || !answer.trim()) throw new DraftStoreError("ჩაწერეთ მოკლე პასუხი (მაქსიმუმ 2000 სიმბოლო).");
-    const outcome = resolveQuestion(stored.draft, { id: questionId, answer: answer.trim() });
-    if (!outcome.result.ok) throw new DraftStoreError("კითხვა ვეღარ მოიძებნა. განაახლეთ შეთავაზება.");
     return this.writeDraft(outcome.draft, expected);
   }
 

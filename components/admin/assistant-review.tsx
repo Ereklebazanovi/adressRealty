@@ -13,12 +13,14 @@ import { formatAmount } from "@/lib/utils";
 import { useAuth } from "./auth-provider";
 import type { PictureCut } from "@/lib/assistant-cuts";
 import { pictureQuestion } from "@/lib/assistant-questions";
-import { AssistantQuestion } from "./assistant-question";
 import { AssistantPictures } from "./assistant-pictures";
 import { confirmedProjectHref } from "@/lib/assistant-copy";
 import { ui } from "./copy";
 
 /** A proposal reads like the public card, without links or lead capture.
+ * Open questions are listed read-only: the chat is the one place to answer
+ * (2026-10-16). Emin answered three questions in boxes here that recorded
+ * words without changing facts, and publication stayed blocked.
  * Details stay folded; missing facts appear only after the office tries the
  * final action. The footer cannot shrink into the long preview: founders
  * need the confirmation visible before they scroll. Protected photos use
@@ -39,10 +41,9 @@ function PreviewPhoto({ source, alt, contain = false, large = false }: { source:
 function Detail({ title, children }: { title: string; children: ReactNode }) {
   return <details className="group border-t border-rule py-4"><summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium">{title}<ChevronDown className="size-4 text-petrol/70 transition-transform group-open:rotate-180"/></summary><div className="mt-4 space-y-3 text-sm text-petrol/90">{children}</div></details>;
 }
-export function AssistantReview({ draft, cuts = [], busy, closed, published, onConfirm, onDrawing, onConfigure, onRemove, onRecut, onDrawings, bad, onBad, onAnswer }: {
+export function AssistantReview({ draft, cuts = [], busy, closed, published, onConfirm, onDrawing, onConfigure, onRemove, onRecut, onDrawings, bad, onBad }: {
   draft: ProjectDraft; busy: boolean; closed: boolean; published: boolean;
   cuts?: PictureCut[];
-  onAnswer(id: string, answer: string): void;
   onConfirm(): void; onDrawing(drawing: DrawingConfirmation): void;
   onConfigure(input: { slug?: string; visibility?: "public" | "vip" }): void;
   onRemove(image: string): void; onRecut(message: string): void;
@@ -57,7 +58,7 @@ export function AssistantReview({ draft, cuts = [], busy, closed, published, onC
       <p className="mb-4 text-xs font-medium text-petrol/70">{draft.kind === "edit" ? "იყო → იქნება" : "პროექტის შეთავაზება"}</p>
       {p.pricesHidden && <p className="mb-4 rounded-lg border border-rule bg-surface-2 p-3 text-sm leading-relaxed text-petrol/80">{ui.pricesHiddenNote}</p>}
       {draft.kind === "edit" && <div className="my-5 space-y-3 text-sm leading-relaxed">{[...review.projectChanges, ...review.apartmentChanges].map((c, i) => <p key={i}>{c}</p>)}{!review.projectChanges.length && !review.apartmentChanges.length && <p className="text-petrol/70">ცვლილება ჯერ არ არის</p>}</div>}
-      {!!draft.questions.filter(q => q.answer === null).length && <div className="mb-5 space-y-3"><p className="text-sm font-medium">ასისტენტის კითხვები</p><p className="text-xs leading-relaxed text-petrol/70">პასუხის შენახვა უფასოა. ასისტენტი მას შემდეგი წაკითხვისას ნახავს; პროექტის მონაცემები ავტომატურად არ იცვლება.</p>{draft.questions.filter(q => q.answer === null).map(q => <AssistantQuestion key={q.id} question={q} disabled={busy || closed} onAnswer={onAnswer}/>)}</div>}
+      {!!draft.questions.filter(q => q.answer === null).length && <div className="mb-5 space-y-3 rounded-xl border border-rule bg-surface-2 p-4"><p className="text-sm font-medium">ასისტენტის კითხვები</p><ul className="list-inside list-disc space-y-2 text-sm leading-relaxed">{draft.questions.filter(q => q.answer === null).map(q => <li key={q.id}>{q.question}</li>)}</ul><p className="text-xs leading-relaxed text-petrol/70">უპასუხეთ ჩატში. პასუხი პროექტის მონაცემებს იქვე შეცვლის.</p></div>}
       {draft.questions.some(q => q.answer === null && pictureQuestion(q)) && <p className="mb-5 text-sm leading-relaxed text-petrol/70">სურათების საკითხი შეგიძლიათ მოგვიანებით გადაწყვიტოთ. მონაცემების დადასტურებისას არსებული სურათები დარჩება.</p>}
       {draft.questions.some(q => q.answer !== null) && <Detail title="შენახული პასუხები">{draft.questions.filter(q => q.answer !== null).map(q => <p key={q.id}>{q.question}<br/><span className="text-petrol/70">პასუხი: {q.answer}</span></p>)}</Detail>}
       <article className="overflow-hidden rounded-2xl border border-rule bg-surface">

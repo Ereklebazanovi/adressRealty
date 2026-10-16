@@ -1,5 +1,4 @@
 import { createProjectDraft, equalValue, draftDiff, draftSummary, draftToPublishable, type ProjectDraft } from "./project-draft";
-import { pictureQuestion } from "./assistant-questions";
 import { countsOf, STATUS_WORD_KA, type UnitStatus } from "./availability";
 import { pick } from "./i18n";
 import type { ProjectDoc } from "./projects";
@@ -43,7 +42,7 @@ export function reviewOf(draft: ProjectDraft) {
     "Confirm the handover year and quarter, or mark the project completed with no handover.": "ჩაბარების წელი და კვარტალი",
     "Market rate is required without board-derived plans.": "ფასი ან ბინების ფასიანი სია",
   };
-  const problems = [...new Set(missing.filter(m => !m.startsWith("Office question:") && !m.startsWith("Broker confirmation required"))
+  const problems = [...new Set(missing.filter(m => !m.startsWith("Broker confirmation required"))
     .map(m => labels[m] ?? (m.startsWith("Forbidden copy:") ? "ტექსტი შესასწორებელია" : "მონაცემები დადასტურებამდე გადასამოწმებელია")))];
   const before = new Map(draft.base?.units.map(u => [`${u.block}\u0000${u.number}`, u]) ?? []);
   const apartmentChanges = draft.kind === "edit" ? draft.units.flatMap(u => {
@@ -61,7 +60,7 @@ export function reviewOf(draft: ProjectDraft) {
   // dedicated section below (text, gallery, plans and drawings).
   const extras: Record<string, string> = { about: "პროექტის აღწერა შეიცვალა", highlight: "პირობები შეიცვალა", imageAlt: "ფოტოს აღწერა შეიცვალა", gallery: "ფოტოები შეიცვალა", layoutImages: "ნახაზები შეიცვალა", plans: "გეგმარებები შეიცვალა", amenities: "უპირატესობები შეიცვალა", mapQuery: "რუკის მდებარეობა შეიცვალა", pricePerSqmUsd: "საწყისი ფასი შეიცვალა" };
   if (draft.base) for (const [field, label] of Object.entries(extras)) if (draftDiff(draft).projectChanges.some(c => c.startsWith(field + ":"))) projectChanges.push(label);
-  const blockers = [...new Set([...problems, ...draft.questions.filter(q => q.answer === null && !pictureQuestion(q)).map(q => q.question),
+  const blockers = [...new Set([...problems,
     ...(draft.drawingConfirmations.some(d => !d.confirmed && p.layoutImages.some(image => image.image === d.image && image.block === d.block)) ? ["ნახაზზე ბინების ნომრების დადასტურება"] : [])])];
   return { p, fields, summary, counts: countsOf(draft.units), problems, blockers, projectChanges, apartmentChanges, canConfirm: !missing.length };
 }

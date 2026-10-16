@@ -7,7 +7,7 @@ import { numbersOf, parseLayoutImages } from "./layout-images";
 import { newProjectProblems, projectFromImportedBoard } from "./project-onboarding";
 import { plansFromBoard, projectWithBoard } from "./project-board";
 import { parseLocalized, parseProjectDoc, PLAN_ID_PATTERN, type ProjectDoc } from "./projects";
-import { pictureQuestion, confirmationProject } from "./assistant-questions";
+import { confirmationProject } from "./assistant-questions";
 import { officeTextKey } from "./assistant-copy";
 
 /**
@@ -88,7 +88,11 @@ export function draftToPublishable(draft: ProjectDraft) {
   const problems = newProjectProblems(project, draft.units, draft.kind === "edit" && draft.base?.boardUpdateTime === null && !draft.units.length, String(project.handover?.year ?? ""))
     .map(problem => fieldProblem[problem.field] ?? `Review ${problem.field}.`);
   if (isProvisionalDraft(draft)) problems.push(fieldProblem.slug);
-  for (const question of draft.questions.filter(q => q.answer === null && !pictureQuestion(q))) problems.push(`Office question: ${question.question}`);
+  // An open question no longer blocks by itself (2026-10-16). The fact it asks
+  // about is required or it is not, and validation already gates the required
+  // ones. A question that gated on its own was a dead end whenever the model
+  // failed to record an answer the office had given: NEXT Oriental stayed
+  // blocked on three questions whose facts were already filled in.
   for (const drawing of draft.drawingConfirmations.filter(d => d.proposedNumbers && !d.confirmed && project.layoutImages.some(image => image.image === d.image && image.block === d.block))) problems.push(`Broker confirmation required for drawing numbers ${drawing.proposedNumbers} (${drawing.image}).`);
   for (const drawing of project.layoutImages.filter(d => d.number)) {
     if (!draft.drawingConfirmations.some(f => f.image === drawing.image && f.block === drawing.block && f.proposedNumbers === drawing.number && f.confirmed)) problems.push(`Broker confirmation required for drawing numbers ${drawing.number} (${drawing.image}).`);
@@ -314,7 +318,7 @@ export function askOffice(draft: ProjectDraft, input: { id: string; question: st
 }
 export function resolveQuestion(draft: ProjectDraft, input: { id: string; answer: string }): ToolOutcome {
   if (!input.answer.trim() || !draft.questions.some(q => q.id === input.id)) return toolResult(draft, [], ["A known question and a non-empty office answer are required."]);
-  return toolResult({ ...draft, questions: draft.questions.map(q => q.id === input.id ? { ...q, answer: input.answer } : q) }, [`Recorded answer to ${input.id}; no project facts changed automatically.`]);
+  return toolResult({ ...draft, questions: draft.questions.map(q => q.id === input.id ? { ...q, answer: input.answer } : q) }, [`Recorded answer to ${input.id}. Recording changes no fact: apply what the answer gives with the matching tool in this same turn.`]);
 }
 
 /** Derived plan minima are consequences of a sale, not additional broker edits. */

@@ -289,16 +289,6 @@ export function AssistantAdmin() {
     catch (error) { setNotice(officeError(error, "სურათი ვერ მომზადდა. მიღებული სურათები შენარჩუნებულია; ავტომატურად აღარ გამეორდება.")); }
     finally { setBusy(false); setReading(false); setProgress(""); abort.current = null; }
   }
-  async function answerQuestion(questionId: string, answer: string) {
-    if (shared || busy || !current.current || current.current.ledger.closed || current.current.ledger.pending) return;
-    setBusy(true); setNotice("");
-    try {
-      const value = current.current, question = value.stored.draft.questions.find(q => q.id === questionId);
-      const result = await api({ action: "answer_question", id: value.id, updateTime: value.stored.updateTime, questionId, answer });
-      await persist({ ...value, stored: result.stored, transcript: [...value.transcript, { role: "user", text: `კითხვაზე პასუხი (უფასო): ${question?.question ?? ""}\n${answer.trim()}` }] });
-    } catch (error) { setNotice(officeError(error, "პასუხი ვერ შეინახა. განაახლეთ შეთავაზება და კვლავ სცადეთ.")); }
-    finally { setBusy(false); }
-  }
   async function confirm() {
     if (!current.current || busy || !user) return;
     const review = reviewOf(current.current.stored.draft);
@@ -377,7 +367,7 @@ export function AssistantAdmin() {
   const confirmLabel = conversation?.stored.draft.kind === "new" ? "საიტზე განთავსება" : "ცვლილებების დადასტურება";
   const retryChecks = [...new Set(conversation?.cuts?.filter(c => c.turnKey && !c.recutOf && c.status === "applied").map(c => c.turnKey!) ?? [])].filter(key => { const check = conversation?.checks?.find(c => c.turnKey === key); return !check || !check.manual && check.status !== "done"; });
   const list = <AssistantConversations rows={rows} activeId={shared?.row.id ?? conversation?.id} ownerUid={user?.uid} busy={busy || linkBusy} onNew={newChat} onOpen={id => void open(id)} onDelete={setDeleting}/>;
-  const review = conversation && proposal ? <AssistantReview key={`${conversation.id}:${conversation.stored.draft.slug}`} draft={conversation.stored.draft} onAnswer={(id, answer) => void answerQuestion(id, answer)} cuts={conversation.cuts} busy={busy || linkBusy || pending} closed={closed} published={conversation.ledger.published === true} onConfirm={() => void confirm()} onDrawing={flag => void drawing(flag)} onConfigure={input => void configure(input)} onRemove={image => void removePicture(image)} onRecut={message => { setPreview(false); void send(message); }} onDrawings={(flags, bad) => void drawings(flags, bad)} bad={conversation.badPictures ?? {}} onBad={badPictures => { if (current.current) void persist({ ...current.current, badPictures }); }}/> : null;
+  const review = conversation && proposal ? <AssistantReview key={`${conversation.id}:${conversation.stored.draft.slug}`} draft={conversation.stored.draft} cuts={conversation.cuts} busy={busy || linkBusy || pending} closed={closed} published={conversation.ledger.published === true} onConfirm={() => void confirm()} onDrawing={flag => void drawing(flag)} onConfigure={input => void configure(input)} onRemove={image => void removePicture(image)} onRecut={message => { setPreview(false); void send(message); }} onDrawings={(flags, bad) => void drawings(flags, bad)} bad={conversation.badPictures ?? {}} onBad={badPictures => { if (current.current) void persist({ ...current.current, badPictures }); }}/> : null;
   return <div className="flex h-full min-h-0 text-petrol">
     <aside className="hidden w-48 shrink-0 border-r border-rule bg-surface-2 xl:w-52 lg:block">{list}</aside>
     <div className="flex min-w-0 flex-1 flex-col bg-ivory">

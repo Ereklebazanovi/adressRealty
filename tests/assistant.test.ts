@@ -35,8 +35,8 @@ const usage = (changes: Partial<Usage> = {}): Usage => ({ input_tokens: 100, out
 const message = (content: Message["content"], stop_reason: Message["stop_reason"] = "end_turn", u = usage()): Message => ({ id: "msg_mock", type: "message", role: "assistant", model: "claude-opus-5-5", content, stop_reason, stop_sequence: null, usage: u, container: null, stop_details: null, diagnostics: null });
 const officeText = "რომელ კვარტალში დასრულდება პროექტი?";
 const tool = (name: string, input: unknown, id = "tool_1"): Message["content"][number] => ({ type: "tool_use", id, name, input, caller: { type: "direct" } });
-function turnHarness(responses: Message[], edit = false) {
-  let stored = { draft: edit ? startEdit(empty(), snapshot).draft : empty(), updateTime: "version-1" };
+function turnHarness(responses: Message[], edit = false, initial?: ReturnType<typeof empty>) {
+  let stored = { draft: initial ?? (edit ? startEdit(empty(), snapshot).draft : empty()), updateTime: "version-1" };
   let ledger = initialLedger(), version = 0, paid = 0, counts = 0;
   const inputs: ReturnType<typeof requestFor>[] = [], events: AssistantEvent[] = [];
   const store: TurnStore = {
@@ -256,6 +256,27 @@ test("Georgian replies hide technical/save claims; office questions require Geor
   await h.run(); assert.equal(h.stored.draft.questions.length, 0);
 });
 
+test("a chat answer resolves by exact excerpt after earlier answers, applies its fact in the same turn, and never by words the office did not write", async () => {
+  // NEXT Oriental (2026-10-16): with one answer recorded, the recorded JSON
+  // was appended to the office's words and every later chat answer failed
+  // the verbatim check, so the three questions never closed.
+  const initial = empty();
+  initial.questions = [{ id: "developer", question: "ვინ არის დეველოპერი?", answer: "NEXT" }, { id: "handover", question: "როდის ჩაბარდება?", answer: null }, { id: "payment", question: "როგორია გადახდის პირობები?", answer: null }];
+  const words = "ჩაბარება:\n2028 წლის   მეოთხე კვარტალი. დანარჩენი კარგია.";
+  const h = turnHarness([message([tool("resolve_question", { id: "handover", answer: "2028 წლის მეოთხე კვარტალი" }, "a"), tool("set_project_facts", { handover: { year: 2028, quarter: 4 } }, "b"),
+    tool("resolve_question", { id: "payment", answer: "20% წინასწარ" }, "c")], "tool_use")], false, initial);
+  await h.run({ text: words });
+  const last = h.inputs[0].messages.at(-1)!.content as { type: string; text?: string }[];
+  assert.equal(last.at(-1)!.text, words);
+  assert.match(last.at(-2)!.text!, /^Office answers already recorded/);
+  assert.equal(h.stored.draft.questions.find(q => q.id === "handover")!.answer, "2028 წლის მეოთხე კვარტალი");
+  assert.deepEqual(h.stored.draft.project.handover, { year: 2028, quarter: 4 });
+  assert.equal(h.stored.draft.questions.find(q => q.id === "payment")!.answer, null);
+  // An open question informs; it no longer blocks confirmation by itself.
+  assert.ok(draftToPublishable(h.stored.draft).problems.every(p => !p.includes("გადახდის")));
+  assert.ok(reviewOf(h.stored.draft).blockers.every(b => !b.includes("გადახდის")));
+});
+
 test("Georgian headings do not admit Latin transliteration; known source names and plan labels remain readable", () => {
   const romanized = "Shetavazebashi bolo 85 binaa da tqveni mititebit monacemebi ar shemicvlia.\n\n| ბლოკი | ბინები |\n| A | 17 |";
   assert.equal(officeQuestion(romanized), null);
@@ -307,13 +328,14 @@ test("text tables use no Files upload and spend records never contain file conte
   assert.equal(h.uploads.length, 0); assert.equal(staged.fileId, null); assert.equal(sourceBlocks([staged])[1].type, "text");
   assert.doesNotMatch(JSON.stringify(initialLedger()), /source table|brochure/);
 });
-test("new and edit review paths use the authoritative version, refuse open questions and provide Georgian edit diff", async () => {
+test("new and edit review paths use the authoritative version, refuse missing facts but not open questions, and provide Georgian edit diff", async () => {
   const edit = startEdit(empty(), snapshot).draft; edit.units = edit.units.map((u, i) => i ? u : { ...u, status: "sold" });
   const checked = await reviewedDraft({ getOwn: async () => ({ draft: edit, updateTime: "fresh" }) }, edit.id, "fresh"); assert.equal(checked.diff?.apartmentChanges.length, 1); assert.equal(reviewOf(edit).apartmentChanges.length, 1); assert.ok(reviewOf(edit).canConfirm);
   const fresh = { ...edit, kind: "new" as const, base: null, project: { ...edit.project, motion: null } };
   const newReview = await reviewedDraft({ getOwn: async () => ({ draft: fresh, updateTime: "fresh" }) }, fresh.id, "fresh"); assert.equal(newReview.diff, null);
   await assert.rejects(reviewedDraft({ getOwn: async () => ({ draft: edit, updateTime: "fresh" }) }, edit.id, "stale"));
-  await assert.rejects(reviewedDraft({ getOwn: async () => ({ draft: { ...edit, questions: [{ id: "q", question: officeText, answer: null }] }, updateTime: "fresh" }) }, edit.id, "fresh"));
+  await reviewedDraft({ getOwn: async () => ({ draft: { ...edit, questions: [{ id: "q", question: officeText, answer: null }] }, updateTime: "fresh" }) }, edit.id, "fresh");
+  await assert.rejects(reviewedDraft({ getOwn: async () => ({ draft: { ...edit, project: { ...edit.project, developer: "" } }, updateTime: "fresh" }) }, edit.id, "fresh"));
 });
 test("NDJSON checkpoints await durable browser handling, accept chunk boundaries, and do not retry incomplete responses", async () => {
   const bytes = new TextEncoder().encode(JSON.stringify({ type: "progress", message: officeText }) + "\n" + JSON.stringify({ type: "error", message: officeText }) + "\n");

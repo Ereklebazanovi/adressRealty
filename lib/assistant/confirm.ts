@@ -9,6 +9,6 @@ export async function reviewedDraft(store: { getOwn(id: string): Promise<StoredD
   const stored = await store.getOwn(id);
   if (stored.updateTime !== updateTime) throw new Error("პროექტი შეიცვალა. დადასტურებამდე თავიდან გადაამოწმეთ.");
   const prepared = draftToPublishable(stored.draft);
-  if (prepared.problems.length) throw new Error("პროექტში დარჩენილი კითხვები და მონაცემები გადაამოწმეთ.");
+  if (prepared.problems.length) throw new Error("პროექტში დარჩენილი მონაცემები გადაამოწმეთ.");
   return { stored, prepared, diff: stored.draft.kind === "edit" ? draftDiff(stored.draft) : null };
 }
