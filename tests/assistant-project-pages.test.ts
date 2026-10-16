@@ -122,7 +122,7 @@ test("a developer page offers its own photos: share image, then gallery; menus, 
     assert.equal(init?.credentials, "omit"); assert.equal(new Headers(init?.headers).has("authorization"), false);
     if (target.hostname === "next-property.com") return new Response(html, { headers: { "content-type": "text/html" } });
     const [type, body] = served[target.pathname] ?? ["text/plain", new Uint8Array(0)];
-    return new Response(init?.method === "HEAD" ? null : body, { headers: { "content-type": type, "content-length": String(body.length) } });
+    return new Response(init?.method === "HEAD" ? null : body as Uint8Array<ArrayBuffer>, { headers: { "content-type": type, "content-length": String(body.length) } });
   } });
   const listing = await listAttachmentLinks([page], uid, key, AbortSignal.timeout(5000), io());
   const photos = listing.files.filter(file => file.photo);
