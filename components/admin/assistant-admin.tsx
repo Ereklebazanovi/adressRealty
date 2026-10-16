@@ -45,7 +45,7 @@ export function AssistantAdmin() {
   const [linkUrl, setLinkUrl] = useState(""), [linkBusy, setLinkBusy] = useState(false), [linkDone, setLinkDone] = useState(false);
   const consumedLinks = useRef(new Set<string>());
   const linkNames = useRef(new Map<string, string[]>());
-  const [blockers, setBlockers] = useState<string[] | null>(null), [raise, setRaise] = useState(false);
+  const [blockers, setBlockers] = useState<{ label: string; hint: string }[] | null>(null), [raise, setRaise] = useState(false);
   const input = useRef<HTMLInputElement>(null), composer = useRef<HTMLTextAreaElement>(null), abort = useRef<AbortController | null>(null), bottom = useRef<HTMLDivElement>(null);
   const linkToken = useCallback(async () => { if (!user) throw new Error("ოფისის ანგარიშით შედით."); return user.getIdToken(); }, [user]);
   const activeKey = user ? `adress-assistant-active:${user.uid}` : "";
@@ -320,7 +320,7 @@ export function AssistantAdmin() {
   async function confirm() {
     if (!current.current || busy || !user) return;
     const review = reviewOf(current.current.stored.draft);
-    if (!review.canConfirm) { setBlockers(review.blockers.length ? review.blockers : ["პროექტის მონაცემები გადასამოწმებელია"]); return; }
+    if (!review.canConfirm) { setBlockers(review.missing.length ? review.missing : [{ label: "პროექტის მონაცემები გადასამოწმებელია", hint: "ჩატში დაწერეთ: გადაამოწმე შეთავაზება და გაასწორე." }]); return; }
     setBusy(true); setNotice("");
     try {
       const value = current.current, checked = await api({ action: "prepare_confirm", id: value.id, updateTime: value.stored.updateTime });
@@ -433,7 +433,7 @@ export function AssistantAdmin() {
     <AssistantDialog open={drawer} title="საუბრები" onClose={() => setDrawer(false)}><div className="h-[65dvh]">{list}</div></AssistantDialog>
     <AssistantDialog open={preview && proposal} title="პროექტი" onClose={() => setPreview(false)} sheet><div className="h-[calc(90dvh-65px)]">{preview ? review : null}</div></AssistantDialog>
     <AssistantDialog open={!!deleting} title="საუბრის წაშლა" onClose={() => { if (!busy) setDeleting(null); }}><p className="text-sm leading-relaxed text-petrol/80">საუბარი და შეთავაზება წაიშლება. საიტზე არაფერი შეიცვლება.</p><div className="mt-6 flex justify-end gap-2"><button type="button" disabled={busy} onClick={() => setDeleting(null)} className="rounded-xl border border-rule px-4 py-2 text-sm">გაუქმება</button><button type="button" disabled={busy} onClick={() => void remove()} className="rounded-xl bg-danger px-4 py-2 text-sm font-medium text-on-brand disabled:opacity-50">წაშლა</button></div></AssistantDialog>
-    <AssistantDialog open={!!blockers} title="დასასრულებელია" onClose={() => setBlockers(null)}><ul className="list-inside list-disc space-y-2 text-sm text-petrol/90">{blockers?.slice(0, 5).map(p => <li key={p}>{p}</li>)}{(blockers?.length ?? 0) > 5 && <li>კიდევ {blockers!.length - 5} საკითხი</li>}</ul><p className="mt-5 text-sm leading-relaxed text-petrol/70">ასისტენტს ჩატში სთხოვეთ დარჩენილი მონაცემების დამატება.</p><button type="button" onClick={() => { setBlockers(null); setPreview(false); composer.current?.focus(); }} className="mt-5 rounded-xl border border-rule px-4 py-2 text-sm">ჩატში დაბრუნება</button></AssistantDialog>
+    <AssistantDialog open={!!blockers} title="დასასრულებელია" onClose={() => setBlockers(null)}><ul className="space-y-3 text-sm leading-relaxed text-petrol/90">{blockers?.map(p => <li key={p.label}><span className="font-medium">{p.label}.</span> <span className="text-petrol/80">{p.hint}</span></li>)}</ul><button type="button" onClick={() => { setBlockers(null); setPreview(false); composer.current?.focus(); }} className="mt-5 rounded-xl border border-rule px-4 py-2 text-sm">ჩატში დაბრუნება</button></AssistantDialog>
     <AssistantDialog open={raise} title="ხარჯის ზღვრის გაზრდა" onClose={() => { if (!busy) setRaise(false); }}><p className="text-sm leading-relaxed text-petrol/80">საუბრის ზღვარი {money(conversation?.ledger.ceiling ?? 0)}-დან {money(Math.min(100_000_000, (conversation?.ledger.ceiling ?? 0) + 2_000_000))}-მდე გაიზრდება. გავზარდოთ?</p><div className="mt-6 flex justify-end gap-2"><button type="button" onClick={() => setRaise(false)} disabled={busy} className="rounded-xl border border-rule px-4 py-2 text-sm">გაუქმება</button><button type="button" onClick={() => void increaseLimit()} disabled={busy} className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-medium text-on-brand disabled:opacity-50">ზღვრის გაზრდა</button></div></AssistantDialog>
   </div>;
 }

@@ -28,22 +28,40 @@ function factsOf(p: ProjectDoc) {
   ];
   return fields;
 }
+/** What is missing, and what to write in the chat for it (2026-10-16). A
+ * label alone ("developer") left the office guessing where and how to answer;
+ * the chat is the one place to answer, so each line says what to type there. */
+const MISSING: Record<string, { label: string; hint: string }> = {
+  "A valid project slug is required.": { label: "პროექტის ბმული", hint: "ჩატში დაწერეთ პროექტის სახელი, ან ქვემოთ „ბმული და წვდომა“ შეავსეთ." },
+  "Project name is required.": { label: "პროექტის სახელი", hint: "ჩატში დაწერეთ: პროექტის სახელია ..." },
+  "Developer is required.": { label: "დეველოპერი", hint: "ჩატში დაწერეთ: დეველოპერი არის ..." },
+  "Location needs Georgian text.": { label: "მდებარეობა", hint: "ჩატში დაწერეთ: მდებარეობა თბილისი (ან სხვა ქალაქი)." },
+  "District needs Georgian text.": { label: "უბანი", hint: "ჩატში დაწერეთ: უბანი ... (ან ქუჩის სახელი)." },
+  "About needs Georgian text.": { label: "პროექტის აღწერა", hint: "დაამატეთ დეველოპერის გვერდის ბმული, ან ჩატში ჩაწერეთ აღწერის ტექსტი." },
+  "Image alt needs Georgian text.": { label: "მთავარი ფოტოს აღწერა", hint: "ჩატში დაწერეთ: დაწერე მთავარი ფოტოს აღწერა." },
+  "Floor count is required.": { label: "სართულების რაოდენობა", hint: "ჩატში დაწერეთ: სართულები ..." },
+  "A main photo with the correct public/VIP access is required.": { label: "მთავარი ფოტო", hint: "დაამატეთ შენობის ფოტო ან დეველოპერის გვერდის ბმული." },
+  "At least one named plan is required (maximum 60).": { label: "გეგმარებების სახელები", hint: "ჩატში დაწერეთ: გეგმარებებს სახელები დაარქვი." },
+  "A complete, validated apartment board is required.": { label: "ბინების სია", hint: "დაამატეთ ფასების ფაილი ან დეველოპერის კატალოგის ბმული." },
+  "Confirm the handover year and quarter, or mark the project completed with no handover.": { label: "ჩაბარების ვადა", hint: "ჩატში დაწერეთ: ჩაბარება 2028 წლის IV კვარტალი (ან: პროექტი დასრულებულია)." },
+  "Market rate is required without board-derived plans.": { label: "ფასი", hint: "დაამატეთ ფასების სია, ან ჩატში დაწერეთ კვადრატული მეტრის ფასი." },
+};
+function missingFact(problem: string) {
+  const phrase = problem.match(/^Forbidden copy: "(.*)".$/)?.[1];
+  return MISSING[problem] ?? (phrase !== undefined ? { label: "ტექსტი შესასწორებელია", hint: `ჩატში დაწერეთ: ტექსტში გაასწორე „${phrase}“.` }
+    : { label: "მონაცემები გადასამოწმებელია", hint: "ჩატში დაწერეთ: გადაამოწმე შეთავაზება და გაასწორე." });
+}
+const LANGUAGE_KA: Record<string, string> = { en: "ინგლისური", ru: "რუსული", az: "აზერბაიჯანული", tr: "თურქული" };
+/** Languages missing from any text that has Georgian. Not a blocker: the
+ * site falls back to Georgian; it tells the office to ask for the rest. */
+export function missingLanguages(p: ProjectDoc) {
+  const texts = [p.location, p.district, p.about, p.highlight, p.imageAlt, ...p.plans.map(plan => plan.name)].filter(text => text.ka);
+  return Object.keys(LANGUAGE_KA).filter(locale => texts.some(text => !text[locale as keyof typeof text])).map(locale => LANGUAGE_KA[locale]);
+}
 export function reviewOf(draft: ProjectDraft) {
   const summary = draftSummary(draft), p = draftToPublishable(draft).project, fields = factsOf(p);
   const missing = draftToPublishable(draft).problems;
-  const labels: Record<string, string> = {
-    "A valid project slug is required.": "პროექტის ბმულის ბოლო ნაწილი",
-    "Project name is required.": "პროექტის სახელი", "Developer is required.": "დეველოპერი", "Location needs Georgian text.": "მდებარეობა ქართულად",
-    "District needs Georgian text.": "უბანი ქართულად", "About needs Georgian text.": "პროექტის აღწერა ქართულად", "Highlight needs Georgian text.": "პროექტის პირობები ქართულად",
-    "Image alt needs Georgian text.": "მთავარი ფოტოს აღწერა ქართულად", "Floor count is required.": "სართულების რაოდენობა",
-    "A main photo with the correct public/VIP access is required.": "მთავარი ფოტო შესაბამისი წვდომით",
-    "At least one known amenity is required.": "პროექტის უპირატესობები", "At least one named plan is required (maximum 60).": "გეგმარებების სახელები და სურათები",
-    "A complete, validated apartment board is required.": "ბინების სრული სია",
-    "Confirm the handover year and quarter, or mark the project completed with no handover.": "ჩაბარების წელი და კვარტალი",
-    "Market rate is required without board-derived plans.": "ფასი ან ბინების ფასიანი სია",
-  };
-  const problems = [...new Set(missing.filter(m => !m.startsWith("Broker confirmation required"))
-    .map(m => labels[m] ?? (m.startsWith("Forbidden copy:") ? "ტექსტი შესასწორებელია" : "მონაცემები დადასტურებამდე გადასამოწმებელია")))];
+  const problems = [...new Set(missing.filter(m => !m.startsWith("Broker confirmation required")).map(m => missingFact(m).label))];
   const before = new Map(draft.base?.units.map(u => [`${u.block}\u0000${u.number}`, u]) ?? []);
   const apartmentChanges = draft.kind === "edit" ? draft.units.flatMap(u => {
     const old = before.get(`${u.block}\u0000${u.number}`), label = `${u.block ? `${u.block} / ` : ""}${u.number}`;
@@ -60,7 +78,9 @@ export function reviewOf(draft: ProjectDraft) {
   // dedicated section below (text, gallery, plans and drawings).
   const extras: Record<string, string> = { about: "პროექტის აღწერა შეიცვალა", highlight: "პირობები შეიცვალა", imageAlt: "ფოტოს აღწერა შეიცვალა", gallery: "ფოტოები შეიცვალა", layoutImages: "ნახაზები შეიცვალა", plans: "გეგმარებები შეიცვალა", amenities: "უპირატესობები შეიცვალა", mapQuery: "რუკის მდებარეობა შეიცვალა", pricePerSqmUsd: "საწყისი ფასი შეიცვალა" };
   if (draft.base) for (const [field, label] of Object.entries(extras)) if (draftDiff(draft).projectChanges.some(c => c.startsWith(field + ":"))) projectChanges.push(label);
-  const blockers = [...new Set([...problems,
-    ...(draft.drawingConfirmations.some(d => !d.confirmed && p.layoutImages.some(image => image.image === d.image && image.block === d.block)) ? ["ნახაზზე ბინების ნომრების დადასტურება"] : [])])];
-  return { p, fields, summary, counts: countsOf(draft.units), problems, blockers, projectChanges, apartmentChanges, canConfirm: !missing.length };
+  const unconfirmed = draft.drawingConfirmations.some(d => !d.confirmed && p.layoutImages.some(image => image.image === d.image && image.block === d.block));
+  const facts = [...new Map(missing.filter(m => !m.startsWith("Broker confirmation required")).map(m => [missingFact(m).label, missingFact(m)])).values(),
+    ...(unconfirmed ? [{ label: "ნახაზზე ბინების ნომრები", hint: "სურათებში დააჭირეთ „ვადასტურებ ნომრებს“." }] : [])];
+  const blockers = facts.map(f => f.label);
+  return { p, fields, summary, counts: countsOf(draft.units), problems, blockers, missing: facts, languages: missingLanguages(p), projectChanges, apartmentChanges, canConfirm: !missing.length };
 }

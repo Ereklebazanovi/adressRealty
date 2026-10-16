@@ -13,7 +13,7 @@ import { cleanupFiles, parseSource, sourceBlocks, stageSource, type FileStore, t
 import { runTurn, type TurnInput, type TurnStore } from "../lib/assistant/turn";
 import { reviewedDraft } from "../lib/assistant/confirm";
 import type { AssistantEvent, AssistantLedger, PreparedSource, StagedSource } from "../lib/assistant/types";
-import { reviewOf, officeError, hasProposal } from "../lib/assistant-review";
+import { reviewOf, officeError, hasProposal, missingLanguages } from "../lib/assistant-review";
 import { unsupportedFile, readEvents, prepareDroppedFile, readingFilesExpired } from "../lib/assistant-client";
 import { PDFDocument } from "pdf-lib";
 
@@ -280,6 +280,17 @@ test("a chat answer resolves by exact excerpt after earlier answers, applies its
   // An open question informs; it no longer blocks confirmation by itself.
   assert.ok(draftToPublishable(h.stored.draft).problems.every(p => !p.includes("გადახდის")));
   assert.ok(reviewOf(h.stored.draft).blockers.every(b => !b.includes("გადახდის")));
+});
+
+test("the preview names each missing fact with what to write in the chat, never optional terms or amenities, and the languages still missing", () => {
+  const review = reviewOf(empty());
+  assert.ok(review.missing.some(m => m.label === "დეველოპერი" && /^ჩატში დაწერეთ: დეველოპერი არის/.test(m.hint)));
+  assert.ok(review.missing.some(m => m.label === "ჩაბარების ვადა" && /ჩატში დაწერეთ/.test(m.hint)));
+  assert.ok(review.missing.length > 3 && review.missing.every(m => m.label && m.hint));
+  assert.deepEqual(review.blockers, review.missing.map(m => m.label));
+  assert.ok(!review.missing.some(m => /პირობ|უპირატესობ/.test(m.label)));
+  const p = parseProjectDoc("x", { location: { ka: "თბილისი", en: "Tbilisi", ru: "Тбилиси" }, about: { ka: "აღწერა", en: "About", ru: "Описание", az: "Təsvir", tr: "Açıklama" } });
+  assert.deepEqual(missingLanguages(p), ["აზერბაიჯანული", "თურქული"]);
 });
 
 test("Georgian headings do not admit Latin transliteration; known source names and plan labels remain readable", () => {
