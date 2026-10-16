@@ -94,7 +94,8 @@ get made most often.
    Visitor-facing copy says Georgia; the filter is labelled Location, not City.
 5. **Payment terms are prose.** Installments are written by the broker into
    `highlight`. There is no structured payment-terms field and one must not be
-   added.
+   added. They are optional (the user, 2026-10-16): without them the card
+   simply has no terms line.
 6. **The brand is Adress Realty, with one d** (the owner's confirmation,
    2026-09-28). "Address Realty" was a mistake. The ordinary English noun
    "address" is unaffected, and so are internal identifiers (the repo, the
@@ -378,8 +379,17 @@ get made most often.
   preserves hundredths (Oriental: 13.75 m²). Optional showfiles drawings start
   unchecked and still need the existing printed-label and office confirmation.
   Generated text is capped at 180 KB and hash-checked again before attachment.
-  The assistant asks at most three publication-blocking questions per reply;
-  inconsistent optional payment arithmetic becomes general prose plus one note.
+  The assistant finishes instead of asking (the user, 2026-10-16, after the
+  founders called it a checkpoint): it follows a long office message as an
+  instruction, uses every fact a source states (developer, handover, floors)
+  without asking, leaves an optional fact out with one line, and writes all
+  five languages of every text it writes (translating is not inventing).
+  Required for publication: name, location, district, developer, handover
+  or completed, floors, main photo, apartments or a market rate, plan names,
+  about and imageAlt. Payment terms and amenities are optional. It asks at
+  most three questions per reply, only for a required fact found nowhere or
+  a contradiction; inconsistent optional payment arithmetic becomes general
+  prose plus one note. Replies are plain text; Markdown is stripped.
   PDF pictures are cut locally from the original in this browser. Drawings
   gain 4% of the page on every side, clamped to the page. Photo and plan-picture
   cuts use the model's box exactly (2026-10-07: padding pulled Cinema City's
@@ -413,7 +423,8 @@ get made most often.
   the project and board in one broker-authenticated transaction, refusing an
   occupied project or board id. Drafts do not transfer between devices.
   Floor count and the market rate are editable initial suggestions from the
-  uploaded board; handover, location and amenities require the office's input.
+  uploaded board; handover and location require the office's input, amenities
+  are optional (2026-10-16).
   Existing projects retain independent project and board saves.
 - **A contact is an email address or a phone number, and either alone is
   enough.** WhatsApp is the agency's primary channel, so most of the people

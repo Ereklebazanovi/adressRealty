@@ -14,6 +14,13 @@ function finished() {
   return projectFromImportedBoard({...blankProjectDoc(),slug:"new-project",name:"New Project",developer:"Developer",image:"https://images.unsplash.com/photo-test",location:parseLocalized({ka:"საქართველო"}),district:parseLocalized({ka:"უბანი"}),about:parseLocalized({ka:"აღწერა"}),highlight:parseLocalized({ka:"მოკლე აღწერა"}),imageAlt:parseLocalized({ka:"პროექტის ხედი"}),amenities:["parking"],handover:{year:2028,quarter:2}},units);
 }
 describe("new project publication preparation",()=> {
+  it("publishes without payment terms or amenities, still requiring the facts a page cannot do without",()=> {
+    // The user, 2026-10-16: most developer material states neither, and the
+    // panel assistant asked for them instead of finishing.
+    const doc={...finished(),highlight:parseLocalized({}),amenities:[]};
+    assert.deepEqual(newProjectProblems(doc,units,false,"2028"),[]);
+    assert.deepEqual(newProjectProblems({...doc,developer:"",district:parseLocalized({})},units,false,"2028").map(p=>p.field).sort(),["developer","district"]);
+  });
   it("merges successive packages by block and number, preserving absent blocks and their plans",()=> {
     const a={...units[0],block:"A"}, b={...units[0],block:"B",plan:"1 საძინებელი",areaSqm:50,priceUsd:100000};
     const first=mergeDraftImportedBoard([],[a]);

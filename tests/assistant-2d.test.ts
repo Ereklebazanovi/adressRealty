@@ -67,7 +67,8 @@ test("numbered repeated reply questions and repeated publication blockers displa
   assert.equal(reply,question); assert.equal(officeReply(`${question}\n${question}`),question);
   const value=askOffice(draft(),{id:"first",question}).draft;
   const repeated=askOffice(value,{id:"second",question:`1. ${question}`}); assert.equal(repeated.result.ok,false); assert.equal(repeated.draft.questions.length,1);
-  const review=reviewOf({...value,questions:[...value.questions,{id:"old-duplicate",question,answer:null}]}); assert.equal(review.blockers.filter(q=>q===question).length,1);
+  // Open questions are listed in the preview, not repeated as blockers.
+  const review=reviewOf({...value,questions:[...value.questions,{id:"old-duplicate",question,answer:null}]}); assert.equal(review.blockers.filter(q=>q===question).length,0);
 });
 test("board chips follow card order regardless of apartment row order, unknown groups use area", () => {
   const plans=[{name:parseLocalized({ka:"Studio"}),boardPlan:"Studio"},{name:parseLocalized({ka:"One bedroom"}),boardPlan:"One bedroom"},{name:parseLocalized({ka:"Two bedrooms"}),boardPlan:"Two bedrooms"}];

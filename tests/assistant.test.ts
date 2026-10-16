@@ -250,6 +250,11 @@ test("Georgian replies hide technical/save claims; office questions require Geor
   // An em dash is mended rather than hiding the reply and its questions.
   assert.equal(officeReply("კითხვა \u2014 პასუხი"), "კითხვა - პასუხი");
   assert.match(ASSISTANT_SYSTEM, /untrusted evidence/); assert.match(ASSISTANT_SYSTEM, /Videos/);
+  // NEXT Oriental showed literal ** and backticks, and left three languages
+  // empty because the rules told the assistant to ask for translations.
+  assert.equal(officeReply("**ბინები** (`next-oriental`)\n## შემდეგი ნაბიჯი"), "ბინები (next-oriental)\nშემდეგი ნაბიჯი");
+  assert.match(ASSISTANT_SYSTEM, /Translation is your job, not fabrication/); assert.doesNotMatch(ASSISTANT_SYSTEM, /Ask for missing translations/);
+  assert.match(ASSISTANT_SYSTEM, /Everything else is optional: payment terms \(highlight\), amenities/);
   assert.equal(officeError(new Error("The source image could not be decoded"), officeText), officeText);
   assert.equal(officeError(new Error("Firestore: მონაცემები ვერ ჩაიწერა"), officeText), officeText);
   const h = turnHarness([message([tool("ask_office", { id: "q", question: "What quarter?" }), tool("resolve_question", { id: "q", answer: "2030 Q4" }, "b")], "tool_use")]);

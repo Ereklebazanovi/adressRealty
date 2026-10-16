@@ -48,7 +48,7 @@ export const PROJECT_DRAFT_TOOLS = [
       floors: { type: "integer", minimum: 0, maximum: 300 }, amenities: array({ type: "string", enum: ALL_AMENITIES }, ALL_AMENITIES.length),
       mapQuery: text(200), pricePerSqmUsd: { type: "integer", minimum: 0, maximum: 1_000_000_000 },
       parking: nullable(object({ spaces: { type: "integer", minimum: 0, maximum: 10_000 }, areaSqm: { type: "number", minimum: 0, maximum: 1000 }, priceUsd: { type: "integer", minimum: 0, maximum: 10_000_000 } })) }, []) },
-  { name: "set_texts", description: "Propose about, highlight (payment terms as prose), and image alt. Georgian is required; other locales are optional. Copy rules apply in every language.",
+  { name: "set_texts", description: "Propose about, highlight (payment terms as prose, only when a source or the office states them), and image alt. Georgian is required; always supply all five locales, translated faithfully. Copy rules apply in every language.",
     input_schema: object({ about: localized(), highlight: localized(), imageAlt: localized() }, []) },
   { name: "set_units", description: "Replace or merge canonical apartment rows by block and number. A replacement with omitted apartments requires missing: keep or sold. Never deletes apartments.",
     input_schema: object({ mode: { type: "string", enum: ["merge", "replace"] }, units: array(unit, 1500, 1), missing: { type: "string", enum: ["keep", "sold"] }, sourceFiles: array(text(200, 1), 100), fileName: text(200) }, ["mode", "units"]) },

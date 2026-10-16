@@ -610,10 +610,13 @@ export function projectProblems(doc: ProjectDoc): ProjectProblem[] {
   if (doc.plans.some((plan) => !plan.name[sourceLocale])) {
     need("plans", `თითოეულ ბინას სახელი სჭირდება (${SOURCE_LABEL}).`);
   }
-  if (doc.amenities.length === 0) {
-    need("amenities", "სულ მცირე ერთი ინფრასტრუქტურის პუნქტი სავალდებულოა.");
-  }
+  // Payment terms and amenities are optional (the user, 2026-10-16). Most
+  // developer material states neither, and requiring them made the panel
+  // assistant ask instead of finish. An empty highlight is a card without
+  // its terms line (the project page never showed it); empty amenities hide
+  // their section. Terms stay prose when present (copy rule 5).
   for (const field of LOCALIZED_FIELDS) {
+    if (field === "highlight") continue;
     if (!doc[field][sourceLocale]) {
       need(field, `${LOCALIZED_FIELD_LABELS[field]} (${SOURCE_LABEL}) შესავსებია.`);
     }
