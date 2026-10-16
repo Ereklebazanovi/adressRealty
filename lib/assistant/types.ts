@@ -12,7 +12,8 @@ export type PreparedSource = {
   data: string; page: number; rows: number; photoUrl?: string;
   pdfPage?: boolean;
 };
-export type StagedSource = Omit<PreparedSource, "data"> & { partId: string; fileId: string | null; text?: string; hash: string; createdAt: number };
+export type CatalogueDrawing = { link: string; drawing: string; image: string; linked: boolean };
+export type StagedSource =Omit<PreparedSource, "data"> & { partId: string; fileId: string | null; text?: string; hash: string; createdAt: number };
 export type AssistantLedger = {
   ceiling: number; spent: number; reserved: number; calls: number; closed: boolean; published?: boolean;
   historyHash: string; cacheTokens: number; cacheAt: number; cacheHash: string; cacheMessages: number;
@@ -28,6 +29,8 @@ export type AssistantConversation = {
   sourceLinks?: Record<string, string>;
   cuts?: PictureCut[];
   checks?: PictureCheck[];
+  /** Uploaded catalogue drawings, linked by the server once apartments exist. */
+  catalogueDrawings?: CatalogueDrawing[];
   badPictures?: Record<string, string>;
   localCuts?: Record<string, { file: File; upload?: CutUpload }>;
   retentionNotified?: boolean;

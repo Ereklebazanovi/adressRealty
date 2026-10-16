@@ -1,8 +1,8 @@
 import "server-only";
 import { createHmac, createHash, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
-import { LINK_COPY, fileCap, parseGoogleLink, parseDeveloperLink, parseCatalogueLink, parseProjectPageLink, parsePublicPageLink, DEVELOPER_FILE_HOSTS, selectionProblem, type GoogleLink, type LinkFile, type LinkListing } from "../assistant-links";
-import { LinkError, privateAddress, ioDefault, type GoogleIO } from "./link-transport";
+import { LINK_COPY, PHOTO_BYTES, PHOTO_MIN_BYTES, fileCap, parseGoogleLink, parseDeveloperLink, parseCatalogueLink, parseProjectPageLink, parsePublicPageLink, DEVELOPER_FILE_HOSTS, selectionProblem, type GoogleLink, type LinkFile, type LinkListing } from "../assistant-links";
+import { LinkError, privateAddress, ioDefault, publicFetch, type GoogleIO } from "./link-transport";
 import { readProjectPage } from "./project-pages";
 import { readDeveloperPage } from "./developer-pages";
 import { publicSheetExport } from "./google-sheet-export";
@@ -19,7 +19,7 @@ const SHEET = "application/vnd.google-apps.spreadsheet", FOLDER = "application/v
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const FIELDS = "id,name,mimeType,size,modifiedTime,resourceKey,version,capabilities(canDownload)";
 type Metadata = { id: string; name: string; mimeType: string; size?: string; modifiedTime: string; resourceKey?: string; version?: string; capabilities?: { canDownload?: boolean } };
-type Source = { meta: Metadata; resourceKeys: string; url?: string; page?: { url: string; name: string }; discovered?: boolean };
+type Source = { meta: Metadata; resourceKeys: string; url?: string; page?: { url: string; name: string }; discovered?: boolean; photo?: boolean };
 type Ticket = { uid: string; expires: number; kind: "file" | "selection"; sources: Source[] };
 export function allowedGoogleURL(value: string) {
   const u = new URL(value);
@@ -113,7 +113,7 @@ function asFile(source: Source, folder: string, uid: string, key: string, now: n
   else if (!sheet && !source.url && size === null) disabled = LINK_COPY.changed;
   else if (size !== null && size > fileCap({ name,mime:m.mimeType })) disabled = fileCap({name,mime:m.mimeType}) < 80*1024*1024 ? LINK_COPY.workbook : LINK_COPY.large;
   else if (m.capabilities?.canDownload === false) disabled = LINK_COPY.private;
-  return { id:m.id,name,mime:m.mimeType,size,modified:Date.parse(m.modifiedTime),folder,disabled,selected:!disabled && !source.discovered && (!!source.url || !outdated && !/contract|agreement|ხელშეკრულ|договор|sözleşme|müqavilə/i.test(name)),ticket: disabled ? "" : seal({uid,expires:now+600_000,kind:"file",sources:[source]},key) };
+  return { id:m.id,name,mime:m.mimeType,size,modified:Date.parse(m.modifiedTime),folder,disabled,selected:!disabled && (!!source.url || !outdated && !/contract|agreement|ხელშეკრულ|договор|sözleşme|müqavilə/i.test(name)),...(source.discovered && source.url ? { drawing: source.url } : {}),...(source.photo ? { photo: true } : {}),ticket: disabled ? "" : seal({uid,expires:now+600_000,kind:"file",sources:[source]},key) };
 }
 export async function listGoogleLink(value: string, uid: string, key: string, signal: AbortSignal, io = ioDefault, now = Date.now()): Promise<LinkListing> {
   configured(key); const link = parseGoogleLink(value); if (!link) throw new LinkError(LINK_COPY.private);
@@ -191,8 +191,9 @@ async function listProjectPage(value: string, uid: string, key: string, signal: 
     id: "page-" + createHash("sha256").update(value + ":" + file.name).digest("hex"), name: file.name, mimeType: file.mime,
     size: String(Buffer.byteLength(file.text)), modifiedTime: new Date(now).toISOString(), version: createHash("sha256").update(file.text).digest("hex"),
   } }, "", uid, key, now));
-  // Optional originals never assert a printed apartment label. Listing them
-  // does not fetch hundreds of drawings before the office chooses a picture.
+  // A catalogue's drawings start chosen (the user, 2026-10-16): the server
+  // links each to the apartments the catalogue assigns it, as their own plan.
+  // Listing them still fetches nothing until the office adds the files.
   const folder = "drawings-" + files[0].id;
   for (const drawing of page.drawings) {
     const url = parseDeveloperLink(drawing); if (!url) continue;
@@ -200,7 +201,33 @@ async function listProjectPage(value: string, uid: string, key: string, signal: 
     files.push(asFile({ resourceKeys: "", url: url.href, discovered: true, meta: { id: "developer-" + createHash("sha256").update(url.href).digest("hex"), name,
       mimeType: /\.png$/i.test(name) ? "image/png" : /\.webp$/i.test(name) ? "image/webp" : "image/jpeg", modifiedTime: new Date(now).toISOString() } }, folder, uid, key, now));
   }
-  return { name: page.name, files, folders: page.drawings.length ? [{ id: folder, name: "ბინების ნახაზები (ნომრები დასადასტურებელია)", deeper: false }] : [] };
+  // A project page's own photos, so the main photo can be an exterior the
+  // developer published (2026-10-16: NEXT Oriental went out with an interior
+  // as its main photo because only interiors were attached). The first eight
+  // start chosen; the model sees them and picks the main photo.
+  const photos = await sizedPhotos(page.photos ?? [], signal, io), album = "photos-" + files[0].id;
+  photos.forEach((photo, index) => files.push({ ...asFile({ resourceKeys: "", url: photo.url, photo: true, meta: { id: "photo-" + createHash("sha256").update(photo.url).digest("hex"), name: photo.name,
+    mimeType: photo.mime, size: String(photo.size), modifiedTime: new Date(now).toISOString() } }, album, uid, key, now), ...(index >= 8 ? { selected: false } : {}) }));
+  return { name: page.name, files, folders: [...(page.drawings.length ? [{ id: folder, name: "ბინების ნახაზები (დეველოპერის კატალოგიდან)", deeper: false }] : []),
+    ...(photos.length ? [{ id: album, name: "პროექტის ფოტოები (გვერდიდან)", deeper: false }] : [])] };
+}
+/** Check each candidate's type and size before listing it. A failed check
+ * drops that picture, never the page. Four at a time, within the page's
+ * deadline; nothing is downloaded until the office adds the files. */
+async function sizedPhotos(urls: string[], signal: AbortSignal, io: GoogleIO) {
+  const types: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+  const checked: ({ url: string; name: string; mime: string; size: number } | null)[] = [];
+  for (let i = 0; i < urls.length; i += 4) checked.push(...await Promise.all(urls.slice(i, i + 4).map(async (url, j) => {
+    try {
+      const response = await publicFetch(new URL(url), () => true, AbortSignal.any([signal, AbortSignal.timeout(10_000)]), io, "HEAD");
+      await response.body?.cancel();
+      const mime = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "", length = response.headers.get("content-length") ?? "";
+      if (!types[mime] || !/^\d+$/.test(length) || Number(length) < PHOTO_MIN_BYTES || Number(length) > PHOTO_BYTES) return null;
+      const stem = decodeURIComponent(new URL(url).pathname.split("/").at(-1)!).replace(/\.[^.]*$/, "").replace(/[^\p{L}\p{N}_ -]/gu, "_").slice(0, 80) || "photo";
+      return { url, name: `${String(i + j + 1).padStart(2, "0")}-${stem}.${types[mime]}`, mime, size: Number(length) };
+    } catch { return null; }
+  })));
+  return checked.filter(photo => photo !== null).slice(0, 12);
 }
 function readPage(value: string, signal: AbortSignal, io: GoogleIO) {
   const catalogue = parseCatalogueLink(value);
@@ -221,6 +248,9 @@ export async function listAttachmentLinks(values: string[], uid: string, key: st
     if (files.size > 500 || folders.length > 500) throw new LinkError(LINK_COPY.folders);
   }
   const all = [...files.values()];
+  // Over the link's limits, drop the pictures first: the price table and the
+  // description matter more than pictures the office can add in a second link.
+  if (selectionProblem(all.filter(f => f.selected))) for (const file of all) if (file.drawing || file.photo) file.selected = false;
   if (selectionProblem(all.filter(f => f.selected))) for (const file of all) file.selected = false;
   return { name, files: all, folders };
 }
@@ -254,6 +284,12 @@ export async function downloadGoogleFile(token: unknown, id: unknown, uid: strin
     const page = await readPage(source.page.url, signal, io), file = page.files.find(file => file.name === source.page!.name);
     if (!file || createHash("sha256").update(file.text).digest("hex") !== source.meta.version) throw new LinkError(LINK_COPY.changed);
     return new Response(file.text, { headers: { "content-type": file.mime, "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+  }
+  if (source.url && source.photo) {
+    // Any public HTTPS host, as for the page itself: public DNS on every hop,
+    // no credentials. The listed size, type and image signature must hold.
+    const file = asFile(source, "", uid, key, now); if (file.disabled) throw new LinkError(file.disabled);
+    return streamLinkOriginal(await publicFetch(new URL(source.url), () => true, signal, io), file, signal);
   }
   if (source.url) {
     const url = parseDeveloperLink(source.url); if (!url) throw new LinkError(LINK_COPY.developer);

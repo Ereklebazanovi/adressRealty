@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { attachmentLinksIn, LINK_COPY, PAGE_TEXT_BYTES, parseProjectPageLink } from "../lib/assistant-links";
-import { flatshowTable, readProjectPage, visiblePageText } from "../lib/assistant/project-pages";
+import { attachmentLinksIn, DRAWING_BYTES, fileBudget, LINK_COPY, PAGE_TEXT_BYTES, parseProjectPageLink } from "../lib/assistant-links";
+import { flatshowTable, pagePhotos, readProjectPage, visiblePageText } from "../lib/assistant/project-pages";
 import { listAttachmentLinks, selectGoogleFiles, downloadGoogleFile, type GoogleIO } from "../lib/assistant/google-links";
 import { handleGoogleLink } from "../lib/assistant/google-link-route";
 import { downloadLinkFile } from "../lib/assistant-link-client";
@@ -48,6 +48,9 @@ test("all module statuses and exact identifiers survive the browser table path; 
   assert.match(generated.files[1].text, /Total parking spaces \(all statuses\): 2/);
   assert.match(generated.files[1].text, /Parking area m2 per space: 13.75/); assert.match(generated.files[1].text, /Parking price USD per space: 20000/);
   assert.deepEqual(generated.drawings, ["https://showfiles.net/oriental.jpg"]);
+  // The publisher assignment survives for the server-side drawing link.
+  assert.deepEqual(generated.apartments?.map(a => a.number), ["001", "7-02", "003", "004"]);
+  assert.deepEqual(generated.apartments?.[0], { number: "001", house: generated.apartments?.[0].house, section: generated.apartments?.[0].section, areaSqm: 52.9, drawing: "https://showfiles.net/oriental.jpg" });
   const different = fixture(); different.parking.filter_all_data.p2["placement.total_price"] = "25000";
   assert.match(flatshowTable(different, "Oriental", url).files[1].text, /price USD per space: not uniform/);
 });
@@ -57,10 +60,11 @@ test("unknown statuses, malformed rows, duplicate apartment identities and untru
   }
   const duplicate = fixture(); duplicate.apartments.filter_all_data.b["placement.numeration"] = "001"; assert.throws(() => flatshowTable(duplicate, "Oriental", url));
 });
-test("signed generated files use owner/expiry/hash checks and optional unconfirmed originals", async () => {
+test("signed generated files use owner/expiry/hash checks; catalogue drawings start chosen with a small cap", async () => {
   const f = transport(), listing = await listAttachmentLinks([url, page], uid, key, AbortSignal.timeout(5000), f.io);
-  const selected = listing.files.filter(file => file.selected), drawing = listing.files.find(file => file.folder)!;
-  assert.equal(selected.length, 3); assert.equal(drawing.selected, false); assert.equal(drawing.disabled, undefined);
+  const drawing = listing.files.find(file => file.folder)!, selected = listing.files.filter(file => file.selected && !file.drawing);
+  assert.equal(selected.length, 3); assert.equal(drawing.selected, true); assert.equal(drawing.disabled, undefined);
+  assert.equal(drawing.drawing, "https://showfiles.net/oriental.jpg"); assert.equal(fileBudget(drawing), DRAWING_BYTES);
   assert.ok(!f.calls.some(call => call.includes("showfiles.net")));
   assert.throws(() => selectGoogleFiles(selected.map(file => file.ticket), "other", key));
   assert.throws(() => selectGoogleFiles(selected.map(file => file.ticket), uid, key, Date.now() + 700000));
@@ -74,7 +78,7 @@ test("signed generated files use owner/expiry/hash checks and optional unconfirm
   await assert.rejects(() => downloadGoogleFile(selection.ticket, selected[0].id, uid, key, AbortSignal.timeout(5000), transport({ data: changed }).io), { message: LINK_COPY.changed });
   const optional = selectGoogleFiles([drawing.ticket], uid, key);
   assert.ok((await downloadGoogleFile(optional.ticket, drawing.id, uid, key, AbortSignal.timeout(5000), f.io)).ok);
-  assert.equal((await listAttachmentLinks([url], uid, key, AbortSignal.timeout(5000), transport({ data: changed }).io)).files.filter(file => file.selected).length, 2);
+  assert.equal((await listAttachmentLinks([url], uid, key, AbortSignal.timeout(5000), transport({ data: changed }).io)).files.filter(file => file.selected).length, 3);
 });
 test("NEXT embeds resolve the publisher's fixed endpoint without executing its scripts", async () => {
   const f = transport({ description: '<script>const REQUEST_URL="https://pro-api.flat.show/api/complex/website/index_html";</script>' });
@@ -100,5 +104,36 @@ test("page reads reject unsafe redirects, private DNS, MIME mismatches, oversize
 test("HTTP auth and origin precede every free page read", async () => {
   const f = transport(), request = () => new Request("https://office.test/api/admin/assistant/links", { method: "POST", headers: { origin: "https://office.test", "content-type": "application/json" }, body: JSON.stringify({ action: "list", urls: [url, page] }) });
   const refused = await handleGoogleLink(request(), { verify: async () => ({ ok: false, status: 401 }), key, io: f.io }); assert.equal(refused.status, 401); assert.equal(f.calls.length, 0);
-  const allowed = await handleGoogleLink(request(), { verify: async () => ({ ok: true, uid }), key, io: f.io }); assert.equal(allowed.status, 200); assert.equal((await allowed.json()).files.filter((file: { selected: boolean }) => file.selected).length, 3);
+  const allowed = await handleGoogleLink(request(), { verify: async () => ({ ok: true, uid }), key, io: f.io }); assert.equal(allowed.status, 200); assert.equal((await allowed.json()).files.filter((file: { selected: boolean }) => file.selected).length, 4);
+});
+test("a developer page offers its own photos: share image, then gallery; menus, icons and thumbnails are left out; downloads keep the listed size, type and signature", async () => {
+  // NEXT Oriental (2026-10-16) went out with an interior as its main photo:
+  // only interiors were attached, while the developer's page had exteriors.
+  const html = `<html><head><title>Oriental</title><meta property="og:image" content="https://cdn.test/hero.webp"></head><body><main><h1>Oriental</h1><p>Riverside tower in Ortachala.</p>
+    <div data-record-type="121"><img data-original="https://cdn.test/other-project.jpg"></div><nav><img src="https://cdn.test/nav.jpg"></nav>
+    <div data-img-zoom-url="https://cdn.test/g1.png"></div><div style="display:none" data-img-zoom-url="https://cdn.test/g2.png"></div>
+    <img src="/icon.svg"><img src="https://thb.cdn.test/x/-/resize/20x/blur.png"><img data-original="https://cdn.test/icon.png"><div style="background-image:url('https://cdn.test/bg.jpg')"></div></main></body></html>`;
+  assert.deepEqual(pagePhotos(html, new URL(page)), ["https://cdn.test/hero.webp", "https://cdn.test/g1.png", "https://cdn.test/g2.png", "https://cdn.test/icon.png", "https://cdn.test/bg.jpg"]);
+  const webp = new Uint8Array(70_000); webp.set(new TextEncoder().encode("RIFF\0\0\0\0WEBP"));
+  const png = new Uint8Array(80_000); png.set([137, 80, 78, 71, 13, 10, 26, 10]);
+  const files: Record<string, [string, Uint8Array]> = { "/hero.webp": ["image/webp", webp], "/g1.png": ["image/png", png], "/g2.png": ["image/png", png], "/icon.png": ["image/png", new Uint8Array(2000)], "/bg.jpg": ["text/html", new Uint8Array(90_000)] };
+  const io = (address = "104.21.80.1", served = files): GoogleIO => ({ resolve: async host => [{ address: host === "cdn.test" ? address : "104.21.80.1" }], fetch: async (input, init) => {
+    const target = new URL(String(input));
+    assert.equal(init?.credentials, "omit"); assert.equal(new Headers(init?.headers).has("authorization"), false);
+    if (target.hostname === "next-property.com") return new Response(html, { headers: { "content-type": "text/html" } });
+    const [type, body] = served[target.pathname] ?? ["text/plain", new Uint8Array(0)];
+    return new Response(init?.method === "HEAD" ? null : body, { headers: { "content-type": type, "content-length": String(body.length) } });
+  } });
+  const listing = await listAttachmentLinks([page], uid, key, AbortSignal.timeout(5000), io());
+  const photos = listing.files.filter(file => file.photo);
+  assert.deepEqual(photos.map(file => [file.name, file.size, file.selected]), [["01-hero.webp", 70_000, true], ["02-g1.png", 80_000, true], ["03-g2.png", 80_000, true]]);
+  assert.ok(listing.folders.some(folder => folder.name === "პროექტის ფოტოები (გვერდიდან)"));
+  const selection = selectGoogleFiles([photos[0].ticket], uid, key);
+  const original = await downloadLinkFile(await downloadGoogleFile(selection.ticket, photos[0].id, uid, key, AbortSignal.timeout(5000), io()), photos[0], AbortSignal.timeout(5000), () => {});
+  assert.equal(original.size, 70_000);
+  const changed = { ...files, "/hero.webp": ["image/webp", webp.slice(0, 65_000)] as [string, Uint8Array] };
+  await assert.rejects(async () => { const response = await downloadGoogleFile(selection.ticket, photos[0].id, uid, key, AbortSignal.timeout(5000), io("104.21.80.1", changed)); await downloadLinkFile(response, photos[0], AbortSignal.timeout(5000), () => {}); });
+  // A private address drops the photos, never the page text.
+  const closed = await listAttachmentLinks([page], uid, key, AbortSignal.timeout(5000), io("10.0.0.1"));
+  assert.equal(closed.files.filter(file => file.photo).length, 0); assert.ok(closed.files.some(file => /\.txt$/.test(file.name)));
 });

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { ArrowUp, Menu, Paperclip, Square, X, Sparkles } from "lucide-react";
-import type { AssistantConversation, PreparedSource } from "@/lib/assistant/types";
+import type { AssistantConversation, CatalogueDrawing, PreparedSource } from "@/lib/assistant/types";
 import type { DrawingConfirmation } from "@/lib/project-draft";
 import { deleteConversation, prepareDroppedFile, readConversation, readEvents, readingFilesExpired, saveConversation, unsupportedFile } from "@/lib/assistant-client";
 import { EXPIRED_READING_REPLY, FILE_RETENTION_REPLY, hasProposal, money, officeError, reviewOf } from "@/lib/assistant-review";
@@ -29,7 +29,7 @@ import { AssistantHelp } from "./assistant-help";
  * Only explicit office handlers change spending limits, access or publication.
  * Link downloads feed the same drop handler before send; URLs never become
  * model instructions. Every paid continuation waits for its durable checkpoint. */
-type Attachment = { file: File; sourceLink?: string; parts: { part: PreparedSource; enabled: boolean }[] };
+type Attachment = { file: File; sourceLink?: string; drawing?: string; parts: { part: PreparedSource; enabled: boolean }[] };
 const suggestions = ["ახალი პროექტის დამატება", "არსებული პროექტის შეცვლა", "კითხვა პროექტებზე"];
 export function AssistantAdmin() {
   const { user } = useAuth();
@@ -129,7 +129,7 @@ export function AssistantAdmin() {
   useEffect(() => { bottom.current?.scrollIntoView({ block: "nearest", behavior: "instant" }); }, [conversation?.transcript.length, submitted, notice, progress]);
   useEffect(() => () => abort.current?.abort(), []);
   function newChat() { setShared(null); setLinkDone(false); setLinkUrl(""); consumedLinks.current.clear(); linkNames.current.clear(); current.current = null; setConversation(null); setText(""); setAttachments([]); setNotice(""); setCeilingReached(false); setDrawer(false); setPreview(false); sessionStorage.removeItem(activeKey); composer.current?.focus(); }
-  async function addFiles(files: File[], sourceLink?: string) {
+  async function addFiles(files: File[], sourceLink?: string, drawing?: string) {
     if (shared || busy || current.current?.ledger.closed) return false;
     if (current.current && readingFilesExpired(current.current.messages, current.current.sources)) { setNotice(EXPIRED_READING_REPLY); return false; }
     let success = true;
@@ -137,8 +137,10 @@ export function AssistantAdmin() {
     try {
       for (const file of files) {
         const problem = unsupportedFile(file); if (problem) { setNotice(problem); success = false; continue; }
-        const parts = await prepareDroppedFile(file, () => {});
-        setAttachments(old => [...old.filter(a => packageFileKey(a.file) !== packageFileKey(file)), { file, parts, ...(sourceLink ? { sourceLink } : {}) }]);
+        // A catalogue drawing is never read by the model: the server links it
+        // to its apartments from the catalogue itself, so it has no parts.
+        const parts = drawing && sourceLink ? [] : await prepareDroppedFile(file, () => {});
+        setAttachments(old => [...old.filter(a => packageFileKey(a.file) !== packageFileKey(file)), { file, parts, ...(sourceLink ? { sourceLink } : {}), ...(drawing && sourceLink ? { drawing } : {}) }]);
       }
     } catch (error) { setNotice(officeError(error, "ფაილი ვერ მომზადდა. სხვა ასლი დაამატეთ.")); success = false; }
     finally { setBusy(false); setProgress(""); if (input.current) input.current.value = ""; composer.current?.focus(); }
@@ -163,10 +165,22 @@ export function AssistantAdmin() {
         value = { version: 1, ownerUid: user.uid, id: result.stored.draft.id, officeShared: result.officeShared === true, stored: result.stored, ledger: result.ledger, messages: [], sources: [], originals: [], receipts: [], transcript: [], interrupted: false };
         await persist(value);
       }
-      await persist({ ...current.current!, transcript: [...current.current!.transcript, { role: "user", text: question || "ფაილები პროექტისთვის", files: files.map(a => a.file.name) }] });
+      const drawings = files.filter(a => a.drawing && a.sourceLink);
+      await persist({ ...current.current!, transcript: [...current.current!.transcript, { role: "user", text: question || "ფაილები პროექტისთვის", files: [...files.filter(a => !a.drawing).map(a => a.file.name), ...(drawings.length ? [`კატალოგის ნახაზები: ${drawings.length}`] : [])] }] });
       setSubmitted("");
+      if (drawings.length) {
+        const vip = current.current!.stored.draft.project.visibility === "vip", token = await user.getIdToken(), uploaded: CatalogueDrawing[] = [];
+        setProgress(`მზადდება ნახაზები (0/${drawings.length})...`);
+        // Four at a time: one by one, 34 drawings kept the office waiting.
+        for (let i = 0; i < drawings.length; i += 4) {
+          if (controller.signal.aborted) throw new Error("წაკითხვა შეჩერებულია.");
+          uploaded.push(...await Promise.all(drawings.slice(i, i + 4).map(async a => ({ link: a.sourceLink!, drawing: a.drawing!, image: (await uploadReviewedDrawing(await flattenPackageImage(a.file), token, vip)).url, linked: false }))));
+          setProgress(`მზადდება ნახაზები (${uploaded.length}/${drawings.length})...`);
+        }
+        await persist({ ...current.current!, catalogueDrawings: [...(current.current!.catalogueDrawings ?? []).filter(d => !uploaded.some(u => u.drawing === d.drawing)), ...uploaded] });
+      }
       const selected: string[] = [];
-      for (const attachment of files) {
+      for (const attachment of files.filter(a => !a.drawing)) {
         await persist({ ...current.current!, originals: [...current.current!.originals.filter(f => packageFileKey(f) !== packageFileKey(attachment.file)), attachment.file], ...(attachment.sourceLink ? { sourceLinks: { ...current.current!.sourceLinks, [packageFileKey(attachment.file)]: attachment.sourceLink } } : {}), interrupted: true });
         let photoUrl: string | undefined;
         if (/^image\//.test(attachment.file.type) || /\.(png|jpe?g|webp)$/i.test(attachment.file.name)) {
@@ -209,11 +223,25 @@ export function AssistantAdmin() {
         if (current.current!.cuts?.some(c => c.status === "pending")) { await finishPictures(false, controller.signal); value = current.current!; more = false; }
         continuation = true;
       }
+      if (!controller.signal.aborted) await linkCatalogue();
     } catch (error) {
       setNotice(officeError(error, "წაკითხვა შეწყდა. მიღებული მონაცემები გადაამოწმეთ; ავტომატურად აღარ გამეორდება."));
       if (!firstCheckpoint) setText(question);
       if (value) { const latest = await api(undefined, value.id).catch(() => null); if (latest) await persist({ ...current.current!, ...latest, interrupted: true }).catch(() => {}); }
     } finally { setBusy(false); setReading(false); setProgress(""); setSubmitted(""); abort.current = null; }
+  }
+  /** Free and deterministic: after a turn has proposed apartments, the server
+   * re-reads the catalogue and links each uploaded drawing to its apartments.
+   * Pending drawings wait across turns until a board exists. */
+  async function linkCatalogue() {
+    const value = current.current, pending = value?.catalogueDrawings?.filter(d => !d.linked) ?? [];
+    if (!value || !pending.length || !value.stored.draft.units.length || value.ledger.closed) return;
+    setProgress("ებმება კატალოგის ნახაზები...");
+    try {
+      const result = await api({ action: "catalogue_drawings", id: value.id, updateTime: value.stored.updateTime, drawings: pending.map(({ link, drawing, image }) => ({ link, drawing, image })) });
+      const text = result.linked ? `დეველოპერის კატალოგიდან ${result.linked} ბინას საკუთარი ნახაზი მიება. ნახაზები პროექტის სურათებშია.` : "კატალოგის ნახაზები ბინებს ვერ მიება: ნომრები ან ფართობები არ ემთხვევა. საჭიროების შემთხვევაში ნახაზები ფაილით დაამატეთ.";
+      await persist({ ...current.current!, stored: result.stored, catalogueDrawings: (current.current!.catalogueDrawings ?? []).map(d => pending.some(p => p.drawing === d.drawing) ? { ...d, linked: true } : d), transcript: [...current.current!.transcript, { role: "assistant", text }] });
+    } catch (error) { setNotice(officeError(error, "კატალოგის ნახაზები ჯერ ვერ მიება. შემდეგი შეტყობინების შემდეგ კვლავ ვცდით.")); }
   }
   async function finishPictures(skip: boolean, signal?: AbortSignal) {
     if (!current.current || !user) return;
@@ -390,10 +418,10 @@ export function AssistantAdmin() {
         {!shared && <div className="mx-auto w-full max-w-[808px] shrink-0 px-4 pt-2 pb-4 sm:px-6 sm:pb-6">
           <div className="rounded-2xl border border-rule bg-surface p-3 shadow-sm">
             {expired && <p role="status" className="mb-3 rounded-xl bg-surface-2 px-3 py-2 text-sm leading-relaxed text-petrol/80">{EXPIRED_READING_REPLY}</p>}
-            {linkUrl && user && <AssistantLinks key={user.uid + linkUrl} url={linkUrl} token={linkToken} onAttach={(file, sourceLink) => addFiles([file], sourceLink)} onBusy={setLinkBusy} onClose={() => { /* Emin, 2026-10-15: a closed or refused link stayed unresolved, so every send reopened its picker and the chat looked frozen. Closing it releases the message. */ for (const u of attachmentLinksIn(linkUrl)) { consumedLinks.current.add(u); if (!linkNames.current.has(u)) linkNames.current.set(u, []); } setLinkUrl(""); }} onConsumed={(url, name) => { consumedLinks.current.add(url); const previous = linkNames.current.get(url) ?? []; linkNames.current.set(url, name ? [...new Set([...previous, name])] : previous); }} onDone={() => { setText(old => replaceAttachmentLinks(old, linkNames.current)); setLinkUrl(""); setLinkDone(true); composer.current?.focus(); }}/>}
+            {linkUrl && user && <AssistantLinks key={user.uid + linkUrl} url={linkUrl} token={linkToken} pictures={conversation?.stored.draft.kind !== "edit"} onAttach={(file, sourceLink, drawing) => addFiles([file], sourceLink, drawing)} onBusy={setLinkBusy} onClose={() => { /* Emin, 2026-10-15: a closed or refused link stayed unresolved, so every send reopened its picker and the chat looked frozen. Closing it releases the message. */ for (const u of attachmentLinksIn(linkUrl)) { consumedLinks.current.add(u); if (!linkNames.current.has(u)) linkNames.current.set(u, []); } setLinkUrl(""); }} onConsumed={(url, name) => { consumedLinks.current.add(url); const previous = linkNames.current.get(url) ?? []; linkNames.current.set(url, name ? [...new Set([...previous, name])] : previous); }} onDone={() => { setText(old => replaceAttachmentLinks(old, linkNames.current)); setLinkUrl(""); setLinkDone(true); composer.current?.focus(); }}/>}
             {linkDone && !linkUrl && !!attachments.length && <p role="status" className="mb-2 px-1 text-xs leading-relaxed text-petrol/80">ფაილები დაემატა. დაწერეთ, რა გნებავთ (მაგალითად „ახალი პროექტი“), და გააგზავნეთ.</p>}
             {!linkUrl && attachmentLinksIn(text).length > 0 && <button type="button" disabled={busy || closed || pending || expired} onClick={() => setLinkUrl(attachmentLinksIn(text).join("\n"))} className="mb-3 rounded-lg border border-rule px-3 py-2 text-xs text-petrol/80">ბმულების ფაილები</button>}
-            {!!attachments.length && <div className="mb-3 flex flex-wrap gap-2">{attachments.map(a => <div key={packageFileKey(a.file)} className="flex max-w-full items-start rounded-xl border border-rule bg-surface-2 text-xs"><details className="min-w-0"><summary className="max-w-56 cursor-pointer list-none truncate px-3 py-2">{a.file.name}</summary><div className="max-h-40 max-w-64 space-y-2 overflow-auto border-t border-rule p-3">{a.parts.map(({ part, enabled }, index) => <label key={part.id} className="flex items-start gap-2 text-petrol/80"><input type="checkbox" checked={enabled} disabled={busy} onChange={e => setAttachments(old => old.map(item => item === a ? { ...item, parts: item.parts.map((p, i) => i === index ? { ...p, enabled: e.target.checked } : p) } : item))}/><span className="break-words">{part.kind === "text" ? part.name : `გვერდი ${part.page}`}</span></label>)}</div></details><button type="button" aria-label={`${a.file.name}: მოცილება`} disabled={busy} onClick={() => setAttachments(old => old.filter(item => item !== a))} className="p-2 text-petrol/70"><X className="size-3.5"/></button></div>)}</div>}
+            {!!attachments.length && <div className="mb-3 flex flex-wrap gap-2">{attachments.some(a => a.drawing) && <div className="flex items-center rounded-xl border border-rule bg-surface-2 text-xs"><span className="px-3 py-2">კატალოგის ნახაზები · {attachments.filter(a => a.drawing).length}</span><button type="button" aria-label="კატალოგის ნახაზები: მოცილება" disabled={busy} onClick={() => setAttachments(old => old.filter(item => !item.drawing))} className="p-2 text-petrol/70"><X className="size-3.5"/></button></div>}{attachments.filter(a => !a.drawing).map(a => <div key={packageFileKey(a.file)} className="flex max-w-full items-start rounded-xl border border-rule bg-surface-2 text-xs"><details className="min-w-0"><summary className="max-w-56 cursor-pointer list-none truncate px-3 py-2">{a.file.name}</summary><div className="max-h-40 max-w-64 space-y-2 overflow-auto border-t border-rule p-3">{a.parts.map(({ part, enabled }, index) => <label key={part.id} className="flex items-start gap-2 text-petrol/80"><input type="checkbox" checked={enabled} disabled={busy} onChange={e => setAttachments(old => old.map(item => item === a ? { ...item, parts: item.parts.map((p, i) => i === index ? { ...p, enabled: e.target.checked } : p) } : item))}/><span className="break-words">{part.kind === "text" ? part.name : `გვერდი ${part.page}`}</span></label>)}</div></details><button type="button" aria-label={`${a.file.name}: მოცილება`} disabled={busy} onClick={() => setAttachments(old => old.filter(item => item !== a))} className="p-2 text-petrol/70"><X className="size-3.5"/></button></div>)}</div>}
             <textarea ref={composer} aria-label="შეტყობინება" value={text} onChange={e => setText(e.target.value)} onPaste={e => { const urls = attachmentLinksIn(e.clipboardData.getData("text/plain")); if (urls.length && !busy && !closed && !pending && !expired) setLinkUrl(urls.join("\n")); }} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} disabled={busy || linkBusy || closed || pending || expired} placeholder="დაწერეთ..." rows={2} className="max-h-40 w-full resize-none bg-transparent px-2 py-1 text-sm leading-relaxed outline-none disabled:opacity-50"/>
             <div className="mt-1 flex items-center gap-3"><input ref={input} type="file" multiple accept=".pdf,.xlsx,.xls,.csv,.png,.jpg,.jpeg,.webp,.mp4,.mov,.webm" className="hidden" onChange={e => void addFiles(Array.from(e.target.files ?? []))}/><button type="button" aria-label="ფაილების დამატება" onClick={() => input.current?.click()} disabled={busy || linkBusy || closed || pending || expired} className="rounded-lg p-2 text-petrol/70 hover:bg-surface-2 disabled:opacity-50"><Paperclip className="size-5"/></button><span title={conversation?.ledger.reserved ? `დაზუსტებამდე დაკავებულია ${money(conversation.ledger.reserved)}` : `საუბრის ზღვარი ${money(conversation?.ledger.ceiling ?? 4_000_000)}`} className="text-xs tabular-nums text-petrol/70">{(conversation?.ledger.reserved ?? 0) > 0 ? `≤ ${money(conversation!.ledger.spent + conversation!.ledger.reserved)}` : money(conversation?.ledger.spent ?? 0)}</span><button type="button" aria-label={reading ? "შეჩერება" : "გაგზავნა"} onClick={() => reading ? abort.current?.abort() : void send()} disabled={reading ? false : busy || linkBusy || closed || pending || expired || (!text.trim() && !attachments.some(a => a.parts.some(p => p.enabled)))} className="ml-auto flex size-9 items-center justify-center rounded-xl bg-brand-600 text-on-brand disabled:opacity-40">{reading ? <Square className="size-4"/> : <ArrowUp className="size-5"/>}</button></div>
           </div>

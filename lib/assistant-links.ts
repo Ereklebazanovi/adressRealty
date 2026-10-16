@@ -5,6 +5,12 @@ export const LINK_FILES = 60;
 export const ORIGINAL_BYTES = 80 * 1024 * 1024;
 export const WORKBOOK_BYTES = 8 * 1024 * 1024;
 export const PAGE_TEXT_BYTES = 180_000;
+/** A catalogue drawing is a few hundred kilobytes; 34 of them (Cinema City)
+ * fit one link's 160 MB at this cap, where the 80 MB original cap did not. */
+export const DRAWING_BYTES = 4 * 1024 * 1024;
+/** A developer page's photos are listed with their checked sizes; between
+ * these bounds sits a photo, below is an icon, above is not for a web page. */
+export const PHOTO_MIN_BYTES = 60_000, PHOTO_BYTES = 15 * 1024 * 1024;
 // Original files and structured publisher adapters remain exact-host paths.
 // Generic public HTML has its own credential-free, public-address boundary.
 export const DEVELOPER_FILE_HOSTS: readonly string[] = ["showfiles.net"];
@@ -30,7 +36,7 @@ export const LINK_COPY = {
   noDownload: "ამ ფაილის მფლობელს გადმოწერა აკრძალული აქვს. ფაილი სხვაგვარად მოიპოვეთ და პირდაპირ მიამაგრეთ.",
 };
 export type GoogleLink = { id: string; kind: "folder" | "file" | "sheet"; resourceKey?: string };
-export type LinkFile = { id: string; name: string; mime: string; size: number | null; modified: number; folder: string; disabled?: string; selected: boolean; ticket: string; links?: string[] };
+export type LinkFile = { id: string; name: string; mime: string; size: number | null; modified: number; folder: string; disabled?: string; selected: boolean; ticket: string; links?: string[]; drawing?: string; photo?: boolean };
 export type LinkListing = { name: string; files: LinkFile[]; folders: { id: string; name: string; deeper: boolean }[] };
 const ID = /^[A-Za-z0-9_-]{10,200}$/;
 export function parseGoogleLink(value: string): GoogleLink | null {
@@ -119,9 +125,9 @@ export function replaceAttachmentLinks(text: string, names: Map<string, string[]
   }
   return text.trim();
 }
-export function fileBudget(file: Pick<LinkFile, "size" | "name" | "mime">) { return file.size ?? fileCap(file); }
-export function fileCap(file: Pick<LinkFile, "name" | "mime">) { return /\.txt$/i.test(file.name) ? PAGE_TEXT_BYTES : /\.(xlsx|xls|csv)$/i.test(file.name) || file.mime === "application/vnd.google-apps.spreadsheet" ? WORKBOOK_BYTES : ORIGINAL_BYTES; }
-export function selectionProblem(files: Pick<LinkFile, "size" | "name" | "mime" | "disabled">[]) {
+export function fileBudget(file: Pick<LinkFile, "size" | "name" | "mime" | "drawing" | "photo">) { return file.size ?? fileCap(file); }
+export function fileCap(file: Pick<LinkFile, "name" | "mime" | "drawing" | "photo">) { return file.drawing ? DRAWING_BYTES : file.photo ? PHOTO_BYTES : /\.txt$/i.test(file.name) ? PAGE_TEXT_BYTES : /\.(xlsx|xls|csv)$/i.test(file.name) || file.mime === "application/vnd.google-apps.spreadsheet" ? WORKBOOK_BYTES : ORIGINAL_BYTES; }
+export function selectionProblem(files: Pick<LinkFile, "size" | "name" | "mime" | "disabled" | "drawing" | "photo">[]) {
   if (!files.length || files.length > LINK_FILES || files.reduce((n, f) => n + fileBudget(f), 0) > LINK_BYTES) return LINK_COPY.total;
   if (files.some(f => f.disabled || fileBudget(f) > fileCap(f))) return LINK_COPY.changed;
   return null;

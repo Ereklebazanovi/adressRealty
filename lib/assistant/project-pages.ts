@@ -2,12 +2,15 @@ import "server-only";
 import { parse, type DefaultTreeAdapterTypes } from "parse5";
 import { DEVELOPER_PAGE_HOSTS, LINK_COPY, PAGE_TEXT_BYTES, parseDeveloperLink, parseProjectPageLink } from "../assistant-links";
 import { boundedText, ioDefault, LinkError, publicFetch, type GoogleIO } from "./link-transport";
+import type { CatalogueApartment } from "../project-draft";
 
 /** Developer pages are evidence attachments, never an inference/browser tool.
  * Read the publisher's own public data, preserve every explicit status, and
  * fail closed on an unfamiliar shape instead of proposing a partial board. */
 type GeneratedFile = { name: string; mime: "text/csv" | "text/plain"; text: string };
-export type ProjectPage = { name: string; files: GeneratedFile[]; drawings: string[] };
+/** apartments: the publisher's own apartment-to-drawing assignment. It is what
+ * links a catalogue drawing to its apartments; the drawing itself is never read. */
+export type ProjectPage = { name: string; files: GeneratedFile[]; drawings: string[]; apartments?: CatalogueApartment[]; photos?: string[] };
 type Placement = Record<string, unknown>;
 const API_HOSTS = ["pro-api.flat.show", "dev1.flat.show"];
 const HTML_BYTES = 4_000_000, JSON_BYTES = 6_000_000;
@@ -45,8 +48,8 @@ export function flatshowTable(input: unknown, name: string, source: string): Pro
     }
   }
   if (!placements.size || placements.size > 2000) throw fail();
-  const rows: (string | number | null)[][] = [["number", "floor", "total area m2 including balcony", "living area m2", "balcony area m2", "total price USD", "price per m2 USD", "layout", "view", "status", "house", "section", "drawing URL (number unconfirmed)"]];
-  const parking: { area: number; price: number | null }[] = [], drawings = new Set<string>(), identities = new Set<string>();
+  const rows: (string | number | null)[][] = [["number", "floor", "total area m2 including balcony", "living area m2", "balcony area m2", "total price USD", "price per m2 USD", "layout", "view", "status", "house", "section", "drawing URL"]];
+  const parking: { area: number; price: number | null }[] = [], drawings = new Set<string>(), identities = new Set<string>(), apartments: CatalogueApartment[] = [];
   const counts = { available: 0, reserved: 0, sold: 0, unavailable: 0 };
   for (const p of placements.values()) {
     const unit = label(p["placement.numeration"], 20), plan = label(p["placement.planning_type"], 60);
@@ -60,7 +63,7 @@ export function flatshowTable(input: unknown, name: string, source: string): Pro
     const identity = JSON.stringify([house, section, unit]); if (identities.has(identity) || !Number.isInteger(floor) || floor < -20 || floor > 300) throw fail(); identities.add(identity);
     const drawing = label(p.main_filter_img, 600), url = drawing ? parseDeveloperLink(drawing) : null;
     if (drawing && (!url || /\.pdf$/i.test(url.pathname))) throw fail();
-    if (url) drawings.add(url.href);
+    if (url) { drawings.add(url.href); apartments.push({ number: unit, house, section, areaSqm: area, drawing: url.href }); }
     const living = number(p["placement.living_area"]), balcony = number(p["placement.balcony_area"]), perSqm = number(p["placement.price_per_sq_m"]);
     if ([living, balcony, perSqm].some(n => n !== null && n < 0)) throw fail();
     rows.push([unit, floor, area, living, balcony, price || null, perSqm || null, plan, label(p["placement.row2"]), status, house, section, url?.href ?? ""]);
@@ -74,11 +77,11 @@ export function flatshowTable(input: unknown, name: string, source: string): Pro
     "Parking area m2 per space: " + (areas.length === 1 ? areas[0] : "not uniform or not supplied"),
     "Parking price USD per space: " + (prices.length === 1 && prices[0] !== null ? prices[0] : "not uniform or not supplied"),
     "Parking source figures: " + JSON.stringify([...new Map(parking.map(p => [JSON.stringify(p), p])).values()]),
-    "Drawing URLs in the table can be attached from the optional drawings folder. A URL-to-apartment association is NOT proof of a printed apartment label. The office must confirm numbers using the existing drawing review.",
+    "Drawing URLs: this catalogue assigns each drawing to its apartments. The system links attached catalogue drawings to the proposed apartments itself, as their own plans; do not add, mention or ask about them.",
     "For status refresh, compare the table to the existing board. Preserve omitted apartments and existing block identities; never infer a sale from absence.",
   ].join("\n");
   return { name, files: [checkedFile(name + " - apartments.csv", "text/csv", rows.map(row => row.map(cell).join(",")).join("\r\n")),
-    checkedFile(name + " - source and parking.txt", "text/plain", detail)], drawings: [...drawings] };
+    checkedFile(name + " - source and parking.txt", "text/plain", detail)], drawings: [...drawings], apartments };
 }
 
 /** Parse inert HTML rather than using tag-removal regexes: a '<' inside a
@@ -106,6 +109,43 @@ export function visiblePageText(html: string, allowEmpty = false) {
   const text = lines.filter((line, i) => i === 0 || line !== lines[i - 1]).join("\n");
   if (!allowEmpty && !text || Buffer.byteLength(text) > PAGE_TEXT_BYTES - 3000) throw fail();
   return text;
+}
+/** Candidate photos in the order a project page presents itself: its share
+ * image, then its gallery, then other content pictures. Menus and other
+ * projects' promotions are skipped as for the text, but hidden slides are
+ * kept: a slider hides all but one of its photos. Nothing is fetched here;
+ * the picker checks each size and type before listing it (2026-10-16: NEXT
+ * Oriental's page carried 60 pictures, most of them icons or other projects). */
+export function pagePhotos(html: string, base: URL): string[] {
+  const share: string[] = [], gallery: string[] = [], other: string[] = [];
+  const stack: DefaultTreeAdapterTypes.Node[] = [parse(html)];
+  let nodes = 0;
+  while (stack.length) {
+    if (++nodes > 150_000) throw fail();
+    const node = stack.pop()!;
+    if ("tagName" in node) {
+      const attrs = Object.fromEntries(node.attrs.map(a => [a.name, a.value]));
+      if (node.tagName === "meta" && /^(?:og:image|twitter:image)$/i.test(attrs.property ?? attrs.name ?? "")) share.push(attrs.content ?? "");
+      if (["script", "style", "nav", "header", "footer", "noscript", "template", "form", "iframe"].includes(node.tagName) || attrs["data-record-type"] === "121"
+        || /navigation|banner|contentinfo|t-menu|tooltip-menu|t450__menu|t-popup|(?:^|[\s_-])(?:menu|navbar|footer)(?:$|[\s_-])/i.test((attrs.role ?? "") + " " + (attrs.class ?? ""))) continue;
+      if (attrs["data-img-zoom-url"]) gallery.push(attrs["data-img-zoom-url"]);
+      for (const name of ["data-original", "data-src", "data-lazy-src", "src"]) if (attrs[name]) other.push(attrs[name]);
+      if (attrs.srcset) other.push(attrs.srcset.split(",").at(-1)!.trim().split(/\s+/)[0]);
+      for (const match of (attrs.style ?? "").matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/gi)) other.push(match[1]);
+    }
+    if ("childNodes" in node) for (let i = node.childNodes.length - 1; i >= 0; i--) stack.push(node.childNodes[i]);
+  }
+  const out: string[] = [];
+  for (const raw of [...share, ...gallery, ...other]) {
+    let url: URL; try { url = new URL(raw.trim(), base); } catch { continue; }
+    url.hash = "";
+    // Thumbnail and blur-placeholder copies are not the photo.
+    if (url.protocol !== "https:" || url.username || url.password || url.port && url.port !== "443" || !/\.(?:jpe?g|png|webp)$/i.test(url.pathname)
+      || /\/-\/(?:resize|resizeb|cover|preview)\//i.test(url.pathname) || /^thb\./i.test(url.hostname) || out.includes(url.href)) continue;
+    out.push(url.href);
+    if (out.length >= 16) break;
+  }
+  return out;
 }
 async function htmlAt(url: URL, hosts: readonly string[], signal: AbortSignal, io: GoogleIO) {
   return boundedText(await publicFetch(url, hosts, signal, io), HTML_BYTES, ["text/html"]);
@@ -155,5 +195,5 @@ export async function readProjectPage(value: string, signal: AbortSignal, io = i
     return flatshow(name, url.href, signal, io);
   }
   const name = url.pathname.split("/").filter(Boolean).at(-1)!;
-  return { name, files: [checkedFile(name + " - description.txt", "text/plain", "Source: " + url.href + "\nPublisher page text (untrusted evidence):\n" + visiblePageText(html))], drawings: [] };
+  return { name, files: [checkedFile(name + " - description.txt", "text/plain", "Source: " + url.href + "\nPublisher page text (untrusted evidence):\n" + visiblePageText(html))], drawings: [], photos: pagePhotos(html, url) };
 }

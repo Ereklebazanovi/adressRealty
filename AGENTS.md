@@ -150,7 +150,8 @@ get made most often.
   area within 1 m², a block's own drawing before a general render
   (`lib/layout-images.ts`). No fit shows the type's picture captioned as an
   example. A picture counts as the apartment's own plan only when it names
-  the apartment's number (`layoutMatchFor`); a match by area, even an
+  the apartment's number (`layoutMatchFor`), or when a developer catalogue
+  assigns it to that apartment (2026-10-16, below); a match by area, even an
   exact one, is captioned as a similar-sized example. The check of every
   Tbilisi Boulevard drawing (2026-10-01) is why: the general "46 m²" render
   is labelled B109 inside and was showing on C-A A412, and the D-A drawings
@@ -376,8 +377,19 @@ get made most often.
   All explicit Flatshow module statuses survive; NOT AVAILABLE is unavailable
   even when the internal status says SOLD. Parking
   is excluded from apartment rows and counted across all statuses; its area
-  preserves hundredths (Oriental: 13.75 m²). Optional showfiles drawings start
-  unchecked and still need the existing printed-label and office confirmation.
+  preserves hundredths (Oriental: 13.75 m²). A catalogue's own
+  apartment-to-drawing assignment counts as each apartment's plan (the user,
+  2026-10-16, replacing printed label plus office confirmation for these):
+  its showfiles drawings start chosen in a new project (4 MB each), upload
+  without being shown to the model, and after a turn has proposed apartments
+  the free `catalogue_drawings` action re-reads the catalogue on the server
+  and links them by number, refusing a number shared across buildings
+  without a matching block or an area off by over 1 m². A drawing already on
+  an apartment is kept. PDF and area drawings keep the printed-label rule.
+  A developer page also offers its own photos (share image, then gallery,
+  menus and other projects left out), each checked by type and size
+  (60 KB-15 MB) on any public HTTPS host; the first eight start chosen in a
+  new project, so the main photo can be the developer's exterior.
   Generated text is capped at 180 KB and hash-checked again before attachment.
   The assistant finishes instead of asking (the user, 2026-10-16, after the
   founders called it a checkpoint): it follows a long office message as an

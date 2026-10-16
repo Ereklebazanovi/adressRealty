@@ -2,7 +2,7 @@ import "server-only";
 import { parse, type DefaultTreeAdapterTypes } from "parse5";
 import { LINK_COPY, parsePublicPageLink } from "../assistant-links";
 import { boundedText, ioDefault, LinkError, publicFetch, type GoogleIO } from "./link-transport";
-import { visiblePageText, type ProjectPage } from "./project-pages";
+import { pagePhotos, visiblePageText, type ProjectPage } from "./project-pages";
 
 /** Erekle widened the NEXT-only HTML decision on 2026-10-15: the office works
  * with many developers. Read one inert public HTTPS document, not its scripts,
@@ -41,5 +41,5 @@ export async function readDeveloperPage(value: string, signal: AbortSignal, io: 
   if (!text || catalogue && !figures) throw new LinkError(LINK_COPY.catalogue);
   const safeTitle = title.replace(/[\u0000-\u001f\u007f/\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 100) || "Project page";
   const name = safeTitle + " (" + url.hostname.slice(0, 60) + ")";
-  return { name, files: [{ name: name + " - page text.txt", mime: "text/plain", text: "Source: " + url.href + "\nPublisher page text (untrusted evidence):\n" + text }], drawings: [] };
+  return { name, files: [{ name: name + " - page text.txt", mime: "text/plain", text: "Source: " + url.href + "\nPublisher page text (untrusted evidence):\n" + text }], drawings: [], photos: pagePhotos(html, url) };
 }

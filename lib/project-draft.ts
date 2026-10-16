@@ -3,7 +3,7 @@ import { completeBoard, groupIssues, reviewBoard, validateProposedBoard } from "
 import { publicPhotosAreOpen, vipPhotosAreProtected } from "./cloudinary";
 import type { GalleryImage, LayoutImage, UnitPlan, Visibility } from "./data";
 import { locales, pick, sourceLocale, type Localized } from "./i18n";
-import { numbersOf, parseLayoutImages } from "./layout-images";
+import { AREA_TOLERANCE, numbersOf, parseLayoutImages } from "./layout-images";
 import { newProjectProblems, projectFromImportedBoard } from "./project-onboarding";
 import { plansFromBoard, projectWithBoard } from "./project-board";
 import { parseLocalized, parseProjectDoc, PLAN_ID_PATTERN, type ProjectDoc } from "./projects";
@@ -309,6 +309,52 @@ export function addLayoutImages(draft: ProjectDraft, input: { drawings: (LayoutI
   }
   const outcome = parsedChange(draft, { layoutImages: drawings });
   return outcome.result.ok ? toolResult({ ...outcome.draft, drawingConfirmations: flags }, [`Added ${input.drawings.length} drawings; proposed numbers remain unconfirmed.`]) : outcome;
+}
+/** Marks drawings a developer catalogue assigned to apartments. Like the
+ * published marker it is stored, so the value must not change. */
+export const CATALOGUE_DRAWING_LABEL = "Developer catalogue mapping";
+export type CatalogueApartment = { number: string; house: string; section: string; areaSqm: number; drawing: string };
+/**
+ * A developer catalogue's own apartment-to-drawing assignment counts as the
+ * apartment's plan (the user, 2026-10-16). Flatshow assigns each drawing to its
+ * apartments; Claude's by-hand use of it for Cinema City and NEXT Oriental was
+ * correct every time (room areas summed to the apartment area). This is not a
+ * model call: the server re-reads the catalogue and links by number, refusing
+ * a match that is ambiguous across buildings or differs in area by over 1 m².
+ * A drawing already on an apartment, confirmed by the office, is kept.
+ */
+export function linkCatalogueDrawings(draft: ProjectDraft, input: { apartments: CatalogueApartment[]; drawings: { drawing: string; image: string }[] }): ToolOutcome & { linked: number } {
+  const images = new Map(input.drawings.filter(d => cloudinaryImage(d.image)).map(d => [d.drawing, d.image]));
+  const key = (value: string) => value.trim().toLowerCase();
+  const own = (unit: AvailabilityUnit) => draft.project.layoutImages.some(d => d.number && d.block === unit.block && numbersOf(d.number).includes(key(unit.number)));
+  const groups = new Map<string, { image: string; block: string; numbers: string[]; areas: number[] }>();
+  for (const unit of draft.units) {
+    if (own(unit)) continue;
+    let rows = input.apartments.filter(a => key(a.number) === key(unit.number) && images.has(a.drawing));
+    if (rows.length > 1) rows = rows.filter(a => [a.house, a.section, a.house + a.section, `${a.house}-${a.section}`].some(v => v && key(v) === key(unit.block)));
+    if (rows.length !== 1 || Math.abs(rows[0].areaSqm - unit.areaSqm) > AREA_TOLERANCE) continue;
+    const image = images.get(rows[0].drawing)!, group = groups.get(`${image}\0${unit.block}`) ?? { image, block: unit.block, numbers: [], areas: [] };
+    group.numbers.push(unit.number.trim()); group.areas.push(unit.areaSqm); groups.set(`${image}\0${unit.block}`, group);
+  }
+  const drawings = [...draft.project.layoutImages], flags = [...draft.drawingConfirmations];
+  let linked = 0;
+  for (const group of groups.values()) {
+    // One drawing usually serves a whole riser of floors. Keep each stored
+    // number list within the drawing parser's 200 characters.
+    const lists: string[][] = [[]];
+    for (const number of group.numbers) { if ([...lists.at(-1)!, number].join(", ").length > 200) lists.push([]); lists.at(-1)!.push(number); }
+    const areaSqm = new Set(group.areas).size === 1 ? group.areas[0] : null;
+    for (const numbers of lists) {
+      const number = numbers.join(", ");
+      if (drawings.some(d => d.image === group.image && d.block === group.block && d.number === number)) continue;
+      drawings.push({ image: group.image, areaSqm, block: group.block, number });
+      flags.push({ image: group.image, block: group.block, proposedNumbers: number, printedLabel: CATALOGUE_DRAWING_LABEL, confirmed: true });
+      linked += numbers.length;
+    }
+  }
+  if (!linked) return { ...toolResult(draft), linked: 0 };
+  const outcome = parsedChange(draft, { layoutImages: drawings });
+  return outcome.result.ok ? { ...toolResult({ ...outcome.draft, drawingConfirmations: flags }, [`Linked catalogue drawings to ${linked} apartments.`]), linked } : { ...outcome, linked: 0 };
 }
 export function askOffice(draft: ProjectDraft, input: { id: string; question: string }): ToolOutcome {
   const repeated = draft.questions.find(q => officeTextKey(q.question) === officeTextKey(input.question));

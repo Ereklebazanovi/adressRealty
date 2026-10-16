@@ -6,7 +6,7 @@ import { bearerToken, verifyAdmin } from "./verify-admin";
 import { parseProjectDoc } from "../projects";
 import { validateProposedBoard } from "../availability-import";
 import { boardSaveFields, projectSaveFields } from "../project-save";
-import { createProjectDraft, draftDiff, draftToPublishable, equalValue, setDraftVisibility, setProjectFacts, type ProjectDraft, type ProjectSnapshot } from "../project-draft";
+import { createProjectDraft, draftDiff, draftToPublishable, equalValue, linkCatalogueDrawings, setDraftVisibility, setProjectFacts, type CatalogueApartment, type ProjectDraft, type ProjectSnapshot } from "../project-draft";
 import { dispatchDraftTool, DRAFT_MUTATION_TOOLS, type DraftToolCall, type DraftToolContext } from "../project-draft-tools";
 import { confirmationProject } from "../assistant-questions";
 
@@ -193,6 +193,16 @@ export class ProjectDraftStore implements DraftToolContext {
     if (outcome.result.ok && input.visibility !== undefined) outcome = setDraftVisibility(outcome.draft, input.visibility);
     if (!outcome.result.ok) throw new DraftStoreError("ბმული ან ფოტოების წვდომა გადასამოწმებელია. მხოლოდ შესაბამისი წვდომის ფოტოები გამოიყენეთ.");
     return this.writeDraft(outcome.draft, expected);
+  }
+
+  /** Free office action after a turn. The route read the catalogue itself;
+   * the reducer links by number and area, never through the model. */
+  async linkCatalogue(id: string, expected: string, input: { apartments: CatalogueApartment[]; drawings: { drawing: string; image: string }[] }) {
+    const stored = await this.getOwn(id);
+    if (stored.updateTime !== expected) throw new DraftStoreError("პროექტი შეიცვალა. განაახლეთ და კვლავ სცადეთ.", 409);
+    const outcome = linkCatalogueDrawings(stored.draft, input);
+    if (!outcome.result.ok) throw new DraftStoreError("ნახაზების წვდომა პროექტის ტიპს არ შეესაბამება. ბმული თავიდან დაამატეთ.");
+    return { stored: outcome.linked ? await this.writeDraft(outcome.draft, expected) : stored, linked: outcome.linked };
   }
 
   /** Broker action only, outside the model dispatcher. The reviewed label,
