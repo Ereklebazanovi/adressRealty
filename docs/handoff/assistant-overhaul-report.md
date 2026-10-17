@@ -150,9 +150,31 @@ acknowledgement refinements; the completion-failure run covers the final code.
 
 ## Release
 
-Implementation and report will be committed and pushed before their Git-driven
-Vercel build. Record the exact Ready deployment and deployed panel verification
-in a documentation follow-up. No working-tree deployment is permitted.
+Implementation commit **95d331ad460b2fb985dfcd78a5c5cc5196060284**, including the
+five inherited commits, was committed and pushed before its Git-driven Vercel
+production build. No working-tree deployment was used. Vercel reported
+**Ready** for this exact SHA:
+
+- Deployment: `dpl_MNY5Fauq7T2PZpGvxKBMKRD3SR4z`.
+- Immutable URL: https://adressrealty-bdxnofhyt-erekle-bazanovis-projects.vercel.app
+- Production alias: https://adressrealty.com
+- Evidence: `vercel-release.json` (exact SHA) and `vercel-inspect.txt` in the
+  QA directory.
+
+The complete updated browser harness passed against the deployed production
+panel at **2026-10-17T10:34:49Z**, still mocking identity, model and every
+writer. Evidence: `production-browser.txt` and
+`production/founder-final-browser-result.json` plus screenshots. It includes
+13 mocked model calls, 2 mocked publication transactions, no overflow/browser
+errors, and zero actual paid calls/live writes/uploads.
+
+HTTP checks at **2026-10-17T10:34:23Z**: `/en` and `/admin/assistant` 200;
+unauthenticated `rebase`, `share` and `turn` requests to the assistant route
+401 before any model or office-store construction. Evidence:
+`production-http.json`.
+
+This release closeout is committed and pushed as a documentation-only
+follow-up. No rules/index publishing or live project changes were made.
 
 ## Remaining approved-test boundary
 
@@ -164,7 +186,8 @@ cleanup. Back up before writes, use clearly named test slugs, and never alter
 the existing public portfolio as a substitute for a test.
 
 The next proposed action is one NEXT run on Erekle's account, using the two
-public links above, a test-only VIP project and a maximum $4 conversation
+public links above, a test-only VIP project (`qa-overhaul-next-20261017`,
+refuse an occupied slug rather than overwrite it) and a maximum $4 conversation
 budget. Ask explicit permission for the paid run and its temporary
 conversation/uploads/VIP publication/deletion. This proposal is not approval.
 Other paid runs remain unapproved. The public Silk brochure is already local;
