@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouse
 import { ArrowUp, Menu, Paperclip, Square, X, Sparkles } from "lucide-react";
 import type { AssistantConversation, CatalogueDrawing, PreparedSource } from "@/lib/assistant/types";
 import type { DrawingConfirmation } from "@/lib/project-draft";
-import { deleteConversation, prepareDroppedFile, readConversation, readEvents, readingFilesExpired, saveConversation, unsupportedFile } from "@/lib/assistant-client";
+import { deleteConversation, messageHistoryHash, prepareDroppedFile, readConversation, readEvents, readingFilesExpired, saveConversation, unsupportedFile } from "@/lib/assistant-client";
 import { EXPIRED_READING_REPLY, FILE_RETENTION_REPLY, hasProposal, money, officeError, reviewOf } from "@/lib/assistant-review";
 import { flattenPackageImage, packageFileKey } from "@/lib/ai-import-prepare";
 import { publishProject } from "@/lib/firebase/project-publish";
@@ -35,7 +35,7 @@ export function AssistantAdmin() {
   const { user } = useAuth();
   const [conversation, setConversation] = useState<AssistantConversation | null>(null), current = useRef<AssistantConversation | null>(null);
   const [shared, setShared] = useState<OfficeConversation | null>(null);
-  const mirrored = useRef(new Map<string, string[]>());
+  const mirrored = useRef(new Map<string, { keys: string[]; revision: string }>());
   const [rows, setRows] = useState<ConversationRow[]>([]), [text, setText] = useState(""), [attachments, setAttachments] = useState<Attachment[]>([]);
   const [busy, setBusy] = useState(false), [reading, setReading] = useState(false), [progress, setProgress] = useState("");
   const [work, setWork] = useState<AssistantWork[]>([]);
@@ -65,18 +65,25 @@ export function AssistantAdmin() {
     current.current = value; setConversation(value);
     setRows(old => [{ id: value.id, name: value.stored.draft.project.name, updateTime: value.stored.updateTime, published: value.ledger.published === true, closed: value.ledger.closed, ownerUid: value.ownerUid, ownerName: user?.displayName || user?.email || "ოფისის თანამშრომელი", spent: value.ledger.spent, reserved: value.ledger.reserved, hasTranscript: value.officeShared === true }, ...old.filter(row => row.id !== value.id)]);
   }, [user]);
+  const rememberOffice = useCallback((office?: OfficeConversation) => {
+    if (office?.row.hasTranscript) mirrored.current.set(office.row.id, { keys: transcriptChunks(office.transcript).map(chunk => JSON.stringify(chunk)), revision: office.row.updateTime });
+  }, []);
   const persist = useCallback(async (value: AssistantConversation) => {
     await saveConversation(value); showConversation(value);
     sessionStorage.setItem(`adress-assistant-active:${value.ownerUid}`, value.id);
     if (!value.officeShared) return;
     const pendingText = value.pendingResponse?.content.filter(block => block.type === "text").map(block => block.text).join("\n") ?? "";
     const chunks = transcriptChunks([...value.transcript, ...(pendingText ? [{ role: "assistant" as const, text: pendingText }] : [])]);
-    const keys = chunks.map(chunk => JSON.stringify(chunk)), before = mirrored.current.get(value.id) ?? [];
-    const changed = chunks.filter((_, i) => keys[i] !== before[i]);
+    const keys = chunks.map(chunk => JSON.stringify(chunk)), before = mirrored.current.get(value.id);
+    const changed = chunks.filter((_, i) => keys[i] !== before?.keys[i]);
     // A mirror failure is visible and stops a new paid send. The local copy
     // is already durable; an explicit next action can safely retry sharing.
-    for (let start = 0; start < Math.max(1, changed.length); start += 40) await api({ action: "share", id: value.id, count: chunks.length, chunks: changed.slice(start, start + 40) });
-    mirrored.current.set(value.id, keys);
+    let revision = before?.revision;
+    for (let start = 0; start < Math.max(1, changed.length); start += 40) {
+      const saved = await api({ action: "share", id: value.id, revision, count: chunks.length, chunks: changed.slice(start, start + 40) });
+      revision = saved.revision;
+    }
+    mirrored.current.set(value.id, { keys, revision: revision! });
   }, [api, showConversation]);
   const open = useCallback(async (id: string) => {
     if (!user) return;
@@ -87,17 +94,28 @@ export function AssistantAdmin() {
       setShared(null);
       const local = await readConversation(id, user.uid);
       const value: AssistantConversation = local ? { ...local, ...result, officeShared: result.office?.row.hasTranscript === true, interrupted: local.interrupted || !!result.ledger.pending } : { version: 1, id, ownerUid: user.uid, ...result, officeShared: result.office?.row.hasTranscript === true, messages: [], originals: [], receipts: [], transcript: result.office?.transcript ?? [], interrupted: false };
+      rememberOffice(result.office);
+      if (value.officeShared) value.transcript = result.office.transcript;
       // A successful browser transaction can outlive a failed completion
       // request. A stale ledger must not reopen that acknowledged publication.
       if (local?.ledger.published) value.ledger = { ...value.ledger, closed: true, published: true };
-      if (local) await persist(value); else { current.current = value; setConversation(value); }
-      if (local?.messages.length && result.cuts?.length) await persist({ ...value, ...await api({ action: "cut_sync", id, history: local.messages }) });
-      if (!local && result.ledger.calls) setNotice("ამ მოწყობილობაზე პროექტის შეთავაზება ჩანს. საუბარი და ფაილები წინა მოწყობილობაზეა; გასაგრძელებლად ახალი საუბარი გახსენით.");
+      if (value.ledger.published && !value.transcript.some(m => m.role === "assistant" && confirmationLink(m.text))) {
+        const acknowledgement = local?.transcript.findLast(m => m.role === "assistant" && confirmationLink(m.text));
+        value.transcript = [...value.transcript, acknowledgement ?? { role: "assistant", text: confirmationReply(value.stored.draft.slug, value.stored.draft.project.visibility, "delayed") }];
+      }
+      // Opening a stale laptop must never mirror its old words over the phone's
+      // newer transcript. Opening is local; the next explicit send preflights.
+      await saveConversation(value); showConversation(value);
+      if (!value.ledger.closed && local?.messages.length && result.cuts?.length) {
+        const synced = { ...value, ...await api({ action: "cut_sync", id, history: local.messages }) };
+        await saveConversation(synced); showConversation(synced);
+      }
+      if (!local && result.ledger.calls && !result.ledger.closed) setNotice("ამ მოწყობილობაზე ადრინდელი ფაილები არ არის. წერა შეგიძლიათ გააგრძელოთ: ასისტენტი წინა საუბრის ტექსტიდან და მიმდინარე შეთავაზებიდან გააგრძელებს.");
       else if (!value.officeShared) setNotice("ამ ძველი საუბრის შეტყობინებები დარჩა მოწყობილობაზე, სადაც დაიწერა. ის მხოლოდ თქვენთვის ჩანს.");
       else if (value.ledger.closed && !value.ledger.published) setNotice("ეს საუბარი შეწყვეტილია. გასაგრძელებლად ახალი საუბარი გახსენით.");
       else if (value.interrupted) setNotice("წინა წაკითხვა შეწყდა. მიღებული მონაცემები შენარჩუნებულია; ავტომატურად აღარ გაგრძელდება.");
     } catch { setNotice("საუბარი ვერ გაიხსნა. განაახლეთ გვერდი და კვლავ სცადეთ."); } finally { setBusy(false); }
-  }, [api, persist, user, activeKey]);
+  }, [api, rememberOffice, showConversation, user, activeKey]);
   useEffect(() => {
     if (!user) return;
     let active = true;
@@ -126,12 +144,11 @@ export function AssistantAdmin() {
     window.addEventListener("beforeunload", warn); document.addEventListener("click", navigate, true);
     return () => { window.removeEventListener("beforeunload", warn); document.removeEventListener("click", navigate, true); };
   }, [busy, linkBusy]);
-  useEffect(() => { bottom.current?.scrollIntoView({ block: "nearest", behavior: "instant" }); }, [conversation?.transcript.length, submitted, notice, progress]);
+  useEffect(() => { bottom.current?.scrollIntoView({ block: "nearest", behavior: "instant" }); }, [conversation?.transcript.length, submitted, notice, progress, busy]);
   useEffect(() => () => abort.current?.abort(), []);
   function newChat() { setShared(null); setLinkDone(false); setLinkUrl(""); consumedLinks.current.clear(); linkNames.current.clear(); current.current = null; setConversation(null); setText(""); setAttachments([]); setNotice(""); setCeilingReached(false); setDrawer(false); setPreview(false); sessionStorage.removeItem(activeKey); composer.current?.focus(); }
   async function addFiles(files: File[], sourceLink?: string, drawing?: string) {
-    if (shared || busy || current.current?.ledger.closed) return false;
-    if (current.current && readingFilesExpired(current.current.messages, current.current.sources)) { setNotice(EXPIRED_READING_REPLY); return false; }
+    if (shared || busy || current.current?.ledger.closed && !current.current.ledger.published) return false;
     let success = true;
     setBusy(true); setNotice(""); setProgress("მზადდება ფაილები...");
     try {
@@ -147,10 +164,7 @@ export function AssistantAdmin() {
     return success;
   }
   async function send(composed?: string) {
-    if (shared || busy || linkBusy || !user || current.current?.ledger.closed || current.current?.ledger.pending || current.current?.cuts?.some(c => c.status === "pending") || (!(composed ?? text).trim() && !attachments.some(a => a.parts.some(p => p.enabled)))) return;
-    // Recheck at the action boundary too: an idle open tab can cross 24 hours
-    // without rendering. Nothing is shared, staged or spent for this refusal.
-    if (current.current && readingFilesExpired(current.current.messages, current.current.sources)) { setNotice(EXPIRED_READING_REPLY); return; }
+    if (shared || busy || linkBusy || !user || current.current?.ledger.closed && !current.current.ledger.published || current.current?.ledger.pending || current.current?.cuts?.some(c => c.status === "pending") || (!(composed ?? text).trim() && !attachments.some(a => a.parts.some(p => p.enabled)))) return;
     const unresolved = attachmentLinksIn(composed ?? text).find(url => !consumedLinks.current.has(url));
     // With the picker already open, reopening it changed nothing on screen and the send looked dead.
     if (unresolved) { if (linkUrl) setNotice("ბმულის ფაილები ჯერ არ დამატებულა. ზემოთ სიაში აირჩიეთ და დააჭირეთ „არჩეული ფაილების დამატება“, ან დახურეთ სია და გააგზავნეთ."); else setLinkUrl(attachmentLinksIn(composed ?? text).filter(url => !consumedLinks.current.has(url)).join("\n")); return; }
@@ -160,11 +174,31 @@ export function AssistantAdmin() {
     const controller = new AbortController(); abort.current = controller; setWork([]); setReading(true);
     let value = current.current, continuation = false, more = true, firstCheckpoint = false;
     try {
+      // After publication the same window carries on as an edit of that
+      // project, in a new conversation: the published one stays closed for
+      // spending (rules) and its proposal is spent (2026-10-16).
+      if (value?.ledger.closed && value.ledger.published) {
+        // A successful publish may have outlived a failed completion response.
+        // Settle its free acknowledgement before opening fresh edit spending.
+        await api({ action: "complete", id: value.id });
+        const { slug, project } = value.stored.draft, result = await api({ action: "create", slug, kind: "edit" });
+        value = { version: 1, ownerUid: user.uid, id: result.stored.draft.id, officeShared: result.officeShared === true, stored: result.stored, ledger: result.ledger, messages: [], sources: [], originals: [], receipts: [],
+          transcript: [{ role: "assistant", text: `${project.name}: გამოქვეყნებული პროექტის ცვლილებები ამ საუბარში გრძელდება.` }], interrupted: false };
+        await saveConversation(value); showConversation(value);
+      }
       if (!value) {
         const result = await api({ action: "create" });
         value = { version: 1, ownerUid: user.uid, id: result.stored.draft.id, officeShared: result.officeShared === true, stored: result.stored, ledger: result.ledger, messages: [], sources: [], originals: [], receipts: [], transcript: [], interrupted: false };
-        await persist(value);
+        await saveConversation(value); showConversation(value);
       }
+      // Refresh before sharing/staging this message, so a second device cannot
+      // overwrite newer words or send the same office message twice in history.
+      // This is free; stale/pending state never retries a paid turn.
+      const latest = await api({ action: "rebase", id: value.id, historyHash: await messageHistoryHash(value.messages) });
+      rememberOffice(latest.office);
+      const refreshed: AssistantConversation = { ...value, ...latest, transcript: latest.office?.row.hasTranscript ? latest.office.transcript : value.transcript,
+        pendingResponse: latest.messages ? undefined : value.pendingResponse, interrupted: false };
+      value = refreshed; await saveConversation(refreshed); showConversation(refreshed);
       const drawings = files.filter(a => a.drawing && a.sourceLink);
       await persist({ ...current.current!, transcript: [...current.current!.transcript, { role: "user", text: question || "ფაილები პროექტისთვის", files: [...files.filter(a => !a.drawing).map(a => a.file.name), ...(drawings.length ? [`კატალოგის ნახაზები: ${drawings.length}`] : [])] }] });
       setSubmitted("");
@@ -204,7 +238,7 @@ export function AssistantAdmin() {
           if (event.type === "progress") setProgress(event.message.replace(/\s*·\s*\d+\s*წმ$/, "") + "...");
           if (event.type === "work") setWork(old => old.some(step => step.id === event.id) ? old.map(step => step.id === event.id ? event : step) : [...old, event]);
           if (event.type === "message") await persist({ ...current.current!, pendingResponse: event.message, interrupted: true });
-          if (event.type === "error") { if (event.ledger) await persist({ ...current.current!, ledger: event.ledger, interrupted: true }); if (event.code === "ceiling") setCeilingReached(true); throw new Error(event.message); }
+          if (event.type === "error") { if (event.ledger) await persist({ ...current.current!, ledger: event.ledger, interrupted: true }); if (event.code === "ceiling") setCeilingReached(true); if (event.code === "history") await persist({ ...current.current!, messages: [], interrupted: false }); throw new Error(event.message); }
           if (event.type === "checkpoint") {
             checkpoint = true; firstCheckpoint = true;
             if (event.continue) setWork(old => [...old.filter(step => step.id !== "proposal"), { type: "work", id: "proposal", label: "შედეგების შეჯამება", status: "working" }]);
@@ -227,7 +261,14 @@ export function AssistantAdmin() {
     } catch (error) {
       setNotice(officeError(error, "წაკითხვა შეწყდა. მიღებული მონაცემები გადაამოწმეთ; ავტომატურად აღარ გამეორდება."));
       if (!firstCheckpoint) setText(question);
-      if (value) { const latest = await api(undefined, value.id).catch(() => null); if (latest) await persist({ ...current.current!, ...latest, interrupted: true }).catch(() => {}); }
+      if (value) {
+        const latest = await api(undefined, value.id).catch(() => null);
+        if (latest) {
+          rememberOffice(latest.office);
+          const recovered = { ...current.current!, ...latest, transcript: latest.office?.row.hasTranscript ? latest.office.transcript : current.current!.transcript, interrupted: true };
+          await saveConversation(recovered).then(() => showConversation(recovered)).catch(() => {});
+        }
+      }
     } finally { setBusy(false); setReading(false); setProgress(""); setSubmitted(""); abort.current = null; }
   }
   /** Free and deterministic: after a turn has proposed apartments, the server
@@ -386,6 +427,8 @@ export function AssistantAdmin() {
     try { const { ledger } = await api({ action: "limit", id: current.current.id, ceiling: Math.min(100, current.current.ledger.ceiling / 1_000_000 + 2) }); await persist({ ...current.current, ledger }); setRaise(false); setCeilingReached(false); setNotice("ზღვარი გაზრდილია. გასაგრძელებლად შეტყობინება გაგზავნეთ."); }
     catch { setNotice("ხარჯის ზღვარი ვერ შეიცვალა."); } finally { setBusy(false); }
   }
+  // A published conversation stays writable: the next message continues as an edit.
+  const locked = !!conversation?.ledger.closed && conversation.ledger.published !== true;
   const closed = conversation?.ledger.closed ?? false, pendingCuts = conversation?.cuts?.filter(c => c.status === "pending").length ?? 0, pending = !!conversation?.ledger.pending || pendingCuts > 0, proposal = !!conversation && hasProposal(conversation.stored.draft);
   const expired = !closed && !!conversation && readingFilesExpired(conversation.messages, conversation.sources);
   // The 2026-10-13 status test ended on "no open question left" and the office
@@ -403,7 +446,7 @@ export function AssistantAdmin() {
       <section aria-label="ჩატი" className="flex min-h-0 flex-1 flex-col" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (linkBusy) return; void addFiles(Array.from(e.dataTransfer.files)); }}>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-7 sm:px-8"><div className="mx-auto max-w-[760px] space-y-7">
           {!shared && !conversation?.transcript.length && !submitted && !notice && <div className="mx-auto mt-[min(17dvh,160px)] max-w-lg text-center"><Sparkles className="mx-auto mb-5 size-8 text-brand-600" strokeWidth={1.4}/><h2 className="font-display text-3xl font-normal">რით დაგეხმაროთ?</h2><p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-petrol/70">მომწერეთ პროექტის შესახებ ან დაამატეთ დეველოპერის ფაილები.</p><div className="mt-7 flex flex-wrap justify-center gap-2">{suggestions.map(s => <button type="button" key={s} disabled={busy || closed} onClick={() => { setText(s); composer.current?.focus(); }} className="rounded-full border border-rule bg-surface px-3 py-2 text-xs text-petrol/80 hover:border-brand-600/40 disabled:opacity-50">{s}</button>)}</div></div>}
-          {shared && <p className="text-sm leading-relaxed text-petrol/70">ეს საუბარი მხოლოდ წასაკითხადაა. გაგრძელება შეუძლია მის დამწყებს იმ მოწყობილობაზე, სადაც ფაილები დაამატა.</p>}
+          {shared && <p className="text-sm leading-relaxed text-petrol/70">ეს საუბარი მხოლოდ წასაკითხადაა: მას აგრძელებს მისი დამწყები. თქვენ თვითონ თუ გინდათ ამ პროექტის შეცვლა, დააჭირეთ „ახალი საუბარი“ და დაწერეთ პროექტის სახელი და რა შეიცვალოს.</p>}
           {shared && !shared.row.hasTranscript && <p className="text-sm leading-relaxed text-petrol/70">ამ ძველი საუბრის შეტყობინებები დარჩა მოწყობილობაზე, სადაც დაიწერა.</p>}
           {(shared?.transcript ?? conversation?.transcript)?.map((m, i) => { const link = m.role === "assistant" ? confirmationLink(m.text) : null; return <div key={i} className={m.role === "user" ? "ml-auto max-w-[90%] rounded-2xl border border-rule bg-surface px-5 py-4 text-sm leading-relaxed" : "max-w-full text-sm leading-7"}><p className="whitespace-pre-wrap break-words">{link?.text ?? m.text}</p>{link && <a href={link.href} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block font-medium text-brand-700 underline underline-offset-4">{link.label}</a>}{!!m.files?.length && <p className="mt-2 break-words text-xs text-petrol/70">{m.files.join(" · ")}</p>}</div>; })}
           {submitted && <p className="ml-auto max-w-[90%] rounded-2xl border border-rule bg-surface px-5 py-4 text-sm leading-relaxed">{submitted}</p>}
@@ -418,12 +461,12 @@ export function AssistantAdmin() {
         {!shared && <div className="mx-auto w-full max-w-[808px] shrink-0 px-4 pt-2 pb-4 sm:px-6 sm:pb-6">
           <div className="rounded-2xl border border-rule bg-surface p-3 shadow-sm">
             {expired && <p role="status" className="mb-3 rounded-xl bg-surface-2 px-3 py-2 text-sm leading-relaxed text-petrol/80">{EXPIRED_READING_REPLY}</p>}
-            {linkUrl && user && <AssistantLinks key={user.uid + linkUrl} url={linkUrl} token={linkToken} pictures={conversation?.stored.draft.kind !== "edit"} onAttach={(file, sourceLink, drawing) => addFiles([file], sourceLink, drawing)} onBusy={setLinkBusy} onClose={() => { /* Emin, 2026-10-15: a closed or refused link stayed unresolved, so every send reopened its picker and the chat looked frozen. Closing it releases the message. */ for (const u of attachmentLinksIn(linkUrl)) { consumedLinks.current.add(u); if (!linkNames.current.has(u)) linkNames.current.set(u, []); } setLinkUrl(""); }} onConsumed={(url, name) => { consumedLinks.current.add(url); const previous = linkNames.current.get(url) ?? []; linkNames.current.set(url, name ? [...new Set([...previous, name])] : previous); }} onDone={() => { setText(old => replaceAttachmentLinks(old, linkNames.current)); setLinkUrl(""); setLinkDone(true); composer.current?.focus(); }}/>}
+            {linkUrl && user && <AssistantLinks key={user.uid + linkUrl} url={linkUrl} token={linkToken} pictures={conversation?.stored.draft.kind !== "edit" && conversation?.ledger.published !== true} onAttach={(file, sourceLink, drawing) => addFiles([file], sourceLink, drawing)} onBusy={setLinkBusy} onClose={() => { /* Emin, 2026-10-15: a closed or refused link stayed unresolved, so every send reopened its picker and the chat looked frozen. Closing it releases the message. */ for (const u of attachmentLinksIn(linkUrl)) { consumedLinks.current.add(u); if (!linkNames.current.has(u)) linkNames.current.set(u, []); } setLinkUrl(""); }} onConsumed={(url, name) => { consumedLinks.current.add(url); const previous = linkNames.current.get(url) ?? []; linkNames.current.set(url, name ? [...new Set([...previous, name])] : previous); }} onDone={() => { setText(old => replaceAttachmentLinks(old, linkNames.current)); setLinkUrl(""); setLinkDone(true); composer.current?.focus(); }}/>}
             {linkDone && !linkUrl && !!attachments.length && <p role="status" className="mb-2 px-1 text-xs leading-relaxed text-petrol/80">ფაილები დაემატა. დაწერეთ, რა გნებავთ (მაგალითად „ახალი პროექტი“), და გააგზავნეთ.</p>}
-            {!linkUrl && attachmentLinksIn(text).length > 0 && <button type="button" disabled={busy || closed || pending || expired} onClick={() => setLinkUrl(attachmentLinksIn(text).join("\n"))} className="mb-3 rounded-lg border border-rule px-3 py-2 text-xs text-petrol/80">ბმულების ფაილები</button>}
+            {!linkUrl && attachmentLinksIn(text).length > 0 && <button type="button" disabled={busy || locked || pending} onClick={() => setLinkUrl(attachmentLinksIn(text).join("\n"))} className="mb-3 rounded-lg border border-rule px-3 py-2 text-xs text-petrol/80">ბმულების ფაილები</button>}
             {!!attachments.length && <div className="mb-3 flex flex-wrap gap-2">{attachments.some(a => a.drawing) && <div className="flex items-center rounded-xl border border-rule bg-surface-2 text-xs"><span className="px-3 py-2">კატალოგის ნახაზები · {attachments.filter(a => a.drawing).length}</span><button type="button" aria-label="კატალოგის ნახაზები: მოცილება" disabled={busy} onClick={() => setAttachments(old => old.filter(item => !item.drawing))} className="p-2 text-petrol/70"><X className="size-3.5"/></button></div>}{attachments.filter(a => !a.drawing).map(a => <div key={packageFileKey(a.file)} className="flex max-w-full items-start rounded-xl border border-rule bg-surface-2 text-xs"><details className="min-w-0"><summary className="max-w-56 cursor-pointer list-none truncate px-3 py-2">{a.file.name}</summary><div className="max-h-40 max-w-64 space-y-2 overflow-auto border-t border-rule p-3">{a.parts.map(({ part, enabled }, index) => <label key={part.id} className="flex items-start gap-2 text-petrol/80"><input type="checkbox" checked={enabled} disabled={busy} onChange={e => setAttachments(old => old.map(item => item === a ? { ...item, parts: item.parts.map((p, i) => i === index ? { ...p, enabled: e.target.checked } : p) } : item))}/><span className="break-words">{part.kind === "text" ? part.name : `გვერდი ${part.page}`}</span></label>)}</div></details><button type="button" aria-label={`${a.file.name}: მოცილება`} disabled={busy} onClick={() => setAttachments(old => old.filter(item => item !== a))} className="p-2 text-petrol/70"><X className="size-3.5"/></button></div>)}</div>}
-            <textarea ref={composer} aria-label="შეტყობინება" value={text} onChange={e => setText(e.target.value)} onPaste={e => { const urls = attachmentLinksIn(e.clipboardData.getData("text/plain")); if (urls.length && !busy && !closed && !pending && !expired) setLinkUrl(urls.join("\n")); }} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} disabled={busy || linkBusy || closed || pending || expired} placeholder="დაწერეთ..." rows={2} className="max-h-40 w-full resize-none bg-transparent px-2 py-1 text-sm leading-relaxed outline-none disabled:opacity-50"/>
-            <div className="mt-1 flex items-center gap-3"><input ref={input} type="file" multiple accept=".pdf,.xlsx,.xls,.csv,.png,.jpg,.jpeg,.webp,.mp4,.mov,.webm" className="hidden" onChange={e => void addFiles(Array.from(e.target.files ?? []))}/><button type="button" aria-label="ფაილების დამატება" onClick={() => input.current?.click()} disabled={busy || linkBusy || closed || pending || expired} className="rounded-lg p-2 text-petrol/70 hover:bg-surface-2 disabled:opacity-50"><Paperclip className="size-5"/></button><span title={conversation?.ledger.reserved ? `დაზუსტებამდე დაკავებულია ${money(conversation.ledger.reserved)}` : `საუბრის ზღვარი ${money(conversation?.ledger.ceiling ?? 4_000_000)}`} className="text-xs tabular-nums text-petrol/70">{(conversation?.ledger.reserved ?? 0) > 0 ? `≤ ${money(conversation!.ledger.spent + conversation!.ledger.reserved)}` : money(conversation?.ledger.spent ?? 0)}</span><button type="button" aria-label={reading ? "შეჩერება" : "გაგზავნა"} onClick={() => reading ? abort.current?.abort() : void send()} disabled={reading ? false : busy || linkBusy || closed || pending || expired || (!text.trim() && !attachments.some(a => a.parts.some(p => p.enabled)))} className="ml-auto flex size-9 items-center justify-center rounded-xl bg-brand-600 text-on-brand disabled:opacity-40">{reading ? <Square className="size-4"/> : <ArrowUp className="size-5"/>}</button></div>
+            <textarea ref={composer} aria-label="შეტყობინება" value={text} onChange={e => setText(e.target.value)} onPaste={e => { const urls = attachmentLinksIn(e.clipboardData.getData("text/plain")); if (urls.length && !busy && !locked && !pending) setLinkUrl(urls.join("\n")); }} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} disabled={busy || linkBusy || locked || pending} placeholder={conversation?.ledger.published ? "ცვლილება გნებავთ? დაწერეთ აქ..." : "დაწერეთ..."} rows={2} className="max-h-40 w-full resize-none bg-transparent px-2 py-1 text-sm leading-relaxed outline-none disabled:opacity-50"/>
+            <div className="mt-1 flex items-center gap-3"><input ref={input} type="file" multiple accept=".pdf,.xlsx,.xls,.csv,.png,.jpg,.jpeg,.webp,.mp4,.mov,.webm" className="hidden" onChange={e => void addFiles(Array.from(e.target.files ?? []))}/><button type="button" aria-label="ფაილების დამატება" onClick={() => input.current?.click()} disabled={busy || linkBusy || locked || pending} className="rounded-lg p-2 text-petrol/70 hover:bg-surface-2 disabled:opacity-50"><Paperclip className="size-5"/></button><span title={conversation?.ledger.reserved ? `დაზუსტებამდე დაკავებულია ${money(conversation.ledger.reserved)}` : `საუბრის ზღვარი ${money(conversation?.ledger.ceiling ?? 4_000_000)}`} className="text-xs tabular-nums text-petrol/70">{(conversation?.ledger.reserved ?? 0) > 0 ? `≤ ${money(conversation!.ledger.spent + conversation!.ledger.reserved)}` : money(conversation?.ledger.spent ?? 0)}</span><button type="button" aria-label={reading ? "შეჩერება" : "გაგზავნა"} onClick={() => reading ? abort.current?.abort() : void send()} disabled={reading ? false : busy || linkBusy || locked || pending || (!text.trim() && !attachments.some(a => a.parts.some(p => p.enabled)))} className="ml-auto flex size-9 items-center justify-center rounded-xl bg-brand-600 text-on-brand disabled:opacity-40">{reading ? <Square className="size-4"/> : <ArrowUp className="size-5"/>}</button></div>
           </div>
         </div>}
       </section>

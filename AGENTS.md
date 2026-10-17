@@ -308,7 +308,18 @@ get made most often.
   `assistantConversations` message chunks (the user, 2026-10-08). Every office
   account can read them, their starter and spending; only the owner continues.
   Old conversations remain owner-only. IndexedDB keeps the owner's history
-  and originals; prepared evidence paths also remain owner-only. The chat is
+  and originals; prepared evidence paths also remain owner-only. Expired
+  reading copies become history notes after 24 hours, so an explicit next
+  message can continue without uploading or reading an old file again.
+  A free preflight keeps matching history/cache, or reconstructs missing/stale
+  owner history from the office-visible words and current proposal. It runs
+  before sharing the new message; revision checks refuse an older device's
+  attempt to overwrite newer words. Spending/calls/reservations never reset.
+  Published chats accept a new message by opening a fresh edit conversation;
+  their published proposal and closed spending ledger remain intact. The
+  25-call conversation cap remains, with a plain next step rather than a
+  silent stop. No interrupted paid call resumes automatically.
+  The chat is
   the one place to answer (the user, 2026-10-16, replacing the free preview
   answers of 2026-10-08: Emin answered NEXT Oriental's three questions in
   preview boxes that recorded words without changing facts, and publication

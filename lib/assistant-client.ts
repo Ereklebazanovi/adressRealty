@@ -8,12 +8,19 @@ import { LINK_COPY, PAGE_TEXT_BYTES } from "./assistant-links";
 export function readingFilesExpired(messages: AssistantConversation["messages"], sources: AssistantConversation["sources"], now = Date.now()) {
   // Only file references need a live reading copy. Workbook/PDF text already
   // embedded in history survives cleanup; unrelated old files do not block it.
-  // Mirror runTurn's gate before staging new attachments or sharing a send.
+  // This is informational: runTurn replaces expired file references by a note.
   return messages.some(message => typeof message.content !== "string" && message.content.some(block => {
     if ((block.type !== "document" && block.type !== "image") || block.source.type !== "file") return false;
     const fileId = block.source.file_id, source = sources.find(source => source.fileId === fileId);
     return !source || source.createdAt <= now - 86_400_000;
   }));
+}
+/** Match the server's sealed history without bundling its Node/secret code.
+ * A free preflight can then keep a matching cached prefix, or rebuild only
+ * genuinely missing/stale history before the office's new words are shared. */
+export async function messageHistoryHash(messages: AssistantConversation["messages"]) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(messages)));
+  return Array.from(new Uint8Array(bytes)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 let opening: Promise<IDBDatabase> | undefined;
 const writes = new Map<string, Promise<void>>();

@@ -3,7 +3,7 @@ import { completeBoard, groupIssues, reviewBoard, validateProposedBoard } from "
 import { publicPhotosAreOpen, vipPhotosAreProtected } from "./cloudinary";
 import type { GalleryImage, LayoutImage, UnitPlan, Visibility } from "./data";
 import { locales, pick, sourceLocale, type Localized } from "./i18n";
-import { AREA_TOLERANCE, numbersOf, parseLayoutImages } from "./layout-images";
+import { AREA_TOLERANCE, layoutMatchFor, numbersOf, parseLayoutImages } from "./layout-images";
 import { newProjectProblems, projectFromImportedBoard } from "./project-onboarding";
 import { plansFromBoard, projectWithBoard } from "./project-board";
 import { parseLocalized, parseProjectDoc, PLAN_ID_PATTERN, type ProjectDoc } from "./projects";
@@ -326,7 +326,10 @@ export type CatalogueApartment = { number: string; house: string; section: strin
 export function linkCatalogueDrawings(draft: ProjectDraft, input: { apartments: CatalogueApartment[]; drawings: { drawing: string; image: string }[] }): ToolOutcome & { linked: number } {
   const images = new Map(input.drawings.filter(d => cloudinaryImage(d.image)).map(d => [d.drawing, d.image]));
   const key = (value: string) => value.trim().toLowerCase();
-  const own = (unit: AvailabilityUnit) => draft.project.layoutImages.some(d => d.number && d.block === unit.block && numbersOf(d.number).includes(key(unit.number)));
+  // Use the public board's matching rule: an existing number-labelled drawing
+  // without a block (or covering a block prefix) is already this apartment's
+  // own plan. A catalogue refresh must not silently override that office choice.
+  const own = (unit: AvailabilityUnit) => layoutMatchFor(unit, draft.project.layoutImages)?.exact === true;
   const groups = new Map<string, { image: string; block: string; numbers: string[]; areas: number[] }>();
   for (const unit of draft.units) {
     if (own(unit)) continue;

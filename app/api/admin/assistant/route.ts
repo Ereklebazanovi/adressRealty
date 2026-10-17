@@ -3,10 +3,10 @@ import { AssistantCutStore as AssistantStore } from "@/lib/assistant/cut-store";
 import { OfficeConversationStore } from "@/lib/assistant/office-store";
 import { sdkModel } from "@/lib/assistant/model";
 import { sdkFiles, stageSource, cleanupFiles } from "@/lib/assistant/files";
-import { parseTurn, runTurn } from "@/lib/assistant/turn";
+import { HistoryMismatchError, parseTurn, rebasedHistory, runTurn } from "@/lib/assistant/turn";
 import { providerFailure } from "@/lib/assistant/provider-errors";
 import { reviewedDraft } from "@/lib/assistant/confirm";
-import { ConversationCeilingError } from "@/lib/assistant/budget";
+import { ConversationCeilingError, historyHash } from "@/lib/assistant/budget";
 import { DraftStoreError } from "@/lib/firebase/project-drafts";
 import type { PreparedSource, AssistantEvent } from "@/lib/assistant/types";
 import { parsePictureCheck, runPictureCheck } from "@/lib/assistant/picture-check";
@@ -44,8 +44,8 @@ export async function POST(request: Request) {
     const body = JSON.parse(text);
     const store = new AssistantStore(admin.uid, bearerToken(request));
     if (body.action === "share") {
-      await new OfficeConversationStore(admin.uid, bearerToken(request)).share(body.id, admin.displayName || admin.email || "ოფისის თანამშრომელი", body.count, body.chunks);
-      return json({ shared: true });
+      const revision = await new OfficeConversationStore(admin.uid, bearerToken(request)).share(body.id, admin.displayName || admin.email || "ოფისის თანამშრომელი", body.count, body.chunks, false, body.revision);
+      return json({ shared: true, revision });
     }
     if (body.action === "create") {
       const result = await store.create({ slug: body.slug, visibility: body.visibility, kind: body.kind, ceiling: body.ceiling });
@@ -92,6 +92,29 @@ export async function POST(request: Request) {
       return json({ ledger: (await store.putLedger(id, { ...ledger, pending: "", pendingAt: 0 }, ledgerTime)).value });
     }
     if (ledger.closed) throw new Error("ეს საუბარი დახურულია.");
+    if (body.action === "rebase") {
+      if (ledger.pending) throw new Error("წაკითხვა ჯერ მიმდინარეობს.");
+      await store.assertNoPendingCuts(id);
+      if (typeof body.historyHash !== "string" || !/^[a-f0-9]{64}$/.test(body.historyHash)) throw new Error("საუბარი განაახლეთ და შეტყობინება ხელახლა გააგზავნეთ.");
+      const office = new OfficeConversationStore(admin.uid, bearerToken(request)), transcript: { role: "user" | "assistant"; text: string }[] = [];
+      let shared = await office.readOffice(id);
+      transcript.push(...shared.transcript);
+      let after = shared.next;
+      for (; after !== undefined && transcript.length < 2000;) {
+        const page = await office.readOffice(id, after); transcript.push(...page.transcript);
+        if (page.next !== undefined && page.next <= after) throw new Error("საუბარი სრულად ვერ ჩაიტვირთა. განაახლეთ და კვლავ სცადეთ.");
+        after = page.next;
+      }
+      if (after !== undefined || Buffer.byteLength(JSON.stringify(transcript)) > 2_000_000) throw new Error("საუბარი მეტისმეტად გრძელია. შეთავაზება შენარჩუნებულია; დამატებითი სამუშაოსთვის ახალი საუბარი გახსენით და დაწერეთ პროექტის სახელი და რა შეიცვალოს.");
+      shared = { ...shared, transcript, next: undefined };
+      // A free preflight precedes sharing the new office message. Preserve a
+      // matching paid history/cache; only missing/stale history is rebuilt.
+      // The conditional ledger write rejects a concurrent paid claim without
+      // resetting spending, call count, reservations or a closed ledger.
+      const messages = body.historyHash === ledger.historyHash ? undefined : rebasedHistory(transcript);
+      const saved = messages ? await store.putLedger(id, { ...ledger, historyHash: historyHash(messages), cacheTokens: 0, cacheAt: 0, cacheHash: "", cacheMessages: 0 }, ledgerTime) : { value: ledger };
+      return json({ ...await store.snapshot(id), ...(messages ? { messages } : {}), ledger: saved.value, office: shared });
+    }
     if (body.action === "picture_check") {
       const { action, ...payload } = body; void action;
       return json(await runPictureCheck(parsePictureCheck(payload), store, sdkModel(), AbortSignal.any([request.signal, AbortSignal.timeout(240_000)])));
@@ -155,6 +178,7 @@ export async function POST(request: Request) {
         // message only (SDK messages carry no key or document content).
         void Promise.resolve().then(() => runTurn(input, store, sdkModel(), send, signal, () => Date.now(), deadline)).catch((error: unknown) => {
           if (error instanceof ConversationCeilingError) return send({ type: "error", code: "ceiling", message: error.message });
+          if (error instanceof HistoryMismatchError) return send({ type: "error", code: "history", message: error.message });
           const message = error instanceof Error ? error.message : "";
           const forOffice = /[Ⴀ-ჿ]/u.test(message);
           if (!forOffice) console.error("assistant turn failed before inference:", (error as { status?: number })?.status ?? "", message.slice(0, 300));

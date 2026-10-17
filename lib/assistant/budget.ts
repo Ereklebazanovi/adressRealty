@@ -40,7 +40,7 @@ export function initialLedger(ceilingUsd = Number(process.env.ASSISTANT_CONVERSA
 }
 function checkLedger(ledger: AssistantLedger) {
   if (ledger.closed) throw new Error("ეს საუბარი დახურულია. გახსენით ახალი საუბარი.");
-  if (ledger.calls >= CALL_LIMIT) throw new Error("ამ საუბრის წაკითხვების ზღვარი მიღწეულია. შეამოწმეთ მიღებული შედეგი.");
+  if (ledger.calls >= CALL_LIMIT) throw new Error("ამ საუბრის წაკითხვების ზღვარი მიღწეულია. შეთავაზება შენარჩუნებულია: შეამოწმეთ და დაადასტურეთ, ან დამატებითი სამუშაოსთვის ახალი საუბარი გახსენით და დაწერეთ პროექტის სახელი და რა შეიცვალოს.");
   if (ledger.pending) throw new Error("წინა წაკითხვა ჯერ არ დასრულებულა. ავტომატურად აღარ გავიმეორებთ.");
 }
 export function reservation(ledger: AssistantLedger, messages: MessageParam[], inputTokens: number, tableRows: number, now: number) {

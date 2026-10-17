@@ -58,7 +58,7 @@ export class OfficeConversationStore extends AssistantStore {
     const next = page.length ? Number(decodeFields(page.at(-1)!.fields).index) + 1 : count;
     return { row, transcript, ...(next < count ? { next } : {}) };
   }
-  async share(id: string, ownerName: string, count: unknown, chunks: unknown, create = false) {
+  async share(id: string, ownerName: string, count: unknown, chunks: unknown, create = false, expectedRevision?: unknown) {
     const stored = await this.drafts.getOwn(id); // Ownership is checked before any shared write.
     if (!Number.isInteger(count) || Number(count) < 0 || Number(count) > 100000 || !Array.isArray(chunks) || chunks.length > 80) throw new DraftStoreError("საუბრის ჩანაწერი მეტისმეტად დიდია.");
     const clean: TranscriptChunk[] = chunks.map(v => {
@@ -68,9 +68,14 @@ export class OfficeConversationStore extends AssistantStore {
     });
     const meta = await this.request(this.officePath(id));
     if (!meta && !create) throw new DraftStoreError("ძველი საუბარი მხოლოდ თქვენს მოწყობილობაზე რჩება.");
+    // Reading the latest revision inside this request alone is not enough:
+    // another device may have appended words since this browser last read it.
+    // Refuse its stale mirror before it can truncate the newer conversation.
+    if (meta && (typeof expectedRevision !== "string" || expectedRevision !== meta.updateTime)) throw new DraftStoreError("საუბარი სხვა მოწყობილობაზე განახლდა. შეტყობინება შენარჩუნებულია; განაახლეთ საუბარი და ხელახლა გააგზავნეთ.", 409);
     const writes = [{ ...this.write(this.officePath(id), { version: 1, ownerUid: this.uid, ownerName: ownerName.slice(0, 200), name: stored.draft.project.name.slice(0, 200), count: Number(count) }, meta?.updateTime ?? null), updateTransforms: [{ fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }] },
       ...clean.map(chunk => ({ update: { name: `${this.root}/${this.officePath(id)}/messages/${chunkId(chunk.index)}`, fields: encodeFields({ ownerUid: this.uid, ...chunk }) } }))];
-    await this.commit(writes);
+    const result = await this.commit(writes);
+    return result.writeResults[0].updateTime as string;
   }
   async deleteOffice(id: string) {
     const meta = await this.request(this.officePath(id));

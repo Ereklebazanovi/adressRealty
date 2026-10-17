@@ -43,4 +43,4 @@ export type AssistantEvent =
   | { type: "work"; id: string; label: string; status: "working" | "done" }
   | { type: "message"; message: Message }
   | { type: "checkpoint"; messages: MessageParam[]; stored: StoredDraft; ledger: AssistantLedger; usage: Usage; cost: number; continue: boolean; reply: string; cuts?: PictureCut[] }
-  | { type: "error"; message: string; ledger?: AssistantLedger; code?: "ceiling" };
+  | { type: "error"; message: string; ledger?: AssistantLedger; code?: "ceiling" | "history" };

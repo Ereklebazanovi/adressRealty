@@ -17,7 +17,7 @@ export function hasProposal(draft: ProjectDraft) {
   return draft.kind === "edit" || !!draft.units.length || !equalValue(draft.project, empty.project);
 }
 export const FILE_RETENTION_REPLY = "ფაილების წაკითხვის ასლები მაქსიმუმ 24 საათით ინახება. საუბარი და პროექტის შეთავაზება შენარჩუნებულია.";
-export const EXPIRED_READING_REPLY = "ამ საუბრის ფაილების წაკითხვის ვადა გავიდა (24 საათი). შეთავაზება შენარჩუნებულია და შეგიძლიათ გადაამოწმოთ. ახალი წაკითხვისთვის გახსენით ახალი საუბარი და დაამატეთ ფაილები.";
+export const EXPIRED_READING_REPLY = "ამ საუბრის ძველი ფაილები ასისტენტს აღარ უჩანს (24 საათი გავიდა). რაც მათგან წაიკითხა, შენარჩუნებულია. წერა შეგიძლიათ გააგრძელოთ; თუ ფაილი ისევ საჭიროა, თავიდან დაამატეთ.";
 function factsOf(p: ProjectDoc) {
   const fields: { field: string; label: string; value: string }[] = [
     { field: "name", label: "პროექტი", value: p.name }, { field: "developer", label: "დეველოპერი", value: p.developer },

@@ -33,8 +33,10 @@ test("an apartment that already has a drawing keeps it, and a number shared by t
   draft.project.layoutImages = [{ image: i2, areaSqm: null, block: "", number: "501" }];
   draft.drawingConfirmations = [{ image: i2, block: "", proposedNumbers: "501", printedLabel: "501", confirmed: true }];
   const result = linkCatalogueDrawings(draft, { apartments: [row("501", 36.6, d1, "1"), row("501", 36.6, d1, "2")], drawings: [{ drawing: d1, image: i1 }] });
-  assert.equal(result.linked, 1);
-  assert.deepEqual(result.draft.project.layoutImages.map(d => [d.image, d.block, d.number]), [[i2, "", "501"], [i1, "2", "501"]]);
+  assert.equal(result.linked, 0);
+  assert.deepEqual(result.draft.project.layoutImages.map(d => [d.image, d.block, d.number]), [[i2, "", "501"]]);
+  const matched = linkCatalogueDrawings(draftWith([unit("501", 36.6, "2")]), { apartments: [row("501", 36.6, d1, "1"), row("501", 36.6, d1, "2")], drawings: [{ drawing: d1, image: i1 }] });
+  assert.equal(matched.linked, 1); assert.equal(matched.draft.project.layoutImages[0].block, "2");
   const ambiguous = linkCatalogueDrawings(draftWith([unit("501", 36.6, "A")]), { apartments: [row("501", 36.6, d1, "1"), row("501", 36.6, d1, "2")], drawings: [{ drawing: d1, image: i1 }] });
   assert.equal(ambiguous.linked, 0);
 });

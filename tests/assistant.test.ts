@@ -10,11 +10,11 @@ import { initialLedger, reservation, cachePrefixHash, historyHash, settledLedger
 import { FILE_PART_TOKEN_ESTIMATE, THINKING_BINDING_BETA, THINKING_BLOCK_TOKEN_ESTIMATE, requestFor, sdkModel, type AssistantModel } from "../lib/assistant/model";
 import { ASSISTANT_SYSTEM, officeQuestion, officeReply } from "../lib/assistant/prompt";
 import { cleanupFiles, parseSource, sourceBlocks, stageSource, type FileStore, type FileService } from "../lib/assistant/files";
-import { runTurn, type TurnInput, type TurnStore } from "../lib/assistant/turn";
+import { HistoryMismatchError, rebasedHistory, runTurn, type TurnInput, type TurnStore } from "../lib/assistant/turn";
 import { reviewedDraft } from "../lib/assistant/confirm";
 import type { AssistantEvent, AssistantLedger, PreparedSource, StagedSource } from "../lib/assistant/types";
 import { reviewOf, officeError, hasProposal, missingLanguages } from "../lib/assistant-review";
-import { unsupportedFile, readEvents, prepareDroppedFile, readingFilesExpired } from "../lib/assistant-client";
+import { messageHistoryHash, unsupportedFile, readEvents, prepareDroppedFile, readingFilesExpired } from "../lib/assistant-client";
 import { PDFDocument } from "pdf-lib";
 
 // The entire paid boundary is replaced, including count/stream/file operations.
@@ -212,18 +212,21 @@ test("forged history, stale draft version and foreign source IDs stop before cou
   }
 });
 
-test("expired or removed history files stop before counting, claiming or inference and preserve the proposal", async () => {
+test("an expired or removed history file becomes a note and the conversation continues", async () => {
+  // A founder answering the next day used to find the chat locked.
   const files = fileHarness(), staged = await stageSource(files.store, files.service, "conversation", source(), "public", now - 86_400_000);
-  const history: MessageParam[] = [{ role: "user", content: sourceBlocks([staged]) }];
+  const history: MessageParam[] = [{ role: "user", content: sourceBlocks([staged]) }, { role: "assistant", content: "ბინები მზადაა." }];
   for (const sources of [[], [staged]]) {
-    const h = turnHarness([]), before = structuredClone(h.stored);
-    h.ledger = { ...h.ledger, historyHash: historyHash(history), spent: 2_873_221 };
-    const spending = structuredClone(h.ledger);
+    const h = turnHarness([message([{ type: "text", text: "ჩაბარება ჩავწერე.", citations: null }])]);
+    h.ledger = { ...h.ledger, historyHash: historyHash(history) };
     h.store.ownSources = async () => sources;
     assert.equal(readingFilesExpired(history, sources, now), true);
-    await assert.rejects(h.run({ history }), /წაკითხვის ასლი აღარ მოქმედებს/);
-    assert.equal(h.counts, 0); assert.equal(h.paid, 0);
-    assert.deepEqual(h.ledger, spending); assert.deepEqual(h.stored, before);
+    await h.run({ history, text: "ჩაბარება 2028 წლის IV კვარტალი." });
+    assert.equal(h.paid, 1);
+    const sent = JSON.stringify(h.inputs[0].messages);
+    assert.doesNotMatch(sent, /"type":"file"/); assert.match(sent, /reading copy expired after 24 hours/);
+    const checkpoint = h.events.find(e => e.type === "checkpoint") as Extract<AssistantEvent, { type: "checkpoint" }>;
+    assert.equal(h.ledger.historyHash, historyHash(checkpoint.messages));
   }
 });
 
@@ -409,10 +412,10 @@ function mockNetwork() {
       return Response.json(rows.map(([, document]) => ({ document })));
     }
     if (path === ":commit") {
-      const b = body as { writes: { update?: FireDoc; delete?: string; currentDocument: { updateTime?: string; exists?: boolean }; updateTransforms?: { fieldPath: string }[] }[] };
+      const b = body as { writes: { update?: FireDoc; delete?: string; currentDocument?: { updateTime?: string; exists?: boolean }; updateTransforms?: { fieldPath: string }[] }[] };
       for (const w of b.writes) {
         const p = (w.update?.name ?? w.delete!).split("/documents/")[1], old = docs.get(p);
-        if ((w.currentDocument.exists === false && old) || (w.currentDocument.updateTime && old?.updateTime !== w.currentDocument.updateTime)) return Response.json({ error: { status: "FAILED_PRECONDITION" } }, { status: 409 });
+        if ((w.currentDocument?.exists === false && old) || (w.currentDocument?.updateTime && old?.updateTime !== w.currentDocument.updateTime)) return Response.json({ error: { status: "FAILED_PRECONDITION" } }, { status: 409 });
       }
       const writeResults = b.writes.map(w => {
         const p = (w.update?.name ?? w.delete!).split("/documents/")[1], updateTime = time();
@@ -431,6 +434,43 @@ function mockNetwork() {
   return { docs, calls, responses, put, restore() { globalThis.fetch = original; } };
 }
 const apiRequest = (body: object) => new Request("http://localhost/api/admin/assistant", { method: "POST", headers: { authorization: "Bearer mocked-broker-token", "content-type": "application/json" }, body: JSON.stringify(body) });
+
+test("a free resume rebuilds stale device history without resetting spending or reservations; matching history keeps its cache", async () => {
+  const net = mockNetwork();
+  try {
+    const created = await (await route.POST(apiRequest({ action: "create" }))).json(), id = created.stored.draft.id;
+    const office = await import("../lib/assistant/office-store"), mirror = new office.OfficeConversationStore("broker", "mocked-broker-token");
+    const shared = await mirror.readOffice(id);
+    await mirror.share(id, "Founder", 2, [{ index: 0, role: "user", text: "Earlier office instruction", files: "prices.pdf" }, { index: 1, role: "assistant", text: "Earlier visible answer", files: "" }], false, shared.row.updateTime);
+    const store = new AssistantStore("broker", "mocked-broker-token"), old = await store.getLedger(id);
+    const saved = await store.putLedger(id, { ...old.value, calls: 7, spent: 960000, reserved: 150000, historyHash: historyHash([{ role: "user", content: "elsewhere" }]), cacheAt: now, cacheTokens: 12000, cacheHash: "cached-prefix", cacheMessages: 1 }, old.updateTime);
+    const matching = await route.POST(apiRequest({ action: "rebase", id, historyHash: saved.value.historyHash })); assert.equal(matching.status, 200);
+    const match = await matching.json(); assert.equal(match.messages, undefined); assert.deepEqual(match.ledger, saved.value);
+    const response = await route.POST(apiRequest({ action: "rebase", id, historyHash: historyHash([]) })); assert.equal(response.status, 200);
+    const resumed = await response.json(); assert.match(JSON.stringify(resumed.messages), /Earlier office instruction/); assert.match(JSON.stringify(resumed.messages), /get_draft/);
+    assert.equal(resumed.office.transcript.length, 2); assert.equal(resumed.stored.draft.id, id);
+    for (const field of ["calls", "spent", "reserved", "ceiling", "closed", "published"] as const) assert.equal(resumed.ledger[field], saved.value[field]);
+    assert.equal(resumed.ledger.historyHash, historyHash(resumed.messages)); assert.equal(resumed.ledger.cacheTokens, 0); assert.equal(resumed.ledger.cacheAt, 0);
+    assert.equal(await messageHistoryHash(resumed.messages), historyHash(resumed.messages));
+    const latest = await store.getLedger(id); await store.putLedger(id, { ...latest.value, pending: "in-flight", pendingAt: Date.now() }, latest.updateTime);
+    assert.equal((await route.POST(apiRequest({ action: "rebase", id, historyHash: historyHash([]) }))).status, 400);
+    const pending = await store.getLedger(id); await store.putLedger(id, { ...pending.value, pending: "", pendingAt: 0 }, pending.updateTime);
+    let revision = (await mirror.readOffice(id)).row.updateTime;
+    const chunks = Array.from({ length: 90 }, (_, index) => ({ index, role: "assistant", text: "😀".repeat(6000), files: "" }));
+    for (let i = 0; i < chunks.length; i += 40) revision = await mirror.share(id, "Founder", chunks.length, chunks.slice(i, i + 40), false, revision);
+    const beforeRefusal = await store.getLedger(id);
+    assert.equal((await route.POST(apiRequest({ action: "rebase", id, historyHash: historyHash([]) }))).status, 400);
+    assert.deepEqual(await store.getLedger(id), beforeRefusal, "A bounded recovery must never silently truncate or rewrite an oversized transcript");
+    assert.ok(net.calls.every(c => !c.url.includes("api.anthropic.com")), "Resume must not count, upload or generate");
+  } finally { net.restore(); }
+});
+
+test("stale history refuses before counting and rebased visible words remain bounded", async () => {
+  const h = turnHarness([]); h.ledger = { ...h.ledger, historyHash: historyHash([{ role: "user", content: "newer device" }]) };
+  await assert.rejects(h.run(), HistoryMismatchError); assert.equal(h.counts, 0); assert.equal(h.paid, 0);
+  const messages = rebasedHistory([{ role: "user", text: "x".repeat(100000) }, { role: "assistant", text: "Newest answer" }]);
+  assert.ok(JSON.stringify(messages).length < 61000); assert.match(JSON.stringify(messages), /Newest answer/);
+});
 
 test("real route and official SDK run a mocked chat end to end, charge a receipt, share hourly limit and close/delete files", async () => {
   const net = mockNetwork();

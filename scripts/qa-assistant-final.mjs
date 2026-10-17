@@ -2,12 +2,12 @@ import { chromium } from "@playwright/test";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import sharp from "sharp";
-import { createProjectDraft, draftToPublishable, setProjectFacts, setDraftVisibility } from "../lib/project-draft.ts";
+import { createProjectDraft, draftToPublishable, setProjectFacts, setDraftVisibility, startEdit } from "../lib/project-draft.ts";
 import { dispatchDraftTool } from "../lib/project-draft-tools.ts";
 import { parseProjectDoc } from "../lib/projects.ts";
 import { projectFromImportedBoard, parseLocalProjectDraft } from "../lib/project-onboarding.ts";
-import { initialLedger, ConversationCeilingError } from "../lib/assistant/budget.ts";
-import { runTurn } from "../lib/assistant/turn.ts";
+import { initialLedger, ConversationCeilingError, historyHash } from "../lib/assistant/budget.ts";
+import { rebasedHistory, runTurn } from "../lib/assistant/turn.ts";
 import { createServer } from "node:http";
 import { Readable } from "node:stream";
 import { lookup } from "node:dns/promises";
@@ -57,6 +57,9 @@ const remember = () => { if (stored) sessions.set(stored.draft.id, { stored, led
 const select = id => { const saved = sessions.get(id); assert.ok(saved?.stored); ({ stored, ledger, sources } = saved); };
 const uploadAccess = [];
 const calls = [], replies = [], errors = [], counts = [], mirrors = new Map(), timestamp = () => new Date().toISOString();
+const revisions = new Map();
+let raceShare = false;
+const officeView = id => ({row:{id,ownerUid:uid,ownerName:"QA",hasTranscript:true,updateTime:revisions.get(id),spent:ledger.spent,reserved:ledger.reserved},transcript:[...(mirrors.get(id)?.values()??[])].sort((a,b)=>a.index-b.index).map(c=>({role:c.role,text:c.text,files:c.files.split("\n").filter(Boolean)}))});
 const tool = (name, input, id) => ({ type: "tool_use", id, name, input, caller: { type: "direct" } });
 const usage = { input_tokens: 100, output_tokens: 200, cache_creation_input_tokens: 10000, cache_read_input_tokens: 0, cache_creation: { ephemeral_1h_input_tokens: 10000, ephemeral_5m_input_tokens: 0 }, service_tier: "standard", inference_geo: null, output_tokens_details: null, server_tool_use: null };
 const result = (content, stop_reason) => ({ id: "msg_qa", role: "assistant", type: "message", model: "claude-opus-5-5", content, stop_reason, stop_sequence: null, usage, container: null, stop_details: null, diagnostics: null });
@@ -90,20 +93,32 @@ await context.route("**/*", async route => {
   if (url.origin === base && url.pathname === "/api/admin/assistant") {
     const body = request.method() === "POST" ? request.postDataJSON() : null;
     remember(); calls.push(body?.action ?? "get");
-    if (!body) { if (url.searchParams.has("id")) { select(url.searchParams.get("id")); return json({ stored, ledger, sources, office:{row:{id:stored.draft.id,ownerUid:uid,ownerName:"QA",hasTranscript:true,spent:ledger.spent,reserved:ledger.reserved},transcript:[]} }); } return json({ conversations: [...sessions.values()].filter(r => r.stored).map(r => ({ id: r.stored.draft.id, name: r.stored.draft.project.name, updateTime: r.stored.updateTime, published: r.ledger.published === true, closed: r.ledger.closed, ownerUid:uid,ownerName:"QA owner",spent:r.ledger.spent,reserved:r.ledger.reserved,hasTranscript:true })), defaultCeiling: 4 }); }
+    if (!body) { if (url.searchParams.has("id")) { select(url.searchParams.get("id")); return json({ stored, ledger, sources, office:officeView(stored.draft.id) }); } return json({ conversations: [...sessions.values()].filter(r => r.stored).map(r => ({ id: r.stored.draft.id, name: r.stored.draft.project.name, updateTime: r.stored.updateTime, published: r.ledger.published === true, closed: r.ledger.closed, ownerUid:uid,ownerName:"QA owner",spent:r.ledger.spent,reserved:r.ledger.reserved,hasTranscript:true })), defaultCeiling: 4 }); }
     if (body.action === "cleanup") return json({ removed: [], failed: [] });
     if (body.action === "share") {
       if (confirmationFault === "share" && projectWrites === 1 && !confirmationFaultInjected) { confirmationFaultInjected = true; return route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "საუბრის გაზიარება ვერ დასრულდა." }) }); }
-      const saved=mirrors.get(body.id)??new Map();for(const chunk of body.chunks)saved.set(chunk.index,chunk);for(const index of saved.keys())if(index>=body.count)saved.delete(index);mirrors.set(body.id,saved);return json({shared:true});
+      if(raceShare){raceShare=false;const chunks=mirrors.get(body.id);chunks.set(chunks.size,{index:chunks.size,role:'assistant',text:'მეორე მოწყობილობაზე საუბარი განახლდა.',files:''});revisions.set(body.id,'office-'+ ++version);}
+      if(body.revision!==revisions.get(body.id))return route.fulfill({status:409,contentType:'application/json',body:JSON.stringify({error:'საუბარი სხვა მოწყობილობაზე განახლდა. შეტყობინება შენარჩუნებულია; განაახლეთ საუბარი და ხელახლა გააგზავნეთ.'})});
+      const saved=mirrors.get(body.id)??new Map();for(const chunk of body.chunks)saved.set(chunk.index,chunk);for(const index of saved.keys())if(index>=body.count)saved.delete(index);mirrors.set(body.id,saved);const revision='office-'+ ++version;revisions.set(body.id,revision);return json({shared:true,revision});
     }
     if (body.action === "create") {
       const id = `qa-conversation-${++sequence}`;
-      const draft = createProjectDraft({ id, ownerUid: uid, slug: `conversation-${id}`, now: timestamp() });
+      let draft = createProjectDraft({ id, ownerUid: uid, slug: `conversation-${id}`, now: timestamp() });
+      if(body.kind==='edit'){
+        const previous=[...sessions.values()].find(s=>s.stored?.draft.slug===body.slug);assert.ok(previous&&projectWrites>0);
+        const prepared=draftToPublishable(previous.stored.draft);draft=startEdit(draft,{project:prepared.project,units:prepared.units,fileName:'published snapshot',projectUpdateTime:timestamp(),boardUpdateTime:timestamp()}).draft;
+      }
       stored = { draft, updateTime: new Date(Date.now()+ ++version).toISOString() }; ledger = initialLedger();
-      if (exhaustNext) { ledger.spent = 3_999_999; exhaustNext = false; } sources = []; remember();
+      if (exhaustNext) { ledger.spent = 3_999_999; exhaustNext = false; } sources = []; mirrors.set(id,new Map());revisions.set(id,'office-'+ ++version);remember();
       return json({ stored, ledger, officeShared:true });
     }
     select(body.id);
+    if(body.action==='rebase'){
+      assert.equal(ledger.pending,'');assert.equal(ledger.closed,false);
+      const office=officeView(body.id),messages=body.historyHash===ledger.historyHash?undefined:rebasedHistory(office.transcript);
+      if(messages)ledger={...ledger,historyHash:historyHash(messages),cacheTokens:0,cacheAt:0,cacheHash:'',cacheMessages:0};
+      return json({stored,ledger,sources,office,...(messages?{messages}:{})});
+    }
     if (body.action === "configure") { assert.equal(body.updateTime, stored.updateTime); let outcome = setProjectFacts(stored.draft, body.input.slug ? { slug: body.input.slug } : {}); if (body.input.visibility) outcome = setDraftVisibility(outcome.draft, body.input.visibility); assert.equal(outcome.result.ok, true); stored = { draft: outcome.draft, updateTime: new Date(Date.now()+ ++version).toISOString() }; return json({ stored }); }
     if (body.action === "delete") { assert.equal(body.updateTime, stored.updateTime); const removed = sources.map(s => s.id); sources = []; ledger = { ...ledger, closed: true }; sessions.set(body.id, { stored: null, ledger, sources }); stored = null; return json({ deleted: true, removed, failed: [] }); }
     if (body.action === "stage") {
@@ -193,10 +208,11 @@ async function shots(state, projectView = false) {
     assert.ok(button && composer && button.y + button.height < composer.y, "Phone ceiling action stays above composer");
   }
   if (state === "expired-chat") {
-    const warning = await page.getByText("ამ საუბრის ფაილების წაკითხვის ვადა გავიდა (24 საათი).", { exact: false }).boundingBox();
+    const warning = await page.getByText("ამ საუბრის ძველი ფაილები ასისტენტს აღარ უჩანს", { exact: false }).boundingBox();
     assert.ok(warning && warning.y >= 0 && warning.y + warning.height <= page.viewportSize().height, "File expiry is visible before a phone send");
-    assert.equal(await page.getByRole("button", { name: "გაგზავნა", exact: true }).isDisabled(), true);
+    assert.equal(await page.getByLabel("შეტყობინება", { exact: true }).isDisabled(), false);
   }
+  if(state==='device-conflict')await page.getByText('საუბარი სხვა მოწყობილობაზე განახლდა.',{exact:false}).scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${output}/founder-final-${state}-390.png` }); screenshots.push(`founder-final-${state}-390.png`);
   if (projectView) await page.getByRole("dialog", { name: "პროექტი", exact: true }).getByRole("button", { name: "დახურვა" }).click();
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -282,13 +298,27 @@ try {
   assert.equal(stored.draft.slug, "cinema-city-review");
   const answer = "დიახ, 2030 წლის მეოთხე კვარტალია.";
   const beforeAnswerCalls=modelCalls;
-  await page.getByLabel('პასუხი: '+question,{exact:true}).fill(answer);
-  await page.getByLabel('პასუხი: '+question,{exact:true}).locator('..').locator('..').getByRole('button',{name:'პასუხის შენახვა (უფასო)'}).click();
-  await page.getByLabel('პასუხი: '+question,{exact:true}).waitFor({state:'detached'});
-  assert.equal(modelCalls,beforeAnswerCalls);assert.equal(stored.draft.questions.find(q=>q.id==='handover').answer,answer);
-  replies.push(result([tool("set_project_facts", { handover: { year: 2030, quarter: 4 } }, "handover")], "tool_use"), textReply("პროექტის შეთავაზება შეგიძლიათ გადაამოწმოთ და დაადასტუროთ."));
-  await send('ჩაბარების თარიღი ჩემი უფასო პასუხით განაახლეთ.'); await page.getByText("პროექტის შეთავაზება შეგიძლიათ გადაამოწმოთ", { exact: false }).waitFor();
-  assert.ok(counts.some(request=>JSON.stringify(request).includes(answer)),'The next counted turn includes the free answer');
+  assert.equal(await page.getByLabel('პასუხი: '+question,{exact:true}).count(),0);
+  replies.push(result([tool('resolve_question',{id:'handover',answer},'answer'),tool("set_project_facts", { handover: { year: 2030, quarter: 4 } }, "handover")], "tool_use"), textReply("პროექტის შეთავაზება შეგიძლიათ გადაამოწმოთ და დაადასტუროთ."));
+  await send('გთხოვთ ჩაწეროთ: '+answer+' შემდეგ მაჩვენეთ პროექტი.'); await page.getByText("პროექტის შეთავაზება შეგიძლიათ გადაამოწმოთ", { exact: false }).waitFor();
+  assert.equal(modelCalls,beforeAnswerCalls+2);assert.equal(stored.draft.questions.find(q=>q.id==='handover').answer,answer);
+  assert.equal(stored.draft.project.handover.year,2030);assert.ok(counts.some(request=>JSON.stringify(request).includes(answer)));
+  // A second device has the office transcript and current proposal, but no
+  // local SDK history or originals. Opening must not mirror an empty history.
+  const beforeDeviceCalls=modelCalls, deviceId=stored.draft.id, beforeDeviceSpend=ledger.spent;
+  await page.evaluate(id=>new Promise((resolve,reject)=>{const r=indexedDB.open('adress-assistant',1);r.onsuccess=()=>{const tx=r.result.transaction('conversations','readwrite');tx.objectStore('conversations').delete(id);tx.oncomplete=()=>{r.result.close();resolve();};tx.onerror=reject;};r.onerror=reject;}),deviceId);
+  await page.reload();await page.getByText('ამ მოწყობილობაზე ადრინდელი ფაილები არ არის.',{exact:false}).waitFor();
+  assert.equal(modelCalls,beforeDeviceCalls);assert.equal(ledger.spent,beforeDeviceSpend);
+  replies.push(textReply('მიმდინარე შეთავაზებიდან საუბარი გაგრძელდა.'));
+  await send('მიმდინარე შეთავაზებიდან გააგრძელეთ.');await page.getByText('მიმდინარე შეთავაზებიდან საუბარი გაგრძელდა.',{exact:true}).waitFor();
+  assert.equal(modelCalls,beforeDeviceCalls+1);assert.match(JSON.stringify(counts.at(-1)),/continued from another device/);await shots('another-device',true);
+  const beforeRaceCalls=modelCalls,beforeRaceSpend=ledger.spent,raceText='ეს შეტყობინება უნდა შენარჩუნდეს.';raceShare=true;
+  await page.setViewportSize({width:390,height:844});
+  await send(raceText);await page.getByText('საუბარი სხვა მოწყობილობაზე განახლდა.',{exact:false}).waitFor();
+  assert.equal(modelCalls,beforeRaceCalls);assert.equal(ledger.spent,beforeRaceSpend);assert.equal(await page.getByLabel('შეტყობინება',{exact:true}).inputValue(),raceText);
+  const conflictBox=await page.getByText('საუბარი სხვა მოწყობილობაზე განახლდა.',{exact:false}).boundingBox();assert.ok(conflictBox&&conflictBox.y>=0&&conflictBox.y+conflictBox.height<844,'Phone conflict notice stays visible above the saved message');
+  await shots('device-conflict');replies.push(textReply('შენარჩუნებული შეტყობინება მიღებულია.'));
+  await page.getByRole('button',{name:'გაგზავნა',exact:true}).click();await page.getByText('შენარჩუნებული შეტყობინება მიღებულია.',{exact:true}).waitFor();assert.equal(modelCalls,beforeRaceCalls+1);
   const before = structuredClone(stored); staleConfirm = true; await page.getByRole("button", { name: "საიტზე განთავსება", exact: true }).click(); await page.getByText("პროექტის შეთავაზება შეიცვალა.", { exact: false }).waitFor(); assert.equal(projectWrites, 0); stored = before; remember();
   if (confirmationFault === "local") await page.evaluate(() => {
     const put = IDBObjectStore.prototype.put;
@@ -319,34 +349,43 @@ try {
   assert.equal(await projectLink.getAttribute("href"), "/ka/projects/cinema-city-review");
   assert.equal(refreshRequests, 1, "Reload does not repeat publication or refresh");
   assert.equal(projectWrites, 1, "Reload does not repeat the successful transaction");
-  assert.equal(await page.getByLabel("შეტყობინება", { exact: true }).isDisabled(), true, "Confirmed publication remains closed after a stale snapshot");
+  assert.equal(await page.getByLabel("შეტყობინება", { exact: true }).isDisabled(), false, "Published chat accepts an explicit edit instruction");
   if (confirmationFault) assert.equal(confirmationFaultInjected, true);
   assert.ok(await list().getByText("განთავსდა", { exact: true }).count());
   const mirrored=[...mirrors.get(stored.draft.id).values()].sort((a,b)=>a.index-b.index);assert.ok(mirrored.some(c=>c.files.includes(driveNames[0])));
   await writeFile(output+"/founder-final-office-fixture.json",JSON.stringify({row:{id:"shared-chat",ownerUid:uid,ownerName:"QA owner",name:stored.draft.project.name,updateTime:stored.updateTime,spent:ledger.spent,reserved:ledger.reserved,closed:ledger.closed,published:ledger.published,hasTranscript:true},transcript:mirrored.map(c=>({role:c.role,text:c.text,...(c.files?{files:c.files.split("\n")}:{} )}))},null,2));
+  const publishedId=stored.draft.id,publishedSlug=stored.draft.slug,publishedCalls=ledger.calls;
+  replies.push(textReply('გამოქვეყნებული პროექტის რედაქტირების შეთავაზება გახსნილია.'));
+  await send('ამ პროექტის შეცვლა მინდა.');await page.getByText('გამოქვეყნებული პროექტის რედაქტირების შეთავაზება გახსნილია.',{exact:true}).waitFor();
+  assert.notEqual(stored.draft.id,publishedId);assert.equal(stored.draft.kind,'edit');assert.equal(stored.draft.slug,publishedSlug);
+  assert.equal(sessions.get(publishedId).ledger.closed,true);assert.equal(sessions.get(publishedId).ledger.calls,publishedCalls);assert.equal(projectWrites,1);
+  assert.match(JSON.stringify(counts.at(-1)),/opens the published project/);await shots('published-chat-edit',true);
   await newChat();
   const first = units.find(u => u.status === "available");
   replies.push(result([tool("start_edit", { slug: "tbilisi-acres" }, "open"), tool("set_units", { mode: "merge", units: [{ ...first, status: "sold" }] }, "sale")], "tool_use"), textReply("ბინა " + first.number + " გაყიდულად მონიშნულია შეთავაზებაში. გადაამოწმეთ ცვლილება."));
   await send("Acres-ში ბინა " + first.number + " გაყიდულია."); await page.getByText("გაყიდულად მონიშნულია შეთავაზებაში", { exact: false }).waitFor(); await shots("edit-preview", true);
-  // Cleanup leaves the proposal usable, but a file-backed history must not
-  // invite another paid send or new uploads. Inject only the local history;
-  // the mocked server snapshot deliberately has no matching source manifest.
-  await page.evaluate(id => new Promise((resolve,reject) => {
+  // Expired copies leave the proposal and explicit follow-up usable. Bind the
+  // injected history to its ledger so preflight does not hide the expiry case.
+  const expiredHistory=await page.evaluate(id => new Promise((resolve,reject) => {
     const open=indexedDB.open("adress-assistant",1);open.onerror=()=>reject(open.error);
     open.onsuccess=()=>{const tx=open.result.transaction("conversations","readwrite"),table=tx.objectStore("conversations"),get=table.get(id);
-      get.onsuccess=()=>{const value=get.result;value.messages.push({role:"user",content:[{type:"document",source:{type:"file",file_id:"file_expired_qa"}}]});table.put(value);};
-      tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);};
+      let history;get.onsuccess=()=>{const value=get.result;value.messages.push({role:"user",content:[{type:"document",source:{type:"file",file_id:"file_expired_qa"}}]});history=value.messages;table.put(value);};
+      tx.oncomplete=()=>resolve(history);tx.onerror=()=>reject(tx.error);};
   }),stored.draft.id);
+  ledger={...ledger,historyHash:historyHash(expiredHistory)};remember();
   const beforeExpiredTurns=apiTurns,beforeExpiredStages=stageRequests,beforeExpiredModel=modelCalls;
   await page.reload();
-  await page.getByText("ამ საუბრის ფაილების წაკითხვის ვადა გავიდა (24 საათი).",{exact:false}).waitFor();
-  assert.equal(await page.getByLabel("შეტყობინება",{exact:true}).isDisabled(),true);
+  await page.getByText("ამ საუბრის ძველი ფაილები ასისტენტს აღარ უჩანს",{exact:false}).waitFor();
+  assert.equal(await page.getByLabel("შეტყობინება",{exact:true}).isDisabled(),false);
   assert.equal(await page.getByRole("button",{name:"გაგზავნა",exact:true}).isDisabled(),true);
-  assert.equal(await page.getByRole("button",{name:"ფაილების დამატება",exact:true}).isDisabled(),true);
+  assert.equal(await page.getByRole("button",{name:"ფაილების დამატება",exact:true}).isDisabled(),false);
   assert.equal(await page.getByRole("button",{name:"ცვლილებების დადასტურება",exact:true}).isDisabled(),false);
   assert.equal(apiTurns,beforeExpiredTurns);assert.equal(stageRequests,beforeExpiredStages);assert.equal(modelCalls,beforeExpiredModel);
   await shots("expired-files",true);
   await shots("expired-chat");
+  replies.push(textReply('ძველი ფაილის გარეშე საუბარი გრძელდება.'));
+  await send('გააგრძელეთ არსებული შეთავაზებიდან.');await page.getByText('ძველი ფაილის გარეშე საუბარი გრძელდება.',{exact:true}).waitFor();
+  assert.equal(modelCalls,beforeExpiredModel+1);assert.doesNotMatch(JSON.stringify(counts.at(-1)),/file_expired_qa/);
   // An open picture question can coexist with a facts/apartment confirmation.
   stored.draft.questions.push({id:'drawing-area-labels',question:'ძველი ნახაზები შევცვალოთ?',answer:null});remember();
   await page.reload();await page.getByText('ძველი ნახაზები შევცვალოთ?',{exact:true}).waitFor();
@@ -388,8 +427,8 @@ try {
   if (!localInput) assert.ok(googleRequests>0&&driveListing);
   assert.ok(counts.some(request=>JSON.stringify(request).includes(driveNames[0])));
   const driveEvidence = localInput ? null : {googleRequests,name:driveListing.name,listedFiles:driveListing.files.length,brochureBytes:driveListing.files.find(f=>f.name==="Brochure. Cinema City by NEXT.pdf").size,brochureDisabled:true,selected:driveNames};
-  await writeFile(output + "/founder-final-browser-result.json", JSON.stringify({ realFreeDrive:!localInput, localInput, drive:driveEvidence, phoneConfirmation, confirmationFault, confirmationFaultInjected, confirmedAfterReload:true, mockedModelAndWriters:true, screenshots, apiTurns, mockedModelCalls:modelCalls, paidCalls:0, liveWrites:0, freeQuestionAnswers:true, nextTurnSawFreeAnswer:true, expiredFilesBlockedBeforeSend:true, expiredProposalStillConfirmed:true, openPictureQuestionConfirmed:true, mirroredBeforeReading:mirrors.size>0, stageRequests, mockedPublicationTransactions: projectWrites, workingList: true, questionsDeduplicated: true, typePicturesFromExistingUploadPath: true, parkingAndMarketSuggestion: true, staleNewConfirmationRefused: true, vipUploadProtected: true, unusedImageNotReferenced: true, deletedHistoryRemoved: true, deletedSpendingRetained: true, reloadDidNotResume: true, ceilingIncreaseRequiresConfirmation: true, guideFourStatusCounts: true, phoneOverflow: false, errors }, null, 2));
-  process.stdout.write(`Final assistant UI QA passed: ${localInput ? "local CSV" : "real Drive attachment"}; confirmation fault=${confirmationFault || "none"}; mocked model/writers; new/edit/free answer/open picture confirm/delete/ceiling/VIP paths; zero paid calls or live writes.\n`);
+  await writeFile(output + "/founder-final-browser-result.json", JSON.stringify({ realFreeDrive:!localInput, localInput, drive:driveEvidence, phoneConfirmation, confirmationFault, confirmationFaultInjected, confirmedAfterReload:true, mockedModelAndWriters:true, screenshots, apiTurns, mockedModelCalls:modelCalls, paidCalls:0, liveWrites:0, chatAnswerAppliedSameTurn:true, answerBoxesRemoved:true, missingDeviceHistoryContinues:true, staleDevicePreservesMessageAndSpending:true, publishedChatOpensEdit:true, expiredFilesContinueAsNotes:true, expiredProposalStillConfirmed:true, openPictureQuestionConfirmed:true, mirroredBeforeReading:mirrors.size>0, stageRequests, mockedPublicationTransactions: projectWrites, workingList: true, questionsDeduplicated: true, typePicturesFromExistingUploadPath: true, parkingAndMarketSuggestion: true, staleNewConfirmationRefused: true, vipUploadProtected: true, unusedImageNotReferenced: true, deletedHistoryRemoved: true, deletedSpendingRetained: true, reloadDidNotResume: true, ceilingIncreaseRequiresConfirmation: true, guideFourStatusCounts: true, phoneOverflow: false, errors }, null, 2));
+  process.stdout.write(`Final assistant UI QA passed: ${localInput ? "local CSV" : "real Drive attachment"}; confirmation fault=${confirmationFault || "none"}; mocked model/writers; chat answers/device conflict/expiry/published edit/confirmation/delete/ceiling/VIP paths; zero paid calls or live writes.\n`);
 } catch (error) {
   await page.screenshot({ path: output + "/founder-final-browser-failure.png" });
   await writeFile(output + "/founder-final-browser-failure.json", JSON.stringify({ url: page.url(), text: await page.locator("body").innerText(), errors, calls, failure: error.message }, null, 2)); throw error;

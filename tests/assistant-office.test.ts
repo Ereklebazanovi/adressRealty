@@ -21,8 +21,8 @@ test("new shared chats are office-readable; old chats stay owner-only; mutations
   const net = mockAssistantRest(), owner = new OfficeConversationStore("broker", "mock-token"), other = new OfficeConversationStore("other-broker", "mock-token");
   try {
     const legacy = await owner.create(), created = await owner.create(), id = created.stored.draft.id;
-    await owner.share(id, "Founder", 0, [], true);
-    await owner.share(id, "Founder", 2, transcriptChunks([{ role: "user", text: "Read this", files: ["prices.pdf"] }, { role: "assistant", text: "Please confirm the date" }]));
+    let revision = await owner.share(id, "Founder", 0, [], true);
+    revision = await owner.share(id, "Founder", 2, transcriptChunks([{ role: "user", text: "Read this", files: ["prices.pdf"] }, { role: "assistant", text: "Please confirm the date" }]), false, revision);
     const view = await other.readOffice(id);
     assert.equal(view.row.ownerName, "Founder");
     assert.equal(view.transcript[0].files?.[0], "prices.pdf");
@@ -36,11 +36,25 @@ test("new shared chats are office-readable; old chats stay owner-only; mutations
     await assert.rejects(() => owner.share(id, "Founder", 1, [{ index: 0, role: "user", text: "x".repeat(6001), files: "" }]));
     await assert.rejects(() => other.deleteOffice(id));
     const long = transcriptChunks([{ role: "assistant", text: "😀".repeat(6000 * 105), files: ["long.pdf"] }]);
-    for (let i = 0; i < long.length; i += 40) await owner.share(id, "Founder", long.length, long.slice(i, i + 40));
+    for (let i = 0; i < long.length; i += 40) revision = await owner.share(id, "Founder", long.length, long.slice(i, i + 40), false, revision);
     let cursor = 0, recovered = "", pages = 0;
     do { const page = await other.readOffice(id, cursor); assert.ok(page.transcript.length <= 40); recovered += page.transcript.map(m => m.text).join(""); pages++; cursor = page.next ?? 0; } while (cursor);
     assert.equal(pages, 3); assert.equal(recovered, "😀".repeat(6000 * 105));
     await owner.deleteOffice(id);
     assert.ok(![...net.docs.keys()].some(p => p.startsWith(`assistantConversations/${id}`)));
+  } finally { net.restore(); }
+});
+
+test("a stale device cannot replace or truncate a newer office transcript", async () => {
+  const net = mockAssistantRest(), owner = new OfficeConversationStore("broker", "mock-token");
+  try {
+    const { stored } = await owner.create(), id = stored.draft.id;
+    const old = await owner.share(id, "Founder", 0, [], true);
+    const fresh = await owner.share(id, "Founder", 1, transcriptChunks([{ role: "user", text: "Phone's newest instruction" }]), false, old);
+    const before = structuredClone(net.docs), commits = net.commits.length;
+    for (const revision of [old, undefined, 123]) await assert.rejects(owner.share(id, "Founder", 0, [], false, revision), /სხვა მოწყობილობაზე/);
+    assert.equal(net.commits.length, commits); assert.deepEqual(net.docs, before);
+    assert.equal((await owner.readOffice(id)).row.updateTime, fresh);
+    assert.equal((await owner.readOffice(id)).transcript[0].text, "Phone's newest instruction");
   } finally { net.restore(); }
 });

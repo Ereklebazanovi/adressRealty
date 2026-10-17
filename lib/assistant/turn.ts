@@ -26,6 +26,20 @@ export interface TurnStore {
     apply(id: string, updateTime: string, calls: DraftToolCall[]): Promise<{ draft: StoredDraft["draft"] | null; updateTime: string | null; results: unknown[] }>;
   };
 }
+/** Another device continued this conversation since this one last did. Not
+ * a paid failure: nothing was counted or claimed, and the next send rebases. */
+export class HistoryMismatchError extends Error {
+  constructor() { super("საუბარი სხვა მოწყობილობაზეც გაგრძელდა. შეტყობინება ხელახლა გააგზავნეთ: ასისტენტი ბოლო მდგომარეობიდან გააგრძელებს."); }
+}
+/** A device without this conversation's history (the owner's phone after the
+ * laptop, or after the local copy was lost) continues from the shared words.
+ * The proposal itself is server-side and current; files read elsewhere are
+ * not attached here. Founders review on both devices (2026-10-16). */
+export function rebasedHistory(transcript: { role: "user" | "assistant"; text: string }[]): MessageParam[] {
+  const words = transcript.map(m => (m.role === "user" ? "Office: " : "Assistant: ") + m.text).join("\n\n").slice(-60_000);
+  return [{ role: "user", content: [{ type: "text", text: "This conversation continued from another device. Its earlier visible messages follow; files read there are not attached here. The proposal is current: read it with get_draft before changing it.\n\n" + words }] },
+    { role: "assistant", content: [{ type: "text", text: "წინა საუბარი და მიმდინარე შეთავაზება გასაგებია." }] }];
+}
 /** Line breaks and repeated spaces are how an excerpt gets reflowed, not a
  * different answer; compare words only. */
 const officeWords = (text: string) => text.replace(/\s+/gu, " ").trim();
@@ -48,7 +62,7 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
   const cutState = store.getCuts ? (await store.getCuts(p.id)).value : null;
   if (cutState?.cuts.some(c => c.status === "pending")) throw new Error("ჯერ სურათების მომზადება დაასრულეთ ან გამოტოვეთ.");
   if (cutState?.checks?.some(c => c.status === "running" && c.startedAt > now() - 300_000)) throw new Error("სურათების შემოწმება ჯერ მიმდინარეობს.");
-  if (version.value.historyHash !== historyHash(p.history)) throw new Error("საუბრის წინა ნაწილი ამ მოწყობილობაზე არ ემთხვევა. წაკითხვა არ დაწყებულა; განაახლეთ საუბარი.");
+  if (version.value.historyHash !== historyHash(p.history)) throw new HistoryMismatchError();
   if (p.continuation && (p.history.at(-1)?.role !== "user" || !asBlocks(p.history.at(-1)!.content).some(b => b.type === "tool_result"))) throw new Error("გასაგრძელებელი წაკითხვა ვერ მოიძებნა.");
   const sources = await store.ownSources(p.id), selected = p.sourceIds.map(id => sources.find(s => s.id === id));
   if (selected.some(s => !s)) throw new Error("ფაილი ამ საუბარს არ ეკუთვნის.");
@@ -63,16 +77,25 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
   // every answer after the first (NEXT Oriental, 2026-10-16): the model had
   // to copy this JSON too, never did, and the questions stayed open.
   const recorded = answers.length ? [{ type: "text" as const, text: "Office answers already recorded in this proposal:\n" + JSON.stringify(answers) }] : [];
-  if (!p.continuation) messages.push({ role: "user", content: [...sourceBlocks(selected as StagedSource[]), ...recorded, { type: "text", text: officeText }] });
+  // A conversation can open already on a published project's edit (the office
+  // wrote a change after publishing). Say so, or the model looks for it again.
+  const opened = !p.history.length && stored.draft.kind === "edit" ? [{ type: "text" as const, text: `This conversation opens the published project ${stored.draft.slug} ("${stored.draft.project.name}") for editing. Make the office's change directly; start_edit is not needed.` }] : [];
+  if (!p.continuation) messages.push({ role: "user", content: [...sourceBlocks(selected as StagedSource[]), ...opened, ...recorded, { type: "text", text: officeText }] });
   // IDs keep PDFs/images small; selected workbook text still expands here.
   // Leave room for the complete response, review and the next request before
   // spending, rather than lose the paid checkpoint at the platform boundary.
   if (Buffer.byteLength(JSON.stringify(messages), "utf8") > 2_800_000) throw new Error("ამ საუბარში მეტისმეტად ბევრი ტექსტია. ნაკლები ფურცელი აირჩიეთ ან ცალკე საუბარი გახსენით; წაკითხვა არ დაწყებულა.");
-  const referenced = new Set(messages.flatMap(m => asBlocks(m.content).flatMap(b => (b.type === "image" || b.type === "document") && b.source.type === "file" ? [b.source.file_id] : [])));
-  for (const id of referenced) {
-    const source = sources.find(s => s.fileId === id);
-    if (!source || source.createdAt <= now() - 86_400_000) throw new Error(`${source?.name ?? "ფაილი"}: წაკითხვის ასლი აღარ მოქმედებს. გახსენით ახალი საუბარი და დაამატეთ ფაილი.`);
+  // A reading copy lives 24 hours. An expired one is replaced by a note
+  // rather than stopping the conversation: a founder answering the next day
+  // used to find the chat locked. What was read from it is already in the
+  // history; the thinking bound to the old prefix is dropped by the model call.
+  const live = (id: string) => { const source = sources.find(s => s.fileId === id); return !!source && source.createdAt > now() - 86_400_000; };
+  for (const message of messages) {
+    if (typeof message.content === "string") continue;
+    message.content = message.content.map(b => (b.type === "image" || b.type === "document") && b.source.type === "file" && !live(b.source.file_id)
+      ? { type: "text" as const, text: "[This file's reading copy expired after 24 hours. What was read from it is above. If you need it again, ask the office to attach it again.]" } : b) as typeof message.content;
   }
+  const referenced = new Set(messages.flatMap(m => asBlocks(m.content).flatMap(b => (b.type === "image" || b.type === "document") && b.source.type === "file" ? [b.source.file_id] : [])));
   const officeTurn = [...messages].reverse().find(m => m.role === "user" && !asBlocks(m.content).some(b => b.type === "tool_result"));
   const turnKey = historyHash(messages.slice(0, officeTurn ? messages.indexOf(officeTurn) + 1 : messages.length));
   const sourceRowCounts = officeTurn ? asBlocks(officeTurn.content).flatMap(b => b.type === "text" ? [...b.text.matchAll(/^Source .*table rows (\d+)\./gm)].map(m => Number(m[1])) : []) : [];
