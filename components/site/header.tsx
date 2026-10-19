@@ -15,6 +15,7 @@ import { dict } from "@/lib/dictionary";
 import { locales, localeMeta, localizePath } from "@/lib/i18n";
 import { nav } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { useRememberedVipLink } from "@/lib/vip-device";
 
 /**
  * Whether a nav href is the page being viewed, or an ancestor of it.
@@ -37,6 +38,10 @@ export function SiteHeader() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const vipLink = useRememberedVipLink();
+  /** A remembered member's VIP item opens their collection, not the public page. */
+  const entry = (item: (typeof nav)[number]) => item.href === "/vip" && vipLink
+    ? { href: `/${locale}/vip/${vipLink}`, label: dict.nav.myVip } : { href: `/${locale}${item.href}`, label: item.label };
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -96,7 +101,7 @@ export function SiteHeader() {
            */}
           <nav className="hidden items-center gap-5 lg:flex xl:gap-7">
             {nav.map((item) => {
-              const href = `/${locale}${item.href}`;
+              const { href, label } = entry(item);
               const active = isActive(pathname, href);
 
               /*
@@ -118,7 +123,7 @@ export function SiteHeader() {
                         : "border-brand-600/35 text-brand-700 hover:border-brand-600 hover:bg-brand-600/[0.07]",
                     )}
                   >
-                    {t(item.label)}
+                    {t(label)}
                   </Link>
                 );
               }
@@ -133,7 +138,7 @@ export function SiteHeader() {
                     active ? "text-petrol" : "text-petrol/80 hover:text-petrol",
                   )}
                 >
-                  {t(item.label)}
+                  {t(label)}
                   {/* The rule is drawn for the page you are on and animated in
                       on hover for the ones you are not. */}
                   <span
@@ -215,7 +220,7 @@ export function SiteHeader() {
                   browser reloading the document from the network. */}
               <nav className="mt-6 flex flex-col gap-1">
                 {nav.map((item, i) => {
-                  const href = `/${locale}${item.href}`;
+                  const { href, label } = entry(item);
                   const active = isActive(pathname, href);
 
                   return (
@@ -234,7 +239,7 @@ export function SiteHeader() {
                           item.accent || active ? "text-brand-700" : "text-petrol",
                         )}
                       >
-                        {t(item.label)}
+                        {t(label)}
                         {active && (
                           <span className="size-1.5 shrink-0 rounded-full bg-brand-600" />
                         )}

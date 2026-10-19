@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import { forgetVipLink, rememberVipLink } from "@/lib/vip-device";
 import { useLocale } from "@/components/site/locale-context";
 import { useSettings } from "@/components/site/settings-context";
 import { ProjectCard } from "@/components/site/project-card";
@@ -38,6 +40,7 @@ export function VipMemberView({
   // The button still writes to the office's WhatsApp, as every contact route
   // does, and names the manager so the right person answers.
   const manager = useBrokers().find((broker) => broker.id === managerId);
+  useEffect(() => rememberVipLink(id), [id]);
 
   return (
     <>
@@ -105,6 +108,7 @@ export function VipMemberView({
 export function VipRevokedView() {
   const { t } = useLocale();
   const { wa } = useSettings();
+  useEffect(() => forgetVipLink(), []);
   return (
     <section className="flex flex-1 items-center pt-24 sm:pt-28">
       <div className="mx-auto w-full max-w-2xl px-5 py-20 text-center sm:px-6 lg:py-28">

@@ -44,6 +44,8 @@ export const dict = {
     tour: t("Tur", "Tur", "Tour", "ტური", "Тур"),
     about: t("Haqqımızda", "Hakkımızda", "About us", "ჩვენ შესახებ", "О нас"),
     vip: t("VIP", "VIP", "VIP", "VIP", "VIP"),
+    /** The same slot for a member whose device remembers their link. */
+    myVip: t("Mənim VIP", "VIP'im", "My VIP", "ჩემი VIP", "Мой VIP"),
     whyGeorgia: t("Niyə Gürcüstan", "Neden Gürcistan", "Why Georgia", "რატომ საქართველო", "Почему Грузия"),
   },
 

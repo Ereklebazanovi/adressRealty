@@ -154,13 +154,17 @@ export function OfferForm({
         ? [locale]
         : group.localesInUse;
 
+  // Switching between a typed number and the contact book kept nothing of
+  // the language on screen: the preview jumped from the number's language to
+  // Georgian (the user, 2026-10-19). The group preview now starts from the
+  // same language until a tab is chosen.
   const shownLocale =
     channel === "whatsapp" && mode === "single"
       ? locale
       : previewLocale && previewLocales.includes(previewLocale)
         ? previewLocale
         : channel === "whatsapp"
-          ? sourceLocale
+          ? locale
           : (previewLocales[0] ?? null);
 
   /**
@@ -521,13 +525,22 @@ export function OfferForm({
             </div>
           ) : channel === "email" ? (
             <OfferGroup disabled={busy} onChange={setGroup} />
-          ) : null}
+          ) : (
+            /* The list itself follows the final text (see step 3), but a
+               click here that showed nothing read as a broken button
+               (the user, 2026-10-19). Say where it went. */
+            <Callout tone="info">
+              კონტაქტები, თითოეული WhatsApp-ის ღილაკით, ტექსტის ქვემოთ ჩანს.{" "}
+              <button type="button" className="font-medium text-brand-700 underline underline-offset-2" onClick={() => document.getElementById("offer-wa-list")?.scrollIntoView({ behavior: "smooth", block: "start" })}>სიაზე გადასვლა</button>
+            </Callout>
+          )}
         </Step>
 
         {/* Step two: what the message is about. */}
         <Step n={2} title={ui.stepWhat} hint={ui.stepWhatHint}>
           <SelectField
             label={ui.offerProject}
+            hint="VIP პროექტები აქ არ ჩანს: მათ საჯარო გვერდი არ აქვს. VIP კლიენტს პირადი ბმულით უგზავნით (შერჩევა ან VIP ბმული)."
             value={slug}
             choices={projectChoices}
             onChange={onProjectChange}
@@ -583,7 +596,7 @@ export function OfferForm({
         {channel === "whatsapp" && mode === "group" && (
           /* The queue follows the final text so the broker reads it before
              opening chats; placing a long contact list in step one hid the job. */
-          <OfferWhatsapp disabled={busy} compose={composeForContact} />
+          <div id="offer-wa-list" className="scroll-mt-24"><OfferWhatsapp disabled={busy} compose={composeForContact} /></div>
         )}
 
         {phase.at === "error" && <Callout tone="danger">{phase.message}</Callout>}
