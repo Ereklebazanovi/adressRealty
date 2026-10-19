@@ -306,6 +306,8 @@ export function ProjectEditor({ slug, renderBoardImport }: { slug: string | null
   const [loading, setLoading] = useState(!creating);
   const [busy, setBusy] = useState(false);
   const [copying, setCopying] = useState(false);
+  /** What the site has now, so a switch not yet saved can say so. */
+  const [savedVisibility, setSavedVisibility] = useState<ProjectDoc["visibility"] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [savedOnce, setSavedOnce] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -353,6 +355,7 @@ export function ProjectEditor({ slug, renderBoardImport }: { slug: string | null
           return;
         }
         setDraft(draftOf(projectWithBoard(found, board ? { units: board.units, updatedAt: null } : null)));
+        setSavedVisibility(found.visibility);
         setBoardUnits(board?.units ?? []);
         setLoading(false);
       })
@@ -627,6 +630,7 @@ export function ProjectEditor({ slug, renderBoardImport }: { slug: string | null
       if (creating) await publishProject(toSave, boardUnits, boardFile, user.uid);
       else await saveProject(toSave, user.uid);
       setSavedOnce(true);
+      setSavedVisibility(toSave.visibility);
       // They have just tried to put this live, so what is still open stops
       // being noise and becomes the answer to "why is it not on the site".
       if (problems.length > 0) setChecklistOpen(true);
@@ -703,10 +707,23 @@ export function ProjectEditor({ slug, renderBoardImport }: { slug: string | null
         </div>
 
         <div className="flex items-center gap-2">
-          {doc.visibility === "vip" && (
+          {/* The switch, not just a badge, at the top of an existing project:
+              it sat in a section mid-form and the user could not find it
+              (2026-10-19). The guide keeps its own on step one. */}
+          {creating ? doc.visibility === "vip" && (
             <Badge tone="purple" dot title={ui.vipBadgeTitle}>
               {ui.vipBadge}
             </Badge>
+          ) : (
+            <div role="group" aria-label={ui.fieldVisibility} className="flex rounded-md border border-rule p-0.5">
+              {([["public", ui.visibilityPublic, Globe], ["vip", ui.visibilityVip, Lock]] as const).map(([value, label, Icon]) => (
+                <button key={value} type="button" onClick={() => patch({ visibility: value })} disabled={busy || importBusy} aria-pressed={doc.visibility === value}
+                  className={cn("inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-[0.78rem] transition-colors disabled:opacity-55",
+                    doc.visibility === value ? (value === "vip" ? "bg-brand-600/12 font-medium text-brand-700" : "bg-petrol/8 font-medium text-petrol") : "text-petrol/75 hover:text-petrol")}>
+                  <Icon className="size-3.5" />{label}
+                </button>
+              ))}
+            </div>
           )}
           <Badge tone={ready ? "positive" : "neutral"} dot>
             {ready ? ui.publishable : ui.notPublishable}
@@ -726,6 +743,14 @@ export function ProjectEditor({ slug, renderBoardImport }: { slug: string | null
           )}
         </div>
       </div>
+
+      {!creating && savedVisibility && doc.visibility !== savedVisibility && (
+        <Callout tone="info">
+          {doc.visibility === "vip"
+            ? "პროექტი VIP გახდება: საჯარო საიტზე აღარ გამოჩნდება, მხოლოდ VIP ბმულებით. ფოტოების დაცული ასლები შენახვისას ავტომატურად გაკეთდება. დააჭირეთ „შენახვას“."
+            : "პროექტი საჯარო გახდება და ყველასთვის გამოჩნდება საიტზე. ფოტოები შენახვისას ავტომატურად გადავა. დააჭირეთ „შენახვას“."}
+        </Callout>
+      )}
 
       {/*
        * What is still open, as a checklist rather than as an alarm.
