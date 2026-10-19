@@ -863,6 +863,36 @@ export const dict = {
      * the member's language. No price and no project names: the link is
      * the whole message.
      */
+    managerTitle: t(
+      "Şəxsi meneceriniz",
+      "Kişisel yöneticiniz",
+      "Your personal manager",
+      "თქვენი პირადი მენეჯერი",
+      "Ваш персональный менеджер",
+    ),
+    managerWrite: t(
+      "{name} ilə əlaqə",
+      "{name} ile iletişim",
+      "Write to {name}",
+      "დაუკავშირდით: {name}",
+      "Связаться: {name}",
+    ),
+    /** To the office's WhatsApp: the member names their manager. */
+    managerAsk: t(
+      "Salam, mən VIP üzvüyəm{member}. Zəhmət olmasa, məni menecerim {manager} ilə əlaqələndirin.",
+      "Merhaba, VIP üyesiyim{member}. Lütfen beni yöneticim {manager} ile görüştürün.",
+      "Hello, I am a VIP member{member}. Please connect me with my manager, {manager}.",
+      "გამარჯობა, VIP წევრი ვარ{member}. გთხოვთ, დამაკავშიროთ ჩემს მენეჯერთან: {manager}.",
+      "Здравствуйте, я VIP-клиент{member}. Пожалуйста, свяжите меня с моим менеджером: {manager}.",
+    ),
+    /** From the office to each member when a project joins the collection. */
+    newProject: t(
+      "Salam{name}! Adress Realty VIP kolleksiyanıza yeni layihə əlavə olundu: {project}. Baxın: {link}",
+      "Merhaba{name}! Adress Realty VIP koleksiyonunuza yeni bir proje eklendi: {project}. İnceleyin: {link}",
+      "Hello{name}! A new project has been added to your Adress Realty VIP collection: {project}. Take a look: {link}",
+      "გამარჯობა{name}! თქვენს Adress Realty-ის VIP კოლექციას ახალი პროექტი დაემატა: {project}. ნახეთ: {link}",
+      "Здравствуйте{name}! В вашу VIP-коллекцию Adress Realty добавлен новый проект: {project}. Посмотреть: {link}",
+    ),
     invite: t(
       "Salam{name}! Adress Realty VIP kolleksiyanıza şəxsi link: {link}",
       "Merhaba{name}! Adress Realty VIP koleksiyonunuza kişisel bağlantınız: {link}",

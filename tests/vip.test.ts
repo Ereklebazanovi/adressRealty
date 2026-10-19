@@ -148,6 +148,12 @@ describe("parseVipAccess", () => {
     assert.equal(parseVipAccess("short", good), null);
     assert.equal(parseVipAccess("AbCdEfGhIjKl", { ...good, locale: "de" }), null);
   });
+
+  it("reads the personal manager only as a broker id, and a link made before managers as none", () => {
+    assert.equal(parseVipAccess("AbCdEfGhIjKl", { ...good, managerId: "Br0ker01" })?.managerId, "Br0ker01");
+    assert.equal(parseVipAccess("AbCdEfGhIjKl", good)?.managerId, null);
+    for (const managerId of ["", "../x", "a".repeat(41), 7]) assert.equal(parseVipAccess("AbCdEfGhIjKl", { ...good, managerId })?.managerId, null);
+  });
 });
 
 describe("parseVipPage: never less than a page", () => {

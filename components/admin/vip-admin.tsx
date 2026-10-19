@@ -19,6 +19,7 @@ import {
   createVipAccess,
   readActiveVipAccessForContact,
   revokeVipAccess,
+  setVipManager,
   watchVipAccess,
 } from "@/lib/firebase/vip-access-admin";
 import { contactWhatsappHref, type ContactRecord } from "@/lib/contacts";
@@ -35,6 +36,9 @@ import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { vipAccessPath, type VipAccessDoc } from "@/lib/vip";
 import { useAuth } from "./auth-provider";
+import { VipNotify } from "./vip-notify";
+import { watchBrokers } from "@/lib/firebase/brokers-admin";
+import type { Broker } from "@/lib/brokers";
 import { SelectField } from "./controls";
 import { Field } from "./field";
 import { PageEditor, type EditorEntry } from "./page-editor";
@@ -107,6 +111,8 @@ function LinksTab({ contactId }: { contactId: string | null }) {
   const [contactLookupError, setContactLookupError] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [locale, setLocale] = useState<Locale | "">("");
+  const [managerId, setManagerId] = useState("");
+  const [brokers, setBrokers] = useState<Broker[]>([]);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [created, setCreated] = useState<{ id: string; locale: Locale; name: string } | null>(
@@ -124,6 +130,10 @@ function LinksTab({ contactId }: { contactId: string | null }) {
       ),
     [],
   );
+
+  // Inactive brokers stay listed on links that already name them, but are
+  // not offered for a new member.
+  useEffect(() => watchBrokers(setBrokers, () => setBrokers([])), []);
 
   // A contact's name and language fill the form. The language only when the
   // contact has one: a guessed language here would be the silent default the
@@ -173,7 +183,7 @@ function LinksTab({ contactId }: { contactId: string | null }) {
         }
       }
       const id = await createVipAccess(
-        { locale, recipientName: name.trim(), contactId: contact?.id ?? null },
+        { locale, recipientName: name.trim(), contactId: contact?.id ?? null, managerId: managerId || null },
         user.uid,
       );
       setCreated({ id, locale, name: name.trim() });
@@ -226,7 +236,7 @@ function LinksTab({ contactId }: { contactId: string | null }) {
           </>
         )}
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_14rem_auto] sm:items-end">
+        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_12rem_12rem_auto] sm:items-end">
           <Field
             label={vipUi.recipient}
             value={name}
@@ -238,6 +248,13 @@ function LinksTab({ contactId }: { contactId: string | null }) {
             value={locale}
             choices={choices}
             onChange={(value) => setLocale(value as Locale | "")}
+            disabled={busy}
+          />
+          <SelectField
+            label="პირადი მენეჯერი"
+            value={managerId}
+            choices={managerChoices(brokers.filter((b) => b.active))}
+            onChange={setManagerId}
             disabled={busy}
           />
           <Button
@@ -262,17 +279,20 @@ function LinksTab({ contactId }: { contactId: string | null }) {
         {created && <CreatedLink created={created} phone={contact?.phone ?? null} />}
       </section>
 
+      {rows && <VipNotify links={rows} />}
+
       {error ? (
         <EmptyState text={error} />
       ) : rows === null ? null : rows.length === 0 ? (
         <EmptyState text={vipUi.empty} />
       ) : (
         <TableFrame>
-          <Table minWidth="40rem">
+          <Table minWidth="50rem">
             <thead>
               <tr>
                 <Th>{vipUi.colName}</Th>
                 <Th className="w-16">{vipUi.colLanguage}</Th>
+                <Th className="w-40">მენეჯერი</Th>
                 <Th className="w-32">{vipUi.colCreated}</Th>
                 <Th className="w-40">{vipUi.colViews}</Th>
                 <Th className="w-44 text-right">{vipUi.colStatus}</Th>
@@ -280,7 +300,7 @@ function LinksTab({ contactId }: { contactId: string | null }) {
             </thead>
             <tbody>
               {rows.map((row) => (
-                <LinkRow key={row.id} row={row} />
+                <LinkRow key={row.id} row={row} brokers={brokers} />
               ))}
             </tbody>
           </Table>
@@ -288,6 +308,11 @@ function LinksTab({ contactId }: { contactId: string | null }) {
       )}
     </div>
   );
+}
+
+/** No manager is a choice too: the member then writes to the office as before. */
+function managerChoices(brokers: Broker[]) {
+  return [{ value: "", label: "არ არის არჩეული" }, ...brokers.map((b) => ({ value: b.id, label: pick(b.name, "ka") || b.id }))];
 }
 
 function linkUrl(locale: Locale, id: string) {
@@ -353,9 +378,11 @@ function CreatedLink({
   );
 }
 
-function LinkRow({ row }: { row: VipAccessDoc }) {
+function LinkRow({ row, brokers }: { row: VipAccessDoc; brokers: Broker[] }) {
   const url = linkUrl(row.locale, row.id);
   const revoked = Boolean(row.revokedAt);
+  const [saving, setSaving] = useState(false), [saveFailed, setSaveFailed] = useState(false);
+  const manager = brokers.find((b) => b.id === row.managerId);
   return (
     <tr className={cn(ROW, revoked && "opacity-60")}>
       <Td>
@@ -363,6 +390,27 @@ function LinkRow({ row }: { row: VipAccessDoc }) {
         <p className="mt-0.5 font-mono text-[0.7rem] text-petrol/70">{row.id}</p>
       </Td>
       <Td>{localeLabel(row.locale)}</Td>
+      <Td>
+        {revoked ? (
+          <span className="text-[0.76rem] text-petrol/80">{manager ? pick(manager.name, "ka") : "-"}</span>
+        ) : (
+          <>
+            <select
+              aria-label={`${row.recipientName || vipUi.noName}: პირადი მენეჯერი`}
+              value={row.managerId ?? ""}
+              disabled={saving}
+              onChange={(event) => {
+                setSaving(true); setSaveFailed(false);
+                void setVipManager(row.id, event.target.value || null).catch(() => setSaveFailed(true)).finally(() => setSaving(false));
+              }}
+              className="h-7 w-full rounded-md border border-rule bg-surface px-1.5 text-[0.76rem] text-petrol disabled:opacity-60"
+            >
+              {managerChoices(brokers.filter((b) => b.active || b.id === row.managerId)).map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
+            </select>
+            {saveFailed && <p className="mt-1 text-[0.7rem] text-danger">ვერ შეინახა</p>}
+          </>
+        )}
+      </Td>
       <Td className="text-[0.76rem] whitespace-nowrap text-petrol/80 tabular-nums">
         {row.createdAt ? formatWhen(new Date(row.createdAt)) : ""}
       </Td>

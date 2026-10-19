@@ -147,6 +147,10 @@ export type VipAccessDoc = {
   /** How the page greets the member. Empty means the unnamed greeting. */
   recipientName: string;
   contactId: string | null;
+  /** The member's personal manager, a `brokers/{id}` (the user, 2026-10-19).
+   * Shown on the member's page by name; the WhatsApp button stays the
+   * office's number, as every contact route does (lib/brokers.ts). */
+  managerId: string | null;
   createdBy: string;
   createdAt: string | null;
   revokedAt: string | null;
@@ -160,6 +164,8 @@ export const VIP_ACCESS_ID_PATTERN = SELECTION_ID_PATTERN;
 export const newVipAccessId = newSelectionId;
 
 export const VIP_ACCESS_LIMITS = { recipientName: 120 } as const;
+/** The same shape the `brokers` rule allows for a broker's id. */
+export const BROKER_ID_PATTERN = /^[A-Za-z0-9]{1,40}$/;
 
 function str(value: unknown, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
@@ -206,6 +212,8 @@ export function parseVipAccess(id: string, data: unknown): VipAccessDoc | null {
     recipientName: str(raw.recipientName, VIP_ACCESS_LIMITS.recipientName),
     contactId:
       typeof raw.contactId === "string" && raw.contactId ? raw.contactId : null,
+    managerId:
+      typeof raw.managerId === "string" && BROKER_ID_PATTERN.test(raw.managerId) ? raw.managerId : null,
     createdBy: str(raw.createdBy, 200),
     createdAt: isoOf(raw.createdAt),
     revokedAt: isoOf(raw.revokedAt),

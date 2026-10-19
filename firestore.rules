@@ -846,10 +846,12 @@ service cloud.firestore {
       allow create: if isAdmin()
                     && accessId.matches('^[A-Za-z0-9]{12}$')
                     && request.resource.data.keys().hasOnly([
-                         'locale', 'recipientName', 'contactId',
+                         'locale', 'recipientName', 'contactId', 'managerId',
                          'createdBy', 'createdAt', 'revokedAt',
                          'viewCount', 'firstViewedAt', 'lastViewedAt'
                        ])
+                    && (request.resource.data.get('managerId', null) == null
+                        || request.resource.data.managerId.matches('^[A-Za-z0-9]{1,40}$'))
                     && request.resource.data.locale in ['az', 'tr', 'en', 'ka', 'ru']
                     && isShortString(request.resource.data.recipientName, 120)
                     && (request.resource.data.contactId == null
@@ -867,6 +869,14 @@ service cloud.firestore {
                          .hasOnly(['revokedAt'])
                     && resource.data.revokedAt == null
                     && request.resource.data.revokedAt == request.time;
+
+      /* A broker choosing or changing the member's personal manager (2026-10-19). */
+      allow update: if isAdmin()
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['managerId'])
+                    && resource.data.revokedAt == null
+                    && (request.resource.data.managerId == null
+                        || request.resource.data.managerId.matches('^[A-Za-z0-9]{1,40}$'));
 
       /* Anyone holding the link: exactly one view, on the server's clock. */
       allow update: if resource.data.revokedAt == null

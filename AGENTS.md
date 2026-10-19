@@ -210,6 +210,16 @@ get made most often.
     not read projects while it renders on the server, because its HTML is a
     public shell.
 
+  - A member's link may name a personal manager (`vipAccess.managerId`, a
+    broker id; the user, 2026-10-19). The member's page shows the manager's
+    card, and its WhatsApp button still writes to the office's number,
+    naming the manager: brokers carry no phone, so the office sees every
+    enquiry (`lib/brokers.ts`). A broker can set, change or clear it on a
+    live link only. The VIP links tab also offers, per project, one ready
+    WhatsApp/email message per active member, in the member's language with
+    their personal link to that project; the office presses send, and
+    nothing about the sending is stored.
+
   `readProjects()` leaves VIP out unless a caller passes `includeVip`, so a
   new public page is safe by default. There are no client accounts: the link
   is the key. What is still public: a selection's snapshot (project and plan

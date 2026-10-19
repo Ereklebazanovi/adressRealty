@@ -81,7 +81,7 @@ export default async function VipMemberRoute({
     <>
       <SiteHeader />
       <main className="flex-1">
-        <VipMemberView id={access.id} recipientName={access.recipientName} projects={projects} />
+        <VipMemberView id={access.id} recipientName={access.recipientName} managerId={access.managerId} projects={projects} />
       </main>
       <SiteFooter />
     </>

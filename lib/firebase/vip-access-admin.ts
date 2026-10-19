@@ -33,6 +33,7 @@ export type NewVipAccess = {
   locale: Locale;
   recipientName: string;
   contactId: string | null;
+  managerId: string | null;
 };
 
 export async function createVipAccess(input: NewVipAccess, uid: string): Promise<string> {
@@ -41,6 +42,8 @@ export async function createVipAccess(input: NewVipAccess, uid: string): Promise
     locale: input.locale,
     recipientName: input.recipientName,
     contactId: input.contactId,
+    // Only when chosen: a link without one is exactly what it was before.
+    ...(input.managerId ? { managerId: input.managerId } : {}),
     createdBy: uid,
     createdAt: serverTimestamp(),
     revokedAt: null,
@@ -76,6 +79,11 @@ export function watchVipAccess(
     },
     onError,
   );
+}
+
+/** Choose, change or clear a member's personal manager on a live link. */
+export async function setVipManager(id: string, managerId: string | null) {
+  await updateDoc(doc(linksRef(), id), { managerId });
 }
 
 export async function revokeVipAccess(id: string) {
