@@ -61,6 +61,9 @@ export type WhatsappOfferInput = {
   note?: string | null;
   /** The recipient, when known. Turns the greeting into a personal one. */
   recipientName?: string | null;
+  /** A VIP project has no public page: the member's personal link to it
+   * goes here instead (the client page, 2026-10-19). */
+  url?: string | null;
 };
 
 /**
@@ -82,11 +85,12 @@ export function composeWhatsappOffer({
   plan = null,
   note = null,
   recipientName = null,
+  url: personalUrl = null,
 }: WhatsappOfferInput): string {
   project = visitorProject(project);
   if (project.pricesHidden && note) note = visitorPriceText(note, locale);
   const say = (value: Localized) => pick(value, locale);
-  const url = localeUrl(site.url, locale, `projects/${project.slug}`);
+  const url = personalUrl ?? localeUrl(site.url, locale, `projects/${project.slug}`);
 
   const who = recipientName?.trim() ?? "";
   const greeting = who

@@ -62,6 +62,15 @@ export async function readActiveVipAccessForContact(contactId: string): Promise<
     .filter((row): row is VipAccessDoc => Boolean(row && !row.revokedAt));
 }
 
+/** Every link a contact has had, revoked ones too, for the client page. */
+export function watchVipAccessForContact(contactId: string, onRows: (rows: VipAccessDoc[]) => void, onError: (error: Error) => void) {
+  return onSnapshot(query(linksRef(), where("contactId", "==", contactId)), (snapshot) => {
+    onRows(snapshot.docs.map((entry) => parseVipAccess(entry.id, entry.data({ serverTimestamps: "estimate" })))
+      .filter((row): row is VipAccessDoc => row !== null)
+      .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "")));
+  }, onError);
+}
+
 export function watchVipAccess(
   onRows: (rows: VipAccessDoc[]) => void,
   onError: (error: Error) => void,

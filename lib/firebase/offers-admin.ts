@@ -3,6 +3,7 @@
 import {
   collection,
   getCountFromServer,
+  getDocs,
   limit,
   onSnapshot,
   orderBy,
@@ -113,6 +114,16 @@ function toDate(value: unknown): Date | null {
 
 const str = (value: unknown): string | null =>
   typeof value === "string" && value ? value : null;
+
+/**
+ * The emails sent to one address, for the client page. Equality only, sorted
+ * here: an orderBy beside it would need one more composite index to deploy.
+ */
+export async function readOffersTo(email: string): Promise<{ projectName: string; sentAt: Date | null }[]> {
+  const snapshot = await getDocs(query(collection(getDb(), COLLECTIONS.offers), where("to", "==", email), limit(50)));
+  return snapshot.docs.map((document) => ({ projectName: str(document.data().projectName) ?? "", sentAt: toDate(document.data().sentAt) }))
+    .sort((a, b) => (b.sentAt?.getTime() ?? 0) - (a.sentAt?.getTime() ?? 0));
+}
 
 /**
  * Subscribe to what has been sent, newest first.

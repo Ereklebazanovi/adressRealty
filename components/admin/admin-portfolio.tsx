@@ -7,6 +7,7 @@ import { OfferForm } from "./offer-form";
 import { BrokersAdmin } from "./brokers-admin";
 import { SelectionsList } from "./selections-list";
 import { SelectionBuilder } from "./selection-builder";
+import { ClientPage } from "./client-page";
 import { useAuth } from "./auth-provider";
 import { ui } from "./copy";
 
@@ -69,6 +70,12 @@ export function AdminOfferPortfolio({ phone }: { phone: string | null }) {
   return projects
     ? <OfferForm projects={projects.filter((project) => project.visibility !== "vip")} phone={phone} />
     : <PortfolioState failed={failed} />;
+}
+
+/** Every project, VIP included: the client page sends a VIP project by the member's own link. */
+export function AdminClientPortfolio({ id }: { id: string }) {
+  const { projects, failed } = usePortfolio();
+  return projects ? <ClientPage id={id} projects={projects} /> : <PortfolioState failed={failed} />;
 }
 
 export function AdminBrokersPortfolio() {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   ClipboardPaste,
@@ -301,9 +302,10 @@ export function ContactsTable() {
               {visible.map((row) => (
                 <tr key={row.id} className={cn(ROW, row.unsubscribedAt && "opacity-55")}>
                   <Td>
-                    <span className="block font-medium text-petrol">
+                    {/* The client page, where everything for this person lives (2026-10-19). */}
+                    <Link href={`/admin/contacts/${row.id}`} className="block font-medium text-petrol hover:text-brand-700 hover:underline">
                       {row.name ?? ui.contactNameMissing}
-                    </span>
+                    </Link>
                     {/* Show the person first, then the ways to reach them. A
                         first column made of a bare address hid the identity. */}
                     {row.email && (

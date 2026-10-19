@@ -262,7 +262,7 @@ export function VipLeadFlow({ leadId }: { leadId: string }) {
         ) : (
           <div className="mt-3 flex flex-col items-start gap-3">
             <p className="max-w-2xl text-[0.78rem] leading-relaxed text-petrol/80">{vipUi.flowLinkHint}</p>
-            <ButtonLink href={`/admin/vip?contact=${encodeURIComponent(contact.id)}`} variant="primary">
+            <ButtonLink href={`/admin/contacts/${encodeURIComponent(contact.id)}`} variant="primary">
               {vipUi.flowMakeLink}
             </ButtonLink>
           </div>

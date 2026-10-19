@@ -244,6 +244,15 @@ get made most often.
   `vipTeasersOf` in `lib/vip.ts` is the only way VIP data reaches that page,
   and `tests/vip.test.ts` pins its fields. VIP has no public price: terms are
   agreed on the phone.
+- **A client has one page** (`/admin/contacts/[id]`, the user, 2026-10-19:
+  offers, selections and VIP links each had a screen and knew nothing of each
+  other). It shows the person, three actions (send a project, choose
+  apartments, VIP access with its manager) and a history of VIP links,
+  selections, the site request and sent emails. Sending works for any
+  project: a VIP project goes as the member's personal link to it, and
+  without VIP access the page says so. WhatsApp sends are not recorded,
+  since the office presses send inside WhatsApp. Kept small on purpose; the
+  menu screens remain lists and group sends.
 - **A selection's notes are one language, not `Localized`.** `intro` and each
   item's `note` are one message to one person, in the language they were
   written to. A price quoted for one specific unit goes in the note; there is

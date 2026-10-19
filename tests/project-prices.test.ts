@@ -90,3 +90,11 @@ test("assistant proposals retain hidden policy and real figures, and cannot set 
   assert.equal(getDraft(changed).result.summary!.fromPriceUsd, 83417);
   assert.equal(setProjectFacts(changed, { pricesHidden: false } as never).result.ok, false);
 });
+
+test("a VIP project's WhatsApp text carries the member's personal link instead of a public page", () => {
+  // The client page sends VIP projects (2026-10-19); their public page 404s.
+  const personal = "https://adressrealty.com/ka/vip/AbCdEfGhIjKl/projects/prices-test";
+  const text = composeWhatsappOffer({ project, locale: "ka", url: personal });
+  assert.ok(text.includes(personal)); assert.doesNotMatch(text, /\/ka\/projects\/prices-test/);
+  assert.match(composeWhatsappOffer({ project, locale: "ka" }), /\/ka\/projects\/prices-test/);
+});
