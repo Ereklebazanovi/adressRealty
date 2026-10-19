@@ -44,6 +44,7 @@ import {
   ui,
   unitLabel,
 } from "./copy";
+import { DeleteSelected, SelectCell, SelectHead, useLeadSelection } from "./lead-delete";
 import { ActivityTable } from "./activity-table";
 import { downloadRequests } from "./requests-export";
 import { PromoteToContact } from "./promote-to-contact";
@@ -252,6 +253,7 @@ function RequestsTable({ rows }: { rows: LeadRow[] }) {
     () => (filter === "all" ? rows : rows.filter((r) => r.status === filter)),
     [rows, filter],
   );
+  const selection = useLeadSelection(visible.map((row) => row.id));
 
   async function changeStatus(row: LeadRow, status: LeadStatus) {
     setPending((current) => new Set(current).add(row.id));
@@ -299,6 +301,8 @@ function RequestsTable({ rows }: { rows: LeadRow[] }) {
         </Callout>
       )}
 
+      <DeleteSelected selection={selection} />
+
       {visible.length === 0 ? (
         <EmptyState
           text={rows.length === 0 ? ui.requestsEmpty : ui.leadsEmptyFiltered}
@@ -308,9 +312,10 @@ function RequestsTable({ rows }: { rows: LeadRow[] }) {
            is two layouts to keep in step. So it stays a table and scrolls,
            with the narrowest column dropped on small screens. */
         <TableFrame>
-          <Table minWidth="44rem">
+          <Table minWidth="46rem">
             <thead>
               <tr>
+                <SelectHead selection={selection} label="ყველა ხილული მოთხოვნის მონიშვნა" />
                 <Th className="w-34">{ui.colDate}</Th>
                 <Th>{ui.colProject}</Th>
                 <Th className="w-28">{ui.colUnit}</Th>
@@ -332,6 +337,7 @@ function RequestsTable({ rows }: { rows: LeadRow[] }) {
                 const answers = answersOf(row);
                 return (
                 <tr key={row.id} className={ROW}>
+                  <SelectCell selection={selection} id={row.id} label={`${row.contactName || formatWhen(row.createdAt)}: მონიშვნა`} />
                   <Td className="text-[0.76rem] whitespace-nowrap text-petrol/70 tabular-nums">
                     {formatWhen(row.createdAt)}
                   </Td>

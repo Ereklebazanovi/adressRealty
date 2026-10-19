@@ -26,6 +26,7 @@ import {
   ui,
   unitLabel,
 } from "./copy";
+import { DeleteSelected, SelectCell, SelectHead, useLeadSelection } from "./lead-delete";
 
 /**
  * The half of the pipeline nobody can act on, shown as what it is.
@@ -97,6 +98,8 @@ export function ActivityTable({ rows }: { rows: LeadRow[] }) {
       .slice(0, TOP_PROJECTS);
   }, [visible]);
 
+  const selection = useLeadSelection(visible.map((row) => row.id));
+
   if (rows.length === 0) return <EmptyState text={ui.activityEmpty} />;
 
   return (
@@ -136,13 +139,16 @@ export function ActivityTable({ rows }: { rows: LeadRow[] }) {
         </p>
       )}
 
+      <DeleteSelected selection={selection} />
+
       {visible.length === 0 ? (
         <EmptyState text={ui.activityEmptyFiltered} />
       ) : (
         <TableFrame>
-          <Table minWidth="42rem">
+          <Table minWidth="44rem">
             <thead>
               <tr>
+                <SelectHead selection={selection} label="ყველა ხილული ჩანაწერის მონიშვნა" />
                 <Th className="w-34">{ui.colDate}</Th>
                 <Th className="w-28">{ui.colChannel}</Th>
                 <Th>{ui.colProject}</Th>
@@ -156,6 +162,7 @@ export function ActivityTable({ rows }: { rows: LeadRow[] }) {
             <tbody>
               {visible.map((row) => (
                 <tr key={row.id} className={ROW}>
+                  <SelectCell selection={selection} id={row.id} label={`${formatWhen(row.createdAt)}: მონიშვნა`} />
                   <Td className="text-[0.76rem] whitespace-nowrap text-petrol/70 tabular-nums">
                     {formatWhen(row.createdAt)}
                   </Td>

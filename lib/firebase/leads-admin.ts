@@ -11,6 +11,7 @@ import {
   serverTimestamp,
   updateDoc,
   where,
+  writeBatch,
   type DocumentData,
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
@@ -311,6 +312,20 @@ export async function setLeadStatus(id: string, status: LeadStatus) {
     status,
     statusChangedAt: serverTimestamp(),
   });
+}
+
+/**
+ * Remove leads the office chose, usually test clicks and test requests
+ * (the user, 2026-10-19: testing VIP filled both tabs). The rules already
+ * allowed a broker to delete; the panel had no way to. One batch per 400,
+ * under Firestore's 500-write limit, so a selection lands whole or not at all.
+ */
+export async function deleteLeads(ids: readonly string[]) {
+  for (let i = 0; i < ids.length; i += 400) {
+    const batch = writeBatch(getDb());
+    for (const id of ids.slice(i, i + 400)) batch.delete(doc(getDb(), COLLECTIONS.leads, id));
+    await batch.commit();
+  }
 }
 
 function leadsRef() {
