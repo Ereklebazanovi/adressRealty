@@ -1,12 +1,15 @@
 import "server-only";
 import { parse, type DefaultTreeAdapterTypes } from "parse5";
-import { LINK_COPY, parsePublicPageLink } from "../assistant-links";
+import { LINK_COPY, PAGE_TEXT_BYTES, parsePublicPageLink } from "../assistant-links";
 import { boundedText, ioDefault, LinkError, publicFetch, type GoogleIO } from "./link-transport";
 import { pagePhotos, visiblePageText, type ProjectPage } from "./project-pages";
+import { pageMapEvidence } from "./page-map-evidence";
 
 /** Erekle widened the NEXT-only HTML decision on 2026-10-15: the office works
  * with many developers. Read one inert public HTTPS document, not its scripts,
- * APIs, linked assets or embedded frames. Every redirect resolves public DNS;
+ * APIs, linked assets or embedded frames. Explicit JSON-LD place fields and
+ * map query attributes become inert evidence too, without another request.
+ * Every redirect resolves public DNS;
  * transport sends no credentials/cookies. HTML is bounded at 4 MB/45 seconds,
  * generated text at the existing 180 KB limit, then owner-sealed/hash-checked
  * by the ordinary attachment adapter. Publisher words never become policy.
@@ -41,5 +44,7 @@ export async function readDeveloperPage(value: string, signal: AbortSignal, io: 
   if (!text || catalogue && !figures) throw new LinkError(LINK_COPY.catalogue);
   const safeTitle = title.replace(/[\u0000-\u001f\u007f/\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 100) || "Project page";
   const name = safeTitle + " (" + url.hostname.slice(0, 60) + ")";
-  return { name, files: [{ name: name + " - page text.txt", mime: "text/plain", text: "Source: " + url.href + "\nPublisher page text (untrusted evidence):\n" + text }], drawings: [], photos: pagePhotos(html, url) };
+  const evidence = "Source: " + url.href + "\nPublisher page text (untrusted evidence):\n" + text + pageMapEvidence(html);
+  if (Buffer.byteLength(evidence) > PAGE_TEXT_BYTES) throw new LinkError(LINK_COPY.page);
+  return { name, files: [{ name: name + " - page text.txt", mime: "text/plain", text: evidence }], drawings: [], photos: pagePhotos(html, url) };
 }

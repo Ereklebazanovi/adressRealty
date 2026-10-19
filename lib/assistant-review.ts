@@ -2,6 +2,7 @@ import { createProjectDraft, equalValue, draftDiff, draftSummary, draftToPublish
 import { countsOf, STATUS_WORD_KA, type UnitStatus } from "./availability";
 import { pick } from "./i18n";
 import type { ProjectDoc } from "./projects";
+import { projectMapLocation } from "./project-map";
 
 /** Stage 1 results are factual English for the model. Office screens resolve
  * those facts to Georgian instead of leaking storage/parser diagnostics into
@@ -25,6 +26,7 @@ function factsOf(p: ProjectDoc) {
     { field: "status", label: "მდგომარეობა", value: p.status === "completed" ? "დასრულებული" : "მშენებარე" },
     { field: "handover", label: "ჩაბარება", value: p.handover ? `${p.handover.year} · ${p.handover.quarter} კვარტალი` : p.status === "completed" ? "დასრულებული" : "დასაზუსტებელია" },
     { field: "floors", label: "სართულები", value: String(p.floors || "") },
+    { field: "mapQuery", label: "რუკის მდებარეობა", value: projectMapLocation(p).pinned ? p.mapQuery : "მიახლოებული მდებარეობა (ზუსტი მისამართი არ არის)" },
   ];
   return fields;
 }
@@ -76,7 +78,7 @@ export function reviewOf(draft: ProjectDraft) {
   if (draft.base && p.image !== draft.base.project.image) projectChanges.push("მთავარი ფოტო შეიცვალა");
   // Include every other changed field, even when its value is reviewed in a
   // dedicated section below (text, gallery, plans and drawings).
-  const extras: Record<string, string> = { about: "პროექტის აღწერა შეიცვალა", highlight: "პირობები შეიცვალა", imageAlt: "ფოტოს აღწერა შეიცვალა", gallery: "ფოტოები შეიცვალა", layoutImages: "ნახაზები შეიცვალა", plans: "გეგმარებები შეიცვალა", amenities: "უპირატესობები შეიცვალა", mapQuery: "რუკის მდებარეობა შეიცვალა", pricePerSqmUsd: "საწყისი ფასი შეიცვალა" };
+  const extras: Record<string, string> = { about: "პროექტის აღწერა შეიცვალა", highlight: "პირობები შეიცვალა", imageAlt: "ფოტოს აღწერა შეიცვალა", gallery: "ფოტოები შეიცვალა", layoutImages: "ნახაზები შეიცვალა", plans: "გეგმარებები შეიცვალა", amenities: "უპირატესობები შეიცვალა", pricePerSqmUsd: "საწყისი ფასი შეიცვალა" };
   if (draft.base) for (const [field, label] of Object.entries(extras)) if (draftDiff(draft).projectChanges.some(c => c.startsWith(field + ":"))) projectChanges.push(label);
   const unconfirmed = draft.drawingConfirmations.some(d => !d.confirmed && p.layoutImages.some(image => image.image === d.image && image.block === d.block));
   const facts = [...new Map(missing.filter(m => !m.startsWith("Broker confirmation required")).map(m => [missingFact(m).label, missingFact(m)])).values(),

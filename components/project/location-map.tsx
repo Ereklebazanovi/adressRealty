@@ -3,7 +3,7 @@
 import { ExternalLink, MapPin } from "lucide-react";
 import { useLocale } from "@/components/site/locale-context";
 import { dict } from "@/lib/dictionary";
-import { pick } from "@/lib/i18n";
+import { projectMapLocation } from "@/lib/project-map";
 import type { Project } from "@/lib/data";
 
 /**
@@ -20,10 +20,10 @@ import type { Project } from "@/lib/data";
  * ## Where the query comes from
  *
  * `project.mapQuery` when a broker has set one: coordinates, a street address
- * or a Plus Code, whatever they pasted out of Google Maps. When it is empty —
- * which is how every project starts — the district and the location stand in,
- * and the caption says so rather than letting an approximate pin read as the
- * door.
+ * or a Plus Code. Empty queries fall back to the district. A query containing
+ * only the district/city/country is approximate too: NEXT Oriental's assistant
+ * copied "Ortachala, Tbilisi, Georgia" here and hid the warning (2026-10-19).
+ * A nonempty string alone must not imply the building's door.
  *
  * The fallback is built from the **English** names deliberately. It is a
  * geocoder query, not copy: five languages would mean five different searches
@@ -35,11 +35,7 @@ export function LocationMap({ project }: { project: Project }) {
   const { t, locale } = useLocale();
 
   const location = t(project.location);
-  const pin = project.mapQuery?.trim() ?? "";
-  const pinned = pin.length > 0;
-  const query =
-    pin ||
-    `${pick(project.district, "en")}, ${pick(project.location, "en")}, Georgia`;
+  const { pinned, query } = projectMapLocation(project);
 
   const encoded = encodeURIComponent(query);
   // `hl` localizes the map's own labels; `z` keeps a district-level fallback

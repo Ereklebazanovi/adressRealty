@@ -9,6 +9,7 @@ import { plansFromBoard, projectWithBoard } from "./project-board";
 import { parseLocalized, parseProjectDoc, PLAN_ID_PATTERN, type ProjectDoc } from "./projects";
 import { confirmationProject } from "./assistant-questions";
 import { officeTextKey } from "./assistant-copy";
+import { isAreaMapQuery } from "./project-map";
 
 /**
  * A proposal is separate from both live documents. The immutable edit base
@@ -203,6 +204,11 @@ export function setProjectFacts(draft: ProjectDraft, input: ProjectFacts): ToolO
   if (input.slug !== undefined && (!validProjectSlug(input.slug) || (draft.kind !== "new" && input.slug !== draft.slug))) return toolResult(draft, [], ["Only a new project's valid slug can change."]);
   const { slug = draft.slug, ...facts } = input;
   const outcome = parsedChange({ ...draft, slug, project: { ...draft.project, slug } }, facts);
+  // A filled district used to suppress the public approximation caption.
+  // Refuse that explicit proposal atomically, while leaving existing edits
+  // alone when the model is changing unrelated facts.
+  if (outcome.result.ok && input.mapQuery?.trim() && isAreaMapQuery(input.mapQuery, outcome.draft.project))
+    return toolResult(draft, [], ["mapQuery contains only the district/city/country. Use the building's source-backed street address, coordinates or Plus Code; otherwise leave mapQuery empty and report that the map is approximate. Do not guess or ask about an optional map pin."]);
   return outcome.result.ok ? toolResult({ ...outcome.draft, ...(input.pricePerSqmUsd !== undefined ? { marketRateSet: true } : {}) }, [...(slug !== draft.slug ? ["Changed slug."] : []), ...outcome.result.changed]) : toolResult(draft, [], outcome.result.refused);
 }
 

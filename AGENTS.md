@@ -128,6 +128,12 @@ get made most often.
   types into `ProjectDoc.location`. There is no `City` union and there must
   never be one again; the filter is derived from the published portfolio by
   `locationOptionsOf`. `locationKey` gives it a stable `?location=` identity.
+- **A map pin needs the building's location** (the user, 2026-10-19, after
+  NEXT Oriental showed only Ortachala). The assistant uses a source-backed
+  street address, coordinates or Plus Code, never a district-only query or
+  the developer's sales office. Missing exact location stays optional and
+  visibly approximate in the preview and public map. Public page attachments
+  retain inert structured place/map-query evidence without fetching maps.
 - **Floor plans carry names**, not a five-member typology. `LegacyUnitType`
   survives only so documents and leads written before the change still read.
 - **A board owns the plan figures.** With an availability board, plan groups

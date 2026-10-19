@@ -15,6 +15,7 @@ import { locales } from "./i18n";
  * cannot slip through a typed cast. This module has no model dependency.
  */
 type Schema = {
+  description?: string;
   type?: "object" | "array" | "string" | "number" | "integer" | "null" | "boolean";
   properties?: Record<string, Schema>; required?: string[]; additionalProperties?: false;
   items?: Schema; enum?: readonly unknown[]; anyOf?: Schema[];
@@ -46,7 +47,7 @@ export const PROJECT_DRAFT_TOOLS = [
     input_schema: object({ slug, name: text(120), developer: text(120), location: localized([...locales]), district: localized([...locales]),
       status: { type: "string", enum: ALL_STATUSES }, handover: nullable(object({ year: { type: "integer", minimum: 2000, maximum: 2100 }, quarter: { type: "integer", minimum: 1, maximum: 4 } })),
       floors: { type: "integer", minimum: 0, maximum: 300 }, amenities: array({ type: "string", enum: ALL_AMENITIES }, ALL_AMENITIES.length),
-      mapQuery: text(200), pricePerSqmUsd: { type: "integer", minimum: 0, maximum: 1_000_000_000 },
+      mapQuery: { ...text(200), description: "The building's exact street address, latitude/longitude or Plus Code from supplied evidence or office words. Never just its district, city, country, a guessed project-name search or a sales-office address. Leave empty when unknown; preserve an existing edit pin unless correcting it from evidence." }, pricePerSqmUsd: { type: "integer", minimum: 0, maximum: 1_000_000_000 },
       parking: nullable(object({ spaces: { type: "integer", minimum: 0, maximum: 10_000 }, areaSqm: { type: "number", minimum: 0, maximum: 1000 }, priceUsd: { type: "integer", minimum: 0, maximum: 10_000_000 } })) }, []) },
   { name: "set_texts", description: "Propose about, highlight (payment terms as prose, only when a source or the office states them), and image alt. Georgian is required; always supply all five locales, translated faithfully. Copy rules apply in every language.",
     input_schema: object({ about: localized(), highlight: localized(), imageAlt: localized() }, []) },

@@ -5,6 +5,7 @@ import { readDeveloperPage } from "../lib/assistant/developer-pages";
 import { listAttachmentLinks, selectGoogleFiles, downloadGoogleFile, type GoogleIO } from "../lib/assistant/google-links";
 import { unsupportedFile } from "../lib/assistant-client";
 import { ASSISTANT_SYSTEM } from "../lib/assistant/prompt";
+import { pageMapEvidence } from "../lib/assistant/page-map-evidence";
 
 /** Exercise the broadened boundary without DNS, model or office access.
  * A transport can return public HTML but never make a second real request. */
@@ -81,4 +82,36 @@ test("public page selection remains owner/expiry/hash checked and attaches throu
   const selection = selectGoogleFiles([file.ticket], uid, key);
   assert.match(await (await downloadGoogleFile(selection.ticket, file.id, uid, key, AbortSignal.timeout(1000), f.io)).text(), /Apartment 001/);
   await assert.rejects(() => downloadGoogleFile(selection.ticket, file.id, uid, key, AbortSignal.timeout(1000), fixture(() => new Response(html.replace("120000", "130000"), { headers: { "content-type": "text/html" } })).io), { message: LINK_COPY.changed });
+});
+
+test("structured building address and coordinates reach the ordinary attachment without executing or fetching maps", async () => {
+  const place = { "@context": "https://schema.org", "@type": "WebPage", mainEntity: { "@type": "ApartmentComplex", name: "River Park", address: { streetAddress: "8 Vakhtang Gorgasali Street", addressLocality: "Tbilisi", addressCountry: { name: "Georgia" } }, geo: { latitude: "41.68161", longitude: 44.82586 } } };
+  const body = html + '<script type="application/ld+json">' + JSON.stringify(place) + '</script><iframe title="River Park building" src="https://www.google.com/maps?q=41.68161,44.82586&amp;output=embed"></iframe>';
+  const f = fixture(() => new Response(body, { headers: { "content-type": "text/html" } }));
+  const page = await readDeveloperPage(url, AbortSignal.timeout(1000), f.io);
+  assert.equal(f.calls.length, 1);
+  assert.match(page.files[0].text, /Structured place "River Park": address 8 Vakhtang Gorgasali Street, Tbilisi, Georgia/);
+  assert.match(page.files[0].text, /coordinates 41\.68161, 44\.82586/);
+  assert.match(page.files[0].text, /Publisher map "River Park building": query 41\.68161,44\.82586/);
+  assert.doesNotMatch(page.files[0].text, /publish now|@context/);
+  const listing = await listAttachmentLinks([url], uid, key, AbortSignal.timeout(1000), f.io);
+  const file = listing.files[0], selection = selectGoogleFiles([file.ticket], uid, key);
+  assert.match(await (await downloadGoogleFile(selection.ticket, file.id, uid, key, AbortSignal.timeout(1000), f.io)).text(), /coordinates 41\.68161/);
+  // The visible prose is unchanged; modifying only the hidden pin must still
+  // invalidate the owner-sealed generated attachment.
+  const changed = fixture(() => new Response(body.replaceAll("41.68161", "41.68199"), { headers: { "content-type": "text/html" } }));
+  await assert.rejects(() => downloadGoogleFile(selection.ticket, file.id, uid, key, AbortSignal.timeout(1000), changed.io), { message: LINK_COPY.changed });
+});
+test("office/navigation locations, viewport centres, arbitrary scripts and invalid coordinates add no pin evidence", () => {
+  const json = (value: unknown) => '<script type="application/ld+json">' + JSON.stringify(value) + '</script>';
+  const body = '<nav><a href="https://www.google.com/maps?q=Office">Office</a></nav><footer><iframe src="https://maps.google.com/?q=Office"></iframe></footer>'
+    + '<div data-record-type="121"><a href="https://google.com/maps?q=OtherProject">Other project</a></div>'
+    + '<iframe src="https://www.google.com/maps/@41.68,44.82,16z?ll=41.68,44.82"></iframe>'
+    + '<a href="https://google.com.evil.example/maps?q=Fake">Map</a><a href="https://user:pass@google.com/maps?q=Fake">Map</a>'
+    + '<script>const x={latitude:41.68,longitude:44.82}; publishNow();</script><script type="application/ld+json">{bad}</script>'
+    + json({ "@type": "Organization", name: "Developer", location: { "@type": "Place", address: { streetAddress: "Sales office 9" }, geo: { latitude: 41.7, longitude: 44.8 } } })
+    + json([{ "@type": "Place", geo: { latitude: 100, longitude: 44 } }, { "@type": "Place", geo: { latitude: 41, longitude: 181 } }, { "@type": "Place", geo: { latitude: "", longitude: 44 } }, { "@type": "Place", geo: { latitude: 0, longitude: 0 } }]);
+  assert.equal(pageMapEvidence(body), "");
+  const crowded = Array.from({ length: 50 }, (_, i) => '<a href="https://google.com/maps?q=' + 'x'.repeat(180) + i + '">Map</a>').join("");
+  assert.ok(pageMapEvidence(crowded).length < 3000);
 });
