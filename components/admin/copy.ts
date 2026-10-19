@@ -809,8 +809,8 @@ export const ui = {
   /** The collapsed line on a form nobody has typed into yet. */
   checklistCount: (n: number) => `${n} ველი შესავსებია გამოსაქვეყნებლად`,
   projectLoadError: "პროექტის წაკითხვა ვერ მოხერხდა.",
-  vipMediaRequired: "VIP პროექტის ყველა ფოტო დაცული უნდა იყოს. აირჩიე VIP და ფოტოები თავიდან ატვირთე.",
-  publicMediaRequired: "საჯარო პროექტს დახურული ფოტო აქვს. შეცვალე ფოტო ან პროექტი VIP-ად დატოვე.",
+  vipMediaRequired: "VIP პროექტის ზოგი ფოტო ჯერ ღიაა. შენახვა კვლავ სცადეთ.",
+  publicMediaRequired: "საჯარო პროექტის ზოგი ფოტო ჯერ დახურულია. შენახვა კვლავ სცადეთ.",
   projectNotFound: "ასეთი პროექტი არ არსებობს.",
   projectSaveError: "შენახვა ვერ მოხერხდა. სცადეთ ხელახლა.",
   projectDeleteError: "წაშლა ვერ მოხერხდა.",

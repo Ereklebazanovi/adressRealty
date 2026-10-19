@@ -212,6 +212,14 @@ export function setProjectFacts(draft: ProjectDraft, input: ProjectFacts): ToolO
   return outcome.result.ok ? toolResult({ ...outcome.draft, ...(input.pricePerSqmUsd !== undefined ? { marketRateSet: true } : {}) }, [...(slug !== draft.slug ? ["Changed slug."] : []), ...outcome.result.changed]) : toolResult(draft, [], outcome.result.refused);
 }
 
+/** A visibility switch first swaps each picture for the server's copy in the
+ * new access (2026-10-19: the toggle used to refuse, and only a re-upload of
+ * every picture got past it). Drawing confirmations follow their pictures. */
+export function withPictureCopies(draft: ProjectDraft, photos: Record<string, string>): ProjectDraft {
+  const swap = (url: string) => photos[url] && cloudinaryImage(photos[url]) ? photos[url] : url, p = draft.project;
+  return { ...draft, drawingConfirmations: draft.drawingConfirmations.map(f => ({ ...f, image: swap(f.image) })),
+    project: { ...p, image: swap(p.image), gallery: p.gallery.map(g => ({ ...g, src: swap(g.src) })), plans: p.plans.map(plan => ({ ...plan, planImage: swap(plan.planImage) })), layoutImages: p.layoutImages.map(d => ({ ...d, image: swap(d.image) })) } };
+}
 /** Access is an office decision, outside the model schema. Recheck every
  * referenced image so a public upload never becomes a VIP photo by a toggle. */
 export function setDraftVisibility(draft: ProjectDraft, visibility: "public" | "vip"): ToolOutcome {

@@ -196,9 +196,15 @@ get made most often.
     `/[locale]/projects/[slug]` 404s for it.
   - Its photographs are Cloudinary `authenticated` uploads. The browser
     only sees `/api/vip-media/...`, which re-checks the link, signs the
-    source on the server and sends a resized copy (`lib/vip-media.ts`). The
-    editor refuses to save a VIP project with an open photo, or a public one
-    with a closed photo.
+    source on the server and sends a resized copy (`lib/vip-media.ts`). A
+    VIP project never saves with an open photo, nor a public one with a
+    closed photo. Switching visibility copies every picture into the access
+    it needs (the user, 2026-10-19: the editor used to ask for every photo,
+    drawing and plan picture to be uploaded again). The copy keeps the
+    public id under the other Cloudinary type, so a repeat or a switch back
+    reuses it; originals are kept, by the user's choice, and nothing on the
+    site links them after the switch (`lib/photo-access.ts`). The project
+    editor and the assistant preview's VIP switch both use it.
   - The panel reads the portfolio with the broker's own session, after the
     auth gate (`components/admin/admin-portfolio.tsx`); an admin page must
     not read projects while it renders on the server, because its HTML is a

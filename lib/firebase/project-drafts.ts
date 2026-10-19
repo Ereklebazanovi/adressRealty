@@ -6,7 +6,7 @@ import { bearerToken, verifyAdmin } from "./verify-admin";
 import { parseProjectDoc } from "../projects";
 import { validateProposedBoard } from "../availability-import";
 import { boardSaveFields, projectSaveFields } from "../project-save";
-import { createProjectDraft, draftDiff, draftToPublishable, equalValue, linkCatalogueDrawings, setDraftVisibility, setProjectFacts, type CatalogueApartment, type ProjectDraft, type ProjectSnapshot } from "../project-draft";
+import { createProjectDraft, draftDiff, draftToPublishable, equalValue, linkCatalogueDrawings, setDraftVisibility, setProjectFacts, withPictureCopies, type CatalogueApartment, type ProjectDraft, type ProjectSnapshot } from "../project-draft";
 import { dispatchDraftTool, DRAFT_MUTATION_TOOLS, type DraftToolCall, type DraftToolContext } from "../project-draft-tools";
 import { confirmationProject } from "../assistant-questions";
 
@@ -185,12 +185,12 @@ export class ProjectDraftStore implements DraftToolContext {
 
   /** Preview controls share the tools' parser/access checks but visibility
    * stays an explicit office action. The reviewed version prevents stale edits. */
-  async configureNew(id: string, expected: string, input: { slug?: string; visibility?: "public" | "vip" }) {
+  async configureNew(id: string, expected: string, input: { slug?: string; visibility?: "public" | "vip" }, photos: Record<string, string> = {}) {
     const stored = await this.getOwn(id);
     if (stored.updateTime !== expected) throw new DraftStoreError("Conflict: proposal changed since review.", 409);
     if (stored.draft.kind !== "new" || Object.keys(input).some(k => !["slug", "visibility"].includes(k))) throw new DraftStoreError("Only a new proposal can be configured.");
     let outcome = setProjectFacts(stored.draft, input.slug === undefined ? {} : { slug: input.slug });
-    if (outcome.result.ok && input.visibility !== undefined) outcome = setDraftVisibility(outcome.draft, input.visibility);
+    if (outcome.result.ok && input.visibility !== undefined) outcome = setDraftVisibility(withPictureCopies(outcome.draft, photos), input.visibility);
     if (!outcome.result.ok) throw new DraftStoreError("ბმული ან ფოტოების წვდომა გადასამოწმებელია. მხოლოდ შესაბამისი წვდომის ფოტოები გამოიყენეთ.");
     return this.writeDraft(outcome.draft, expected);
   }

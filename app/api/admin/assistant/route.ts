@@ -11,6 +11,7 @@ import { DraftStoreError } from "@/lib/firebase/project-drafts";
 import type { PreparedSource, AssistantEvent } from "@/lib/assistant/types";
 import { parsePictureCheck, runPictureCheck } from "@/lib/assistant/picture-check";
 import { catalogueApartments, parseCatalogueDrawings } from "@/lib/assistant/catalogue-drawings";
+import { photosWithAccess } from "@/lib/photo-access";
 
 /** Auth precedes all reads and SDK construction. No paid retry/resume, URL
  * fetch or model-confirm action exists. The stream carries complete durable
@@ -133,7 +134,11 @@ export async function POST(request: Request) {
     if (body.action === "drawings_confirm") return json({ stored: await store.confirmPictures(id, body.updateTime, body.drawings, body.badImages) });
     if (body.action === "configure") {
       if (ledger.pending) throw new Error("წაკითხვა ჯერ მიმდინარეობს.");
-      return json({ stored: await store.drafts.configureNew(id, body.updateTime, body.input) });
+      // A VIP/public switch copies the proposal's pictures into the new access
+      // first, as the project editor does (2026-10-19), instead of refusing.
+      const visibility = body.input?.visibility, current = visibility === "vip" || visibility === "public" ? (await store.drafts.getOwn(id)).draft.project : null;
+      const photos = current ? await photosWithAccess([current.image, ...current.gallery.map(g => g.src), ...current.plans.map(p => p.planImage), ...current.layoutImages.map(d => d.image)].filter(Boolean), visibility) : {};
+      return json({ stored: await store.drafts.configureNew(id, body.updateTime, body.input, photos) });
     }
     if (body.action === "stage") {
       const stored = await store.drafts.getOwn(id);

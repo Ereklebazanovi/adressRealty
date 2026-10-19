@@ -97,6 +97,7 @@ import { XLSX_MIME } from "@/lib/xlsx";
 import { factLabel } from "@/lib/ai-import";
 import type { LayoutImage } from "@/lib/data";
 import { AvailabilityAdmin, type BoardImportRenderer } from "./availability-admin";
+import { copyPicturesFor, picturesOf } from "./photo-access";
 
 /**
  * The project editor — create and update.
@@ -304,6 +305,7 @@ export function ProjectEditor({ slug, renderBoardImport }: { slug: string | null
 
   const [loading, setLoading] = useState(!creating);
   const [busy, setBusy] = useState(false);
+  const [copying, setCopying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedOnce, setSavedOnce] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -417,8 +419,10 @@ export function ProjectEditor({ slug, renderBoardImport }: { slug: string | null
   );
 
   const problems = useMemo(() => {
+    // Photo access is not a problem here: saving copies the pictures into
+    // the access the chosen visibility needs (2026-10-19).
     const found = creating
-      ? newProjectProblems(parsed, boardUnits, withoutBoard, delivered ? "" : numbers.handoverYear)
+      ? newProjectProblems(parsed, boardUnits, withoutBoard, delivered ? "" : numbers.handoverYear).filter(p => !(p.field === "image" && parsed.image && (parsed.visibility === "vip" ? !vipPhotosAreProtected(parsed) : !publicPhotosAreOpen(parsed))))
       : projectProblems(parsed);
     if (creating && plans.some(row => !row.boardPlan && (pick(row.name,sourceLocale) || row.areaSqm || row.priceFromUsd) && !(Number(row.areaSqm)>0 && Number(row.priceFromUsd)>0))) {
       found.push({field:"plans",message:"დაწყებულ გეგმარებას ფასი ან ფართი აკლია. შეავსეთ ან წაშალეთ ცარიელი რიგი."});
@@ -582,18 +586,34 @@ export function ProjectEditor({ slug, renderBoardImport }: { slug: string | null
       return;
     }
 
-    if (parsed.visibility === "vip" && !vipPhotosAreProtected(parsed)) {
-      setError(ui.vipMediaRequired);
-      return;
-    }
-    if (parsed.visibility === "public" && !publicPhotosAreOpen(parsed)) {
-      setError(ui.publicMediaRequired);
-      return;
-    }
-
     setBusy(true);
     setError(null);
     setSlugTaken(false);
+    let toSave = parsed;
+    // Switching between public and VIP copies every picture into the access
+    // the new visibility needs, then saves those copies. The editor used to
+    // stop here and ask for every photo, drawing and plan picture to be
+    // uploaded again by hand (the user, 2026-10-19). Originals are kept.
+    if (parsed.visibility === "vip" ? !vipPhotosAreProtected(parsed) : !publicPhotosAreOpen(parsed)) {
+      try {
+        setCopying(true);
+        const photos = await copyPicturesFor(user, parsed.visibility, picturesOf(parsed));
+        const swap = (url: string) => photos[url] ?? url;
+        toSave = { ...parsed, image: swap(parsed.image), gallery: parsed.gallery.map(g => ({ ...g, src: swap(g.src) })),
+          plans: parsed.plans.map(p => ({ ...p, planImage: swap(p.planImage) })), layoutImages: parsed.layoutImages.map(d => ({ ...d, image: swap(d.image) })) };
+        setDraft(current => ({ ...current, plans: current.plans.map(p => ({ ...p, planImage: swap(p.planImage) })),
+          doc: { ...current.doc, image: swap(current.doc.image), gallery: current.doc.gallery.map(g => ({ ...g, src: swap(g.src) })), layoutImages: current.doc.layoutImages.map(d => ({ ...d, image: swap(d.image) })) } }));
+      } catch (failure) {
+        setError(failure instanceof Error ? failure.message : ui.projectSaveError);
+        setBusy(false);
+        return;
+      } finally { setCopying(false); }
+      if (toSave.visibility === "vip" ? !vipPhotosAreProtected(toSave) : !publicPhotosAreOpen(toSave)) {
+        setError(toSave.visibility === "vip" ? ui.vipMediaRequired : ui.publicMediaRequired);
+        setBusy(false);
+        return;
+      }
+    }
     try {
       // Only on create: an update writes to the id it already owns, and the
       // field is locked, so there is nothing to collide with.
@@ -604,8 +624,8 @@ export function ProjectEditor({ slug, renderBoardImport }: { slug: string | null
         return;
       }
 
-      if (creating) await publishProject(parsed, boardUnits, boardFile, user.uid);
-      else await saveProject(parsed, user.uid);
+      if (creating) await publishProject(toSave, boardUnits, boardFile, user.uid);
+      else await saveProject(toSave, user.uid);
       setSavedOnce(true);
       // They have just tried to put this live, so what is still open stops
       // being noise and becomes the answer to "why is it not on the site".
@@ -1324,7 +1344,7 @@ export function ProjectEditor({ slug, renderBoardImport }: { slug: string | null
           busy={busy}
           icon={<Save className="size-4" />}
         >
-          {busy ? ui.saving : creating ? (doc.visibility==="vip" ? "VIP კოლექციაში გამოქვეყნება" : "საიტზე გამოქვეყნება") : ui.projectSave}
+          {copying ? (doc.visibility === "vip" ? "ფოტოები VIP-ისთვის მზადდება..." : "ფოტოები საჯაროსთვის მზადდება...") : busy ? ui.saving : creating ? (doc.visibility==="vip" ? "VIP კოლექციაში გამოქვეყნება" : "საიტზე გამოქვეყნება") : ui.projectSave}
         </Button>}
 
         {savedOnce && (
