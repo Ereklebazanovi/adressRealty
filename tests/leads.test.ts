@@ -111,6 +111,14 @@ describe("a form visitor's answers", () => {
     const noName = parseLeadInput(formLead({ name: " ", purpose: "residence" }));
     assert.equal(noName.ok, false);
   });
+
+  it("takes a VIP request with only a number, as the ad's landing form sends it", () => {
+    // Gubi, 2026-10-20: a Meta ad lands on /vip; the office asks the name on the call.
+    const lead = parsed(formLead({ placement: "vip_request", path: "/ka/vip", name: "" }));
+    assert.equal(lead.placement, "vip_request"); assert.equal(lead.phone, "972501234567");
+    assert.equal(parseLeadInput(formLead({ placement: "vip_request", name: "", phone: "" })).ok, false);
+    assert.equal(parseLeadInput(formLead({ placement: "vip_paid", name: "" })).ok, false);
+  });
 });
 
 describe("messengerHref", () => {

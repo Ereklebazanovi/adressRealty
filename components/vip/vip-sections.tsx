@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowDown, ArrowUpRight, FileDown, Lock } from "lucide-react";
+import { ArrowUpRight, FileDown, Lock } from "lucide-react";
 import { useLocale } from "@/components/site/locale-context";
 import { BUDGET_LABEL } from "@/components/site/lead-qualifiers";
 import { Reveal } from "@/components/ui/reveal";
@@ -67,57 +67,48 @@ function VipHero({
     // the header is inside it: a strip of plain ground between the bar and
     // the hero read as a gap.
     <section className="border-b border-rule bg-surface-2">
-      <div className="mx-auto grid w-full max-w-7xl gap-10 px-5 pt-28 pb-14 sm:px-6 sm:pt-36 sm:pb-20 lg:grid-cols-[1fr_20rem] lg:items-end lg:gap-16 lg:pb-24">
+      {/*
+       * The short request form in the hero (Gubi, 2026-10-20: a Meta ad lands
+       * here, and the form sat at the foot of the page behind a long read).
+       * On a phone it follows the title, before the lead paragraph, so it is
+       * on the first screen; on a laptop it takes the right column.
+       */}
+      <div className="mx-auto grid w-full max-w-7xl gap-8 px-5 pt-24 pb-12 sm:px-6 sm:pt-32 sm:pb-16 lg:grid-cols-[1fr_23rem] lg:items-start lg:gap-14 lg:pb-20">
         <div className="max-w-3xl">
           <p className="eyebrow text-brand-600">{t(content.eyebrow)}</p>
           {/* Server-rendered like every heading here, and not revealed: it is
               the first thing on the page and what a crawler should read. */}
-          <h1 className="mt-6 font-display text-[1.9rem] leading-[1.14] font-medium tracking-[-0.015em] text-balance text-petrol sm:text-[2.8rem] lg:text-[3.4rem]">
+          <h1 className="mt-5 font-display text-[1.8rem] leading-[1.14] font-medium tracking-[-0.015em] text-balance text-petrol sm:text-[2.6rem] lg:text-[3.2rem]">
             {t(content.title)}
           </h1>
+          <VipAccessForm compact className="mt-6 lg:hidden" />
           <p className="mt-6 max-w-2xl text-[0.98rem] leading-[1.75] text-petrol/80 sm:text-[1.05rem]">
             {t(content.lead)}
           </p>
-          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-            <a
-              href={`#${ACCESS}`}
-              className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-brand-600 px-7 py-4 text-[0.88rem] font-medium tracking-[0.02em] text-on-brand transition-colors duration-300 hover:bg-brand-700"
-            >
-              {t(dict.vip.requestAccess)}
-              <ArrowDown className="size-4" />
-            </a>
-            {bankDetailsHref && (
-              <a
-                href={bankDetailsHref}
-                download
-                className="inline-flex items-center justify-center gap-2.5 rounded-xl border border-rule bg-surface px-7 py-4 text-[0.88rem] text-petrol/85 transition-colors duration-300 hover:border-petrol/30 hover:text-petrol"
-              >
-                <FileDown className="size-4" />
-                {t(dict.vip.bankDetails)}
-              </a>
-            )}
-          </div>
-        </div>
-
-        {/*
-         * The collection in two facts, where a laptop otherwise shows half a
-         * hero of empty tint: how many, and where. Both come from
-         * `vipSummaryOf`, which knows nothing else. Hidden while the
-         * collection is empty rather than announcing a zero.
-         */}
-        {summary.count > 0 && (
-          <div className="border-t border-rule pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
-            <p className="eyebrow text-[0.625rem] text-petrol/70">{t(dict.vip.inCollection)}</p>
-            <p className="mt-3 font-display text-[3.2rem] leading-none text-petrol tabular-nums lg:text-[4.2rem]">
-              {summary.count}
+          {/*
+           * The collection in two facts: how many, and where. Both come from
+           * `vipSummaryOf`, which knows nothing else. Hidden while the
+           * collection is empty rather than announcing a zero.
+           */}
+          {summary.count > 0 && (
+            <p className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[0.9rem] text-petrol/80">
+              <span className="eyebrow text-[0.625rem] text-petrol/70">{t(dict.vip.inCollection)}</span>
+              <span className="font-display text-[1.6rem] leading-none text-petrol tabular-nums">{summary.count}</span>
+              {summary.locations.length > 0 && <span>{summary.locations.join(" · ")}</span>}
             </p>
-            {summary.locations.length > 0 && (
-              <p className="mt-4 text-[0.9rem] leading-relaxed text-petrol/80">
-                {summary.locations.join(" · ")}
-              </p>
-            )}
-          </div>
-        )}
+          )}
+          {bankDetailsHref && (
+            <a
+              href={bankDetailsHref}
+              download
+              className="mt-7 inline-flex items-center justify-center gap-2.5 rounded-xl border border-rule bg-surface px-6 py-3.5 text-[0.86rem] text-petrol/85 transition-colors duration-300 hover:border-petrol/35 hover:text-petrol"
+            >
+              <FileDown className="size-4" />
+              {t(dict.vip.bankDetails)}
+            </a>
+          )}
+        </div>
+        <VipAccessForm compact className="hidden lg:block" />
       </div>
     </section>
   );

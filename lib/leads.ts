@@ -512,7 +512,9 @@ export function parseLeadInput(body: unknown): ParseResult {
    * channels are exempt — nobody types a name to open WhatsApp.
    */
   if (channel === "form") {
-    if (!name) {
+    // A VIP request needs only the number: Gubi asked for the ad's landing
+    // form to be just that (2026-10-20); the office asks the name on the call.
+    if (!name && placement !== "vip_request") {
       return { ok: false, error: "name is required for a form enquiry." };
     }
     if (!phone || (phone.match(/\d/g)?.length ?? 0) < MIN_PHONE_DIGITS) {

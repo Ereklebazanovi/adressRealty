@@ -745,6 +745,28 @@ export const dict = {
       "კოლექციას რეგულარულად ემატება ახალი დახურული შეთავაზებები. ჰკითხეთ მენეჯერს, რომელი პროექტებია ამჟამად ხელმისაწვდომი.",
       "Новые закрытые предложения регулярно добавляются в коллекцию. Уточните у менеджера, какие проекты доступны сейчас.",
     ),
+    /** The short form at the top, for visitors arriving from an ad (2026-10-20). */
+    quickTitle: t(
+      "Nömrənizi qoyun, sizə zəng edək",
+      "Numaranızı bırakın, sizi arayalım",
+      "Leave your number and we will call you",
+      "დატოვეთ ნომერი და დაგიკავშირდებით",
+      "Оставьте номер, и мы вам позвоним",
+    ),
+    quickSubmit: t(
+      "Mənə zəng edin",
+      "Beni arayın",
+      "Call me back",
+      "დამიკავშირდით",
+      "Перезвоните мне",
+    ),
+    nameOptional: t(
+      "Ad (istəyə görə)",
+      "Ad (isteğe bağlı)",
+      "Name (optional)",
+      "სახელი (არასავალდებულო)",
+      "Имя (необязательно)",
+    ),
     formTitle: t(
       "Giriş istəyin və ya ödənişi təsdiqləyin",
       "Erişim isteyin ya da ödemeyi bildirin",
