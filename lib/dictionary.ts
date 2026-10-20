@@ -753,13 +753,6 @@ export const dict = {
       "დატოვეთ ნომერი და დაგიკავშირდებით",
       "Оставьте номер, и мы вам позвоним",
     ),
-    quickSubmit: t(
-      "Mənə zəng edin",
-      "Beni arayın",
-      "Call me back",
-      "დამიკავშირდით",
-      "Перезвоните мне",
-    ),
     nameOptional: t(
       "Ad (istəyə görə)",
       "Ad (isteğe bağlı)",

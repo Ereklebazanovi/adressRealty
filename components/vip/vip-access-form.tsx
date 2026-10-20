@@ -204,7 +204,7 @@ export function VipAccessForm({ className, compact = false }: { className?: stri
           disabled={busy}
           className={cn("inline-flex w-full items-center justify-center gap-3 rounded-xl bg-brand-600 px-8 py-4 text-[0.88rem] font-medium tracking-[0.02em] text-on-brand transition-colors duration-300 hover:bg-brand-700 disabled:opacity-70", !compact && "sm:w-auto")}
         >
-          {busy ? t(dict.form.sending) : t(compact ? dict.vip.quickSubmit : dict.form.submit)}
+          {busy ? t(dict.form.sending) : t(dict.form.submit)}
         </button>
         <p className="text-[0.74rem] leading-relaxed text-petrol/70">{t(dict.form.note)}</p>
       </div>
