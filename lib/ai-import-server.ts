@@ -1,4 +1,5 @@
 import "server-only";
+import { signingKey } from "./signing-key";
 import Anthropic from "@anthropic-ai/sdk";
 import type { ContentBlockParam, MessageCreateParamsNonStreaming, Message } from "@anthropic-ai/sdk/resources/messages";
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
@@ -20,7 +21,7 @@ export type Quote = { uid: string; nonce: string; hash: string; input: number; m
 const RECORD_VOCABULARY = `Required record vocabulary: mapping.columns[].field is ONLY block, building, floor, number, plan, bedrooms, area, price, view, status. These are mapping keys, so use area (NOT areaSqm), price (NOT priceUsd), view (NOT views). A numeric bedroom-count column maps to bedrooms, never plan. mapping.grouping describes the apartment layout naming, ONLY "bedrooms" (count), "layout" (explicit layout-name column), "single" (one common layout), or "" (office must choose). It NEVER groups block/building identity. question.field is ONLY priceUsd, status, plan, other; questions about drawings use other, never a dotted field. Omit unknown mapping columns entirely rather than guessing. A drawing filename may supply its AREA when visibly named by area, but never its apartment NUMBER. A printed alphanumeric label stays intact, e.g. a letter prefix is part of the printed label; uncertain labels become an other question and no guessed link.`;
 export type RunTicket = { uid: string; id: string; quotes: string[]; spent: number; ceiling: number; expires: number; kind?: "combined" | "extract" | "reconcile" };
 type PackageTicket = { uid: string; runs: { id: string; ceiling: number }[]; ceiling: number; reconciliation: number; expires: number };
-const key = () => { const value = process.env.ANTHROPIC_API_KEY; if (!value) throw new Error("წაკითხვის სერვისი ჯერ მზად არ არის."); return value; };
+const key = signingKey;
 export const hashPayload = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 export function signTicket(value: unknown) {
   const body = Buffer.from(JSON.stringify(value)).toString("base64url");

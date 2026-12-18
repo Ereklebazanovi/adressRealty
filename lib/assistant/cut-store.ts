@@ -182,7 +182,12 @@ export class AssistantCutStore extends AssistantStore {
     return { stored: { draft: { ...nextStored.draft, updatedAt: committed.writeResults[2].transformResults?.[0]?.timestampValue ?? time }, updateTime: time }, ledger: value, cuts: next.cuts, messages: history };
   }
   async cleanupCuts(id?: string, assets?: CutAssets, deadline = Date.now() + 240_000) {
-    const states: Version[] = id ? [await this.getCuts(id)] : (await this.request(`assistantCuts/${this.uid}:runQuery`, { structuredQuery: { from: [{ collectionId: "conversations" }] } }) ?? []).flatMap((row: { document?: { fields: Record<string, unknown>; updateTime: string } }) => row.document ? [this.unpack(row.document, String(decodeFields(row.document.fields).conversationId))] : []);
+    const states: Version[] = id ? [await this.getCuts(id)] : (await this.request(`assistantCuts/${this.uid}:runQuery`, { structuredQuery: { from: [{ collectionId: "conversations" }] } }) ?? []).flatMap((row: { document?: { fields: Record<string, unknown>; updateTime: string } }) => {
+      // A manifest this deployment cannot verify (an earlier key) is skipped,
+      // never trusted: it used to fail the whole visit's cleanup.
+      if (!row.document) return [];
+      try { return [this.unpack(row.document, String(decodeFields(row.document.fields).conversationId))]; } catch { return []; }
+    });
     const removed: string[] = [], failed: string[] = [];
     for (const state of states) {
       if (!state.updateTime) continue;

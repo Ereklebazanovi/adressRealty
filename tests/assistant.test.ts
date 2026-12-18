@@ -566,7 +566,10 @@ test("tampered owner manifests cannot delete workspace files, and next-visit cle
     const cleaned = await (await route.POST(apiRequest({ action: "cleanup" }))).json(); assert.equal(cleaned.removed.length, 1);
     net.put(`assistantFiles/broker/parts/${staged.source.id}`, { ...staged.source, conversationId: id, fileId: "another_brokers_file", seal: "fake" });
     const before = net.calls.filter(c => c.method === "DELETE").length;
-    assert.equal((await route.POST(apiRequest({ action: "cleanup" }))).status, 400);
+    // An unverifiable record is skipped rather than refusing the visit (an
+    // earlier key's records used to stop every cleanup); it is never acted on.
+    const skipped = await route.POST(apiRequest({ action: "cleanup" }));
+    assert.equal(skipped.status, 200); assert.deepEqual((await skipped.json()).removed, []);
     assert.equal(net.calls.filter(c => c.method === "DELETE").length, before);
   } finally { net.restore(); }
 });
@@ -668,4 +671,22 @@ test("work entries complete only after a successful apartment validation", async
   await bad.run();
   assert.ok(!bad.events.some(e => e.type === "work" && e.id === "apartments" && e.status === "done"));
   assert.deepEqual(bad.stored.draft.units, []);
+});
+
+test("a refusal of the paid call itself reaches the office with its reason", async () => {
+  // An empty balance or an account limit during the reading used to arrive as
+  // the generic stop line, so the office could not know to top up.
+  const { PROVIDER_COPY } = await import("../lib/assistant/provider-errors");
+  for (const [error, expected] of [
+    [Object.assign(new Error("Your credit balance is too low to access the Anthropic API."), { status: 400 }), PROVIDER_COPY.balance],
+    [new Error("socket hang up"), "წაკითხვა შეწყდა"],
+  ] as const) {
+    const h = turnHarness([]), events: AssistantEvent[] = [];
+    const refusing: AssistantModel = { count: async () => 6200, final: async () => { throw error; } };
+    await runTurn({ id: "conversation", updateTime: h.stored.updateTime, history: [], text: officeText, sourceIds: [], continuation: false, nonce: "turn-1" },
+      h.store, refusing, event => { events.push(event); }, AbortSignal.timeout(2000), () => now);
+    const shown = events.find(e => e.type === "error") as { message: string } | undefined;
+    assert.ok(shown?.message.startsWith(expected), shown?.message);
+    assert.ok(h.ledger.reserved > 0, "an unknown outcome keeps its reservation");
+  }
 });

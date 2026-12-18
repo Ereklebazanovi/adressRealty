@@ -4,6 +4,7 @@ import type { Usage, MessageParam } from "@anthropic-ai/sdk/resources/messages";
 import type { AssistantLedger } from "./types";
 import { usageMicroUsd } from "../ai-import";
 import { requestFor } from "./model";
+import { signingKey as key } from "../signing-key";
 
 /** Spending records contain only numbers, state and hashes. The seal prevents
  * even an owner-authenticated direct REST edit from resetting the paid total;
@@ -13,9 +14,11 @@ export class ConversationCeilingError extends Error {
   constructor() { super("საუბრის ხარჯის ზღვარი მიღწეულია. გასაგრძელებლად შეგიძლიათ ზღვარი გაზარდოთ."); }
 }
 export const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
-const key = () => { const value = process.env.ANTHROPIC_API_KEY; if (!value) throw new Error("წაკითხვის სერვისი ჯერ მზად არ არის."); return value; };
 const canonical = (value: unknown) => JSON.stringify(value, (_key, v) => v && typeof v === "object" && !Array.isArray(v)
   ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b))) : v);
+/** A record sealed under a different secret: never spendable, and skipped
+ * by the lists rather than taking them down (see lib/signing-key.ts). */
+export class SealError extends Error {}
 export const recordSeal = (scope: string, value: unknown) => createHmac("sha256", key()).update(`assistant-record-v1:${scope}:${canonical(value)}`).digest("hex");
 export const historyHash = (messages: MessageParam[]) => hash(messages);
 export function cachePrefixHash(messages: MessageParam[]) {
@@ -31,7 +34,7 @@ export function sealLedger(uid: string, id: string, ledger: AssistantLedger): As
 }
 export function verifyLedger(uid: string, id: string, ledger: AssistantLedger) {
   const expected = Buffer.from(sealLedger(uid, id, ledger).seal), actual = Buffer.from(ledger.seal ?? "");
-  if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) throw new Error("ხარჯის ჩანაწერი ვერ დადასტურდა. წაკითხვა არ დაწყებულა.");
+  if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) throw new SealError("ხარჯის ჩანაწერი ვერ დადასტურდა. წაკითხვა არ დაწყებულა.");
 }
 export function initialLedger(ceilingUsd = Number(process.env.ASSISTANT_CONVERSATION_CEILING_USD ?? 4)): AssistantLedger {
   if (!Number.isFinite(ceilingUsd) || ceilingUsd < 1 || ceilingUsd > 100) throw new Error("აირჩიეთ ხარჯის ზღვარი $1.00-დან $100.00-მდე.");

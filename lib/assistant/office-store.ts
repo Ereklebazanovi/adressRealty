@@ -1,5 +1,6 @@
 import "server-only";
 import { AssistantStore } from "./store";
+import { SealError } from "./budget";
 import { decodeFields } from "../firebase/projects-read";
 import { encodeFields, DraftStoreError } from "../firebase/project-drafts";
 import { chunkId, type OfficeConversation, type OfficeConversationRow, type TranscriptChunk } from "../assistant-transcript";
@@ -41,7 +42,12 @@ export class OfficeConversationStore extends AssistantStore {
       published: ledger.value.published === true, hasTranscript: true };
   }
   async listOffice() {
-    const shared = await Promise.all((await this.query("assistantConversations")).map(doc => this.row(doc.name.split("/").at(-1)!, doc)));
+    // One conversation whose ledger was sealed under an earlier key used to
+    // fail the whole list (the assistant page opened on an error); it is
+    // left out instead. Any other failure still reaches the office.
+    const rows = await Promise.all((await this.query("assistantConversations")).map(doc => this.row(doc.name.split("/").at(-1)!, doc)
+      .catch(error => { if (error instanceof SealError) return null; throw error; })));
+    const shared = rows.filter(row => row !== null);
     const own = (await this.listConversations()).filter(row => !shared.some(s => s.id === row.id)).map(row => ({ ...row, ownerUid: this.uid, ownerName: "თქვენ", spent: 0, reserved: 0, hasTranscript: false }));
     for (const row of own) { const ledger = await this.getLedger(row.id); row.spent = ledger.value.spent; row.reserved = ledger.value.reserved; }
     return [...shared, ...own].sort((a, b) => b.updateTime.localeCompare(a.updateTime));

@@ -9,6 +9,7 @@ import { CUTS_PER_CONVERSATION, CUTS_PER_TURN, parseCutInput, projectPictureUrls
 import { sourceBlocks } from "./files";
 import { officeQuestion, officeReply } from "./prompt";
 import { usageMicroUsd } from "../ai-import";
+import { PROVIDER_COPY, providerFailure } from "./provider-errors";
 
 /** One call, including its completed tools, per HTTP request. The browser
  * persists the checkpoint before starting the next request. A truncated tool
@@ -220,6 +221,10 @@ export async function runTurn(input: TurnInput, store: TurnStore, model: Assista
     console.error("assistant turn failed after inference:", (error as { status?: number })?.status ?? "", error instanceof Error ? error.message.slice(0, 300) : "");
     const ledger = settled ? version.value : settledLedger(version.value, quote.reserve, usage, checkpointMessages, messages, now());
     const saved = settled ? version : await store.putLedger(p.id, ledger, version.updateTime).catch(() => null);
-    await emit({ type: "error", message: "წაკითხვა შეწყდა. მიღებული მონაცემები და ხარჯი გადაამოწმეთ; ავტომატურად აღარ გამეორდება.", ...(saved ? { ledger: saved.value } : {}) });
+    // A refusal of the call itself (empty balance, account limit, busy
+    // service) gets the same plain reason as one refused before the claim;
+    // it used to reach the office as the generic line below.
+    const refused = usage === null ? providerFailure(error) : PROVIDER_COPY.generic;
+    await emit({ type: "error", message: refused !== PROVIDER_COPY.generic ? refused : "წაკითხვა შეწყდა. მიღებული მონაცემები და ხარჯი გადაამოწმეთ; ავტომატურად აღარ გამეორდება.", ...(saved ? { ledger: saved.value } : {}) });
   }
 }

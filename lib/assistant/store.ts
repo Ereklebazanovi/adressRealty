@@ -2,7 +2,7 @@ import "server-only";
 import { firebaseConfig } from "../firebase/config";
 import { encodeFields, DraftStoreError, ProjectDraftStore, type StoredDraft } from "../firebase/project-drafts";
 import { decodeFields } from "../firebase/projects-read";
-import { hash, initialLedger, sealLedger, verifyLedger, recordSeal } from "./budget";
+import { hash, initialLedger, sealLedger, verifyLedger, recordSeal, SealError } from "./budget";
 import type { AssistantLedger, StagedSource } from "./types";
 
 /** These records use the broker's token, never the VIP service account.
@@ -68,8 +68,10 @@ export class AssistantStore {
     const conversations = [];
     for (const stored of await this.drafts.listOwn()) {
       // Stage 1 proposals without an assistant ledger are not conversations.
+      // A ledger sealed under an earlier key (lib/signing-key.ts) can never
+      // spend again; leaving it out keeps every newer conversation reachable.
       const ledger = await this.getLedger(stored.draft.id).catch(error => {
-        if (error instanceof DraftStoreError && error.status === 404) return null;
+        if (error instanceof DraftStoreError && error.status === 404 || error instanceof SealError) return null;
         throw error;
       });
       if (ledger) conversations.push({ id: stored.draft.id, name: stored.draft.project.name, updateTime: stored.updateTime,
@@ -102,9 +104,10 @@ export class AssistantStore {
     const rows = await this.request(`assistantFiles/${this.uid}:runQuery`, { structuredQuery: { from: [{ collectionId: "parts" }] } });
     return (rows ?? []).flatMap((row: { document?: Document }) => {
       if (!row.document) return [];
+      // A record sealed under an earlier key is never read: refusing every
+      // file because of one old record stopped the owner's new reads too.
       const { seal, ...source } = decodeFields(row.document.fields);
-      if (seal !== recordSeal(`files:${this.uid}`, source)) throw new DraftStoreError("ფაილის ჩანაწერი ვერ დადასტურდა.");
-      return [source as unknown as StagedSource];
+      return seal === recordSeal(`files:${this.uid}`, source) ? [source as unknown as StagedSource] : [];
     });
   }
   async saveSource(source: StagedSource & { conversationId: string }, expected: string | null = null) {

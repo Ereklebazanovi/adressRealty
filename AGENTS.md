@@ -299,6 +299,9 @@ get made most often.
   without questions takes the free path. Otherwise the server-only official
   Anthropic SDK uses `claude-opus-5-5`; `ANTHROPIC_API_KEY` is Sensitive in
   Vercel Production/Preview, never public, printed, logged or committed.
+  Records and approvals are sealed with `ASSISTANT_SIGNING_SECRET`, else
+  that key (`lib/signing-key.ts`): copy the key's value into it before
+  replacing the key, or every earlier conversation drops out of the lists.
   Adding files appends by name, size and modification time; individual files
   can be removed without losing the rest. Free counting precedes one broker
   approval for the entire package. Consecutive extraction steps and one final
