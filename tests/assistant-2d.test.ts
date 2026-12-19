@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createProjectDraft, setUnits, setProjectFacts, addPhotos, askOffice, draftSummary, startEdit } from "../lib/project-draft";
+import { createProjectDraft, setUnits, setProjectFacts, addPhotos, askOffice, draftSummary, startEdit, draftToPublishable } from "../lib/project-draft";
 import { dispatchDraftTool, PROJECT_DRAFT_TOOLS } from "../lib/project-draft-tools";
 import { ALL_PLAN_BADGES, parseLocalized, toProject } from "../lib/projects";
 import { projectFromImportedBoard } from "../lib/project-onboarding";
@@ -93,4 +93,16 @@ test("frozen office policy covers the five defaults while preserving real contra
   assert.equal(OFFICE_RULES.length,6);
   for(const rule of OFFICE_RULES) assert.ok(ASSISTANT_SYSTEM.includes(rule));
   assert.match(ASSISTANT_SYSTEM,/Use unavailable for not available/); assert.match(ASSISTANT_SYSTEM,/turnkey date/); assert.match(ASSISTANT_SYSTEM,/ambiguous apartment total price or a missing floor/);
+});
+
+test("the assistant is told what validation enforces: a new project needs its apartment board", () => {
+  // The prompt used to offer a market rate instead of a board, while a new
+  // proposal without one can never publish: a brochure-only project was
+  // prepared in full and then refused (Codex review, 2026-12-19).
+  assert.doesNotMatch(ASSISTANT_SYSTEM, /the apartment board \(or a market rate\)/);
+  assert.match(ASSISTANT_SYSTEM, /a new project cannot be published without one/);
+  assert.match(ASSISTANT_SYSTEM, /sources hold no apartment list/);
+  const draft = createProjectDraft({ id: "brochure", ownerUid: "broker", slug: "brochure-only", now: "2026-12-19T10:00:00Z" });
+  draft.project.pricePerSqmUsd = 1500;
+  assert.ok(draftToPublishable(draft).problems.includes("A complete, validated apartment board is required."));
 });

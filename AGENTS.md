@@ -442,8 +442,9 @@ get made most often.
   without asking, leaves an optional fact out with one line, and writes all
   five languages of every text it writes (translating is not inventing).
   Required for publication: name, location, district, developer, handover
-  or completed, floors, main photo, apartments or a market rate, plan names,
-  about and imageAlt. Payment terms and amenities are optional. It asks at
+  or completed, floors, main photo, apartments (a market rate replaces them
+  only when editing an existing project with no board), plan names, about
+  and imageAlt. Payment terms and amenities are optional. It asks at
   most three questions per reply, only for a required fact found nowhere or
   a contradiction; inconsistent optional payment arithmetic becomes general
   prose plus one note. Replies are plain text; Markdown is stripped.
