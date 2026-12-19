@@ -105,4 +105,9 @@ test("the assistant is told what validation enforces: a new project needs its ap
   const draft = createProjectDraft({ id: "brochure", ownerUid: "broker", slug: "brochure-only", now: "2026-12-19T10:00:00Z" });
   draft.project.pricePerSqmUsd = 1500;
   assert.ok(draftToPublishable(draft).problems.includes("A complete, validated apartment board is required."));
+  // The preview asks for the board alone, not for a rate that changes nothing.
+  const facts = reviewOf(draft).missing, labels = facts.map(m => m.label);
+  assert.ok(labels.includes("ბინების სია"));
+  assert.ok(!labels.includes("ფასი") && !labels.includes("გეგმარებების სახელები"), labels.join(", "));
+  assert.match(facts.find(m => m.label === "ბინების სია")!.hint, /Excel/);
 });

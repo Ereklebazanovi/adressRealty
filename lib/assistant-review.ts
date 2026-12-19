@@ -44,7 +44,7 @@ const MISSING: Record<string, { label: string; hint: string }> = {
   "Floor count is required.": { label: "სართულების რაოდენობა", hint: "ჩატში დაწერეთ: სართულები ..." },
   "A main photo with the correct public/VIP access is required.": { label: "მთავარი ფოტო", hint: "დაამატეთ შენობის ფოტო ან დეველოპერის გვერდის ბმული." },
   "At least one named plan is required (maximum 60).": { label: "გეგმარებების სახელები", hint: "ჩატში დაწერეთ: გეგმარებებს სახელები დაარქვი." },
-  "A complete, validated apartment board is required.": { label: "ბინების სია", hint: "დაამატეთ ფასების ფაილი ან დეველოპერის კატალოგის ბმული." },
+  "A complete, validated apartment board is required.": { label: "ბინების სია", hint: "დაამატეთ დეველოპერის Excel, ფასების PDF ან ბინების კატალოგის ბმული. გეგმარებები და საწყისი ფასები სიიდან მომზადდება." },
   "Confirm the handover year and quarter, or mark the project completed with no handover.": { label: "ჩაბარების ვადა", hint: "ჩატში დაწერეთ: ჩაბარება 2028 წლის IV კვარტალი (ან: პროექტი დასრულებულია)." },
   "Market rate is required without board-derived plans.": { label: "ფასი", hint: "დაამატეთ ფასების სია, ან ჩატში დაწერეთ კვადრატული მეტრის ფასი." },
 };
@@ -63,7 +63,13 @@ export function missingLanguages(p: ProjectDoc) {
 export function reviewOf(draft: ProjectDraft) {
   const summary = draftSummary(draft), p = draftToPublishable(draft).project, fields = factsOf(p);
   const missing = draftToPublishable(draft).problems;
-  const problems = [...new Set(missing.filter(m => !m.startsWith("Broker confirmation required")).map(m => missingFact(m).label))];
+  // A new proposal with no apartments cannot publish, whatever its market rate
+  // or plan names: both follow from the board. Listing them beside the board
+  // sent the office to answer with a rate that changed nothing (2026-12-19),
+  // so until a board exists the board is the one thing asked for.
+  const boardless = !draft.units.length && missing.includes("A complete, validated apartment board is required.");
+  const shown = boardless ? missing.filter(m => m !== "Market rate is required without board-derived plans." && m !== "At least one named plan is required (maximum 60).") : missing;
+  const problems = [...new Set(shown.filter(m => !m.startsWith("Broker confirmation required")).map(m => missingFact(m).label))];
   const before = new Map(draft.base?.units.map(u => [`${u.block}\u0000${u.number}`, u]) ?? []);
   const apartmentChanges = draft.kind === "edit" ? draft.units.flatMap(u => {
     const old = before.get(`${u.block}\u0000${u.number}`), label = `${u.block ? `${u.block} / ` : ""}${u.number}`;
@@ -81,7 +87,7 @@ export function reviewOf(draft: ProjectDraft) {
   const extras: Record<string, string> = { about: "პროექტის აღწერა შეიცვალა", highlight: "პირობები შეიცვალა", imageAlt: "ფოტოს აღწერა შეიცვალა", gallery: "ფოტოები შეიცვალა", layoutImages: "ნახაზები შეიცვალა", plans: "გეგმარებები შეიცვალა", amenities: "უპირატესობები შეიცვალა", pricePerSqmUsd: "საწყისი ფასი შეიცვალა" };
   if (draft.base) for (const [field, label] of Object.entries(extras)) if (draftDiff(draft).projectChanges.some(c => c.startsWith(field + ":"))) projectChanges.push(label);
   const unconfirmed = draft.drawingConfirmations.some(d => !d.confirmed && p.layoutImages.some(image => image.image === d.image && image.block === d.block));
-  const facts = [...new Map(missing.filter(m => !m.startsWith("Broker confirmation required")).map(m => [missingFact(m).label, missingFact(m)])).values(),
+  const facts = [...new Map(shown.filter(m => !m.startsWith("Broker confirmation required")).map(m => [missingFact(m).label, missingFact(m)])).values(),
     ...(unconfirmed ? [{ label: "ნახაზზე ბინების ნომრები", hint: "სურათებში დააჭირეთ „ვადასტურებ ნომრებს“." }] : [])];
   const blockers = facts.map(f => f.label);
   return { p, fields, summary, counts: countsOf(draft.units), problems, blockers, missing: facts, languages: missingLanguages(p), projectChanges, apartmentChanges, canConfirm: !missing.length };
